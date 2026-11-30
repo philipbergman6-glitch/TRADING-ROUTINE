@@ -5268,3 +5268,11 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Notes:** Post-Thanksgiving half-day (13:00 ET close), quiet up day led by JPM +2.07% on the risk-on rebound and WMT/XLP extending; Day P&L is vs the 11/26 snapshot $101,062.16 (= broker last_equity). Deployed 84.06% (LMV $85,322.64), in band; 6 positions. Protection 6/6 one-for-one, all 10% trails, unchanged. Cushions: TMO 4.13% (nearest), LLY 4.81%, JPM 8.61%, DUK 9.05%, XLP 9.36%, WMT 9.89%. No position near -7% (worst TMO -1.94%). blotter --check exit 0, reconcile RECONCILED exit 0 (155 sessions, last 11/25 diff 0.00), coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261127T200935Z-e8e36f.
 
 **Tomorrow:** Weekend; Monday hold, let trails work, cut only at -7%; watch TMO/LLY cushions. Energy banned until 2026-12-08, Financials until 2026-12-18.
+
+---
+
+### 2026-11-30 — Market-Open (Day 155, Monday)
+
+**No trades.** HOLD plan — book full (6/6), in band, no mandate. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `market-open-20261130T133348Z-468e65`. Week of 2026-11-30 trade count: **0/3**.
+
+**Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, 6/6 one-for-one. STEP 2c `deployment_status.py` exit 0 (`deployed_pct` 84.05, `sessions_under_band` 0, `mandate` false). Account 13:34 UTC: equity $101,450.61, cash $16,179.54, LMV $85,271.07. Stops unchanged: DUK $119.5785 · JPM $295.443 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). Nearest cushions TMO 4.49%, LLY 4.67%; none within 3%. Worst unrealized TMO -1.58%, above -7% cut line. SO remains first replacement if a slot frees.
