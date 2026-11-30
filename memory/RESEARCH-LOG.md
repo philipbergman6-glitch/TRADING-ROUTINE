@@ -9724,3 +9724,6 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 **HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
 
 ---
+
+#### 2026-11-30 — Afternoon addendum (midday)
+- WMT -3.2%, XLP -1.8% intraday: rotation out of defensive staples into AI/tech/growth on the risk-on rebound; no WMT-specific negative news (Perplexity, 1 query). Thesis intact; no action. LLY cushion 3.91% (nearest), TMO 4.28%.

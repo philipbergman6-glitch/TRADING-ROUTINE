@@ -5276,3 +5276,17 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **No trades.** HOLD plan — book full (6/6), in band, no mandate. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `market-open-20261130T133348Z-468e65`. Week of 2026-11-30 trade count: **0/3**.
 
 **Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, 6/6 one-for-one. STEP 2c `deployment_status.py` exit 0 (`deployed_pct` 84.05, `sessions_under_band` 0, `mandate` false). Account 13:34 UTC: equity $101,450.61, cash $16,179.54, LMV $85,271.07. Stops unchanged: DUK $119.5785 · JPM $295.443 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). Nearest cushions TMO 4.49%, LLY 4.67%; none within 3%. Worst unrealized TMO -1.58%, above -7% cut line. SO remains first replacement if a slot frees.
+
+---
+
+### 2026-11-30 — Midday Scan (Day 155, Monday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261130T170442Z-503308`. Week of 2026-11-30 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`. No stop within 3% of price.
+
+**STEP 3:** no position ≤ -7%. Worst TMO -1.80%, LLY -1.37%, JPM -0.73%; DUK +0.80%, WMT +1.32%, XLP +8.69%. **STEP 4:** `--print-required` 10 (max gain XLP +8.69%); all trails already 10 → nothing to tighten. **STEP 5:** no thesis broken — WMT -3.2% / XLP -1.8% intraday on rotation out of defensives into AI/tech; no company-specific news (Perplexity). **STEP 6:** one Perplexity query (addendum in RESEARCH-LOG).
+
+**Stops:** DUK 10% trail $119.5785 (8.43% cushion) · JPM 10% trail $295.443 (8.80%) · LLY 10% trail $1,327.725 (3.91%) · TMO 10% trail $654.804 (4.28%) · WMT 10% trail $119.871 (7.00%) · XLP 10% trail $84.132 (7.58%).
+
+**Live state (17:05 UTC):** equity $100,307.66, cash $16,179.54, LMV $84,128.12 → deployed **83.87%** (in band); 6 positions.
