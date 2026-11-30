@@ -9690,3 +9690,37 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 **HOLD.** In band at 84.0%, 6/6 positions, 1/3 weekly entries, half-day session. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
 
 ---
+
+### 2026-11-30 — Pre-Market Research (Monday, Cyber Monday / AI rebound)
+
+### Account snapshot
+- **Equity $101,497.04** (`last_equity` $101,479.03) · **Cash $16,179.54** · Long MV $85,317.50 · `buying_power` $303,607 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.76% · WMT 18.71% · LLY 13.69% · TMO 10.13% · JPM 9.60% · DUK 9.17%. Week trades **0/3** (week of 11/30).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261130T113335Z-0cb856`.
+
+### Market context
+- **WTI ~$84.4 (+1.6%) · Brent ~$96.7 (+1.3%).**
+- S&P closed 7,297.49 Fri. **ES ~7,350 (+0.6%)** on extended AI/tech rebound. **VIX 23.3** (-2.0%).
+- Today: Chicago PMI 09:45, Dallas Fed 10:30, T-bill auctions 11:30 ET; China PMI; Cyber Monday (~$15B Adobe est.); Nvidia GTC DC/Huang on the Hill. BMO earnings negligible (CHA, HMR, BOSC, PWRL). No CPI/PPI/FOMC/NFP. Upcoming: JOLTS 12/01; NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15; CRM/MRVL this week.
+- Sector YTD (rule 9, thru 11/27): Energy +40.7% (**banned**, lifts 12/08), Staples +20.6%, Health Care +18.6%, Materials +13.7%, Real Estate +10.1%, Tech +6.6%, Industrials +6.5%, Financials +4.1% (**banned**, lifts 12/18), Comm Svcs -7.9%. Utilities not reported (11/26 source: +18.8%). Leadership defensive.
+- Holdings: DUK/TMO/XLP — no company news. JPM — S&P 8,200 call. LLY — FDA vision-warning label update on GLP-1; growth-plan disappointment headlines. WMT — ad revenue +25%; Cyber Monday exposure.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (84.06%) — ideas are **contingent on a slot opening**. Utilities (unbanned, streak 0) is the replacement sector; Staples (~41.5%) — no adds. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Q3 EPS $1.94 vs $1.60, raised 2026 outlook, data-center load growth. 94 sh @ $95.04, **stop $85.54 (10%)**, target $114.05 (2:1). `validate_order.py --symbol SO --qty 94 --side buy --price 95.04 --stop-price 85.54 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.86%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities. Catalyst: renewables/data-center power demand, Texas infrastructure project. 105 sh @ $84.95, **stop $76.46 (10%)**, target $101.94 (2:1). `validate_order.py ... NEE --qty 105 ... --price 84.95 --stop-price 76.46` → **REFUSED exit 3** (same reasons). Alternate to SO.
+
+### Risk factors
+- Risk-on AI rotation may pull flows from defensives (XLP/WMT/DUK ~50% of book). LLY label headline. Jobs data Fri; FOMC 12/09.
+- Concentration: Consumer Staples ~41.5% (XLP+WMT), Health Care ~23.8% (LLY+TMO), Financials ~9.6% (JPM), Utilities ~9.2% (DUK). XLP 22.8% over cap on drift only — no trim.
+- Cushions (premarket marks): LLY 4.41% (nearest), TMO 4.49%, XLP 8.96%, JPM 9.01%, WMT 9.74%, DUK 10.08%. None within 3%. Worst unrealized TMO -1.58%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **84.06**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-27. No mandate.
+
+### Decision
+**HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
