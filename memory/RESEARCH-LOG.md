@@ -9727,3 +9727,38 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 #### 2026-11-30 — Afternoon addendum (midday)
 - WMT -3.2%, XLP -1.8% intraday: rotation out of defensive staples into AI/tech/growth on the risk-on rebound; no WMT-specific negative news (Perplexity, 1 query). Thesis intact; no action. LLY cushion 3.91% (nearest), TMO 4.28%.
+
+---
+
+### 2026-12-01 — Pre-Market Research (Tuesday, JOLTS / ISM)
+
+### Account snapshot
+- **Equity $100,345.72** (`last_equity` $100,668.93) · **Cash $16,179.54** · Long MV $84,166.18 · `buying_power` $300,383 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.62% · WMT 18.37% · LLY 13.80% · TMO 10.27% · JPM 9.69% · DUK 9.13%. Week trades **0/3** (week of 11/30).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261201T113304Z-eca45f`.
+
+### Market context
+- **WTI ~$82.6 (+0.2%) · Brent ~$88–90 (flat)** — off last week's highs; USO roll begins; Iran risk lingers.
+- S&P closed 7,344.73 Mon. **ES ~7,368 (+0.2–0.3%)**; AI/semis leadership continues. **VIX 20.4** (-6.9%).
+- Today: ISM Manufacturing + JOLTS 10:00 ET; Nvidia (Huang House interview), UBS tech conf (NVDA/MU/AMD/MSFT); MRVL AMC. BMO earnings: CPRT, NIO, CTRN, VSTS. No CPI/PPI/FOMC/NFP. Upcoming: NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/30, FI Handbook): Energy +46.6% (**banned**, lifts 12/08), Health Care +32.5%, Tech +22.6%, Staples +22.6%, Materials +17.2%, Real Estate +16.6%, Industrials +14.2%, Financials +7.7% (**banned**, lifts 12/18), Utilities +6.6%, Discretionary +4.4%, Comm Svcs -6.1%. Sources disagree on Utilities (11/26 source +18.8%).
+- Holdings: LLY — UBS Buy, PT $1,720; breast-cancer data upcoming. WMT — -2.3% Mon on defensive rotation; ex-div 12/11 ($0.248). JPM — AI-debt credit-risk chatter. DUK/TMO/XLP — no company news.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.88%) — ideas are **contingent on a slot opening**. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: raised 2026 outlook, data-center load growth; Truist PT $98 (from $93). 94 sh @ $94.40, **stop $84.96 (10%)**, target $113.28 (2:1). `validate_order.py --symbol SO --qty 94 --side buy --price 94.40 --stop-price 84.96 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.72%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities alternate (renewables/data-center power demand); re-size at the time. Caveat: Utilities YTD momentum now ambiguous across sources — re-check rule 9 before any entry.
+
+### Risk factors
+- AI/tech rotation out of defensives (XLP/WMT/DUK ~50% of book); WMT cushion narrowed to 6.99%. ISM/JOLTS 10:00; MRVL AMC; NFP Fri.
+- Concentration: Consumer Staples ~41.0% (XLP+WMT), Health Care ~24.1% (LLY+TMO), Financials ~9.7%, Utilities ~9.1%. XLP 22.6% over cap on drift only — no trim.
+- Cushions (premarket marks): LLY 4.12% (nearest), TMO 4.69%, WMT 6.99%, XLP 7.33%, DUK 8.68%, JPM 8.82%. None within 3%. Worst unrealized TMO -1.37%; nothing near -7%.
+- TRADE-LOG has no 11/30 EOD snapshot (last 11/27); `deployment_status` `last_eod` 2026-11-27 — daily-summary should backfill.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.88**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-27. No mandate.
+
+### Decision
+**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
