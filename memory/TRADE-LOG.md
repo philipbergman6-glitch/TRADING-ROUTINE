@@ -5312,3 +5312,11 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Stops:** DUK 10% trail $119.5785 (8.37% cushion) · JPM 10% trail $295.443 (9.16%) · LLY 10% trail $1,327.725 (5.38%) · TMO 10% trail $654.804 (4.74%) · WMT 10% trail $119.871 (5.89%) · XLP 10% trail $84.132 (7.23%).
 
 **Live state (17:05 UTC):** equity $100,300.66, cash $16,179.54, LMV $84,121.12 → deployed **83.87%** (in band); 6 positions.
+
+### 2026-12-02 — Market-Open (Day 157, Wednesday)
+
+**No trades.** HOLD plan — book full (6/6), in band, no mandate. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `market-open-20261202T133401Z-196507`. Week of 2026-11-30 trade count: **0/3**.
+
+**Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, 6/6 one-for-one. STEP 2c `deployment_status.py` exit 0 (`deployed_pct` 83.88, `sessions_under_band` 0, `mandate` false, `last_eod` 2026-11-27 — still stale). Account 13:34 UTC: equity $100,368.84, cash $16,179.54, LMV $84,189.30. Stops unchanged: DUK $119.5785 · JPM $295.443 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). **TMO cushion 3.00%** ($675.04 vs $654.804) — at the 3% line; stop left as is (rule 7), condition recorded. LLY 4.72%. Worst unrealized TMO -3.09%, above -7% cut line. SO remains first replacement if a slot frees.
+
+---
