@@ -2864,7 +2864,9 @@
     "research/2026-12-02/pre-market-research/1"
    ],
    "runs": [],
-   "trade_log": [],
+   "trade_log": [
+    "trade/2026-12-02/market-open-trades/1"
+   ],
    "week": null
   }
  },
@@ -14909,6 +14911,25 @@
    ],
    "title": "Midday Scan (Day 156, Tuesday)",
    "week": null
+  },
+  "trade/2026-12-02/market-open-trades/1": {
+   "date": "2026-12-02",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-02/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5316,
+   "log": "trade",
+   "note": "Day 157, Wednesday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "Market-Open (Day 157, Wednesday)",
+   "week": null
   }
  },
  "generated_from": {
@@ -14925,7 +14946,7 @@
     "entries": 236
    },
    "memory/TRADE-LOG.md": {
-    "entries": 340,
+    "entries": 341,
     "eod_snapshots": 149
    },
    "memory/WEEKLY-REVIEW.md": {
@@ -20803,7 +20824,8 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1",
     "trade/2026-12-01/market-open-trades/1",
-    "trade/2026-12-01/midday-scan/1"
+    "trade/2026-12-01/midday-scan/1",
+    "trade/2026-12-02/market-open-trades/1"
    ],
    "weeks": [
     "2026-11-27"
@@ -21320,7 +21342,8 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1",
     "trade/2026-12-01/market-open-trades/1",
-    "trade/2026-12-01/midday-scan/1"
+    "trade/2026-12-01/midday-scan/1",
+    "trade/2026-12-02/market-open-trades/1"
    ],
    "weeks": [
     "2026-11-20",
@@ -21476,7 +21499,8 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1",
     "trade/2026-12-01/market-open-trades/1",
-    "trade/2026-12-01/midday-scan/1"
+    "trade/2026-12-01/midday-scan/1",
+    "trade/2026-12-02/market-open-trades/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -22934,7 +22958,8 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1",
     "trade/2026-12-01/market-open-trades/1",
-    "trade/2026-12-01/midday-scan/1"
+    "trade/2026-12-01/midday-scan/1",
+    "trade/2026-12-02/market-open-trades/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -23095,7 +23120,8 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1",
     "trade/2026-12-01/market-open-trades/1",
-    "trade/2026-12-01/midday-scan/1"
+    "trade/2026-12-01/midday-scan/1",
+    "trade/2026-12-02/market-open-trades/1"
    ],
    "weeks": [
     "2026-11-06",
@@ -24940,7 +24966,8 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1",
     "trade/2026-12-01/market-open-trades/1",
-    "trade/2026-12-01/midday-scan/1"
+    "trade/2026-12-01/midday-scan/1",
+    "trade/2026-12-02/market-open-trades/1"
    ],
    "weeks": [
     "2026-07-03",
