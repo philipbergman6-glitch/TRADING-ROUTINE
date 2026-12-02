@@ -9762,3 +9762,38 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-12-02 — Pre-Market Research (Wednesday, ADP / CRM-SNOW AMC)
+
+### Account snapshot
+- **Equity $100,567.48** (`last_equity` $99,798.49) · **Cash $16,179.54** · Long MV $84,387.94 · `buying_power` $301,004 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.71% · WMT 18.34% · LLY 13.91% · TMO 10.10% · JPM 9.74% · DUK 9.12%. Week trades **0/3** (week of 11/30).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261202T113256Z-1df94a`.
+
+### Market context
+- **WTI ~$86.5 (+0.1%) · Brent ~$92.4 (+0.2%)** — after ~+4.5% Tue on Middle East tensions.
+- **ES ~7,395–7,400 (-0.2–0.3%)** as the tech rally fades; higher 10Y on strong data, some Fed-tightening odds priced. **VIX 19.7** (+2.2%; closed 19.26 Tue).
+- Today: ADP Nov payrolls (key macro); CRM + SNOW AMC; NVDA policy headlines (possible gov't stake / DOJ scrutiny). BMO earnings: BMO, BNS, M, SIG, DCI, CBRL. No CPI/PPI/FOMC/NFP. Upcoming: NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/01): Energy +38.2% (**banned**, lifts 12/08), Health Care +31.9%, Tech +24.5%, Materials +17.1%, Industrials/Real Estate +15.7%, Financials +7.6% (**banned**, lifts 12/18), Utilities +6.7%, Discretionary +4.9%, Comm Svcs -4.7%. Staples not reported (11/30 source +22.6%).
+- Holdings: LLY — >$1B AI drug-discovery deal with Biolojic Design. JPM — Jefferies PT $360 (from $365), Hold. WMT — +1.28% Tue (broker close $128.98; Perplexity -2.3% was Mon); $6B robotics partnership. DUK/TMO/XLP — no company news.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.91%) — ideas are **contingent on a slot opening**. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Q3 beat + raised 2026 outlook, data-center load growth; Barclays PT $93 (EW) caps near-term upside. 99 sh @ $94.08, **stop $84.67 (10%)**, target $112.90 (2:1). `validate_order.py --symbol SO --qty 99 --side buy --price 94.08 --stop-price 84.67 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.17%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities alternate; re-size at the time. Caveat: Utilities YTD +6.7% is bottom-third — rule 9 momentum weak; re-check before any entry.
+
+### Risk factors
+- **TMO cushion 3.27%** ($676.96 vs stop $654.804) — near the 3% line; stop left as is (rule 7: never move/lower); record each session it persists. LLY 5.06%; WMT 7.06%; XLP 7.89%; DUK 8.77%; JPM 9.51%. Worst unrealized TMO -2.82%; nothing near -7%.
+- ADP / rates: hot print lifts yields (pressure on DUK/staples). Oil spike + Middle East. NFP Fri; FOMC 12/09.
+- Concentration: Consumer Staples ~41.0% (XLP+WMT), Health Care ~24.0% (LLY+TMO), Financials ~9.7%, Utilities ~9.1%. XLP 22.7% over cap on drift only — no trim.
+- **TRADE-LOG still has no 11/30 or 12/01 EOD snapshot** (last 11/27) though daily-summary 12/01 recorded run start/finish; `deployment_status` `last_eod` 2026-11-27 — rule-12 input stale 2 sessions. Daily-summary must backfill.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.91**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-27. No mandate.
+
+### Decision
+**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
