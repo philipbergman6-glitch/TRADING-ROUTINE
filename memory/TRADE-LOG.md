@@ -5320,3 +5320,15 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, 6/6 one-for-one. STEP 2c `deployment_status.py` exit 0 (`deployed_pct` 83.88, `sessions_under_band` 0, `mandate` false, `last_eod` 2026-11-27 — still stale). Account 13:34 UTC: equity $100,368.84, cash $16,179.54, LMV $84,189.30. Stops unchanged: DUK $119.5785 · JPM $295.443 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). **TMO cushion 3.00%** ($675.04 vs $654.804) — at the 3% line; stop left as is (rule 7), condition recorded. LLY 4.72%. Worst unrealized TMO -3.09%, above -7% cut line. SO remains first replacement if a slot frees.
 
 ---
+
+### 2026-12-02 — Midday Scan (Day 157, Wednesday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261202T170440Z-2ea160`. Week of 2026-11-30 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`. No stop within 3% of price — TMO 3%-line condition from market-open cleared (TMO +3.1% intraday).
+
+**STEP 3:** no position ≤ -7%. Worst JPM -0.02%; TMO +0.18%, WMT +0.75%, LLY +0.91%, DUK +1.65%, XLP +9.44%. **STEP 4:** `--print-required` 10 (max gain XLP +9.44%); all trails already 10 → nothing to tighten. **STEP 5:** no thesis broken (Health Care leading: TMO +3.1%, LLY +2.7% today). **STEP 6:** skipped (no sharp unexplained move).
+
+**Stops:** DUK 10% trail $119.5785 (9.20% cushion) · JPM 10% trail $296.919 (8.99%; hwm raised to $329.91) · LLY 10% trail $1,327.725 (6.09%) · TMO 10% trail $654.804 (6.16%) · WMT 10% trail $119.871 (6.47%) · XLP 10% trail $84.132 (8.22%).
+
+**Live state (17:05 UTC):** equity $101,033.18, cash $16,179.54, LMV $84,853.64 → deployed **83.99%** (in band); 6 positions.
