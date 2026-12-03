@@ -5332,3 +5332,13 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Stops:** DUK 10% trail $119.5785 (9.20% cushion) · JPM 10% trail $296.919 (8.99%; hwm raised to $329.91) · LLY 10% trail $1,327.725 (6.09%) · TMO 10% trail $654.804 (6.16%) · WMT 10% trail $119.871 (6.47%) · XLP 10% trail $84.132 (8.22%).
 
 **Live state (17:05 UTC):** equity $101,033.18, cash $16,179.54, LMV $84,853.64 → deployed **83.99%** (in band); 6 positions.
+
+---
+
+### 2026-12-03 — Market-Open (Day 158, Thursday)
+
+**No trades.** STOP at STEP 2c — `deployment_status.py` exit 4: "latest EOD snapshot 2026-11-27 is 6 days from 2026-12-03; session count untrustworthy (max 5)". Emailed "DEPLOYMENT STATE UNAVAILABLE 2026-12-03" (delivery=unverified, restricted key). STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `market-open-20261203T133333Z-c6ab78`. Week of 2026-11-30 trade count: **0/3**.
+
+**Root cause:** no EOD snapshot since 2026-11-27 (daily-summary runs finishing without one); today's pre-market run also wrote no RESEARCH-LOG entry.
+
+**Checks:** `coordinator.py status` exit 0, no holder/intents. STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 13:34 UTC: equity $100,161.05, cash $16,179.54, LMV $83,981.51 (~83.8%, in band). Stops: DUK $119.5785 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). Worst unrealized JPM -2.70%, above -7% cut line; no stop within 3%.
