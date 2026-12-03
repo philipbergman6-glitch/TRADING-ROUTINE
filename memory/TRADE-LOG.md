@@ -5342,3 +5342,17 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Root cause:** no EOD snapshot since 2026-11-27 (daily-summary runs finishing without one); today's pre-market run also wrote no RESEARCH-LOG entry.
 
 **Checks:** `coordinator.py status` exit 0, no holder/intents. STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 13:34 UTC: equity $100,161.05, cash $16,179.54, LMV $83,981.51 (~83.8%, in band). Stops: DUK $119.5785 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). Worst unrealized JPM -2.70%, above -7% cut line; no stop within 3%.
+
+---
+
+### 2026-12-03 — Midday Scan (Day 158, Thursday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261203T170509Z-74ddd8`. Week of 2026-11-30 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`. No stop within 3% of price.
+
+**STEP 3:** no position ≤ -7%. Worst JPM -1.38%, LLY -1.37%, WMT -1.17%; TMO +0.46%, DUK +0.80%, XLP +8.91%. **STEP 4:** `--print-required` 10 (max gain XLP +8.91%); all trails already 10 → nothing to tighten. **STEP 5:** no thesis broken (moves ≤1.4%, no company-specific news). **STEP 6:** skipped (no sharp unexplained move).
+
+**Stops:** DUK 10% trail $119.5785 (8.43% cushion) · JPM 10% trail $296.919 (7.74%) · LLY 10% trail $1,327.725 (3.91%) · TMO 10% trail $654.804 (6.42%) · WMT 10% trail $119.871 (4.65%) · XLP 10% trail $84.132 (7.77%).
+
+**Live state (17:05 UTC):** equity $100,072.35, cash $16,179.54, LMV $83,892.81 → deployed **83.83%** (in band); 6 positions. EOD snapshot still stale (last 2026-11-27) — open issue from market-open.
