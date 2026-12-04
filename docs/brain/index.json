@@ -2842,7 +2842,7 @@
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1"
    ],
-   "week": null
+   "week": "2026-12-04"
   },
   "2026-12-01": {
    "fills": [],
@@ -2855,7 +2855,7 @@
     "trade/2026-12-01/market-open-trades/1",
     "trade/2026-12-01/midday-scan/1"
    ],
-   "week": null
+   "week": "2026-12-04"
   },
   "2026-12-02": {
    "fills": [],
@@ -2868,7 +2868,7 @@
     "trade/2026-12-02/market-open-trades/1",
     "trade/2026-12-02/midday-scan/1"
    ],
-   "week": null
+   "week": "2026-12-04"
   },
   "2026-12-03": {
    "fills": [],
@@ -2879,7 +2879,7 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1"
    ],
-   "week": null
+   "week": "2026-12-04"
   },
   "2026-12-04": {
    "fills": [],
@@ -2890,7 +2890,7 @@
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1"
    ],
-   "week": null
+   "week": "2026-12-04"
   }
  },
  "entries": {
@@ -8980,7 +8980,7 @@
     "XLP"
    ],
    "title": "Pre-Market Research (Monday, Cyber Monday / AI rebound)",
-   "week": null
+   "week": "2026-12-04"
   },
   "research/2026-12-01/pre-market-research/1": {
    "date": "2026-12-01",
@@ -9006,7 +9006,7 @@
     "XLP"
    ],
    "title": "Pre-Market Research (Tuesday, JOLTS / ISM)",
-   "week": null
+   "week": "2026-12-04"
   },
   "research/2026-12-02/pre-market-research/1": {
    "date": "2026-12-02",
@@ -9029,7 +9029,7 @@
     "XLP"
    ],
    "title": "Pre-Market Research (Wednesday, ADP / CRM-SNOW AMC)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-04-27/eod-snapshot/1": {
    "date": "2026-04-27",
@@ -14876,7 +14876,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 155, Monday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-11-30/midday-scan/1": {
    "date": "2026-11-30",
@@ -14895,7 +14895,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 155, Monday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-01/market-open-trades/1": {
    "date": "2026-12-01",
@@ -14914,7 +14914,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 156, Tuesday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-01/midday-scan/1": {
    "date": "2026-12-01",
@@ -14933,7 +14933,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 156, Tuesday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-02/market-open-trades/1": {
    "date": "2026-12-02",
@@ -14952,7 +14952,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 157, Wednesday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-02/midday-scan/1": {
    "date": "2026-12-02",
@@ -14971,7 +14971,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 157, Wednesday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-03/market-open-trades/1": {
    "date": "2026-12-03",
@@ -14990,7 +14990,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 158, Thursday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-03/midday-scan/1": {
    "date": "2026-12-03",
@@ -15009,7 +15009,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 158, Thursday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-04/market-open-trades/1": {
    "date": "2026-12-04",
@@ -15028,7 +15028,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 159, Friday)",
-   "week": null
+   "week": "2026-12-04"
   },
   "trade/2026-12-04/midday-scan/1": {
    "date": "2026-12-04",
@@ -15047,7 +15047,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 159, Friday)",
-   "week": null
+   "week": "2026-12-04"
   }
  },
  "generated_from": {
@@ -15068,7 +15068,7 @@
     "eod_snapshots": 149
    },
    "memory/WEEKLY-REVIEW.md": {
-    "weeks": 31
+    "weeks": 32
    },
    "state/events.jsonl": {
     "intents": 35,
@@ -20951,7 +20951,8 @@
     "trade/2026-12-04/midday-scan/1"
    ],
    "weeks": [
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-04"
    ]
   },
   "GEV": {
@@ -21475,7 +21476,8 @@
    ],
    "weeks": [
     "2026-11-20",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-04"
    ]
   },
   "LLY": {
@@ -21641,7 +21643,8 @@
     "2026-11-06",
     "2026-11-13",
     "2026-11-20",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-04"
    ]
   },
   "MPC": {
@@ -23105,7 +23108,8 @@
     "2026-11-06",
     "2026-11-13",
     "2026-11-20",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-04"
    ]
   },
   "WMT": {
@@ -23270,7 +23274,8 @@
     "2026-11-06",
     "2026-11-13",
     "2026-11-20",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-04"
    ]
   },
   "XLB": {
@@ -25139,7 +25144,8 @@
     "2026-11-06",
     "2026-11-13",
     "2026-11-20",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-04"
    ]
   },
   "XOM": {
@@ -26051,6 +26057,28 @@
     "JPM",
     "LLY",
     "MSFT",
+    "TMO",
+    "WMT",
+    "XLP"
+   ]
+  },
+  "2026-12-04": {
+   "closed_trades": [],
+   "ending": "2026-12-04",
+   "grade": "C-",
+   "line": 2248,
+   "open_positions": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
     "TMO",
     "WMT",
     "XLP"
