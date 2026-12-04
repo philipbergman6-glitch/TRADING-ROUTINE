@@ -2244,3 +2244,93 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 **+2.20% against an S&P up 3.43% (chained) — a -1.23pp relative loss after last week's +2.73pp gain.** Phase P&L back positive (+1.50%), the under-band streak closed in two sessions with the exit-3 refusal handled by the book, every validator, reconcile and protection check passed, and the book ends at 84% with 6/6 trailing protection. Not higher, because the mission metric was negative, no closed trade for four weeks, the refill went to another defensive sector rather than the tech leadership driving the rebound, and the benchmark chain now carries a 145-point drift. Not lower, because no rule was broken and nothing was lost to process.
 
 ---
+
+## Week ending 2026-12-04
+
+### Stats
+| Metric | Value |
+|--------|-------|
+| Starting portfolio | $101,502.18 (Mon Nov 30 AM = Fri Nov 27 logged close) |
+| Ending portfolio | $101,075.37 (broker equity at 21:02 UTC Fri Dec 4 — no EOD snapshot was logged this week) |
+| Week return | -$426.81 (-0.42%) |
+| S&P 500 week | +0.13% (7,297.49 Nov 27 → 7,306.78 Dec 4; chained from the prior week's logged close, which this week's fetch confirms exactly — no drift. A 14:31 ET quote read 7,307.47; the 0.69-point gap is immaterial, +0.14%) |
+| Bot vs S&P | -0.55% (UNDERPERFORMED) |
+| Trades | 0 new (W:0 / L:0 / open:6); 0 closed |
+| Win rate | n/a (0 closed) |
+| Best trade | n/a (no closed trades) |
+| Worst trade | n/a (no closed trades) |
+| Profit factor | n/a ($0 winners / $0 losers) |
+
+Arithmetic: week return = $101,075.37 - $101,502.18 = **-$426.81**; -426.81 / 101,502.18 = **-0.4205%**. Phase: $101,075.37 vs $100,000 = **+1.08%**.
+S&P chained = (7,306.78 - 7,297.49) / 7,297.49 = **+0.1273%**. Relative = -0.4205% - 0.1273% = **-0.55pp**.
+Day-by-day (broker `last_equity`, no EOD snapshots): Mon -$833.25 (to $100,668.93) · Tue -$870.44 (to $99,798.49) · Wed+Thu +$478.72 (to $100,277.21) · Fri +$798.16 (to $101,075.37). Sum -$426.81; Monday is taken off the logged 11/27 close ($101,502.18; broker's own 11/27 close $101,479.03, a $23.15 marking difference).
+Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues, 6 open lots match broker): **no round_trips exited Mon 11/30 - Fri 12/04.** W = 0, L = 0, open = 6; win rate and PF n/a. Realized **$0.00**. No entries (0/3). TRADE-LOG and blotter agree on every logged session.
+
+### Closed Trades
+| Ticker | Entry | Exit | P&L | Notes |
+|--------|-------|------|-----|-------|
+| — | — | — | — | No round trips exited this week. |
+
+### Open Positions at Week End
+| Ticker | Entry | Close | Unrealized | Stop |
+|--------|-------|-------|------------|------|
+| XLP | $83.76 | $92.62 | +$2,215.00 (+10.58%) | $84.375 (10% trail GTC, hwm $93.75) |
+| LLY | $1,400.98 | $1,423.2231 | +$222.43 (+1.59%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| DUK | $129.55 | $132.17 | +$183.40 (+2.02%) | $119.592 (10% trail GTC, hwm $132.88) |
+| TMO | $696.57 | $705.92 | +$140.25 (+1.34%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | $127.2073 | $126.80 | -$58.24 (-0.32%) | $119.871 (10% trail GTC, hwm $133.19) |
+| JPM | $326.3133 | $317.85 | -$253.90 (-2.59%) | $296.919 (10% trail GTC, hwm $329.91) |
+
+**Deployed:** $84,895.83 / $101,075.37 = **83.99%**, in band. Cash $16,179.54 (16.01%). **6 positions**, rule-3 max. Weights: **XLP ~22.9% (over the 20% cap on drift only — no trim) · WMT ~17.9% · LLY ~14.1% · TMO ~10.5% · JPM ~9.4% · DUK ~9.2%**. **Consumer Staples ≈ 40.9%, Health Care ≈ 24.6%, Financials ≈ 9.4%, Utilities ≈ 9.2%.** Protection 6/6 one-for-one, all 10% trails, none lowered (DUK, JPM, XLP hwm raised). Cushions: WMT 5.46%, JPM 6.59%, LLY 6.71%, TMO 7.24%, XLP 8.90%, DUK 9.52% — none within 3% (TMO touched the 3.00% line at 12/02 market-open and recovered). `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Bans: Energy to 12/08, Financials to 12/18.
+
+### What Worked
+- **Risk machinery held through a broken data pipeline:** protection 6/6 one-for-one every session, no stop lowered, three hwms raised by the broker, `blotter --check` exit 0 and coordinator clean every run, `strategy_version.py` exit 0 everywhere.
+- **The deployment gate failed closed, as designed:** with the EOD series stale, `deployment_status.py` exit 4 stopped market-open 12/03 and 12/04 rather than computing rule 12 on bad data — and the book was full, so nothing was missed.
+- **Health Care recovered:** TMO went from a 3.00% cushion (12/02 open) to +1.34%, LLY to +1.59% — patience, not a manual cut, was right.
+- Phase P&L stayed positive (+1.08%) in a flat, choppy tape.
+
+### What Didn't Work
+- **-0.55pp vs the S&P** — third relative loss in four weeks; the defensive book bled Mon–Tue (-$1,704) on the rotation into AI/tech, then only partly recovered.
+- **Daily-summary wrote no EOD snapshot all week** (last 11/27): five runs recorded start/finish with no TRADE-LOG entry. That starved `deployment_status.py`, STOPPED two market-opens, and this review had to rebuild the week from broker `last_equity`. Highest-priority defect.
+- **Pre-market wrote no RESEARCH-LOG entry on 12/03 or 12/04** (same exit-4 cascade) — no research on NFP day.
+- No closed trade for a fifth straight week; no Info Tech exposure; XLP still over 20% on drift.
+
+### Key Lessons
+- **A run that records "finish" without its artifact is a silent failure.** The run-record should carry an incident when the daily-summary's EOD entry is missing; four days passed before anything stopped.
+- One fragile input (EOD snapshot) gating two downstream routines turns a logging bug into a trading outage — fail-closed is correct, but the source must alarm the same day.
+- The defensive tilt remains a beta trade: three weeks chained from 11/13 the bot is -1.95% vs S&P -3.04% (+1.09pp), all from the 11/20 week.
+
+### Adjustments for Next Week
+- **First: fix daily-summary so it writes the EOD snapshot** (and backfill 12/04 at minimum) before Monday's market-open, or `deployment_status.py` exits 4 again.
+- In band (84.0%), 6/6 — no slot. Hold; let trails work, cut only at -7%. Week slots reset Mon 12/07 (0/3).
+- Nearest cushions WMT 5.46% (ex-div 12/11), JPM 6.59%. Next entry from an unbanned, unsaturated sector — Info Tech or Utilities (SO); no Staples or Financials. Energy ban lifts 12/08.
+- FOMC 12/08-09, CPI 12/10, PPI 12/15.
+
+### Proposed Rule Change (rule 15 — sector/factor exposure cap) — RE-PROPOSED, tenth week, text unchanged
+
+**Not applied.** `memory/TRADING-STRATEGY.md` is hash-pinned (active **v1.3**); the owner applies the change and bumps the version.
+
+**Proposed text (identical to the last nine weeks):**
+
+> 15. Sector exposure cap — no more than 35% of equity in any one GICS sector,
+>     counting broad-sector ETFs and single names together (an ETF counts at
+>     100% toward its own sector). Measured at the moment of entry against
+>     post-trade equity: a buy that would take a sector above 35% is rejected
+>     and the next-ranked candidate is taken instead. The cap never forces a
+>     sale — an existing overweight reached by appreciation or by a stop-out
+>     elsewhere is held and decays naturally, but no new position may be added
+>     in an over-cap sector until it is back under 35%. The reason for any
+>     candidate rejected by this cap is logged in that session's pre-market
+>     RESEARCH-LOG entry.
+
+**New evidence from this week:**
+- No entry, so no breach by entry; Staples held ~41% by drift all week (no trim, consistent with the proposed text).
+- The Mon–Tue drawdown (-$1,704) was the defensive→tech rotation hitting WMT/XLP — Staples concentration is again the main driver of the relative result.
+
+**Would start:** v1.4, on owner approval.
+
+### Overall Grade: C-
+
+**-0.42% against an S&P up 0.13% (chained) — a -0.55pp relative loss, the third in four weeks.** Protection, reconcile and fail-closed gates all worked; nothing was lost to a broken rule. Not higher, because the mission metric was negative, there was no trade and no closed trade for a fifth week, and the daily-summary produced no EOD snapshot all week — stopping two market-opens and two pre-market logs. Not lower, because the outage cost no money (book full, in band) and every safety check held.
+
+---
