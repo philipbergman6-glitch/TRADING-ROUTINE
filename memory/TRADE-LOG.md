@@ -5356,3 +5356,13 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Stops:** DUK 10% trail $119.5785 (8.43% cushion) · JPM 10% trail $296.919 (7.74%) · LLY 10% trail $1,327.725 (3.91%) · TMO 10% trail $654.804 (6.42%) · WMT 10% trail $119.871 (4.65%) · XLP 10% trail $84.132 (7.77%).
 
 **Live state (17:05 UTC):** equity $100,072.35, cash $16,179.54, LMV $83,892.81 → deployed **83.83%** (in band); 6 positions. EOD snapshot still stale (last 2026-11-27) — open issue from market-open.
+
+---
+
+### 2026-12-04 — Market-Open (Day 159, Friday)
+
+**No trades.** STOP at STEP 2c — `deployment_status.py` exit 4: "latest EOD snapshot 2026-11-27 is 7 days from 2026-12-04; session count untrustworthy (max 5)". Emailed "DEPLOYMENT STATE UNAVAILABLE 2026-12-04" (delivery=unverified, restricted key). STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `market-open-20261204T133316Z-6db8ca`. Week of 2026-11-30 trade count: **0/3**.
+
+**Root cause (persisting):** no EOD snapshot since 2026-11-27; today's pre-market run again wrote no RESEARCH-LOG entry (inline pre-market STEP 2c hits the same exit 4). Book is full (6/6, ~84% deployed) so no buy was planned regardless.
+
+**Checks:** `coordinator.py status` exit 0, no holder/intents. STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 13:35 UTC: equity $101,203.34, cash $16,179.54, LMV $85,023.80 (~84.0%, in band). Stops: DUK $119.5785 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). Worst unrealized JPM -1.01%, above -7% cut line; no stop within 3% (nearest TMO 6.4%, LLY 6.2%).
