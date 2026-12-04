@@ -22,6 +22,13 @@ def test_session_window_is_exchange_hours_in_utc():
     assert session_window(DAY) == (t(13, 30), t(20, 0))
 
 
+def test_session_window_uses_early_close_on_black_friday():
+    bf = date(2026, 11, 27)
+    open_, close = session_window(bf)
+    assert open_ == datetime(2026, 11, 27, 14, 30, tzinfo=Z)
+    assert close == datetime(2026, 11, 27, 18, 0, tzinfo=Z)
+
+
 def test_checks_every_thirty_minutes_meet_the_level():
     checks = [t(13, 0) + timedelta(minutes=30 * i) for i in range(16)]
     assert staleness_breaches(checks, DAY, now=t(22)) == []

@@ -1,5 +1,29 @@
 # Engineering handoff
 
+Updated: **2026-12-04**. Baseline: branch `cursor/market-holidays-reconcile-79da`.
+
+## Session 2026-12-04: NYSE calendar fixes EOD reconcile + deployment gate
+
+- **Root cause (production):** `rebuild_days` required a SIP bar on every
+  `portfolio-history` session date. Alpaca stamps Thanksgiving **2026-11-26**
+  even though the exchange was closed; with DUK held, `reconcile_equity.py`
+  exited 4 (`no close for DUK on 2026-11-26`) from **2026-11-30** onward, so
+  daily-summary STOPped before writing EOD snapshots. Market-open **2026-12-03**
+  then hit a separate bug: `deployment_status.py` measured log staleness in
+  **calendar** days (6 > 5), so STEP 2c failed even though only three **trading**
+  sessions had passed since the last EOD.
+- **Fix:** `risk_engine/market_calendar.py` (NYSE full closures + early closes).
+  `close_for_session` carries the prior trading day's SIP close onto closed
+  dates; blotter cooldown/ban session math uses trading sessions; protection
+  SLA and coordinator lease timing honor early closes; deployment staleness
+  counts trading sessions (`MAX_STALE_TRADING_SESSIONS = 5`).
+- **Checks:** offline suite **1018 passed** (`pytest -q -m 'not integration'`),
+  `doctor.py` OK, `git diff --check` clean.
+- **Owner:** merge and let the next daily-summary run refresh EOD snapshots;
+  Resend send-only (#147) and dispatcher (#130) unchanged.
+
+---
+
 Updated: **2026-10-16**. Baseline: GitHub main **`397ddc7`** (code tip
 `518cd3f`, PR #188; later commits are routine logs and state records). The
 v1 freeze milestone (#93) closed on 2026-10-13 and is tagged `v1-baseline`
