@@ -5366,3 +5366,17 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Root cause (persisting):** no EOD snapshot since 2026-11-27; today's pre-market run again wrote no RESEARCH-LOG entry (inline pre-market STEP 2c hits the same exit 4). Book is full (6/6, ~84% deployed) so no buy was planned regardless.
 
 **Checks:** `coordinator.py status` exit 0, no holder/intents. STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 13:35 UTC: equity $101,203.34, cash $16,179.54, LMV $85,023.80 (~84.0%, in band). Stops: DUK $119.5785 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.132 (all 10% trail GTC). Worst unrealized JPM -1.01%, above -7% cut line; no stop within 3% (nearest TMO 6.4%, LLY 6.2%).
+
+---
+
+### 2026-12-04 — Midday Scan (Day 159, Friday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261204T170359Z-16b28a`. Week of 2026-11-30 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`. No stop within 3% of price.
+
+**STEP 3:** no position ≤ -7%. Worst JPM -2.17%; WMT +0.09%, TMO +0.58%, DUK +1.90%, LLY +2.25%, XLP +10.76%. **STEP 4:** `--print-required` 10 (max gain XLP +10.76%); all trails already 10 → nothing to tighten. **STEP 5:** no thesis broken (no company-specific news, moves modest). **STEP 6:** skipped (no sharp unexplained move).
+
+**Stops:** DUK 10% trail $119.592 (9.41% cushion; hwm $132.88) · JPM 10% trail $296.919 (6.99%) · LLY 10% trail $1,327.725 (7.31%) · TMO 10% trail $654.804 (6.54%) · WMT 10% trail $119.871 (5.85%) · XLP 10% trail $84.375 (9.05%; hwm $93.75).
+
+**Live state (17:05 UTC):** equity $101,227.99, cash $16,179.54, LMV $85,048.45 → deployed **84.02%** (in band); 6 positions. EOD snapshot still stale (last 2026-11-27) — open issue from market-open.
