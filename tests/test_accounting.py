@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from risk_engine.accounting import (
+    close_for_session,
     DayRow, cash_after, holdings_after, parse_activities, rebuild_days, session_equity,
     unexplained,
 )
@@ -93,6 +94,13 @@ def test_a_recorded_exception_explains_a_difference_only_at_its_recorded_size():
     drifted = {date(2026, 4, 29): ("stale mark", Decimal("-40"))}
     rows = rebuild_days(fills, flows, CLOSES, BROKER, Decimal("1"), drifted)
     assert rows[2].status == "UNEXPLAINED" and len(unexplained(rows)) == 1
+
+
+def test_close_for_session_carries_last_trading_day_on_holidays():
+    wed = date(2026, 11, 25)
+    thu = date(2026, 11, 26)
+    closes = {("DUK", wed): Decimal("121.50")}
+    assert close_for_session(closes, "DUK", thu) == Decimal("121.50")
 
 
 def test_a_missing_close_for_a_held_symbol_is_an_error_not_a_zero():

@@ -17,6 +17,8 @@ from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Iterable, Mapping
 
+from .market_calendar import session_after as _session_after
+from .market_calendar import sessions_between as _sessions_between
 from .models import to_money
 
 __all__ = [
@@ -189,33 +191,17 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
 
 
 def sessions_between(start: date, end: date) -> int:
-    """Weekday count in (start, end]. Holidays are not subtracted, which makes a
-    cooldown expire no earlier than the true session count would."""
-    if end < start:
-        raise ValueError("end must not precede start")
-    count, day = 0, start
-    while day < end:
-        day += timedelta(days=1)
-        if day.weekday() < 5:
-            count += 1
-    return count
+    """NYSE trading sessions in (start, end]."""
+    return _sessions_between(start, end)
 
 
 def session_after(start: date, sessions: int) -> date:
-    """The weekday that is `sessions` weekdays after `start`, counted as
-    sessions_between counts them: sessions_between(start, result) == sessions."""
-    if sessions <= 0:
-        raise ValueError("sessions must be positive")
-    day, count = start, 0
-    while count < sessions:
-        day += timedelta(days=1)
-        if day.weekday() < 5:
-            count += 1
-    return day
+    """The trading session `sessions` sessions after `start` (sessions_between counts)."""
+    return _session_after(start, sessions)
 
 
 def cooldown_symbols(blotter: Blotter, today: date, sessions: int) -> frozenset[str]:
-    """Rule 14: names whose latest exit is within `sessions` weekdays of today."""
+    """Rule 14: names whose latest exit is within `sessions` trading sessions of today."""
     if sessions <= 0:
         return frozenset()
     latest: dict[str, date] = {}

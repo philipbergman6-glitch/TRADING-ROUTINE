@@ -23,6 +23,7 @@ from typing import Any, Iterable, Mapping
 from zoneinfo import ZoneInfo
 
 from .blotter import Fill, parse_fills
+from .market_calendar import is_trading_session, prior_trading_session
 from .models import to_money
 
 EASTERN = ZoneInfo("America/New_York")
@@ -99,6 +100,18 @@ def holdings_after(fills: Iterable[Fill]) -> dict[str, Decimal]:
     return {s: q for s, q in held.items() if q != 0}
 
 
+def close_for_session(closes: Mapping[tuple[str, date], Decimal], symbol: str, session: date) -> Decimal:
+    """SIP close on `session`, or the prior trading day's close when `session` is closed."""
+    direct = closes.get((symbol, session))
+    if direct is not None:
+        return direct
+    if not is_trading_session(session):
+        prior = closes.get((symbol, prior_trading_session(session)))
+        if prior is not None:
+            return prior
+    raise ValueError(f"no close for {symbol} on {session.isoformat()}; cannot price held shares")
+
+
 def session_equity(timestamps: Iterable[int], equity: Iterable[Any]) -> dict[date, Decimal]:
     """Portfolio-history arrays -> {session: equity}. Zero points (pre-funding) are dropped."""
     ts, eq = list(timestamps), list(equity)
@@ -148,10 +161,7 @@ def rebuild_days(fills: list[Fill], flows: list[CashFlow], closes: Mapping[tuple
         holdings = {s: q for s, q in held.items() if q != 0}
         market_value = Decimal(0)
         for symbol, qty in sorted(holdings.items()):
-            close = closes.get((symbol, session))
-            if close is None:
-                raise ValueError(f"no close for {symbol} on {session.isoformat()}; cannot price {qty} held shares")
-            market_value += qty * close
+            market_value += qty * close_for_session(closes, symbol, session)
         rebuilt = cash + market_value
         diff = rebuilt - broker[session]
         if abs(diff) <= tolerance:

@@ -17,9 +17,11 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from risk_engine.market_calendar import REGULAR_CLOSE, SESSION_OPEN as MARKET_OPEN, session_close_time
+
 EXCHANGE_TZ = ZoneInfo("America/New_York")
-SESSION_OPEN = time(9, 30)
-SESSION_CLOSE = time(16, 0)
+SESSION_OPEN = MARKET_OPEN
+SESSION_CLOSE = REGULAR_CLOSE
 MAX_DELAY = timedelta(minutes=90)
 
 
@@ -30,9 +32,12 @@ def _aware(stamp: datetime, what: str) -> datetime:
 
 
 def session_window(day: date) -> tuple[datetime, datetime]:
-    """Regular-session open and close of `day` as aware UTC datetimes."""
+    """Session open and close of `day` as aware UTC datetimes (early closes included)."""
+    close_at = session_close_time(day)
+    if close_at is None:
+        raise ValueError(f"{day.isoformat()} is not a trading session")
     open_ = datetime.combine(day, SESSION_OPEN, tzinfo=EXCHANGE_TZ)
-    close = datetime.combine(day, SESSION_CLOSE, tzinfo=EXCHANGE_TZ)
+    close = datetime.combine(day, close_at, tzinfo=EXCHANGE_TZ)
     return open_.astimezone(ZoneInfo("UTC")), close.astimezone(ZoneInfo("UTC"))
 
 
