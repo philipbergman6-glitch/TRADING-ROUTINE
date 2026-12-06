@@ -17,8 +17,8 @@ name: protection-monitor
 # Exit 9 = the alert email could not be delivered (scripts/email.sh); the job
 # fails so the heartbeat's workflow_run trigger and GitHub's own notifications
 # become the fallback signal. An email sent with a send-only Resend key cannot
-# be verified: a warning plus one issue a day (scripts/alert_unverified.sh),
-# not a failure (ticket #147).
+# be verified: a warning plus a daily note on one rolling issue
+# (scripts/alert_unverified.sh), not a failure (tickets #147, #241).
 #
 # run-name stamps the mode into the run's display_title, the only place the
 # Actions run list exposes it: scripts/heartbeat.py counts only

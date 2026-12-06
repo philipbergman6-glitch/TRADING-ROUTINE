@@ -105,3 +105,14 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
   exists. A rejected send (2), a verified bounce (4) and any other unreadable
   status (5) still fail. The fix that restores verification is the owner's: a
   full-access key in the repository secret.
+
+## Amendment 2026-12-06: one rolling issue, not one a day
+
+The dated issue per day ("ALERT DELIVERY UNVERIFIED <date>") opened 39 issues
+from 2026-10-13 to 2026-12-05 while the key stayed send-only: noise that buried
+the tracker and said nothing new after the first. `scripts/alert_unverified.sh`
+now keeps one rolling issue, "ALERT DELIVERY UNVERIFIED: Resend key is
+send-only": it opens it the first time, adds at most one comment per affected
+UTC day ("Unverified on <date>"), and reopens it if it was closed while the key
+is still send-only. The workflow warning is unchanged. Closing the issue is the
+owner's acknowledgement once a full-access key is in place (ticket #241).
