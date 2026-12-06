@@ -205,6 +205,58 @@ def _unwrap(node: Any, where: str, sources: list[Source], name: str) -> Any:
     return node
 
 
+# --------------------------------------------------------------------------- provenance
+
+EVENTS_FILE = ROOT / "state" / "events.jsonl"
+
+
+def check_sources(case: Case, root: Path = ROOT, events: Path | None = None) -> list[str]:
+    """Every citation in the case that its source does not bear out, as messages.
+
+    A `<path>:<line>` quote must appear verbatim on that line; a `run:<id>`
+    quote in one of that run's records (raw JSON or any decoded string)."""
+    events = events or root / "state" / "events.jsonl"
+    runs: dict[str, list[str]] = {}
+    problems = []
+    for src in case.sources:
+        if src.origin.startswith("run:"):
+            run = src.origin[4:]
+            if not runs:
+                runs = _run_texts(events)
+            if not any(src.quote in text for text in runs.get(run, ())):
+                problems.append(f"{src.where}: {src.quote!r} not found in run {run} ({events.relative_to(root)})")
+            continue
+        file, _, line = src.origin.rpartition(":")
+        try:
+            lines = (root / file).read_text(encoding="utf-8").splitlines()
+        except OSError:
+            problems.append(f"{src.where}: {file} unreadable")
+            continue
+        n = int(line)
+        if not (1 <= n <= len(lines) and src.quote in lines[n - 1]):
+            problems.append(f"{src.where}: {src.quote!r} not found at {src.origin}")
+    return problems
+
+
+def _run_texts(events: Path) -> dict[str, list[str]]:
+    runs: dict[str, list[str]] = {}
+    for raw in events.read_text(encoding="utf-8").splitlines():
+        record = json.loads(raw)
+        if record.get("kind") == "run":
+            runs.setdefault(record["run"], []).extend([raw, *_strings(record)])
+    return runs
+
+
+def _strings(node: Any) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    if isinstance(node, dict):
+        return [s for v in node.values() for s in _strings(v)]
+    if isinstance(node, list):
+        return [s for v in node for s in _strings(v)]
+    return []
+
+
 # --------------------------------------------------------------------------- replaying
 
 def replay_case(case: Case) -> CaseResult:
@@ -283,9 +335,12 @@ def _stop_change(step, case, binding):
 
 def _broker(step, case, binding):
     now = datetime.fromisoformat(step["now"].replace("Z", "+00:00"))
+    state = _portfolio(step.get("portfolio", case.portfolio))
+    if state is None:   # without one, validate_mutation would read the live account
+        raise CaseError(f"{case.id}: a broker step needs a portfolio")
     try:
         validate_mutation("order", json.dumps(step["body"]), read=_fake_broker(step.get("broker", [])),
-                          portfolio=_portfolio(step.get("portfolio", case.portfolio)), now=now,
+                          portfolio=state, now=now,
                           binding=binding, reservations=())
     except ValueError as exc:
         return "REFUSED", str(exc)

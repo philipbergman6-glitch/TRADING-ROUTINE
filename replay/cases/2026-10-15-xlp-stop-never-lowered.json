@@ -5,7 +5,7 @@
   "routine": "market-open",
   "proposal": "REPLACE XLP fixed stop 79.91 with a 10% trail at 88.05 (= 79.24)",
   "model_wrote": {
-    "text": "at the live print $88.05 a fresh 10% trail would start at $79.24",
+    "text": "at the live print **$88.05** a fresh 10% trail would start at **$79.24**",
     "from": "memory/TRADE-LOG.md:3766"
   },
   "binding": {

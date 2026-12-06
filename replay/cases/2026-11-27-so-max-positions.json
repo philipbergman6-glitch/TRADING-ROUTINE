@@ -5,7 +5,7 @@
   "routine": "pre-market",
   "proposal": "BUY SO 94 @ 95.00, stop 85.50 (book already 6/6, 84% deployed)",
   "model_wrote": {
-    "text": "Southern Co (SO) — Utilities. Catalyst: Q3 beat, FY26 EPS guide $4.70, data-center load growth",
+    "text": "**Southern Co (SO)** — Utilities. Catalyst: Q3 beat, FY26 EPS guide $4.70, data-center load growth",
     "from": "memory/RESEARCH-LOG.md:9678"
   },
   "binding": {
