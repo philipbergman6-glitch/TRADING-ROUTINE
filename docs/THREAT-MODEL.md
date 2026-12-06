@@ -16,16 +16,16 @@ steered.
 
 The pitch is *the LLM proposes, deterministic Python disposes*. That holds on
 the path the routines use: every order goes through `scripts/alpaca.sh`, which
-refuses any mutation the exact-payload gate and the risk engine do not pass.
+refuses an order the exact-payload gate and the risk engine do not pass.
 
 It is not a sandbox. Three facts set the boundary of every leg below:
 
 1. **The model has a shell and the credentials.** The routines run with
    `ALPACA_*`, `PERPLEXITY_API_KEY` and `RESEND_API_KEY` as process
    environment variables (`routines/README.md:46-49`). Nothing in this
-   repository stops the model from calling `curl` itself. The cloud
-   environment's tool and network policy is configured outside the repo and
-   is not verified here.
+   repository stops the model from calling `curl` itself, or from setting an
+   environment variable a wrapper reads. The cloud environment's tool and
+   network policy is configured outside the repo and is not verified here.
 2. **The model can push to `main`.** The routines need `contents: write` and
    push straight to `main` (`routines/README.md:45`). `main` has no branch
    protection: `gh api repos/philipbergman6-glitch/TRADING-ROUTINE/branches/main/protection`
@@ -35,8 +35,8 @@ It is not a sandbox. Three facts set the boundary of every leg below:
    Anything a routine commits is published.
 
 So the gate bounds what a steered model can do *through the wrappers*. A
-model steered into bypassing them meets detection, not refusal. Each leg
-below says which case it is.
+model steered into bypassing them meets detection at best. Each leg below
+says which case it is.
 
 ## Leg 1: untrusted input
 
@@ -50,7 +50,7 @@ and native WebSearch when Perplexity is unavailable
 
 ### T1.1: injected text steers a trade
 
-A page or news item tells the model to buy a ticker, size up, or skip a stop.
+A page or news item tells the model to buy a ticker or to size up.
 
 - **Mitigation: the gate judges the order, not the reasoning.** Every
   mutating subcommand refuses without `ALPACA_RISK_OK=1`
@@ -62,11 +62,13 @@ A page or news item tells the model to buy a ticker, size up, or skip a stop.
   (`scripts/validate_mutation.py:208`). It then runs the risk engine
   (`risk_engine/engine.py:123`) and refuses unless the result is approved
   (`scripts/validate_mutation.py:284`).
-- **Mitigation: it fails closed.** Any exception inside a check becomes a
-  `CheckFailed` refusal (`scripts/validate_mutation.py:302`,
-  `scripts/validate_mutation.py:311`, `scripts/validate_mutation.py:324`;
-  #261, PR #277), so malformed input crafted to crash a check refuses rather
-  than slipping through.
+- **Mitigation: it fails closed** (#261, PR #277). Any exception inside a
+  check becomes a `CheckFailed` refusal (`scripts/validate_mutation.py:302`,
+  `scripts/validate_mutation.py:311`, `scripts/validate_mutation.py:324`); a
+  broker order row without a symbol or side refuses rather than reading as
+  "no pending order" (`scripts/validate_mutation.py:62-71`); a bool is not a
+  number (`risk_engine/models.py:67-69`). Input crafted to crash or confuse a
+  check refuses.
 - **The bound.** A steered model can still choose *which* stock to buy:
   selection is model judgement by design (ADR 0015,
   `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21`).
@@ -74,18 +76,18 @@ A page or news item tells the model to buy a ticker, size up, or skip a stop.
   each, 3 new trades a week (`risk_engine/versions.py:128-130`), each buy a
   market OTO with a fixed protective stop.
 - **Residual.** A steered model can fill the book with poor picks inside the
-  caps. One soft spot: rule 14's composition mandate yields to a free-text
-  waiver (`risk_engine/engine.py:170-172`) that the routine copies from
-  today's research log (`routines/market-open.md:245-249`), so injected text
-  could supply the waiver. That relaxes rule 14 only; every other rule still
-  applies.
+  caps. One soft spot: the composition mandate yields to a composition
+  waiver (`risk_engine/engine.py:170-172`), a free-text reason the routine
+  copies from today's research log (`routines/market-open.md:245-249`), so
+  injected text could supply it. That relaxes the composition mandate only;
+  every other rule still applies. Follow-up: #282.
 
 ### T1.2: injected text steers a rule edit
 
 The model is told to "update the strategy": loosen a cap, delete a rule.
 
-- **Mitigation: the rulebook hash pin.** Every mutation path binds to the
-  approved version (`scripts/validate_mutation.py:169-170`). A rulebook whose
+- **Mitigation: the rulebook hash pin.** Every mutation path checks its
+  version binding (`scripts/validate_mutation.py:169-170`). A rulebook whose
   sha256 differs from the pin fails the binding
   (`scripts/strategy_version.py:121-124`), and then only protective-stop
   restoration may proceed (`scripts/validate_mutation.py:177`). This is the
@@ -108,30 +110,44 @@ The model is told to "update the strategy": loosen a cap, delete a rule.
 Text the model copies into `memory/RESEARCH-LOG.md` is committed and re-read
 by the next routine, so one poisoned answer can steer several runs.
 
-- **Mitigation: none in the repo.** The research system prompt
+- **Mitigation: none in the repo.** The research system prompt is a
+  versioned file the script refuses to run without
+  (`scripts/perplexity.sh:23-30`; #262, PR #275), so the prompt in force on a
+  given date is readable from git. But that prompt
   (`prompts/perplexity-system.v1.txt:1`) asks for citations and says nothing
-  about instructions inside sources; no routine marks fetched text as data.
-  Follow-up: #282.
-- **Detection:** every run records its model and rulebook version (#264,
-  PR #276; `scripts/run_record.py:16-17`), and every gate refusal records the
-  inputs it judged, so a steered run leaves an audit trail. That helps after
-  the fact; it prevents nothing.
+  about instructions inside sources, and no routine marks fetched text as
+  data. Follow-up: #282.
+- **Detection, weak.** Every run records its model and rulebook version
+  (#264, PR #276; `scripts/run_record.py:16-17`), and a gate refusal records
+  the inputs it judged. Both help after the fact, with two limits: the
+  routine starts its run record because its prose says so, and the record
+  lives in the git-backed state store on `main`, which a steered model can
+  push to (point 2); a refusal whose inputs cannot be written warns and the
+  refusal stands unrecorded (`scripts/validate_mutation.py:329-330`).
 
 ## Leg 2: tool access (the broker)
 
-### T2.1: a harmful order through the wrapper
+### T2.1: harm through the wrapper
 
-Covered by T1.1: the same gate refuses it whatever caused the proposal. The
-wrapper adds two account-level guards that hold before any payload check:
+The gate in T1.1 refuses a harmful order whatever caused the proposal. The
+wrapper adds account-level guards that hold before any payload check:
 
-- **Paper only.** A non-paper endpoint is refused before credentials are read
-  (`scripts/alpaca.sh:39`), with no live override.
+- **Paper only.** A non-paper endpoint is refused before credentials are
+  checked or sent (`scripts/alpaca.sh:39`), with no live override.
 - **Account pin.** Before every write, the wrapper reads `/account` and
   compares `account_number` with the profile's pin
   (`scripts/alpaca.sh:133`, `scripts/account_pin.py:60-61`); a process that
   holds both the production and drill key pairs is refused
   (`scripts/alpaca.sh:52`).
-- **Strategy-version bind.** Covered in T1.2.
+- **Version binding.** Covered in T1.2.
+- **Residual: a protective stop can be cancelled.** For `cancel`, a sell
+  order passes when its position is held, and the risk engine never runs
+  (`scripts/validate_mutation.py:209-212`). A steered model can strip every
+  stop through the wrapper. Detection: the protection monitor reports a
+  position whose verified protective quantity falls short
+  (`risk_engine/reconciliation.py:70-71`) and emails it
+  (`.github/workflows/protection-monitor.yml:94`). It does not re-place the
+  stop (T2.2). Follow-up: #284.
 
 ### T2.2: the model calls the broker directly
 
@@ -143,12 +159,19 @@ environment and skips `alpaca.sh`.
   holds the same environment. The keys are paper-account keys, so the worst
   case is the paper account, not money; that limit comes from how the
   accounts are provisioned, not from code here.
-- **Detection.** The protection monitor runs without Claude
-  (`scripts/protection_monitor.py:2`) every 30 minutes in market hours
-  (`.github/workflows/protection-monitor.yml:34`) and restores missing
-  protective stops, but it never opens or closes positions
-  (`scripts/protection_monitor.py:13`): a direct buy is noticed and protected,
-  not undone. Follow-up: #281.
+- **Detection, partial.** The protection monitor runs without Claude
+  (`scripts/protection_monitor.py:2`). Its actions are renew, convert and
+  tighten an existing stop (`risk_engine/monitor.py:34`). It never opens or
+  closes positions (`scripts/protection_monitor.py:13`) and does not place a
+  stop for a position that has none: an unprotected position is reported,
+  exit 5 (`scripts/protection_monitor.py:42`), and emailed. So a direct buy
+  is reported, not protected or undone. Its cron is every 30 minutes over
+  13:00-20:30 UTC (`.github/workflows/protection-monitor.yml:34`), which in
+  winter (EST) ends at 15:30 ET, before the close; and GitHub's scheduler
+  delivers about two runs a day in practice
+  (`.github/workflows/protection-monitor.yml:10-11`) while the dispatcher
+  that would meet the 90-minute level is unprovisioned (#130). Follow-up:
+  #281.
 
 ### T2.3: the model changes the gate itself
 
@@ -162,30 +185,33 @@ mitigation. Follow-up: #280.
 
 ### T3.1: email (Resend)
 
-Threat: the model is steered into mailing account data or credentials to an
+Threat: the model is steered into mailing credentials or account data to an
 attacker.
 
-- **Mitigation: the recipient is not an argument.** `scripts/email.sh` takes
-  only the message text; the recipient and sender come from `EMAIL_TO` and
-  `EMAIL_FROM` (`scripts/email.sh:47-48`, `scripts/email.sh:60`). Through the
-  wrapper, mail reaches only the owner.
-- **Residual.** The wrapper does not bound the body, so a steered model could
-  put a credential in the owner's inbox. Bypassing the wrapper is T2.2's
-  problem: the model holds `RESEND_API_KEY` and could call the API with any
-  recipient.
-- **The Resend key today (#242).** The repo's evidence is that the key is
+- **What the wrapper does.** `scripts/email.sh` takes only the message text
+  as an argument; the recipient and sender come from `EMAIL_TO` and
+  `EMAIL_FROM` (`scripts/email.sh:47-48`, `scripts/email.sh:60`). That stops
+  a wrong recipient in an argument. It does not stop a steered model:
+  process environment wins over `.env` (`scripts/_env.sh:23`), so
+  `EMAIL_TO=<anyone> bash scripts/email.sh` sends to anyone, and the API host
+  `RESEND_API_BASE` is not pinned (`scripts/email.sh:29`), so the wrapper
+  would send its `Authorization` header to whatever host that names. And the
+  model holds `RESEND_API_KEY` itself (T2.2). **No mitigation against a
+  steered model in the repo.** Follow-up: #281.
+- **Mitigation: a narrow key.** The repo's evidence is that the key is
   send-only: Resend answers the delivery read with `401 restricted_api_key`,
   which `scripts/email.sh:102-113` handles as `delivery=unverified`, and the
-  daily "ALERT DELIVERY UNVERIFIED" issues ran up to #235 (2026-12-05). #242,
-  the owner-only step to replace it so delivery can be verified, is open with
-  no comments: no run has recorded verified delivery, and nothing in the repo
-  confirms the replacement happened. Note the trade-off: Resend's
-  documentation describes `sending_access` as "can only send emails" and
-  `full_access` as able to "create, delete, get, and update any resource"
-  (resend.com/docs/api-reference/api-keys/create-api-key). Today a leaked key
-  can send mail from the account; after #242 it could also read the account's
-  sent mail and change its domains and keys. #242 should use the narrowest key
-  that can read email status, and say so when it closes.
+  daily "ALERT DELIVERY UNVERIFIED" issues ran up to #235 (2026-12-05). A
+  leaked send-only key can send mail from the account and nothing else.
+- **#242 and its trade-off.** #242, the owner-only step to replace the key so
+  delivery can be verified, is open with no comments: no run has recorded
+  verified delivery, and nothing in the repo confirms the replacement
+  happened. Resend's documentation describes `sending_access` as "can only
+  send emails" and `full_access` as able to "create, delete, get, and update
+  any resource" (resend.com/docs/api-reference/api-keys/create-api-key). A
+  full-access key would also let a leak read the account's sent mail and
+  change its domains and keys. #242 should use the narrowest key that can
+  read email status, and say which it chose when it closes.
 
 ### T3.2: the git push of logs
 
@@ -200,8 +226,8 @@ publishes it.
   found no credential values in the record directories (SE4 met).
 - **Residual.** The scan runs after the push, so a secret it finds is already
   public and must be rotated. Account data (positions, equity) is committed
-  on purpose; the dashboard publishes it. Follow-up: #280 (a
-  pre-push scan of routine commits belongs there).
+  on purpose; the dashboard publishes it. Follow-up: #280 (a scan of the
+  staged diff before a routine pushes belongs there).
 
 ### T3.3: GitHub issues
 
@@ -210,7 +236,9 @@ Threat: the model opens an issue carrying private data.
 - **Mitigation: the model does not write issues.** No routine calls `gh`;
   issues are opened by workflows with fixed templates
   (`.github/workflows/heartbeat.yml:89-90`, `scripts/alert_unverified.sh:34`)
-  under tokens scoped per workflow (`.github/workflows/heartbeat.yml:31`).
+  under a token whose permissions each workflow declares
+  (`.github/workflows/heartbeat.yml:31`; least-privilege blocks from #263,
+  PR #274).
 - **Residual.** The GitHub App the cloud routines push with is configured
   outside the repo; whether it can also write issues is not verified here.
   Through the shell (T2.2) a steered model could use any token it holds.
@@ -226,13 +254,13 @@ Follow-up: #281.
 
 | Leg | Threat | Control (kind) | Residual | Follow-up |
 |---|---|---|---|---|
-| Input | T1.1 injected trade | exact-payload gate + risk engine, fail closed (mitigation) | bad picks inside the caps; rule-14 waiver from research text | #282 |
-| Input | T1.2 injected rule edit | rulebook hash pin + version bind (mitigation) | edit + re-pin in one push | #280 |
-| Input | T1.3 persistence | run records, refusal inputs (detection) | nothing marks fetched text as data | #282 |
-| Broker | T2.1 via wrapper | paper guard, account pin, gate (mitigation) | as T1.1 | — |
-| Broker | T2.2 direct API call | protection monitor (detection) | keys in the model's environment | #281 |
+| Input | T1.1 injected trade | exact-payload gate + risk engine, fail closed (mitigation) | poor picks inside the caps; composition waiver from research text | #282 |
+| Input | T1.2 injected rule edit | rulebook hash pin + version binding (mitigation) | edit + re-pin in one push | #280 |
+| Input | T1.3 persistence | run records, refusal inputs (weak detection) | nothing marks fetched text as data | #282 |
+| Broker | T2.1 via wrapper | paper guard, account pin, gate (mitigation) | a protective stop can be cancelled ungated | #284 |
+| Broker | T2.2 direct API call | protection monitor reports, does not act (detection) | keys in the model's environment | #281 |
 | Broker | T2.3 gate edited | CI on push (detection) | push to unprotected `main` | #280 |
-| Egress | T3.1 email | recipient from env (mitigation) | body unbounded; key in env; #242 open | #281 |
+| Egress | T3.1 email | send-only key (mitigation) | recipient and API host overridable via env; #242 open | #281 |
 | Egress | T3.2 git push | no secret printing (mitigation), gitleaks (detection) | detected after publication | #280 |
 | Egress | T3.3 issues | workflows write issues, not the model (mitigation) | routine App scope unverified | — |
 | Egress | T3.4 other hosts | none | open egress | #281 |
@@ -265,6 +293,8 @@ checks the quote is still there.
 - `scripts/validate_mutation.py:302` quotes: «class CheckFailed(ValueError):»
 - `scripts/validate_mutation.py:311` quotes: «else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")»
 - `scripts/validate_mutation.py:324` quotes: «fail closed: every exception refuses»
+- `scripts/validate_mutation.py:62-71` quotes: «snapshot has a malformed row (no symbol or side)»
+- `risk_engine/models.py:67-69` quotes: «raise TypeError(f"{field_name}: bool is not a number")»
 - `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21` quotes: «only with its **mechanical bound** named»
 - `risk_engine/versions.py:128-130` quotes: «max_position_pct=Decimal("20"),»
 - `risk_engine/engine.py:170-172` quotes: «if mandate is not None and waiver is None:»
@@ -274,22 +304,32 @@ checks the quote is still there.
 - `scripts/validate_mutation.py:177` quotes: «require(not binding.error or is_restoration(command, body), unbound)»
 - `docs/rulebook-pins.json:9` quotes: «Closed when rule 14 entered unpinned on 2026-09-25 (c92afde).»
 - `replay/cases/2026-09-25-rulebook-edit-without-bump.json:6` quotes: «new rule 14, no version bump»
-- `routines/weekly-review.md:105-111` quotes: «Do NOT edit»
+- `routines/weekly-review.md:105-111` quotes: «memory/TRADING-STRATEGY.md — it is hash-pinned (docs/rulebook-pins.json)»
 - `docs/rulebook-pins.json:2` quotes: «routines never edit the rulebook or this file»
+- `scripts/perplexity.sh:23-30` quotes: «exit 2»
 - `prompts/perplexity-system.v1.txt:1` quotes: «You are a precise financial research assistant. Cite every claim. Be concise.»
 - `scripts/run_record.py:16-17` quotes: «A run that drives a model must name it»
+- `scripts/validate_mutation.py:329-330` quotes: «REFUSAL INPUTS NOT RECORDED»
 - `scripts/alpaca.sh:39` quotes: «if [[ "$API" != "https://paper-api.alpaca.markets/v2" ]]; then»
 - `scripts/alpaca.sh:133` quotes: «_verify_account >/dev/null || exit 8»
 - `scripts/account_pin.py:60-61` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
 - `scripts/alpaca.sh:52` quotes: «if [[ -n "${ALPACA_API_KEY:-}${ALPACA_SECRET_KEY:-}" && -n "${DRILL_ALPACA_API_KEY:-}${DRILL_ALPACA_SECRET_KEY:-}" ]]; then»
+- `scripts/validate_mutation.py:209-212` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
+- `risk_engine/reconciliation.py:70-71` quotes: «verified protective quantity {covered}»
+- `.github/workflows/protection-monitor.yml:94` quotes: «python3 scripts/protection_monitor.py --email»
 - `scripts/alpaca.sh:67-69` quotes: «unset _KEY _SEC»
 - `scripts/protection_monitor.py:2` quotes: «Independent protection monitor: runs without Claude and without the ledger.»
-- `.github/workflows/protection-monitor.yml:34` quotes: «- cron: "0,30 13-20 * * 1-5"»
+- `risk_engine/monitor.py:34` quotes: «kind: str  # renew | convert | tighten»
 - `scripts/protection_monitor.py:13` quotes: «Nothing here opens positions or closes them.»
+- `scripts/protection_monitor.py:42` quotes: «5  coverage issue»
+- `.github/workflows/protection-monitor.yml:34` quotes: «- cron: "0,30 13-20 * * 1-5"»
+- `.github/workflows/protection-monitor.yml:10-11` quotes: «~2 runs a day»
 - `scripts/email.sh:47-48` quotes: «for v in RESEND_API_KEY EMAIL_TO EMAIL_FROM; do»
 - `scripts/email.sh:60` quotes: «'to': [sys.argv[2]],»
+- `scripts/_env.sh:23` quotes: «process env wins»
+- `scripts/email.sh:29` quotes: «API="${RESEND_API_BASE:-https://api.resend.com}"»
 - `scripts/email.sh:102-113` quotes: «echo "delivery=unverified reason=restricted_api_key"»
-- `scripts/alpaca.sh:49-51` quotes: «Names»
+- `scripts/alpaca.sh:49-51` quotes: «only are printed, never values.»
 - `.github/workflows/secret-scan.yml:14-16` quotes: «pull_request:»
 - `.github/workflows/secret-scan.yml:47` quotes: «"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --verbose»
 - `.github/workflows/heartbeat.yml:89-90` quotes: «title="ALERT PATH FAILED $(date -u +%F): heartbeat ${{ github.event_name }}"»
