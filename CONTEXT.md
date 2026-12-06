@@ -188,6 +188,21 @@ loss, computed from broker fills. At two, that sector is closed to new entries
 positions in it stay on their stops.
 _Avoid_: sector exit, consecutive losers
 
+**Proposal**:
+A broker action someone wants taken (a sized entry, a close, a stop change)
+before any gate has judged it. Most come from the routine's model; the
+protection monitor's ladder makes its own. Only a proposal that every gate
+clears goes on to become an intent.
+_Avoid_: trade idea (pre-market's unsized candidate), order (what the broker
+holds), intent (already cleared to go)
+
+**Refusal**:
+A gate's recorded no to a proposal, naming the rule it breaks and why. A
+refused proposal reaches the broker in no form. Count refusals of the model's
+proposals apart from the monitor's own: only the first show the model being
+overruled.
+_Avoid_: rejection (the broker's word for an order it turns down), block, veto
+
 ### Execution identity
 
 **Intent**:
