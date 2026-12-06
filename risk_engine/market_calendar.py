@@ -11,10 +11,12 @@ from __future__ import annotations
 
 from datetime import date, time, timedelta
 from functools import lru_cache
+from types import MappingProxyType
+from typing import Mapping
 
-from zoneinfo import ZoneInfo
-
-EASTERN = ZoneInfo("America/New_York")
+# Rules below match the NYSE schedule from 2022 (Juneteenth's first year);
+# earlier years and one-off closures (days of mourning) are not modelled.
+FIRST_SUPPORTED_YEAR = 2022
 SESSION_OPEN = time(9, 30)
 REGULAR_CLOSE = time(16, 0)
 EARLY_CLOSE = time(13, 0)
@@ -71,6 +73,8 @@ def _thanksgiving(year: int) -> date:
 @lru_cache(maxsize=None)
 def full_closes(year: int) -> frozenset[date]:
     """Days with no regular cash equity session."""
+    if year < FIRST_SUPPORTED_YEAR:
+        raise ValueError(f"NYSE calendar not modelled before {FIRST_SUPPORTED_YEAR}: {year}")
     closed = {
         _observe_fixed(1, 1, year),
         _nth_weekday(year, 1, 0, 3),
@@ -87,7 +91,7 @@ def full_closes(year: int) -> frozenset[date]:
 
 
 @lru_cache(maxsize=None)
-def early_closes(year: int) -> dict[date, time]:
+def early_closes(year: int) -> Mapping[date, time]:
     """Shortened sessions still open for trading."""
     out: dict[date, time] = {}
     closed = full_closes(year)
@@ -103,7 +107,7 @@ def early_closes(year: int) -> dict[date, time]:
         july_three = date(year, 7, 3)
         if july_three.weekday() < 5 and july_three not in closed:
             out[july_three] = EARLY_CLOSE
-    return out
+    return MappingProxyType(out)  # cached: callers must not mutate
 
 
 def is_trading_session(day: date) -> bool:

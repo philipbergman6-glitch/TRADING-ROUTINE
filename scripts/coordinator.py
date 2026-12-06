@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
-from datetime import datetime, time as dtime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import json
 import os
@@ -62,7 +62,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from risk_engine import Reservation  # noqa: E402
-from risk_engine.market_calendar import is_trading_session, session_close_time  # noqa: E402
+from risk_engine.market_calendar import session_close_time  # noqa: E402
 from risk_engine.reconciliation import reconcile_protection  # noqa: E402
 from scripts.execution_identity import walk_attempts  # noqa: E402
 from scripts.state_store import (EXIT_STORE_UNAVAILABLE, ClaimLost, CorruptState, StateStore,  # noqa: E402
@@ -107,7 +107,6 @@ BUY_LIVE = frozenset({"accepted", "new", "partially_filled", "pending_new", "hel
 FAULT_POINTS = frozenset({"after_recovery_push", "after_record", "after_cancel", "after_post", "before_release",
                           "lose_response"})
 NY = ZoneInfo("America/New_York")
-SESSION_CLOSE = dtime(16, 0)
 
 
 class Outcome(Exception):

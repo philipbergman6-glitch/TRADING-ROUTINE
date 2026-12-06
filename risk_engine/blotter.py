@@ -13,7 +13,7 @@ not a skipped row, because a silently dropped fill mis-states a position.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Iterable, Mapping
 

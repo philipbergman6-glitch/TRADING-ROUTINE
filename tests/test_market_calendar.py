@@ -69,3 +69,14 @@ def test_session_after_respects_holidays():
 
 def test_regular_close_on_plain_tuesday():
     assert session_close_time(date(2026, 9, 15)) == REGULAR_CLOSE
+
+
+def test_juneteenth_2022_is_closed_and_years_before_2022_hard_fail():
+    assert not is_trading_session(date(2022, 6, 20))  # observed Monday
+    with pytest.raises(ValueError, match="not modelled"):
+        is_trading_session(date(2021, 6, 18))
+
+
+def test_early_closes_mapping_is_read_only():
+    with pytest.raises(TypeError):
+        early_closes(2026)[date(2026, 11, 27)] = time(12, 0)  # type: ignore[index]

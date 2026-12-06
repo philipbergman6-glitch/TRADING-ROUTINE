@@ -14,14 +14,13 @@ the deployed scheduler must be measured against, not a description of it.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from risk_engine.market_calendar import REGULAR_CLOSE, SESSION_OPEN as MARKET_OPEN, session_close_time
+from risk_engine.market_calendar import SESSION_OPEN as MARKET_OPEN, session_close_time
 
 EXCHANGE_TZ = ZoneInfo("America/New_York")
 SESSION_OPEN = MARKET_OPEN
-SESSION_CLOSE = REGULAR_CLOSE
 MAX_DELAY = timedelta(minutes=90)
 
 
