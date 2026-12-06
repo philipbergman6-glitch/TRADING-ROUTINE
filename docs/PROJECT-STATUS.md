@@ -198,9 +198,9 @@ Baseline `3eddf2c`. No broker calls.
 ## Fund Brain (session of 2026-10-15, later)
 
 Map [#169](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/169)
-charts the brain as decision tickets (trade id → ADR 0014 #172, thread per
-trade #176, thesis record #178, outcome review #180, brief reads the brain
-#184) with map #69 as first consumer. Landed in this session:
+charts the brain as decision tickets (trade id → ticket #172, closed
+not-planned with no ADR; thread per trade #176, thesis record #178, outcome
+review #180, brief reads the brain #184) with map #69 as first consumer. Landed in this session:
 
 - `scripts/build_brain_index.py` → `docs/brain/index.json` + `INDEX.md`
   (ticket #174): the committed record joined per symbol and per UTC date;
