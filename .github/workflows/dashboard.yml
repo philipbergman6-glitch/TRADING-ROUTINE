@@ -27,13 +27,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The same locked environment as tests.yml: uv.lock, the Python in
+      # .python-version, and an activated .venv so every python3 below is it.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          activate-environment: true
       - name: Install test deps
-        # pyproject's dev + ledger extras, listed rather than `-e .` because
-        # this job runs the runner's own python3 without setup-python. psycopg
-        # only so pytest collects tests/test_ledger.py (the README test count
-        # refuses a collection that skipped a module); those tests still skip
-        # here, with no DATABASE_URL.
-        run: pip install "pytest>=8.0" "psycopg[binary]>=3.1"
+        # The ledger extra (psycopg) only so pytest collects tests/test_ledger.py
+        # (the README test count refuses a collection that skipped a module);
+        # those tests still skip here, with no DATABASE_URL.
+        run: uv sync --locked --extra dev --extra ledger
 
       # Order matters. The build runs first: it is what hard-fails on a bad log
       # (parse mismatch, S&P chain break) and it rewrites data.js. The suite

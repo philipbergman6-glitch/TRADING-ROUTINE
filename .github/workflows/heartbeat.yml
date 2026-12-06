@@ -49,6 +49,11 @@ jobs:
         with:
           fetch-depth: 0
           ref: main
+      # Standard library and repo code only: nothing to install. Pin the
+      # interpreter to .python-version rather than the runner's python3.
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
       - name: Email immediately on a failed watched workflow
         id: email
         if: github.event_name == 'workflow_run'
