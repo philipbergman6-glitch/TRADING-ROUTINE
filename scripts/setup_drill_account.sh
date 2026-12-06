@@ -185,7 +185,7 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-ENV_FILE=".env.drill"           # drill keys never go in .env (ADR 0004)
+ENV_FILE=".env.drill"           # drill keys never go in .env (ADR 0014)
 PINS="scripts/accounts.json"
 DOCS="docs/ACCOUNTS.md"
 TOTAL_STAGES=6

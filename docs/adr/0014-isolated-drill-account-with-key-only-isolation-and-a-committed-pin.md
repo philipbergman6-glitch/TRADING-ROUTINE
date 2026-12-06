@@ -1,6 +1,9 @@
-# 0004. Isolated drill account: separate key names, one pair per process, committed account pin
+# 0014. Isolated drill account: separate key names, one pair per process, committed account pin
 
 Date: 2026-10-12. Status: accepted. Wayfinder ticket #111 (map #93), research 0010.
+Renumbered from 0004 on 2026-12-06 (#262): 0004 is the committed state store,
+and mentions of "ADR 0004" before that date mean the state store unless they
+are about drill keys or the account pin.
 
 ## Context
 

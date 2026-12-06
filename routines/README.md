@@ -14,6 +14,23 @@ Thin prompt template:
     (on failure: email "SYNC FAILED <date>", stop).
     STEP B — Read routines/<name>.md IN FULL, then execute it exactly.
 
+## Where prompts live
+
+Every prompt the bot runs on is a file of its own; no trading script embeds
+one. The scorecard's grading harness is offline tooling, not the bot, and is
+listed last.
+
+| Prompt | Lives in | Read by |
+|---|---|---|
+| Scheduled routines | `routines/<name>.md` (this directory) | the cloud routine, via the thin prompt above |
+| Local slash commands | `.claude/commands/<name>.md`: a twin of each routine, plus `conviction`, `portfolio`, `trade` | a local Claude Code session |
+| Research model system message | `prompts/perplexity-system.v1.txt` | `scripts/perplexity.sh`, which exits 2 if the file is missing or empty |
+| Scorecard grader prompts | `docs/RUBRIC.md` section 4 (grader); `scripts/grading/run_tiebreak.sh` (tie-break) | `scripts/grading/run_grader.sh` and `run_tiebreak.sh`, which fill in the placeholders (`scripts/grading/README.md`) |
+
+Callers still run `bash scripts/perplexity.sh "<query>"`; the script finds
+its prompt. To change that prompt, add the next version's file
+(`perplexity-system.v2.txt`) and point `PROMPT_FILE` in the script at it.
+
 ## Cron schedules (America/Chicago)
 
 | Routine        | Cron           | File                    |
