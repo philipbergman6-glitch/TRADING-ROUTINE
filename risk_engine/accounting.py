@@ -6,9 +6,12 @@ close. Cash is the sum of every cash-moving activity: a FILL moves -qty*price
 are the signed sum of fill quantities. Research 0006 reconciled this to the
 cent by hand; `scripts/reconcile_equity.py` repeats it every day.
 
-Alpaca's 1D portfolio history stamps each point at 00:00 UTC on the day *after*
-the session it describes (the 2026-09-19T00:00Z point holds the 2026-09-18
-close), so `session_equity` shifts every point back one day.
+Alpaca's 1D portfolio history stamps each point at the end of extended hours,
+in Eastern time, on the session it describes: 20:00 ET on a regular day (the
+2026-09-19T00:00Z point holds the 2026-09-18 close) and 17:00 ET on an early
+close (the 2026-11-27T22:00Z point holds the Black Friday close). The session
+is therefore the Eastern date of the stamp. A point that lands on a closed day,
+or two points on one session, is an error: the stamping has changed.
 
 Activity types that move only quantity (JNLS, splits, reorganisations) or that
 this module has not seen are rejected rather than ignored: an unknown row is
@@ -17,13 +20,13 @@ an unexplained difference waiting to happen.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Iterable, Mapping
 from zoneinfo import ZoneInfo
 
 from .blotter import Fill, parse_fills
-from .market_calendar import is_trading_session, prior_trading_session
+from .market_calendar import is_trading_session
 from .models import to_money
 
 EASTERN = ZoneInfo("America/New_York")
@@ -101,14 +104,10 @@ def holdings_after(fills: Iterable[Fill]) -> dict[str, Decimal]:
 
 
 def close_for_session(closes: Mapping[tuple[str, date], Decimal], symbol: str, session: date) -> Decimal:
-    """SIP close on `session`, or the prior trading day's close when `session` is closed."""
+    """SIP close of `symbol` on `session`; no close is an error, never a zero."""
     direct = closes.get((symbol, session))
     if direct is not None:
         return direct
-    if not is_trading_session(session):
-        prior = closes.get((symbol, prior_trading_session(session)))
-        if prior is not None:
-            return prior
     raise ValueError(f"no close for {symbol} on {session.isoformat()}; cannot price held shares")
 
 
@@ -124,8 +123,12 @@ def session_equity(timestamps: Iterable[int], equity: Iterable[Any]) -> dict[dat
         value = to_money(e, "portfolio history equity")
         if value == 0:
             continue
-        stamped = datetime.fromtimestamp(int(t), timezone.utc).date()
-        out[stamped - timedelta(days=1)] = value
+        session = datetime.fromtimestamp(int(t), EASTERN).date()
+        if not is_trading_session(session):
+            raise ValueError(f"portfolio history point {t} falls on {session.isoformat()}, not an NYSE session")
+        if session in out:
+            raise ValueError(f"portfolio history has two points for session {session.isoformat()}")
+        out[session] = value
     return out
 
 

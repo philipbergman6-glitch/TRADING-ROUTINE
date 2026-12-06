@@ -96,11 +96,25 @@ def test_a_recorded_exception_explains_a_difference_only_at_its_recorded_size():
     assert rows[2].status == "UNEXPLAINED" and len(unexplained(rows)) == 1
 
 
-def test_close_for_session_carries_last_trading_day_on_holidays():
-    wed = date(2026, 11, 25)
-    thu = date(2026, 11, 26)
-    closes = {("DUK", wed): Decimal("121.50")}
-    assert close_for_session(closes, "DUK", thu) == Decimal("121.50")
+def test_close_for_session_never_borrows_another_days_close():
+    closes = {("DUK", date(2026, 11, 25)): Decimal("121.50")}
+    assert close_for_session(closes, "DUK", date(2026, 11, 25)) == Decimal("121.50")
+    with pytest.raises(ValueError, match="no close for DUK on 2026-11-26"):
+        close_for_session(closes, "DUK", date(2026, 11, 26))
+
+
+def test_session_equity_dates_the_black_friday_early_close_point_to_its_own_session():
+    # Real stamps from the 2026-12-06 incident: 20:00 ET for 11-25, 17:00 ET for the 11-27 early close.
+    assert session_equity([1795654800, 1795816800, 1796086800], ["101062.16", "101479.03", "100668.93"]) == {
+        date(2026, 11, 25): Decimal("101062.16"), date(2026, 11, 27): Decimal("101479.03"),
+        date(2026, 11, 30): Decimal("100668.93")}
+
+
+def test_session_equity_rejects_a_point_on_a_closed_day_or_a_duplicate_session():
+    with pytest.raises(ValueError, match="not an NYSE session"):
+        session_equity([1795741200], ["101062.16"])  # 2026-11-27T01:00Z = Thanksgiving 20:00 ET
+    with pytest.raises(ValueError, match="two points"):
+        session_equity([1795654800, 1795658400], ["1", "2"])
 
 
 def test_a_missing_close_for_a_held_symbol_is_an_error_not_a_zero():
