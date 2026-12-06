@@ -1,7 +1,26 @@
 # Engineering handoff
 
-Updated: **2026-12-06**. Baseline: `origin/main` `bc76711` + branch
-`241-live-green` (ticket #241, map #236).
+Updated: **2026-12-06**. Baseline: `origin/main` `b068241` + branch
+`249-rule5-script` (ticket #249, map #236).
+
+## Session 2026-12-06: rule 5 → Script, rules 9/11 → Judgement (#249)
+
+Branch `249-rule5-script` on `origin/main` `b068241`; decision in #247, ADR 0015.
+
+- **Rule 5:** `scripts/loss_cuts.py` computes the cut list from broker
+  positions (exit 0 none · 5 cuts due · 4 broker state unavailable/malformed ·
+  2 usage). Midday STEP 3 (both copies) runs it and branches on `CUTS_EXIT`;
+  the model no longer reads `unrealized_plpc` itself. Monitor stays stop-only.
+  Rulebook unchanged (no pin bump); prompt hash changes.
+- **Judgement class** in `docs/STRATEGY-SPEC.md` §1; rows 5/9/11 reclassed;
+  §2.3 states rule 5's lateness (GS −4.14% at the 11-19 midday, −9.64% at
+  the 11-20 one, cut at −9.73%). `UNMECHANISED` texts, `CONTEXT.md` "Enforcement class" (clause,
+  Monitor, Judgement) + "Cut list", `ARCHITECTURE.md` UNMECHANISED list updated.
+- **Checks:** offline suite 1049 passed; live paper read of `loss_cuts.py` exit 0 (6 positions, no cuts); `doctor.py` ok; dashboard
+  `--check` ok; `git diff --check` clean.
+- **Deploy:** the cloud midday runs `routines/midday.md` from `main`, so the
+  new STEP 3 is live the first midday after merge. Not verified against a live
+  run yet.
 
 ## Session 2026-12-06: live bot green again (#241)
 
