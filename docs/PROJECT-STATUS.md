@@ -5,12 +5,13 @@ Updated: **2026-12-06**. Baseline: `origin/main` `bc76711` + branch
 
 ## Session 2026-12-06: live bot green again (#241)
 
-- **EOD reconcile:** the 12-04 note below found the wrong cause. Alpaca stamps
-  the 11-27 early close at 22:00Z the same day, so stamp-minus-one-day dated
-  it to Thanksgiving. PR #233 (calendar) + PR #248 (session = Eastern date of
-  the stamp, ADR 0008 amendment) merged; live reconcile RECONCILED (161
-  sessions, 158 to the cent, 3 recorded exceptions). 12-04 EOD snapshot
-  backfilled (`b8d8315`); `deployment_status.py --today 2026-12-07` exit 0.
+- **EOD reconcile:** the 12-04 diagnosis (Thanksgiving point) was wrong.
+  Alpaca stamps the 11-27 early close at 22:00Z the same day, so
+  stamp-minus-one-day dated it to Thanksgiving. PR #233 (NYSE calendar,
+  trading-session staleness) + PR #248 (session = Eastern date of the stamp,
+  ADR 0008 amendment) merged; live reconcile RECONCILED (161 sessions, 158 to
+  the cent, 3 recorded exceptions). 12-04 EOD snapshot backfilled
+  (`b8d8315`); `deployment_status.py --today 2026-12-07` exit 0.
 - **Missing 11-30..12-03 EOD snapshots: left as a gap, not backfilled, no ADR
   0008 exception.** Those sessions reconcile to the cent from broker history,
   so there is no equity diff to except; a backfill would invent stop/hwm
@@ -29,30 +30,6 @@ Updated: **2026-12-06**. Baseline: `origin/main` `bc76711` + branch
   writes the 12-07 EOD snapshot with RECONCILED, heartbeat clean, and the
   first unverified alert opens the rolling issue instead of a dated one.
   Resend full-access key (#147) and dispatcher (#130) unchanged, owner-only.
-
----
-
-Updated: **2026-12-04**. Baseline: branch `cursor/market-holidays-reconcile-79da`.
-
-## Session 2026-12-04: NYSE calendar fixes EOD reconcile + deployment gate
-
-- **Root cause (production):** `rebuild_days` required a SIP bar on every
-  `portfolio-history` session date. Alpaca stamps Thanksgiving **2026-11-26**
-  even though the exchange was closed; with DUK held, `reconcile_equity.py`
-  exited 4 (`no close for DUK on 2026-11-26`) from **2026-11-30** onward, so
-  daily-summary STOPped before writing EOD snapshots. Market-open **2026-12-03**
-  then hit a separate bug: `deployment_status.py` measured log staleness in
-  **calendar** days (6 > 5), so STEP 2c failed even though only three **trading**
-  sessions had passed since the last EOD.
-- **Fix:** `risk_engine/market_calendar.py` (NYSE full closures + early closes).
-  `close_for_session` carries the prior trading day's SIP close onto closed
-  dates; blotter cooldown/ban session math uses trading sessions; protection
-  SLA and coordinator lease timing honor early closes; deployment staleness
-  counts trading sessions (`MAX_STALE_TRADING_SESSIONS = 5`).
-- **Checks:** offline suite **1018 passed** (`pytest -q -m 'not integration'`),
-  `doctor.py` OK, `git diff --check` clean.
-- **Owner:** merge and let the next daily-summary run refresh EOD snapshots;
-  Resend send-only (#147) and dispatcher (#130) unchanged.
 
 ---
 

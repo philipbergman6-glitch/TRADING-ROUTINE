@@ -54,3 +54,10 @@ Considered and rejected: pricing a closed-day point at the prior close (PR #233
 as first written; it treated a mis-dated point as a holiday and would still
 have failed by $416.87 against the real Black Friday equity), and an exception
 entry for 2026-11-26 (records a parser bug as a broker artefact).
+
+A session with no EOD snapshot is not an exception. The daily-summary runs of
+2026-11-30..12-03 stopped before writing one, but those sessions rebuild from
+broker history to the cent, so there is no equity diff to record; the gap stays
+in TRADE-LOG unfilled (a backfill would invent stop and hwm values nobody
+observed), explained in the next snapshot's notes, as the 04-28/29, 05-11 and
+06-15/16 gaps were (ticket #241).

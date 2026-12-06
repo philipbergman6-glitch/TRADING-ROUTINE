@@ -5,9 +5,10 @@
 # The marker is EMAIL_UNVERIFIED_FILE: scripts/email.sh appends a line each
 # time Resend accepted an email whose delivery could not be read because
 # RESEND_API_KEY is send-only (401 restricted_api_key on GET /emails/{id}).
-# The alerts still went out, so this never fails the job; it emits one
-# workflow warning and records the day on ONE rolling GitHub issue, the
-# channel that does not depend on Resend:
+# The alerts still went out, so the send-only key itself never fails the job
+# (a failing gh call does: set -e). It emits one workflow warning and records
+# the day on ONE rolling GitHub issue, the channel that does not depend on
+# Resend:
 #   - no issue with the rolling title yet  -> open it;
 #   - open, today not yet noted            -> add today's comment;
 #   - open, today already noted            -> nothing (once a day);
@@ -28,13 +29,17 @@ marker="$1"
 count="$(grep -c . "$marker")"
 echo "::warning title=Alert delivery unverifiable::delivery unverifiable: restricted key. $count email(s) sent but not verified: RESEND_API_KEY is send-only. Replace it with a full-access key (ticket #147)."
 
+# $title and $stamp are spliced into jq programs (gh --jq has no --arg): keep
+# them free of quotes and backslashes.
 title="ALERT DELIVERY UNVERIFIED: Resend key is send-only"
 today="$(date -u +%F)"
 stamp="Unverified on $today"
 
 # Lowest-numbered issue whose title is exactly the rolling title, in state $1.
+# A plain listing, not --search: the search index lags a just-created issue,
+# which would let the heartbeat and the monitor each open one.
 find_rolling() {
-  gh issue list -R "$GITHUB_REPOSITORY" --state "$1" --search "\"$title\" in:title" \
+  gh issue list -R "$GITHUB_REPOSITORY" --state "$1" --limit 1000 \
     --json number,title --jq "[.[] | select(.title == \"$title\") | .number] | sort | first // empty"
 }
 
@@ -50,9 +55,14 @@ $(cat "$marker")
 
 open_issue="$(find_rolling open)"
 if [[ -n "$open_issue" ]]; then
-  noted="$(gh issue view "$open_issue" -R "$GITHUB_REPOSITORY" --json body,comments \
-    --jq "[.body, .comments[].body] | map(select((. // \"\") | startswith(\"$stamp\"))) | length")"
-  if [[ "$noted" != "0" ]]; then
+  # Today is noted if the issue was opened today (its body) or already has a
+  # comment from today. Only today's comments are fetched (?since=), so a long
+  # history cannot push today's note past a page limit.
+  in_body="$(gh issue view "$open_issue" -R "$GITHUB_REPOSITORY" --json body \
+    --jq "(.body // \"\") | startswith(\"$stamp\")")"
+  in_comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$open_issue/comments?since=${today}T00:00:00Z&per_page=100" \
+    --jq "[.[] | select((.body // \"\") | startswith(\"$stamp\"))] | length")"
+  if [[ "$in_body" == "true" || "$in_comments" != "0" ]]; then
     echo "already alerted today: issue #$open_issue"
     exit 0
   fi

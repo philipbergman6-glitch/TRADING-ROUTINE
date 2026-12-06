@@ -116,3 +116,7 @@ send-only": it opens it the first time, adds at most one comment per affected
 UTC day ("Unverified on <date>"), and reopens it if it was closed while the key
 is still send-only. The workflow warning is unchanged. Closing the issue is the
 owner's acknowledgement once a full-access key is in place (ticket #241).
+
+Considered and rejected: keeping dated issues and closing old ones in bulk
+(the tracker still fills between sweeps), and a label filter (a label nobody
+else uses adds setup for no gain over the exact title).

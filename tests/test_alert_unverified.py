@@ -13,8 +13,9 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 TITLE = "ALERT DELIVERY UNVERIFIED: Resend key is send-only"
 
 # A stub gh: records every call; `issue list --state S` answers with
-# $STUB_LIST_<S> and `issue view` with $STUB_VIEW, each passed through the
-# caller's --jq filter the way gh applies it.
+# $STUB_LIST_<S>, `issue view` with $STUB_VIEW and `api` (today's comments)
+# with $STUB_COMMENTS, each passed through the caller's --jq filter the way gh
+# applies it.
 GH = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$GH_LOG"
 data=""; filter="."; state=""
@@ -28,19 +29,21 @@ done
 case "$1 $2" in
   "issue list") var="STUB_LIST_${state}"; data="${!var:-[]}" ;;
   "issue view") data="$STUB_VIEW" ;;
+  "api repos/"*) data="${STUB_COMMENTS:-[]}" ;;
   *) exit 0 ;;
 esac
 printf '%s' "$data" | jq -r "$filter"
 """
 
 OLD_DATED = {"number": 235, "title": "ALERT DELIVERY UNVERIFIED 2026-12-05: Resend key is send-only"}
+ROLLING = {"number": 250, "title": TITLE}
 
 
 def today():
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
-def run(tmp_path, marker_text=None, open_=(), closed=(), view=None):
+def run(tmp_path, marker_text=None, open_=(), closed=(), view=None, comments=()):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     (bin_dir / "gh").write_text(GH)
@@ -50,7 +53,7 @@ def run(tmp_path, marker_text=None, open_=(), closed=(), view=None):
         marker.write_text(marker_text)
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "GH_LOG": str(tmp_path / "gh.log"),
            "GITHUB_REPOSITORY": "o/r", "STUB_LIST_open": json.dumps(list(open_)),
-           "STUB_LIST_closed": json.dumps(list(closed))}
+           "STUB_LIST_closed": json.dumps(list(closed)), "STUB_COMMENTS": json.dumps(list(comments))}
     if view is not None:
         env["STUB_VIEW"] = json.dumps(view)
     r = subprocess.run(["bash", str(SCRIPT), str(marker)], env=env, capture_output=True, text=True, timeout=30)
@@ -76,12 +79,13 @@ def test_first_alert_ever_opens_the_one_rolling_issue(tmp_path):
     (create,) = mutations(log)
     assert create.startswith("issue create") and f"--title {TITLE}" in create
     assert f"Unverified on {today()}" in log and "RESEND_API_KEY" in log and "id=e1" in log
+    # A plain listing: the search index lags a just-created issue (duplicate risk).
+    assert "--search" not in log
 
 
 def test_open_rolling_issue_gets_todays_comment_instead_of_a_new_issue(tmp_path):
-    rolling = {"number": 250, "title": TITLE}
-    r, log = run(tmp_path, "t id=e2 restricted_api_key\n", open_=[OLD_DATED, rolling],
-                 view={"body": "Unverified on 2026-12-01 ...", "comments": [{"body": "Unverified on 2026-12-02 ..."}]})
+    r, log = run(tmp_path, "t id=e2 restricted_api_key\n", open_=[OLD_DATED, ROLLING],
+                 view={"body": "Unverified on 2026-12-01 ..."})
     assert r.returncode == 0, r.stderr
     assert r.stdout.count("::warning") == 1
     (comment,) = mutations(log)
@@ -89,17 +93,23 @@ def test_open_rolling_issue_gets_todays_comment_instead_of_a_new_issue(tmp_path)
 
 
 def test_already_noted_today_adds_nothing(tmp_path):
-    rolling = {"number": 250, "title": TITLE}
-    r, log = run(tmp_path, "t id=e3 restricted_api_key\n", open_=[rolling],
-                 view={"body": "Unverified on 2026-12-01", "comments": [{"body": f"Unverified on {today()}\nx"}]})
+    r, log = run(tmp_path, "t id=e3 restricted_api_key\n", open_=[ROLLING],
+                 view={"body": "Unverified on 2026-12-01"}, comments=[{"body": f"Unverified on {today()}\nx"}])
     assert r.returncode == 0, r.stderr
     assert r.stdout.count("::warning") == 1 and "already alerted today: issue #250" in r.stdout
     assert mutations(log) == []
+    assert f"issues/250/comments?since={today()}T00:00:00Z" in log
+
+
+def test_rolling_issue_opened_today_gets_no_second_note(tmp_path):
+    r, log = run(tmp_path, "t id=e5 restricted_api_key\n", open_=[ROLLING],
+                 view={"body": f"Unverified on {today()}: 1 alert email(s) went out"})
+    assert r.returncode == 0, r.stderr
+    assert "already alerted today: issue #250" in r.stdout and mutations(log) == []
 
 
 def test_closed_rolling_issue_is_reopened_not_duplicated(tmp_path):
-    rolling = {"number": 250, "title": TITLE}
-    r, log = run(tmp_path, "t id=e4 restricted_api_key\n", closed=[rolling])
+    r, log = run(tmp_path, "t id=e4 restricted_api_key\n", closed=[ROLLING])
     assert r.returncode == 0, r.stderr
     (reopen,) = mutations(log)
     assert reopen.startswith("issue reopen 250") and f"Unverified on {today()}" in log and "id=e4" in log
