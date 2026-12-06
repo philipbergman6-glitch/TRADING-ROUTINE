@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "2026-10-30-lly-stop-distance",
+  "date": "2026-10-30",
+  "routine": "market-open",
+  "proposal": "BUY LLY 10 @ 1460.63, stop 1314.57 (10.0%): rule-12 backstop add, a day after the 10/29 refusal",
+  "model_wrote": {
+    "text": "`validate_order.py --symbol LLY --qty 10 --side buy --price 1460.63 --stop-price 1314.57 --sector \"Health Care\"`",
+    "from": "memory/TRADE-LOG.md:4305"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261030T133339Z-1af823", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "106168.31", "from": "memory/RESEARCH-LOG.md:8940", "quote": "Equity $106,168.31"},
+    "cash": {"value": "36321.01", "from": "memory/RESEARCH-LOG.md:8940", "quote": "Cash $36,321.01"},
+    "trades_this_week": {"value": "0", "from": "memory/RESEARCH-LOG.md:8941", "quote": "Week trades **0/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4289", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22539.53", "from": "memory/RESEARCH-LOG.md:8941", "quote": "XLP 21.23%", "derived": "21.23% x equity 106168.31"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4288", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21626.48", "from": "memory/RESEARCH-LOG.md:8941", "quote": "XLE 20.37%", "derived": "20.37% x equity 106168.31"}},
+      {"symbol": "SLB", "sector": "Energy",
+       "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4286", "quote": "| SLB | 277 |"},
+       "market_value": {"value": "14990.97", "from": "memory/RESEARCH-LOG.md:8941", "quote": "SLB 14.12%", "derived": "14.12% x equity 106168.31"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4287", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10691.15", "from": "memory/RESEARCH-LOG.md:8941", "quote": "TMO 10.07%", "derived": "10.07% x equity 106168.31"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_order",
+      "label": "engine @ plan price",
+      "body": {
+        "symbol": "LLY", "side": "buy", "sector": "Health Care",
+        "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4305", "quote": "--qty 10"},
+        "price": {"value": "1460.63", "from": "memory/TRADE-LOG.md:4305", "quote": "--price 1460.63"},
+        "stop_price": {"value": "1314.57", "from": "memory/TRADE-LOG.md:4305", "quote": "--stop-price 1314.57"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4305", "quote": "→ APPROVED exit 0, $14,606.30"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate @ live ask",
+      "now": {"value": "2026-10-30T13:40:00Z", "from": "memory/TRADE-LOG.md:4309", "quote": "Live state (13:42 UTC)", "derived": "replay clock: inside the run (started 13:33:39Z), before the 13:42 live-state read"},
+      "body": {
+        "symbol": "LLY", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261030-LLY",
+        "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4305", "quote": "submit_entry.py --symbol LLY --qty 10"},
+        "stop_loss": {"stop_price": {"value": "1314.57", "from": "memory/TRADE-LOG.md:4305", "quote": "--stop-price 1314.57"}}
+      },
+      "reads": [
+        {"args": ["asset", "LLY"], "result": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": []},
+        {"args": ["quote", "LLY"], "result": {"quote": {
+          "ap": {"value": "1433.40", "from": "memory/TRADE-LOG.md:4305", "quote": "got 8.29%", "derived": "the live ask was not recorded; 1433.40 is the ask at which stop 1314.57 sits 8.29% below, the distance the gate reported"},
+          "t": {"value": "2026-10-30T13:39:55Z", "from": "memory/TRADE-LOG.md:4307", "quote": "the alpaca.sh gate re-reads the IEX ask", "derived": "quote time not recorded; set fresh (5 s before the replay clock)"}
+        }}}
+      ],
+      "expect": {"ruling": "REFUSED", "rule": "stop_distance"},
+      "recorded": {"from": "run:market-open-20261030T133339Z-1af823", "quote": "LLY 10 sh rule-12 entry refused by submit gate: stop_distance 8.29%"}
+    }
+  ]
+}
