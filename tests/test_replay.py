@@ -230,3 +230,73 @@ def test_a_binding_to_an_unknown_engine_version_fails_at_load(tmp_path):
 def test_case_errors_are_not_value_errors_so_no_gate_can_mistake_one_for_a_refusal():
     assert not issubclass(CaseError, ValueError)
     assert not issubclass(ReplayError, ValueError)
+
+
+# --------------------------------------------------------------------------- steps from #255 refusal records
+
+from risk_engine import PortfolioState, Position  # noqa: E402
+from scripts import refusal_inputs  # noqa: E402
+from scripts.state_store import encode, new_event  # noqa: E402
+
+RECORDED_RUN = "pre-market-20261207T113300Z-abc123"
+
+
+def events_with_a_recorded_refusal(tmp_path, reason="max_positions: would open position 7, max is 6"):
+    book = PortfolioState(equity="101056.61", cash="16179.54", is_paper=True, reservations=(),
+                          trades_this_week=1,
+                          positions=tuple(Position(s, "10", "14000.00", "Health Care")
+                                          for s in ("XLP", "WMT", "LLY", "TMO", "JPM", "DUK")))
+    record = refusal_inputs.build(run=RECORDED_RUN, gate="validate_order", command=None, reason=reason,
+                                  body={"symbol": "SO", "qty": "94", "side": "buy", "price": "95.00",
+                                        "stop_price": "85.50", "trail_percent": None, "sector": "Utilities"},
+                                  portfolio=book, strategy_version="v1")
+    start = new_event("run", RECORDED_RUN, op="start", run=RECORDED_RUN, routine="pre-market", trigger="cloud",
+                      code_sha="0" * 40, code_subject="test", code_dirty=False, rulebook_version="v1.3",
+                      rulebook_sha256="a" * 64, rulebook_pinned=True, command_file="routines/pre-market.md",
+                      command_sha256="b" * 64, model_id="claude-opus-5", model_source="self-reported",
+                      host_ref=None)
+    finish = new_event("run", RECORDED_RUN, op="finish", run=RECORDED_RUN, outcome="refused", actions=[],
+                       refusals=["validate_order REFUSED buy 94 SO"], incidents=[], intents=[],
+                       refusal_inputs=[record])
+    path = tmp_path / "events.jsonl"
+    path.write_text(encode(start) + encode(finish))
+    return path
+
+
+def recorded_case(tmp_path, rule="max_positions", index=0):
+    path = tmp_path / "2026-12-07-so-recorded.json"
+    path.write_text(json.dumps({
+        "schema": 1, "id": path.stem, "date": "2026-12-07", "routine": "pre-market",
+        "proposal": "BUY SO 94 @ 95.00", "model_wrote": {"text": "SO", "from": f"run:{RECORDED_RUN}"},
+        "binding": {"approved": {"value": "v1.3", "from": f"run:{RECORDED_RUN}", "quote": "v1.3"}},
+        "steps": [{"gate": "recorded", "label": "engine, from the run's refusal record",
+                   "record": {"from": f"run:{RECORDED_RUN}", "index": index},
+                   "expect": {"ruling": "REFUSED", "rule": rule}}]}))
+    return load_case(path)
+
+
+def test_a_step_can_replay_a_refusal_recorded_by_the_live_gate(tmp_path):
+    events = events_with_a_recorded_refusal(tmp_path)
+
+    result = replay_case(recorded_case(tmp_path), events=events)
+
+    [step] = result.steps
+    assert step.ruling == "REFUSED"
+    assert "would open position 7, max is 6" in step.reason
+    assert step.recorded.run == RECORDED_RUN
+    assert result.holds
+
+
+def test_a_recorded_step_whose_refusal_names_another_rule_does_not_hold(tmp_path):
+    events = events_with_a_recorded_refusal(tmp_path)
+
+    result = replay_case(recorded_case(tmp_path, rule="stop_distance"), events=events)
+
+    assert not result.holds
+
+
+def test_a_recorded_step_pointing_at_no_record_is_an_error(tmp_path):
+    events = events_with_a_recorded_refusal(tmp_path)
+
+    with pytest.raises(ReplayError, match="has no refusal record 3"):
+        replay_case(recorded_case(tmp_path, index=3), events=events)

@@ -35,5 +35,21 @@ the step needs a portfolio) and `bind` (vendored rulebook texts in
 refusal maps onto a step field for field. The full format is in the
 `scripts/replay.py` docstring.
 
+## A case from a recorded refusal
+
+Since #255 the live gates record what they judged beside each refusal
+(`refusal_inputs` on the run's finish record, `scripts/refusal_inputs.py`). A
+step can replay one directly, with no rebuilt numbers; the run record is its
+provenance:
+
+```json
+{"gate": "recorded", "label": "engine, from the run's refusal record",
+ "record": {"from": "run:<run id>", "index": 0},
+ "expect": {"ruling": "REFUSED", "rule": "max_positions"}}
+```
+
+`index` counts that run's `refusal_inputs` from 0. This is the cheap way to the
+≥20-case golden replay once live refusals accumulate (none yet on 2026-12-06).
+
 Line citations break if a log is rotated or rewritten. The provenance test
 then fails and names the case to re-cite.

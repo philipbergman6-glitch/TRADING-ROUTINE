@@ -33,7 +33,9 @@ sector?), `validate_mutation` (`body`: the order body; `now`; `reads`:
 [{"args", "result"}] answering every broker read), `validate_stop_change`
 (`current_stop`, `new_stop`, `price`) and `bind` (the case's rulebook binding).
 `validate_order` and `validate_mutation` judge `portfolio`: the case's, or the
-step's own.
+step's own. A `recorded` step instead points at a refusal the live gate
+recorded (`record`: {"from": "run:<id>", "index"}) and replays it with
+`refusal_inputs.replay`; the run record is its provenance.
 Top-level keys: `schema`, `id`, `date`, `routine`, `proposal` (one line),
 `model_wrote` (`{"text", "from"}`), `counterfactual` (optional label),
 `binding` (`{"approved"}`, or `{"rulebook": {...}}`), `portfolio` and `steps`.
@@ -57,6 +59,7 @@ sys.path.insert(0, str(ROOT))
 from risk_engine import (OrderProposal, PortfolioState, Position, validate_order,  # noqa: E402
                          validate_stop_change)
 from risk_engine.versions import VERSIONS  # noqa: E402
+from scripts import refusal_inputs  # noqa: E402
 from scripts.run_record import Run, fold  # noqa: E402
 from scripts.state_store import encode, replay  # noqa: E402
 from scripts.strategy_version import VERSION, Binding, bind, engine_version, rulebook_sha256  # noqa: E402
@@ -68,7 +71,7 @@ SCHEMA = 1
 APPROVED, REFUSED = "APPROVED", "REFUSED"
 RULINGS = (APPROVED, REFUSED)
 # Named for the function each runs; the same names #255's refusal records use.
-GATES = ("validate_order", "validate_stop_change", "validate_mutation", "bind")
+GATES = ("validate_order", "validate_stop_change", "validate_mutation", "bind", "recorded")
 _SOURCED_KEYS = {"value", "from", "quote", "derived"}
 _FROM = re.compile(r"(?:run:[\w.-]+|[\w./-]+:\d+)")
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
@@ -76,7 +79,7 @@ _TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})")
 # Keys never sourced: text for people, the expectation, and the broker
 # question (`args`), which the gate asks rather than consumes.
 _NARRATIVE = {"schema", "id", "date", "routine", "proposal", "model_wrote", "counterfactual",
-              "label", "gate", "expect", "recorded", "args"}
+              "label", "gate", "expect", "recorded", "args", "record"}
 
 
 class CaseError(Exception):
@@ -186,6 +189,12 @@ def load_case(path: Path) -> Case:
             raise CaseError(f"{path.name}: {at}expect.rule must be a string or a list of strings")
         if expect["ruling"] == REFUSED and not rules:
             raise CaseError(f"{path.name}: {at}a refusal must name its recorded rule (expect.rule)")
+        if step["gate"] == "recorded":
+            pointer = step.get("record")
+            if not (isinstance(pointer, dict) and isinstance(pointer.get("from"), str)
+                    and pointer["from"].startswith("run:") and _FROM.fullmatch(pointer["from"])
+                    and type(pointer.get("index")) is int and pointer["index"] >= 0):
+                raise CaseError(f"{path.name}: {at}record must be {{\"from\": \"run:<id>\", \"index\": n}}")
         if step["gate"] in ("validate_order", "validate_mutation") and "portfolio" not in step and "portfolio" not in raw:
             # Without one, validate_mutation would read the live account.
             raise CaseError(f"{path.name}: {at}an {step['gate']} step needs a portfolio")
@@ -201,7 +210,9 @@ def load_case(path: Path) -> Case:
         if "recorded" in step:
             unwrapped["recorded"] = _source(step["recorded"], f"steps[{i}].recorded", path.name)
             sources.append(unwrapped["recorded"])
-    for where, spec in [("portfolio", data.get("portfolio"))] + [
+        elif step["gate"] == "recorded":
+            unwrapped["recorded"] = Source(f"steps[{i}].record", step["record"]["from"], "")
+    for where, spec in ([("portfolio", data["portfolio"])] if "portfolio" in data else []) + [
             (f"steps[{i}].portfolio", st["portfolio"]) for i, st in enumerate(data["steps"]) if "portfolio" in st]:
         for key in ("equity", "cash", "trades_this_week"):
             if not isinstance(spec, dict) or key not in spec:
@@ -317,12 +328,18 @@ def read_runs(events: Path = EVENTS_FILE) -> list[Run]:
 
 # --------------------------------------------------------------------------- replaying
 
-def replay_case(case: Case) -> CaseResult:
-    """Run every step of the case through the real gates."""
+def replay_case(case: Case, events: Path = EVENTS_FILE) -> CaseResult:
+    """Run every step of the case through the real gates. `events` holds the
+    run records a `recorded` step reads its refusal record from."""
     binding = _binding(case.binding)
+    runs: dict[str, Run] = {}
     results = []
     for step in case.steps:
-        ruling, reason = _GATE[step["gate"]](step, case, binding)
+        if step["gate"] == "recorded":
+            runs = runs or {r.run: r for r in read_runs(events)}
+            ruling, reason = _recorded(step, runs)
+        else:
+            ruling, reason = _GATE[step["gate"]](step, case, binding)
         results.append(StepResult(label=step["label"], gate=step["gate"], ruling=ruling, reason=reason,
                                   expected=step["expect"]["ruling"], rules=step["rules"],
                                   recorded=step.get("recorded")))
@@ -395,6 +412,18 @@ def _broker(step, case, binding):
     except ValueError as exc:   # the gate's refusal; case and replay errors are not ValueErrors
         return REFUSED, str(exc)
     return APPROVED, "every gate cleared"
+
+
+def _recorded(step, runs: dict[str, Run]) -> tuple[str, str]:
+    run_id, index = step["record"]["from"][len("run:"):], step["record"]["index"]
+    run = runs.get(run_id)
+    if run is None or index >= len(run.refusal_inputs):
+        raise ReplayError(f"run {run_id} has no refusal record {index}")
+    try:
+        refusal = refusal_inputs.replay(run.refusal_inputs[index])
+    except ValueError as exc:   # the record cannot be replayed; not a refusal
+        raise ReplayError(f"run {run_id} refusal record {index}: {exc}") from None
+    return (APPROVED, "every gate cleared") if refusal is None else (REFUSED, refusal)
 
 
 def _rulebook(step, case, binding):

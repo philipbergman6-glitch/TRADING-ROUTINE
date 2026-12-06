@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     color = args.color == "always" or (args.color == "auto" and sys.stdout.isatty() and "NO_COLOR" not in os.environ)
     s = Style(color)
 
-    results = [replay_case(load_case(args.cases / f"{name}.json")) for name in DEMO_CASES]
+    results = [replay_case(load_case(args.cases / f"{name}.json"), events=args.events) for name in DEMO_CASES]
     print(f"{s.bold}make demo{s.reset}  {s.dim}— recorded LLM proposals, replayed offline through the real gates{s.reset}\n")
     for i, result in enumerate(results, 1):
         print("\n".join(receipt(i, len(results), result, s)))
