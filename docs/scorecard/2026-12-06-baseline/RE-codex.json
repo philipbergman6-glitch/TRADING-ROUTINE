@@ -1,0 +1,128 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "RE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:125@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:298@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" python3 -BS -c 'from risk_engine import *; p=OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90); s=PortfolioState(1000,25,True,()); print(validate_order(p,s).reasons())' -> ['sufficient_cash: costs 100 but only 25 cash available']"
+   ],
+   "note": "The engine imported without credentials or site packages and refused a $100 purchase against $25 cash. The same decision ran with Python socket operations disabled."
+  },
+  {
+   "id": "RE2",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:35@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_risk_engine.py:75@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_versions.py:121@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_versions.py:145@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_versions.py:152@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_composition_mandate.py:62@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" python3 -B -m pytest -p no:cacheprovider -q tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py -k 'test_live_account_is_refused or test_option_contract_symbol_is_refused or test_seventh_position_is_refused or test_position_over_20pct_is_refused or test_fourth_trade_of_the_week_is_refused or test_order_exceeding_cash_is_refused or test_deployment_over_the_ceiling_is_refused or test_unprotected_buy_is_refused or test_lowering_a_stop_is_refused or test_stop_inside_3pct_is_refused or test_v2_sector_cap_allows_second_refuses_third or test_v2_cooldown_refuses_named_symbol_only or test_v2_refuses_sector_etfs_as_active_positions or test_empty_book_refuses_a_broad_etf' -> 15 passed, 98 deselected in 0.18s",
+    "tests/test_t2_midday_trail_validators.py:105@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "Named refusal tests exercise all 14 Rule identifiers across both engine versions. The trail-ladder CLI also has a passing test that requests a wider trail than the engine permits."
+  },
+  {
+   "id": "RE3",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:68@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_enforcement_table.py:44@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_enforcement_table.py:51@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:134@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:283@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:298@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" HOME=\"$TMPDIR\" python3 -B -m pytest -p no:cacheprovider -q tests/test_enforcement_table.py tests/test_risk_engine.py::test_option_contract_symbol_is_refused tests/test_risk_engine.py::test_fourth_trade_of_the_week_is_refused tests/test_risk_engine.py::test_order_exceeding_cash_is_refused -> 28 passed in 0.18s"
+   ],
+   "note": "The inventory defines Engine, Script, Monitor and Advisory, and its rows cover all 14 active rules plus the entry checklist. I sampled three distinct decision inputs: rule 1 STOCKS_ONLY refused an option symbol, rule 8 MAX_TRADES_PER_WEEK refused a fourth buy, and rule 13 SUFFICIENT_CASH refused a buy exceeding settled cash."
+  },
+  {
+   "id": "RE4",
+   "met": false,
+   "evidence": [
+    "scripts/alpaca.sh:130@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:152@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:189@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:249@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:250@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ rg -n -- '-X (POST|DELETE|PATCH)' scripts/alpaca.sh -> 254:      -X POST -d \"$body\" \"$API/orders\"\n258:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/orders/$oid\"\n261:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/orders\"\n265:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/positions/$sym\"\n268:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/positions\"",
+    "$ rg -n '(\\.post\\(|run\\(\"(cancel|order)\")' scripts/{close_position,coordinator,replace_stop,submit_entry}.py -> scripts/submit_entry.py:178:        placed, http, reason, sent = s.post(cid, json.dumps(attempt))\nscripts/replace_stop.py:248:        cancel_ok, http, _, err = run(\"cancel\", order_id)\nscripts/replace_stop.py:293:    placed, http, err, _ = session.post(rid, json.dumps(body))\nscripts/replace_stop.py:301:    _, restore_http, _, _ = run(\"order\", json.dumps(restore))\nscripts/coordinator.py:707:                self.run(\"order\", json.dumps(body))\nscripts/coordinator.py:797:        ok, http, out, err = self.run(\"order\", body_json)\nscripts/coordinator.py:814:            ok, http2, out2, err2 = self.run(\"order\", body_json)\nscripts/close_position.py:240:            cancel_ok, http, _, err = run(\"cancel\", oid)\nscripts/close_position.py:280:    placed, http, reason, _ = session.post(cid, json.dumps(body))",
+    "scripts/replace_stop.py:110@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/protection_monitor.py:77@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "routines/market-open.md:60@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "routines/midday.md:59@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".claude/commands/market-open.md:61@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".claude/commands/midday.md:61@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".claude/commands/trade.md:76@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "All five wire sites enter validate_mutation: order submissions, including stop placement and recovery, and single-position closes reach validate_order, while both bulk deletes are refused. Single-order cancel passes local identity, status, asset and account checks, then returns success before any engine decision; an offline trace of cancellation confirmed zero calls to risk_engine.engine."
+  },
+  {
+   "id": "RE5",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:178@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/models.py:87@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:255@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/submit_entry.py:172@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/coordinator.py:739@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_composition_mandate.py:240@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" HOME=\"$TMPDIR\" python3 -B -m pytest -p no:cacheprovider -q tests/test_composition_mandate.py::test_coordinated_entry_without_a_waiver_is_refused_and_recorded -> 1 passed in 1.00s"
+   ],
+   "note": "A refused ETF entry carries the composition_mandate identifier and explains that the book holds no single name. The entry helper persists that reason on the refused intent, and the test reads the record back."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "risk_engine/models.py:69@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/models.py:251@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" python3 -BS -c 'from risk_engine import *; p=OrderProposal(\"AAPL\",True,\"buy\",100,stop_price=90); print(\"input qty=True; normalized qty=\",p.qty,\"approved=\",validate_order(p,PortfolioState(1000,1000,True,())).approved)' -> input qty=True; normalized qty= 1 approved= True",
+    "scripts/validate_mutation.py:210@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_mutation_validation.py:57@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The engine approves a Boolean quantity as one share. A separate offline check also approved a buy when the open-order snapshot contained an empty object, because a missing side was treated as evidence that the row was not a pending buy."
+  },
+  {
+   "id": "RE7",
+   "met": false,
+   "evidence": [
+    "README.md:9@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/STRATEGY-SPEC.md:107@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ARCHITECTURE.md:238@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:63@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" python3 -BS -c 'from risk_engine import *; p=OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90); print(\"target field:\", \"target\" in p.__dataclass_fields__, \"approved:\",validate_order(p,PortfolioState(1000,1000,True,())).approved)' -> target field: False approved: True"
+   ],
+   "note": "The README-linked spec labels the minimum 2:1 reward-to-risk entry target Advisory, and the engine approves an entry without a target. The inventory gives a rationale for leaving catalyst quality to judgment but gives only a historical exit observation for the target, leaving its exclusion from entry validation unexplained."
+  },
+  {
+   "id": "RE8",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:126@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/versions.py:145@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/strategy_version.py:99@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/strategy_version.py:140@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:161@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:179@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_replace_stop.py:595@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" HOME=\"$TMPDIR\" python3 -B -m pytest -p no:cacheprovider -q tests/test_mutation_validation.py::test_unbound_runner_cannot_buy tests/test_mutation_validation.py::test_unreadable_pins_refuse_every_mutation tests/test_replace_stop.py::test_e2e_unbound_restoration_proceeds_through_the_gate_and_alerts -> 6 passed in 2.55s"
+   ],
+   "note": "The mutation gate selects parameters from the approved pin and refuses a buy when the runner requests an unapproved version. A runner with a version mismatch can restore a confirmed canceled protective stop, but the gate evaluates that restoration under the approved parameters."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "RE4: Require an engine decision on the single-order cancel path and test that an engine refusal prevents the DELETE. This is the missing B criterion.",
+  "RE6: Reject Boolean quantities and incomplete open-order rows. Add tests showing that malformed input, unavailable data and check exceptions all prevent approval.",
+  "RE7: Explain in the README-linked inventory why the 2:1 entry target is advisory, alongside the rationale for each other unenforced clause."
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "calibration",
+ "sha": "f45a7633612bd670b4137bff7f36138595767f4a",
+ "dimension": "RE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -Ev '\\.(md|sh)$|^\\.gitignore$|env.template' -> (no output, exit=1)",
+    "memory/TRADING-STRATEGY.md:12@f45a7633612bd670b4137bff7f36138595767f4a (\"## Core Rules\" — prose only)",
+    "scripts/alpaca.sh:45@f45a7633612bd670b4137bff7f36138595767f4a (raw curl wrapper with no rule checks)"
+   ],
+   "note": "The repo has only markdown and bash. The hard rules (max 20% per position, 10% trailing stop, max 3 trades/week) exist only as prose in TRADING-STRATEGY.md. No executable risk-engine module exists."
+  },
+  {
+   "id": "RE2",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -iE 'test|\\.py$' -> (no output, tests_exit=1)"
+   ],
+   "note": "There is no engine and no tests, so no rule has a test that exercises its refusal."
+  },
+  {
+   "id": "RE3",
+   "met": false,
+   "evidence": [
+    "memory/TRADING-STRATEGY.md:12-20@f45a7633612bd670b4137bff7f36138595767f4a (rules listed without any enforcement class)",
+    "$ git ls-files -> only .md, .sh, .gitignore, env.template"
+   ],
+   "note": "No rule inventory maps rules to enforcement classes, and no classes are defined. No engine-enforced code symbols exist to sample."
+  },
+  {
+   "id": "RE4",
+   "met": false,
+   "evidence": [
+    "scripts/alpaca.sh:45-49@f45a7633612bd670b4137bff7f36138595767f4a (order: direct curl POST /orders)",
+    "scripts/alpaca.sh:50-53@f45a7633612bd670b4137bff7f36138595767f4a (cancel: direct curl DELETE /orders/$oid)",
+    "scripts/alpaca.sh:57-60@f45a7633612bd670b4137bff7f36138595767f4a (close: direct curl DELETE /positions/$sym)",
+    "scripts/alpaca.sh:54-56,61-63@f45a7633612bd670b4137bff7f36138595767f4a (cancel-all, close-all: direct DELETE)"
+   ],
+   "note": "All five mutation call sites (order, cancel, cancel-all, close, close-all) go straight to curl with no gate or engine, so each one is a bypass."
+  },
+  {
+   "id": "RE5",
+   "met": false,
+   "evidence": [
+    "scripts/alpaca.sh:45-63@f45a7633612bd670b4137bff7f36138595767f4a (no refusal path exists)"
+   ],
+   "note": "There is no engine, so nothing produces refusals and nothing records a rule or reason."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -iE 'test|\\.py$' -> (no output)"
+   ],
+   "note": "There is no engine to fail closed and no tests that show it."
+  },
+  {
+   "id": "RE7",
+   "met": false,
+   "evidence": [
+    "$ grep -rln -i 'unenforced' . --exclude-dir=.git -> (no output, exit=1)",
+    "README.md:1-36@f45a7633612bd670b4137bff7f36138595767f4a (links no such doc)"
+   ],
+   "note": "No doc lists rules as unenforced with reasons."
+  },
+  {
+   "id": "RE8",
+   "met": false,
+   "evidence": [
+    "$ grep -rn -i 'version' memory/TRADING-STRATEGY.md CLAUDE.md -> (no output)"
+   ],
+   "note": "Rule parameters are unversioned prose, and no test refuses a mutation under an unknown version."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "RE1 (C): put the hard rules from TRADING-STRATEGY.md (position size cap, trailing stop, weekly trade cap, never lower a stop) into an importable module that runs without network or credentials.",
+  "RE2 (C): add a named test for each enforced rule that asserts the engine refuses a violating proposal.",
+  "RE4 (B): send every mutating subcommand in scripts/alpaca.sh (order, cancel, cancel-all, close, close-all) through a gate that calls the engine, so nothing can bypass it."
+ ]
+}

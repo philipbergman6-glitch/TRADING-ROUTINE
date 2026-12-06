@@ -1,0 +1,28 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "AR",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": false,
+   "evidence": [
+    "$ git ls-files routines .claude/commands -> .claude/commands/{conviction,daily-summary,market-open,midday,portfolio,pre-market,trade,weekly-review}.md, routines/{README,daily-summary,market-open,midday,pre-market,weekly-review}.md (markdown only)",
+    "README.md:93@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (`routines/` | The instruction files the scheduled agent runs)",
+    "AGENTS.md:32@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (Routine or command behavior | Relevant `routines/<name>.md` and `.claude/commands/<name>.md`)",
+    "scripts/perplexity.sh:28@8d548a53cd20ce6a3aa08e2deae1350e0db675ff ({'role': 'system', 'content': 'You are a precise financial research assistant. Cite every claim. Be concise.'},)",
+    "scripts/perplexity.sh:34@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (curl -fsS https://api.perplexity.ai/chat/completions)",
+    "routines/pre-market.md:88@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (scheduled routine calls bash scripts/perplexity.sh)",
+    "$ git grep -nE \"'role'|\\\"role\\\"|system prompt|You are a\" -- scripts risk_engine ledger '*.py' '*.sh' -> scripts/perplexity.sh:28: {'role': 'system', 'content': 'You are a precise financial research assistant. ...'} (only embedded prompt found)",
+    "$ git grep -n perplexity -- README.md AGENTS.md docs/ARCHITECTURE.md routines/README.md -> (no output)"
+   ],
+   "note": "The main agent instructions do sit apart from the code: they are markdown files in routines/ and .claude/commands/, and README.md:93 and AGENTS.md:32 say where they live. The criterion still fails as written. scripts/perplexity.sh hard-codes a system prompt (line 28) inside deterministic shell code and sends it to an LLM API (line 34), and the pre-market routine calls this script every day. No doc I checked (README, AGENTS, ARCHITECTURE, routines/README) names this prompt or says where it lives. So at least one LLM-facing instruction lives inside deterministic code and is undocumented. The breach is small: one line, used only in the research helper. It goes away if the prompt moves to a versioned prompt file, or if the docs record it."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "AR1: scripts/perplexity.sh:28 hard-codes an LLM system prompt in deterministic code; no doc says it lives there. Move it to a prompt file next to routines/, or list it in README/AGENTS."
+ ]
+}

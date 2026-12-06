@@ -1,0 +1,117 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "AR",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": false,
+   "evidence": [
+    "AGENTS.md:32@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "routines/pre-market.md:88@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/perplexity.sh:28@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/perplexity.sh:37@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The documented routine and command directories contain the main instructions. The pre-market routine also invokes a shell wrapper that embeds the research model’s system prompt directly in its JSON payload."
+  },
+  {
+   "id": "AR2",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:22@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ python3 - <<'PY'\nimport ast\nfrom graphlib import TopologicalSorter\nfrom importlib.util import resolve_name\nfrom pathlib import Path\nfiles = {str(p.with_suffix('')).replace('/', '.').removesuffix('.__init__'): p for root in ('ledger', 'risk_engine') for p in Path(root).rglob('*.py')}\nedges = {m: set() for m in files}\nfor m, p in files.items():\n    for n in ast.walk(ast.parse(p.read_text())):\n        if isinstance(n, ast.Import):\n            edges[m].update(a.name for a in n.names if a.name in files)\n        elif isinstance(n, ast.ImportFrom):\n            base = resolve_name('.' * n.level + (n.module or ''), p.parent.name)\n            for a in n.names:\n                child = base + '.' + a.name\n                target = child if child in files else base\n                if target in files:\n                    edges[m].add(target)\norder = tuple(TopologicalSorter(edges).static_order())\nprint(f'{len(order)} core modules, {sum(map(len, edges.values()))} internal import edges, no cycles')\nprint(' '.join(order))\nPY\n13 core modules, 24 internal import edges, no cycles"
+   ],
+   "note": "The import graph for both packaged Python components sorted successfully, including relative imports, function-local imports and imports guarded by TYPE_CHECKING."
+  },
+  {
+   "id": "AR3",
+   "met": true,
+   "evidence": [
+    "ARCHITECTURE.md:29@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "routines/market-open.md:245@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_order.py:298@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:130@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:250@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:78@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:254@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/record_broker_response.py:109@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ledger/live_path.py:109@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_broker_boundary.py::test_validated_body_is_the_body_posted tests/test_broker_boundary.py::test_changed_quantity_never_reaches_post → 2 passed in 2.52s"
+   ],
+   "note": "The diagram’s preflight, engine, mutation gate, account pin, paper order endpoint and optional ledger all have corresponding call sites. With fake HTTP transport, the approved payload reached POST unchanged and the oversized order stopped before POST."
+  },
+  {
+   "id": "AR4",
+   "met": true,
+   "evidence": [
+    "scripts/validate_order.py:285@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:102@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:146@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:446@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:545@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/monitor.py:76@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/reconciliation.py:12@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_risk_engine.py tests/test_reconciliation.py → 68 passed in 0.24s"
+   ],
+   "note": "The CLI reads the clock and assembles the portfolio before calling the engine. Order, sizing and stop decisions compute from their arguments, and time-sensitive protection checks receive positions, orders and the evaluation time from the caller."
+  },
+  {
+   "id": "AR5",
+   "met": false,
+   "evidence": [
+    "$ git ls-files 'docs/adr/0004-*.md' → docs/adr/0004-durable-intent-lives-in-a-committed-state-file.md\ndocs/adr/0004-isolated-drill-account-with-key-only-isolation-and-a-committed-pin.md"
+   ],
+   "note": "Two distinct architectural decisions share number 0004. A reference to that number alone can mean either durable intent storage or drill-account isolation."
+  },
+  {
+   "id": "AR6",
+   "met": true,
+   "evidence": [
+    "README.md:32@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_order.py:298@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_order.py:307@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ledger/live_path.py:63@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ARCHITECTURE.md:327@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "dispatcher/setup.sh:248@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "dispatcher/wrangler.toml:10@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "dispatcher/worker.js:74@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/protection-monitor.yml:92@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/heartbeat.yml:68@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/dashboard.yml:32@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/dashboard/index.html:221@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The documented order preflight reaches both Python packages, opening Postgres when configured. The dispatcher has a deployment entry point and scheduled handler, and the monitor, heartbeat and dashboard builder have workflow callers. These links establish repository reachability only."
+  },
+  {
+   "id": "AR7",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:6@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "pyproject.toml:9@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ledger/store.py:21@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ledger/store.py:39@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "dispatcher/package.json:1@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "dispatcher/worker.js:36@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The base Python install declares zero runtime dependencies. The optional ledger imports and uses its declared psycopg driver, and the dispatcher uses platform fetch with no npm dependencies or agent framework."
+  },
+  {
+   "id": "AR8",
+   "met": false,
+   "evidence": [
+    "tests/test_t4_ledger_live_path.py:417@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/tests.yml:37@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ git grep -nEi 'lint-imports|import.?linter|grimp|ast\\.(Import|ImportFrom)|modulefinder|pydeps|forbidden_modules|banned-api' -- tests scripts .github pyproject.toml; echo \"search exit $?\" → search exit 1"
+   ],
+   "note": "The import regression test blocks psycopg while loading the ledger and CLI modules. No committed test or tool was found that would reject a new network, broker or storage import inside risk_engine."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "AR1 is the missing C criterion. Move the Perplexity system prompt into a documented instruction file and have the wrapper load it.",
+  "AR5 is the missing B criterion. Assign one of the two ADR 0004 records a unique number and update references to that decision.",
+  "AR8 is the missing A criterion. Add an automated import-boundary check covering every risk_engine module and verify that a forbidden import makes it fail."
+ ]
+}

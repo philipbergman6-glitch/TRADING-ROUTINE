@@ -1,0 +1,36 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "SE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ which gitleaks trufflehog detect-secrets -> 'gitleaks not found' 'trufflehog not found' 'detect-secrets not found' (no scanner installed in this clone, so I could not reproduce evidence list 2's gitleaks run and used a pattern search instead)",
+    "$ git log --all -p | grep -nE '(AKIA[0-9A-Z]{16}|PK[A-Z0-9]{18}|AK[A-Z0-9]{18}|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}|pplx-[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_|xox[bp]-|-----BEGIN [A-Z ]*PRIVATE KEY|(API_KEY|SECRET_KEY|SECRET|TOKEN|PASSWORD)\\s*[=:]\\s*[\"']?[A-Za-z0-9/+_-]{16,})' | grep -viE 'your_|_here|placeholder|example|\\$\\{|\\$\\(|secrets\\.' -> 5 hits over 1270 commits, all false positives: '\"recovery_store_unavailable_position_unprotected\"', '[[ \"$GH_DISPATCH_TOKEN\" == github_pat_* ]]', 'warn \"that is not a fine-grained token (expected github_pat_…)\"', 'assert not re.search(r\"(github_pat_|ghp_)\\w+\", text)'",
+    "$ git log --all -p | grep -nE '^[+-]\\s*(export )?[A-Z_]*(API_KEY|SECRET_KEY|SECRET|TOKEN|PASSWORD)\\s*=\\s*\\S' (deduplicated) -> only placeholders and test fixtures: 'ALPACA_API_KEY=<your_alpaca_api_key_here>', 'PERPLEXITY_API_KEY=<your_perplexity_api_key_here>', 'CLICKUP_API_KEY=<your_clickup_api_key_here>', 'RESEND_API_KEY=<enterithere>', 'ALPACA_API_KEY=\"drill-key\", ALPACA_SECRET_KEY=\"drill-sec\"'",
+    "$ git log --all -p | grep -nE '(Bearer [A-Za-z0-9._-]{20,}|APCA-API-(KEY-ID|SECRET-KEY)[\"': ]+[A-Za-z0-9]{16,}|[a-z]+://[^/ :]+:[^@ /]{6,}@|AIza[0-9A-Za-z_-]{35})' -> only 'DATABASE_URL=postgresql://trading:trading@localhost:5433/trading' (a throwaway local dev DB credential)",
+    "docker-compose.yml:13@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'POSTGRES_PASSWORD: trading': a throwaway password for a localhost-only dev Postgres container, documented as such at line 6. Not a secret",
+    "$ git log --all --diff-filter=A --name-only --format= | grep -E '(^|/)\\.env($|\\.)' -> (no output, rc=1): no .env file was ever committed"
+   ],
+   "note": "No secret scanner is installed, so I ran pattern searches over the full history of all refs. Every hit was a false positive: a placeholder, a test fixture, or the local dev Postgres credential trading/trading. No .env file was ever added to history. I could not verify evidence list 2's gitleaks output in this clone."
+  },
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "env.template:5@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'ALPACA_API_KEY=<your_alpaca_api_key_here>' (secret variables hold placeholders only: line 6 'ALPACA_SECRET_KEY=your_alpaca_secret_key_here', line 21 'PERPLEXITY_API_KEY=<your_perplexity_api_key_here>', line 25 'RESEND_API_KEY=<enterithere>'; line 34 'DATABASE_URL=' is empty)",
+    "scripts/_env.sh:20@8d548a53cd20ce6a3aa08e2deae1350e0db675ff lines 20-25 read the git-ignored env file, skip any key already set in the process env (line 23 '[[ -n \"${!key:-}\" ]] && continue'), and export the rest (line 24 'export \"$key=$value\"')",
+    "scripts/alpaca.sh:62@8d548a53cd20ce6a3aa08e2deae1350e0db675ff '[[ -n \"${ALPACA_API_KEY:-}\" && -n \"${ALPACA_SECRET_KEY:-}\" ]] || { echo \"REFUSING: ...\"; exit 6; }': credentials are taken from environment variables, not hard-coded",
+    "$ git check-ignore -v --no-index .env .env.drill -> '.gitignore:1:.env\t.env' '.gitignore:2:.env.*\t.env.drill'",
+    "$ git ls-files | grep -E '(^|/)\\.env' -> (no output): no local secrets file is tracked"
+   ],
+   "note": "Credentials reach the scripts as environment variables; .env only fills in variables that are not already set. The committed env.template gives every secret variable a placeholder, never a real value. Only non-secret config (endpoints, model name, strategy version) has real values. .env and .env.drill are both git-ignored."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": []
+}
