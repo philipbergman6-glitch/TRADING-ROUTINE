@@ -59,7 +59,7 @@
         {"args": ["asset", "LLY"], "result": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": []},
         {"args": ["quote", "LLY"], "result": {"quote": {
-          "ap": {"value": "1397.50", "from": "memory/TRADE-LOG.md:4360", "quote": "--price 1397.50", "derived": "the gate's live ask was not recorded; 1397.50 is the price submit_entry was given, inside the sampled ask range $1,396.28–$1,398.28 (TRADE-LOG.md:4353), where stop 1257.75 sits 9.92%–10.05% below"},
+          "ap": {"value": "1397.50", "from": "memory/TRADE-LOG.md:4360", "quote": "--price 1397.50", "derived": "the gate's live ask was not recorded; 1397.50 is the price submit_entry was given, inside the sampled ask range $1,396.28–$1,398.28 (TRADE-LOG.md:4353), where stop 1257.75 sits 9.92%–10.05% below: inside the v1 entry band 9.5–10.5% at either end"},
           "t": {"value": "2026-11-02T14:45:30Z", "from": "memory/TRADE-LOG.md:4353", "quote": "sampled the IEX ask 6× over 30s", "derived": "quote time not recorded; set to the end of the 30 s sampling window from 14:45 UTC (30 s before the replay clock)"}
         }}}
       ],

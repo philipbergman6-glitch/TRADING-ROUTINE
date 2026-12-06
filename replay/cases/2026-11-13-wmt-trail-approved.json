@@ -52,7 +52,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, replace_stop preflight",
-      "now": {"value": "2026-11-13T17:05:23Z", "from": "state/events.jsonl:367", "quote": "\"at\":\"2026-11-13T17:05:23+00:00\"", "derived": "the replace_stop intent rs-7e14f81b-...-2 was recorded at the preflight's pass"},
+      "now": {"value": "2026-11-13T17:05:23Z", "from": "state/events.jsonl:367", "quote": "\"at\":\"2026-11-13T17:05:23+00:00\",\"writer\":\"midday-20261113T170453Z-ac249d\"", "derived": "the replace_stop intent rs-7e14f81b-...-2 was recorded at the preflight's pass"},
       "body": {
         "symbol": "WMT", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
         "qty": {"value": "143", "from": "memory/TRADE-LOG.md:4788", "quote": "--qty 143"},

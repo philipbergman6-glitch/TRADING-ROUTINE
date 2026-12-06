@@ -52,7 +52,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, submit_entry",
-      "now": {"value": "2026-10-22T13:44:39Z", "from": "state/events.jsonl:107", "quote": "\"at\":\"2026-10-22T13:44:39+00:00\"", "derived": "replay clock: the en-20261022-TMO intent was recorded at 13:44:39, just before the gated POST (acknowledged 13:44:44)"},
+      "now": {"value": "2026-10-22T13:44:39Z", "from": "state/events.jsonl:107", "quote": "\"at\":\"2026-10-22T13:44:39+00:00\",\"writer\":\"market-open-20261022T133326Z-b1bba7\"", "derived": "replay clock: the en-20261022-TMO intent was recorded at 13:44:39, just before the gated POST (acknowledged 13:44:44)"},
       "body": {
         "symbol": "TMO", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
         "client_order_id": "en-20261022-TMO",

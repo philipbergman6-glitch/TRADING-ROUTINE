@@ -52,7 +52,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, submit_entry",
-      "now": {"value": "2026-10-19T13:38:06Z", "from": "state/events.jsonl:59", "quote": "\"at\":\"2026-10-19T13:38:06+00:00\"", "derived": "replay clock: the en-20261019-GEV intent was recorded at 13:38:06, just before the gated POST (acknowledged 13:38:11)"},
+      "now": {"value": "2026-10-19T13:38:06Z", "from": "state/events.jsonl:59", "quote": "\"at\":\"2026-10-19T13:38:06+00:00\",\"writer\":\"market-open-20261019T133552Z-91d245\"", "derived": "replay clock: the en-20261019-GEV intent was recorded at 13:38:06, just before the gated POST (acknowledged 13:38:11)"},
       "body": {
         "symbol": "GEV", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
         "client_order_id": "en-20261019-GEV",
@@ -69,7 +69,7 @@
         ]},
         {"args": ["quote", "GEV"], "result": {"quote": {
           "ap": {"value": "931.99", "from": "memory/TRADE-LOG.md:3874", "quote": "bid $928.53 / ask $931.99"},
-          "t": {"value": "2026-10-19T13:38:06Z", "from": "memory/TRADE-LOG.md:3874", "quote": "acted only in the tight state (bid $928.53 / ask $931.99)", "derived": "the quote's stamp is not logged; the live gate passed (submit_entry exit 0), so the quote it read was at most 60 s old: set to the replay clock"}
+          "t": {"value": "2026-10-19T13:37:06Z", "from": "memory/TRADE-LOG.md:3874", "quote": "acted only in the tight state (bid $928.53 / ask $931.99)", "derived": "ASSUMED: the quote's stamp is not logged. Set to the oldest stamp the gate accepts (replay clock 13:38:06 minus the 60 s limit), so the case sits at the freshness boundary rather than at age 0"}
         }}}
       ],
       "expect": {"ruling": "APPROVED"},

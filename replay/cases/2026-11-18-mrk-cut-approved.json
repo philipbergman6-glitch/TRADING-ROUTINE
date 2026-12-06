@@ -54,7 +54,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, close_position preflight (market sell)",
-      "now": {"value": "2026-11-18T17:05:04Z", "from": "state/events.jsonl:405", "quote": "\"at\":\"2026-11-18T17:05:04+00:00\"", "derived": "the close intent cl-20261118-MRK was recorded at the preflight's pass"},
+      "now": {"value": "2026-11-18T17:05:04Z", "from": "state/events.jsonl:405", "quote": "\"at\":\"2026-11-18T17:05:04+00:00\",\"writer\":\"midday-20261118T170438Z-4de08e\"", "derived": "the close intent cl-20261118-MRK was recorded at the preflight's pass"},
       "body": {
         "symbol": "MRK", "side": "sell", "type": "market", "time_in_force": "gtc",
         "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4925", "quote": "Filled: 110 @ $139.68"}

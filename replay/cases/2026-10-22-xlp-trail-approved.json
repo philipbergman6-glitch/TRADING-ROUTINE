@@ -3,7 +3,7 @@
   "id": "2026-10-22-xlp-trail-approved",
   "date": "2026-10-22",
   "routine": "midday",
-  "proposal": "REPLACE XLP fixed stop 79.91 with a 10% trail at mark 89.415 (= 80.47, not lowered)",
+  "proposal": "REPLACE XLP fixed stop 79.91 with a 10% trail (engine-checked at 89.435 → 80.49; broker placed 80.46), not lowered",
   "model_wrote": {
     "text": "`replace_stop.py --order-id 1fed8260 --trail-percent 10`",
     "from": "memory/TRADE-LOG.md:4039"
@@ -49,7 +49,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, replace_stop preflight",
-      "now": {"value": "2026-10-22T17:05:36Z", "from": "state/events.jsonl:117", "quote": "\"at\":\"2026-10-22T17:05:36+00:00\"", "derived": "replay clock: the rs-1fed8260 replace intent was recorded at 17:05:36, before the cancel and the new order"},
+      "now": {"value": "2026-10-22T17:05:36Z", "from": "state/events.jsonl:117", "quote": "\"at\":\"2026-10-22T17:05:36+00:00\",\"writer\":\"midday-20261022T170445Z-f666d3\"", "derived": "replay clock: the rs-1fed8260 replace intent was recorded at 17:05:36, before the cancel and the new order"},
       "body": {
         "symbol": "XLP", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
         "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4039", "quote": "--qty 250"},

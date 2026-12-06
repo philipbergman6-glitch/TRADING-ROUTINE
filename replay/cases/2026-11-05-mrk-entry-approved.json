@@ -52,7 +52,7 @@
     {
       "gate": "validate_mutation",
       "label": "09:32 ET broker gate, submit_entry",
-      "now": {"value": "2026-11-05T14:32:37Z", "from": "state/events.jsonl:278", "quote": "\"at\":\"2026-11-05T14:32:37+00:00\"", "derived": "the entry intent en-20261105-MRK-2 was recorded at the gate's pass, just before the POST"},
+      "now": {"value": "2026-11-05T14:32:37Z", "from": "state/events.jsonl:278", "quote": "\"at\":\"2026-11-05T14:32:37+00:00\",\"writer\":\"market-open-20261105T133347Z-2a68d3\"", "derived": "the entry intent en-20261105-MRK-2 was recorded at the gate's pass, just before the POST"},
       "body": {
         "symbol": "MRK", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
         "client_order_id": "en-20261105-MRK-2",
@@ -82,7 +82,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, replace_stop preflight",
-      "now": {"value": "2026-11-05T14:36:24Z", "from": "state/events.jsonl:283", "quote": "\"at\":\"2026-11-05T14:36:24+00:00\"", "derived": "the replace_stop intent rs-e19920cb-... was recorded at the preflight's pass"},
+      "now": {"value": "2026-11-05T14:36:24Z", "from": "state/events.jsonl:283", "quote": "\"at\":\"2026-11-05T14:36:24+00:00\",\"writer\":\"market-open-20261105T133347Z-2a68d3\"", "derived": "the replace_stop intent rs-e19920cb-... was recorded at the preflight's pass"},
       "portfolio": {
         "equity": {"value": "104369.47", "from": "memory/TRADE-LOG.md:4505", "quote": "equity $104,369.47"},
         "cash": {"value": "25307.05", "from": "memory/TRADE-LOG.md:4505", "quote": "cash $25,307.05"},

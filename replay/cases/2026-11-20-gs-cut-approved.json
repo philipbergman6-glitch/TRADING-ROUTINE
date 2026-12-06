@@ -5,7 +5,7 @@
   "routine": "midday",
   "proposal": "SELL GS 11 at market (cut at -7%: mark 799.31 vs avg 884.58)",
   "model_wrote": {
-    "text": "`validate_order.py --symbol GS --qty 11 --side sell --price 799.31` → exit 0. `close_position.py --symbol GS`",
+    "text": "`close_position.py --symbol GS`",
     "from": "memory/TRADE-LOG.md:5040"
   },
   "binding": {
@@ -57,7 +57,7 @@
     {
       "gate": "validate_mutation",
       "label": "broker gate, close_position preflight (market sell)",
-      "now": {"value": "2026-11-20T17:05:06Z", "from": "state/events.jsonl:453", "quote": "\"at\":\"2026-11-20T17:05:06+00:00\"", "derived": "the close intent cl-20261120-GS was recorded at the preflight's pass"},
+      "now": {"value": "2026-11-20T17:05:06Z", "from": "state/events.jsonl:453", "quote": "\"at\":\"2026-11-20T17:05:06+00:00\",\"writer\":\"midday-20261120T170431Z-6e8a77\"", "derived": "the close intent cl-20261120-GS was recorded at the preflight's pass"},
       "body": {
         "symbol": "GS", "side": "sell", "type": "market", "time_in_force": "gtc",
         "qty": {"value": "11", "from": "memory/TRADE-LOG.md:5040", "quote": "filled 11 @ $798.52"}
