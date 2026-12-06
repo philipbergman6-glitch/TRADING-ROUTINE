@@ -65,9 +65,11 @@ jobs:
       STRATEGY_VERSION: ${{ vars.STRATEGY_VERSION }}
     steps:
       - uses: actions/checkout@v4
+      # Standard library and repo code only: nothing to install, so no lock
+      # to read. The interpreter is the one pinned in .python-version.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
       - name: Refuse to run without broker credentials
         run: |
           test -n "$ALPACA_API_KEY" && test -n "$ALPACA_SECRET_KEY" \
