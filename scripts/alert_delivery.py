@@ -12,9 +12,9 @@ JSON report.
 """
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 EMAIL = Path(__file__).resolve().parent / "email.sh"
 VERIFIED, UNVERIFIED, FAILED = "verified", "unverified", "failed"

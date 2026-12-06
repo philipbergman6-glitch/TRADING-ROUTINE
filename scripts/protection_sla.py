@@ -17,7 +17,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from risk_engine.market_calendar import SESSION_OPEN as MARKET_OPEN, session_close_time
+from risk_engine.market_calendar import SESSION_OPEN as MARKET_OPEN
+from risk_engine.market_calendar import session_close_time
 
 EXCHANGE_TZ = ZoneInfo("America/New_York")
 SESSION_OPEN = MARKET_OPEN

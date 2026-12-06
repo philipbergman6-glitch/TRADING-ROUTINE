@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+
 import pytest
 
 from risk_engine.reconciliation import reconcile_protection

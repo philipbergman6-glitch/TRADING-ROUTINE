@@ -45,17 +45,17 @@ order goes through the lost-response path (re-POST, 422, adopt).
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
 import json
 import os
-from pathlib import Path
 import random
 import re
 import subprocess
 import sys
 import time
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Callable
 from zoneinfo import ZoneInfo
 
@@ -65,9 +65,18 @@ from risk_engine import Reservation  # noqa: E402
 from risk_engine.market_calendar import session_close_time  # noqa: E402
 from risk_engine.reconciliation import reconcile_protection  # noqa: E402
 from scripts.execution_identity import walk_attempts  # noqa: E402
-from scripts.state_store import (EXIT_STORE_UNAVAILABLE, ClaimLost, CorruptState, StateStore,  # noqa: E402
-                                 StoreUnavailable, WITHDRAW_KIND, local_store, new_event, store_branch,
-                                 validate)
+from scripts.state_store import (  # noqa: E402
+    EXIT_STORE_UNAVAILABLE,
+    WITHDRAW_KIND,
+    ClaimLost,
+    CorruptState,
+    StateStore,
+    StoreUnavailable,
+    local_store,
+    new_event,
+    store_branch,
+    validate,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 EMAIL = Path(__file__).resolve().parent / "email.sh"
@@ -959,7 +968,7 @@ def coordinate(body: Callable[[Session], None], *, store: StateStore | None, wri
             print("lease claim lost to a concurrent writer; waiting again", file=sys.stderr, flush=True)
             sleep(random.uniform(1, 5))
             if clock() - started >= MAX_WAIT:
-                raise Outcome(EXIT_LEASE_WAIT, "lease_wait_exhausted", waited_s=int((clock() - started).total_seconds()))
+                raise Outcome(EXIT_LEASE_WAIT, "lease_wait_exhausted", waited_s=int((clock() - started).total_seconds())) from None
 
 
 def _run_body(body, session):

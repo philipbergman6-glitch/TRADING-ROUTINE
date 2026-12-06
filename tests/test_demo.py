@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from scripts.demo import DEMO_CASES, tally
 from scripts.replay import CASES_DIR

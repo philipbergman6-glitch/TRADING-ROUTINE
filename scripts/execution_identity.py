@@ -19,9 +19,9 @@ reached the broker (refused, or dead before a POST). Callers pass those ids as
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-import re
 
 KINDS = frozenset({"en", "cl"})
 LIVE = frozenset({"new", "accepted", "pending_new", "held", "accepted_for_bidding", "partially_filled"})

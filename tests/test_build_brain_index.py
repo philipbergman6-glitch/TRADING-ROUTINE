@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from scripts.build_dashboard_data import DAY0_DATE
+
 REPO = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
     "build_brain_index", REPO / "scripts" / "build_brain_index.py")
@@ -55,7 +57,7 @@ def test_entry_header_forms_are_recognised():
         "2026-10-15", "pre-market-research", "Pre-market Research")
     assert parse("### Sep 9 — EOD Snapshot (Day 96, Wednesday)", "trade")[:2] == (
         "2026-09-09", "eod-snapshot")
-    assert parse("## Day 0 — EOD Snapshot", "trade")[0] == bi.DAY0_DATE
+    assert parse("## Day 0 — EOD Snapshot", "trade")[0] == DAY0_DATE
     d, kind, title, note = parse(
         "## 2026-09-17 — Pre-Market Research — FOMC DECISION DAY", "research")
     assert (d, kind, note) == ("2026-09-17", "pre-market-research", "FOMC DECISION DAY")

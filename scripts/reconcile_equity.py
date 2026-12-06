@@ -23,17 +23,24 @@ Exit codes: 0 reconciled · 2 usage · 4 unexplained difference or broker state 
 from __future__ import annotations
 
 import argparse
+import json
+import sys
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-import json
 from pathlib import Path
-import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from risk_engine.accounting import (  # noqa: E402
-    EASTERN, DayRow, cash_after, holdings_after, parse_activities, rebuild_days, session_equity,
-    session_of, unexplained,
+    EASTERN,
+    DayRow,
+    cash_after,
+    holdings_after,
+    parse_activities,
+    rebuild_days,
+    session_equity,
+    session_of,
+    unexplained,
 )
 from risk_engine.models import to_money  # noqa: E402
 from scripts.validate_order import EXIT_NO_STATE, adapter  # noqa: E402

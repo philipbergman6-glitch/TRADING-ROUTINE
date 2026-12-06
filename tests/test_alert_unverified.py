@@ -1,11 +1,11 @@
 """scripts/alert_unverified.sh: a send-only Resend key is raised as one rolling
 GitHub issue (a comment at most once a day) and one workflow warning, never as
 a failed job (tickets #147, #241)."""
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "alert_unverified.sh"

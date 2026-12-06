@@ -36,11 +36,11 @@ Hard-fails on anything it cannot parse or run. Exit codes: 0 ok · 1 README.md s
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent

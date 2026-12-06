@@ -43,8 +43,16 @@ from typing import Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts import refusal_inputs  # noqa: E402
-from scripts.state_store import (EXIT_STORE_UNAVAILABLE, GitError, StateStore,  # noqa: E402
-                                 StoreUnavailable, local_store, new_event, store_branch, validate)
+from scripts.state_store import (  # noqa: E402
+    EXIT_STORE_UNAVAILABLE,
+    GitError,
+    StateStore,
+    StoreUnavailable,
+    local_store,
+    new_event,
+    store_branch,
+    validate,
+)
 
 EXIT_OK, EXIT_USAGE = 0, 2
 # The run id `start` minted, kept in the checkout's git directory: never

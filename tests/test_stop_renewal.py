@@ -2,9 +2,9 @@
 violation, even when price has drifted within 3% of it (#137). A new
 placement or a change still gets rule 7's 3% minimum."""
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from risk_engine import Rule, validate_stop_renewal
 

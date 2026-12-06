@@ -1,9 +1,9 @@
 """Refusal inputs (#255): a refusal at either gate leaves, in the checkout's git
 directory, the exact inputs the gate judged; the run's finish carries them, and
 they replay offline to the same refusal. Recording never changes a verdict."""
-from datetime import datetime, timezone
 import json
 import subprocess
+from datetime import datetime, timezone
 
 import pytest
 
@@ -183,6 +183,7 @@ def test_an_engine_approval_records_nothing(checkout, monkeypatch):
 
 def test_coordinated_helpers_judge_through_the_recording_gate():
     import inspect
+
     from scripts import close_position, replace_stop, submit_entry
     assert inspect.signature(replace_stop._replace_stop).parameters["check"].default is checked_mutation
     assert inspect.signature(close_position._close_position).parameters["check"].default is checked_mutation

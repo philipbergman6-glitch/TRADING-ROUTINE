@@ -20,7 +20,6 @@ from risk_engine import (
     max_affordable_shares,
     validate_order,
 )
-from risk_engine.protection import fixed_stop_at_distance
 
 EQUITY = Decimal("100000")
 

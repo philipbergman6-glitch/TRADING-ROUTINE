@@ -1,15 +1,16 @@
 """Idempotent entry: a rerun looks the buy up by its stable client id instead
 of buying twice, and the outcome is always confirmed from broker state."""
+import json
 from datetime import datetime, timezone
 from decimal import Decimal
-import json
 from types import SimpleNamespace
 
 import pytest
 
-from scripts.replace_stop import EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, Outcome
+from scripts import coordinator
+from scripts import submit_entry as submit_entry_module
 from scripts.execution_identity import MAX_RETRIES, attempt_id
-from scripts import coordinator, submit_entry as submit_entry_module
+from scripts.replace_stop import EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, Outcome
 from scripts.submit_entry import submit_entry
 from tests.store_support import fresh_stores
 

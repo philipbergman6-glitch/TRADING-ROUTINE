@@ -1,22 +1,28 @@
 """Resumable stop replacement (#2 floor across cancel, #3 naked window) and
 bounded order-history reads (#1), all offline."""
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import subprocess
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 
-from scripts import coordinator
-from tests.store_support import fresh_stores, intent_lines, make_origin, writer_store
-
 from risk_engine import PortfolioState, Position
-from scripts import validate_order
-from scripts.replace_stop import (EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_RESTORED,
-                                  EXIT_UNPROTECTED, EXIT_USAGE, Outcome, replace_stop)
-from scripts.validate_mutation import validate_mutation
+from scripts import coordinator, validate_order
+from scripts.replace_stop import (
+    EXIT_NO_STATE,
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_RESTORED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    Outcome,
+    replace_stop,
+)
 from scripts.strategy_version import PINS_FILE
+from scripts.validate_mutation import validate_mutation
+from tests.store_support import fresh_stores, intent_lines, make_origin, writer_store
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = "11111111-2222-3333-4444-555555555555"
@@ -348,6 +354,7 @@ OPEN_STATUSES = {"new", "accepted", "pending_new", "held"}
 
 def test_monitor_renews_a_standing_stop_within_3pct_through_replace_stop():
     from functools import partial
+
     from scripts.protection_monitor import run_monitor
     b = RenewalBroker()
     replace = partial(replace_stop, read=b.read, run=b.run, check=b.check, sleep=lambda _: None, polls=5, now=NOW)

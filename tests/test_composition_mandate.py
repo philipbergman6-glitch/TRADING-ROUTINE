@@ -6,9 +6,9 @@ A broad ETF passes only with a composition waiver, and the waiver is recorded
 on the verdict.
 """
 
-from datetime import datetime, timezone
 import json
 import os
+from datetime import datetime, timezone
 
 import pytest
 
@@ -22,9 +22,9 @@ from risk_engine import (
     Reservation,
     Rule,
     StrategyParams,
-    is_broad_etf,
     build_oto_entry,
     fixed_stop_at_distance,
+    is_broad_etf,
     validate_order,
 )
 from scripts import coordinator

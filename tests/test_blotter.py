@@ -1,12 +1,17 @@
 """Fill-based blotter: FIFO pairing, cooldown and sector streaks, all offline."""
-from datetime import date, datetime, timezone
-from decimal import Decimal
 import json
+from datetime import date
 
 import pytest
 
-from risk_engine.blotter import (build_blotter, cooldown_symbols, parse_fills, sector_bans,
-                                 sector_failure_streaks, sessions_between)
+from risk_engine.blotter import (
+    build_blotter,
+    cooldown_symbols,
+    parse_fills,
+    sector_bans,
+    sector_failure_streaks,
+    sessions_between,
+)
 from scripts import blotter as cli
 
 
@@ -50,7 +55,8 @@ def test_sell_without_lot_is_an_error_not_a_skip():
 
 
 def test_missing_fields_and_non_fill_rows_are_rejected():
-    bad = dict(FILLS[0]); del bad["price"]
+    bad = dict(FILLS[0])
+    del bad["price"]
     with pytest.raises(ValueError, match="missing"):
         parse_fills([bad])
     with pytest.raises(ValueError, match="not a FILL"):

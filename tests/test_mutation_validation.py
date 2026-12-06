@@ -1,6 +1,6 @@
 """Exercise payload validation with complete offline broker snapshots."""
-from datetime import datetime, timezone
 import json
+from datetime import datetime, timezone
 
 import pytest
 
@@ -191,6 +191,7 @@ def test_an_exception_inside_an_engine_check_is_a_refusal(snapshot):
 
 def test_a_crash_on_recorded_inputs_is_recorded_and_replays_to_the_same_refusal(snapshot, tmp_path, monkeypatch):
     import subprocess
+
     from scripts import refusal_inputs as ri
     run = "midday-20260917T140000Z-a1b2c3"
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)

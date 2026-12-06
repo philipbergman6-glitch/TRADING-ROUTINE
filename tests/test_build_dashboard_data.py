@@ -1,12 +1,12 @@
 """Golden test: build_dashboard_data.py must reproduce committed data.js exactly."""
 
-from datetime import date
-from decimal import Decimal
 import importlib.util
 import os
 import re
 import subprocess
 import sys
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -166,7 +166,7 @@ def test_spxc_is_chained_from_logged_closes():
     chained = [(closes[i] / closes[i - 1] - 1) * 100 for i in range(1, len(closes))]
     got = [w["spxc"] for w in weeks if not w["est"]]
     assert len(got) == len(chained) > 0
-    for g, c in zip(got, chained):
+    for g, c in zip(got, chained, strict=True):
         assert abs(g - c) < 0.005, f"spxc {g} is not the chained value {c}"
 
 
@@ -417,6 +417,7 @@ def test_research_0006_figures_are_computed_not_typed():
 
 def test_research_0006_figures_must_cover_its_window():
     from datetime import date
+
     from scripts import performance
 
     p = performance.compute(performance.load_records(), date(2026, 9, 17))

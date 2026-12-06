@@ -59,14 +59,14 @@ Exit codes (JSON state always on stdout):
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -124,7 +124,7 @@ def replace_stop(order_id, trail_percent=None, stop_price=None, binding=None, *,
     try:
         binding = binding or bind(os.environ)
     except VersionBindingError as exc:
-        raise Outcome(EXIT_USAGE, "version_binding_unreadable", order_id=order_id, reason=str(exc))
+        raise Outcome(EXIT_USAGE, "version_binding_unreadable", order_id=order_id, reason=str(exc)) from exc
     storeless = None
     if store is None:
         try:
@@ -149,7 +149,7 @@ def _coordinated_replace(session, order_id, trail_percent, stop_price, binding, 
             # A broker read failed. Classified from coverage observed so far, not from
             # this process alone: after cancel a rerun resumes; an uncovered position
             # seen before cancel is an incident; otherwise nothing changed.
-            raise state_unavailable(progress, "broker_state_unavailable_rerun_to_resume", adapter_exit=exc.code)
+            raise state_unavailable(progress, "broker_state_unavailable_rerun_to_resume", adapter_exit=exc.code) from exc
     except Outcome as outcome:
         if progress["version_exception"]:
             outcome.detail["version_exception"] = progress["version_exception"]

@@ -117,7 +117,7 @@ def session_equity(timestamps: Iterable[int], equity: Iterable[Any]) -> dict[dat
     if len(ts) != len(eq):
         raise ValueError(f"portfolio history length mismatch: {len(ts)} timestamps, {len(eq)} equity")
     out: dict[date, Decimal] = {}
-    for t, e in zip(ts, eq):
+    for t, e in zip(ts, eq, strict=True):
         if isinstance(e, float):
             e = str(e)  # broker JSON floats are decoded as str at the boundary; be lenient here
         value = to_money(e, "portfolio history equity")

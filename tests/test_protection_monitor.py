@@ -6,14 +6,13 @@ from decimal import Decimal
 
 import pytest
 
-from scripts import coordinator
-from tests.store_support import fresh_stores
-
 from risk_engine import V1, V2
 from risk_engine.monitor import plan_protection
+from scripts import coordinator
 from scripts.protection_monitor import EXIT_ISSUES, execute, worst_exit
 from scripts.replace_stop import EXIT_OK, EXIT_REFUSED, EXIT_RESTORED, EXIT_UNPROTECTED, Outcome
 from scripts.strategy_version import PINS_FILE
+from tests.store_support import fresh_stores
 
 NOW = datetime(2026, 9, 21, 15, 0, tzinfo=timezone.utc)
 FAR = (NOW + timedelta(days=80)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -131,6 +130,7 @@ def test_execute_reruns_unprotected_then_reports_worst_exit():
 
 def test_alert_delivery_failure_fails_an_otherwise_clean_run():
     import subprocess
+
     from scripts.protection_monitor import EXIT_ALERT_FAILED, exit_code, notify
 
     report = {"observed_at": "2026-10-12T14:00:00+00:00", "exit": 0, "coverage": {"issues": []},
@@ -255,6 +255,7 @@ def test_unreadable_pins_still_verify_coverage_but_act_on_nothing(monkeypatch, t
 
 def test_binding_failure_is_in_the_alert_text():
     import subprocess
+
     from scripts.protection_monitor import notify
     sent = []
     report = {"observed_at": "t", "exit": 6, "coverage": {"issues": []}, "results": [], "holds": [],

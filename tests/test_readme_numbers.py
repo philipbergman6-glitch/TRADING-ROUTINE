@@ -149,8 +149,8 @@ DAYS = [date(2026, 4, 27), date(2026, 4, 28), date(2026, 4, 29), date(2026, 4, 3
 def synthetic(equity: list[str], spy: list[str]) -> performance.Records:
     fills, flows = performance.parse_activities(
         [{"id": "j", "activity_type": "JNLC", "date": "2026-04-17", "net_amount": equity[0]}])
-    closes = dict(zip(DAYS, map(Decimal, spy)))
-    return performance.Records(dict(zip(DAYS, map(Decimal, equity))), closes, dict(closes), fills, flows,
+    closes = dict(zip(DAYS, map(Decimal, spy), strict=True))
+    return performance.Records(dict(zip(DAYS, map(Decimal, equity), strict=True)), closes, dict(closes), fills, flows,
                                date(2026, 5, 1))
 
 

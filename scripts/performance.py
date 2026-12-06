@@ -40,21 +40,27 @@ Exit codes: 0 ok · 2 usage, or a record missing, malformed or inconsistent · 4
 from __future__ import annotations
 
 import argparse
+import json
+import os
+import sys
+import tempfile
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
-import json
-import os
 from pathlib import Path
-import sys
-import tempfile
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from risk_engine.accounting import (  # noqa: E402
-    CASH_ACTIVITY_TYPES, EASTERN, CashFlow, fill_cash, parse_activities, session_equity, session_of,
+    CASH_ACTIVITY_TYPES,
+    EASTERN,
+    CashFlow,
+    fill_cash,
+    parse_activities,
+    session_equity,
+    session_of,
 )
 from risk_engine.blotter import Fill, RoundTrip, build_blotter  # noqa: E402
 from risk_engine.market_calendar import is_trading_session  # noqa: E402
@@ -428,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         if args.fetch:
-            from scripts.validate_order import adapter    # broker reads exit 4 on any failure
+            from scripts.validate_order import adapter  # broker reads exit 4 on any failure
             try:
                 counts = fetch(adapter, datetime.now(timezone.utc))
             except (RecordError, ValueError, KeyError, TypeError) as exc:

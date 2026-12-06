@@ -51,15 +51,15 @@ One record (schema 1), every key always present:
 """
 from __future__ import annotations
 
+import json
+import re
+import subprocess
+import sys
 from dataclasses import fields as dataclass_fields
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
-import json
 from pathlib import Path
-import re
-import subprocess
-import sys
 
 from risk_engine import OrderProposal, PortfolioState, Position, Rule, params_for, validate_order
 from risk_engine.models import Reservation

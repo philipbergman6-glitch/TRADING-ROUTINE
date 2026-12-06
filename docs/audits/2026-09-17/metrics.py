@@ -1,13 +1,13 @@
 """Recompute log-derived audit measurements; no broker or network access."""
-from datetime import date
 import json
+import sys
+from datetime import date
 from math import prod
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from scripts import build_dashboard_data as b
+from scripts import build_dashboard_data as b  # noqa: E402  (after the sys.path insert)
 
 snaps = b.parse_trade_log(b.TRADE_LOG.read_text())
 weeks = b.parse_weekly_review(b.WEEKLY_REVIEW.read_text())

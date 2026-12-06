@@ -20,15 +20,23 @@ if sys.version_info < (3, 11):   # before the imports below fail on newer syntax
     sys.exit(f"make demo needs Python 3.11+, this is {sys.version.split()[0]}")
 
 import argparse  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
 from collections import Counter  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
-import os  # noqa: E402
 from pathlib import Path  # noqa: E402
-import re  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts.replay import CASES_DIR, EVENTS_FILE, REFUSED, CaseResult, load_case, read_runs, replay_case  # noqa: E402
+from scripts.replay import (  # noqa: E402
+    CASES_DIR,
+    EVENTS_FILE,
+    REFUSED,
+    CaseResult,
+    load_case,
+    read_runs,
+    replay_case,
+)
 from scripts.run_record import MONITOR  # noqa: E402
 
 # Replay case ids of the five scenes decided in #246, in story order.

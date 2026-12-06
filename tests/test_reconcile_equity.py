@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -62,9 +62,9 @@ def test_new_subcommands_are_read_only_and_never_need_risk_ok(cmd):
 
 
 # ---- the script, offline, with an injected broker reader ---------------------------------------
+import json  # noqa: E402
 from datetime import date  # noqa: E402
 from decimal import Decimal  # noqa: E402
-import json  # noqa: E402
 
 from scripts import reconcile_equity as cli  # noqa: E402
 

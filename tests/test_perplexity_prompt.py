@@ -3,9 +3,9 @@ embedded in code, and fails hard (exit 2) when that file is missing or empty.
 Run against a copy of the script with a stub `curl` on PATH: no network."""
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 

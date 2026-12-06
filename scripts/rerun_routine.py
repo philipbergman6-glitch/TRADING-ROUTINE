@@ -58,13 +58,13 @@ Exit codes (JSON on stdout, except usage errors):
 from __future__ import annotations
 
 import argparse
-from datetime import date, datetime, timezone
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 

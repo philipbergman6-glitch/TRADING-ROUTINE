@@ -1,14 +1,25 @@
 """Heartbeat: every expected routine commit and workflow outcome for a trading day, nothing on holidays."""
-from datetime import date, datetime, timedelta, timezone
 import json
-from pathlib import Path
 import re
 import subprocess
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 import pytest
 
-from scripts.heartbeat import (EXIT_ALERT_FAILED, EXIT_ISSUES, EXIT_NO_STATE, EXIT_OK, MONITOR_DRY, MONITOR_LIVE,
-                               assess, assessment_date, exit_code, run_summary, send_alert)
+from scripts.heartbeat import (
+    EXIT_ALERT_FAILED,
+    EXIT_ISSUES,
+    EXIT_NO_STATE,
+    EXIT_OK,
+    MONITOR_DRY,
+    MONITOR_LIVE,
+    assess,
+    assessment_date,
+    exit_code,
+    run_summary,
+    send_alert,
+)
 
 MONITOR_YML = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "protection-monitor.yml"
 MONITOR_PATH = ".github/workflows/protection-monitor.yml"

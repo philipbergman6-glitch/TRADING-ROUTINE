@@ -7,17 +7,16 @@ account_number with the pinned one before any write.
 """
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
-from tests.store_support import make_origin, writer_store
-
 from scripts.account_pin import check_pin, load_pin
 from scripts.heartbeat import resolve_credentials
+from tests.store_support import make_origin, writer_store
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {"production": {"account_number": "PAPROD000001", "id": "11111111-1111-1111-1111-111111111111"},
@@ -76,7 +75,7 @@ def wrapper(tmp_path):
     def run(*argv, **env):
         r = subprocess.run(["/bin/bash", str(tmp_path / "scripts/alpaca.sh"), *argv],
                            env={**base, **env}, text=True, capture_output=True, timeout=15)
-        made = [json.loads(l) for l in calls.read_text().splitlines()] if calls.exists() else []
+        made = [json.loads(line) for line in calls.read_text().splitlines()] if calls.exists() else []
         return r, made
     return run
 

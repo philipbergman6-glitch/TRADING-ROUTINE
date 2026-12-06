@@ -6,17 +6,17 @@ Exit 0 means requested checks passed; 4 means an issue or unavailable state.
 Offline success never implies live protection is verified.
 """
 import argparse
-from datetime import datetime, timezone
 import importlib.util
 import json
 import os
-from pathlib import Path
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from risk_engine.reconciliation import reconcile_protection
 from scripts import build_dashboard_data as dashboard
 from scripts.validate_order import adapter
-from risk_engine.reconciliation import reconcile_protection
 
 
 def main():

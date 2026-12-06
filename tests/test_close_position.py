@@ -1,15 +1,22 @@
 """Recovered exit: cancel -> close with every step confirmed from broker
 state, resumable through a stable client id, and never a naked position
 without an exit-8 incident."""
-from datetime import datetime, timezone
 import json
+from datetime import datetime, timezone
 
 import pytest
 
 from scripts import coordinator
 from scripts.close_position import close_position
 from scripts.execution_identity import MAX_RETRIES, attempt_id, mint_intent
-from scripts.replace_stop import EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_USAGE, Outcome
+from scripts.replace_stop import (
+    EXIT_NO_STATE,
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    Outcome,
+)
 from tests.store_support import fresh_stores
 
 NOW = datetime(2026, 9, 21, 16, 0, tzinfo=timezone.utc)

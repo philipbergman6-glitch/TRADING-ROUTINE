@@ -4,8 +4,15 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from scripts.execution_identity import (MAX_RETRIES, MAX_SEQ, attempt_id, mint_intent, next_free_intent,
-                                        parse_intent, resolve_intent)
+from scripts.execution_identity import (
+    MAX_RETRIES,
+    MAX_SEQ,
+    attempt_id,
+    mint_intent,
+    next_free_intent,
+    parse_intent,
+    resolve_intent,
+)
 
 NOW = datetime(2026, 10, 12, 0, 20, tzinfo=timezone.utc)   # just after UTC midnight
 TODAY, YESTERDAY = "20261012", "20261011"

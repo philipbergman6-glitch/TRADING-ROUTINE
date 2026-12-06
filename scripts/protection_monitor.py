@@ -50,20 +50,27 @@ Exit codes (JSON report always on stdout):
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from functools import partial
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from datetime import datetime, timezone
+from functools import partial
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from risk_engine.monitor import Plan, plan_protection  # noqa: E402
 from risk_engine.reconciliation import reconcile_protection  # noqa: E402
 from scripts import alert_delivery, coordinator  # noqa: E402
-from scripts.replace_stop import EXIT_OK, EXIT_RESTORED, EXIT_UNPROTECTED, Outcome, mutate, replace_stop  # noqa: E402
+from scripts.replace_stop import (  # noqa: E402
+    EXIT_OK,
+    EXIT_RESTORED,
+    EXIT_UNPROTECTED,
+    Outcome,
+    mutate,
+    replace_stop,
+)
 from scripts.state_store import EXIT_STORE_UNAVAILABLE, StoreUnavailable  # noqa: E402
 from scripts.strategy_version import VersionBindingError, bind  # noqa: E402
 from scripts.validate_order import EXIT_NO_STATE, adapter  # noqa: E402

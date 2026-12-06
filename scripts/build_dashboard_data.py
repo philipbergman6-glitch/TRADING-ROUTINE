@@ -29,8 +29,8 @@ dashboard displays alongside the (separate) latest-log date.
 HARD-FAILS on any parse mismatch. Never publishes partial or stale data.
 """
 
-import re
 import json
+import re
 import sys
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -38,10 +38,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
+from risk_engine.market_calendar import sessions_between  # noqa: E402
+from scripts import performance  # noqa: E402
 from scripts.run_record import MalformedRunRecord, fold  # noqa: E402
 from scripts.state_store import STATE_FILE, CorruptState, replay  # noqa: E402
-from scripts import performance  # noqa: E402
-from risk_engine.market_calendar import sessions_between  # noqa: E402
 
 STATE = REPO / STATE_FILE
 TRADE_LOG = REPO / "memory" / "TRADE-LOG.md"

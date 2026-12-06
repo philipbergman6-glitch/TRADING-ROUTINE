@@ -22,18 +22,24 @@ store (scripts/submit_entry.py --composition-waiver).
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from risk_engine import (OrderProposal, Rule, Side, validate_order, validate_stop_change, validate_stop_placement,
-                         validate_stop_renewal)
+from risk_engine import (
+    OrderProposal,
+    Rule,
+    Side,
+    validate_order,
+    validate_stop_change,
+    validate_stop_placement,
+    validate_stop_renewal,
+)
 from risk_engine.engine import is_renewal_level
 from risk_engine.models import to_money
 from scripts.refusal_inputs import record_refusal

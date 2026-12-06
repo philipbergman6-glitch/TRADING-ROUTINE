@@ -1,14 +1,20 @@
 """Missed-run recovery: rerun a routine that did not run today, never one that ran or may still be running."""
-from datetime import date
 import json
-from pathlib import Path
 import re
+from datetime import date
+from pathlib import Path
 
 import pytest
 
 from scripts import rerun_routine
-from scripts.rerun_routine import (EXIT_LAUNCH_FAILED, EXIT_OK, EXIT_PAST_SESSION, EXIT_UNFINISHED, EXIT_UNKNOWN,
-                                   EXIT_USAGE)
+from scripts.rerun_routine import (
+    EXIT_LAUNCH_FAILED,
+    EXIT_OK,
+    EXIT_PAST_SESSION,
+    EXIT_UNFINISHED,
+    EXIT_UNKNOWN,
+    EXIT_USAGE,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENTS = ROOT / "state" / "events.jsonl"

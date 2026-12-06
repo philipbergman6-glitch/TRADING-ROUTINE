@@ -1,13 +1,13 @@
 """Headline performance from committed broker records (scripts/performance.py)."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
-from decimal import Decimal
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -70,8 +70,8 @@ def records(equity=None, spy=None, fills=(), flows=None, fetched_on=date(2026, 5
     fills_parsed, flows_parsed = perf.parse_activities(
         list(fills) + (flows if flows is not None else
                        [{"id": "j", "activity_type": "JNLC", "date": "2026-04-17", "net_amount": "1000"}]))
-    equity = equity or dict(zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1078"])))
-    spy = spy or dict(zip(D, map(Decimal, ["100", "101", "102", "99", "103"])))
+    equity = equity or dict(zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1078"]), strict=True))
+    spy = spy or dict(zip(D, map(Decimal, ["100", "101", "102", "99", "103"]), strict=True))
     return perf.Records(equity, spy, dict(spy), fills_parsed, flows_parsed, fetched_on)
 
 
@@ -83,14 +83,14 @@ def test_return_drawdown_and_sessions_from_a_small_series():
 
 
 def test_max_drawdown_is_zero_on_a_rising_series():
-    dd = perf.max_drawdown(dict(zip(D, map(Decimal, ["1", "2", "3", "4", "5"]))))
+    dd = perf.max_drawdown(dict(zip(D, map(Decimal, ["1", "2", "3", "4", "5"]), strict=True)))
     assert dd.pct == 0
 
 
 def test_exposure_is_equity_minus_rebuilt_cash_over_equity():
     # Buy 5 @ 100 on 04-28 (cash 500 of 1100 equity), sell 5 @ 109 on 04-30 (all cash after).
     fills = [fill(1, D[1], "AAA", "buy", 5, 100), fill(2, D[3], "AAA", "sell", 5, 109)]
-    equity = dict(zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1045"])))
+    equity = dict(zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1045"]), strict=True))
     p = perf.compute(records(equity=equity, fills=fills))
     expected = ((Decimal(1100) - 500) / 1100 + (Decimal(990) - 500) / 990 + 0 + 0) / 4
     assert p.avg_exposure == expected
@@ -112,18 +112,18 @@ def test_a_deposit_inside_the_window_is_an_error_not_a_return():
 
 
 def test_a_session_missing_from_either_series_is_an_error():
-    equity = dict(zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1078"])))
+    equity = dict(zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1078"]), strict=True))
     del equity[D[2]]
     with pytest.raises(perf.RecordError, match="broker equity has no point for session.*2026-04-29"):
         perf.compute(records(equity=equity))
-    spy = dict(zip(D, map(Decimal, ["100", "101", "102", "99", "103"])))
+    spy = dict(zip(D, map(Decimal, ["100", "101", "102", "99", "103"]), strict=True))
     del spy[D[3]]
     with pytest.raises(perf.RecordError, match="SPY bars has no point"):
         perf.compute(records(spy=spy))
 
 
 def test_spy_bars_that_stop_before_the_equity_history_are_an_error():
-    spy = dict(zip(D[:4], map(Decimal, ["100", "101", "102", "99"])))
+    spy = dict(zip(D[:4], map(Decimal, ["100", "101", "102", "99"]), strict=True))
     with pytest.raises(perf.RecordError, match="SPY bars stop at 2026-04-30"):
         perf.compute(records(spy=spy))
     # Equity stamped on the fetch day itself is an unfinished session, not a gap.
@@ -153,7 +153,7 @@ def test_formatting_uses_the_docs_minus_sign():
 
 def broker_reads(calls):
     stamps = [1777334400 + 86400 * i for i in range(5)]   # 2026-04-28T00:00Z .. : the 04-27 .. 05-01 closes
-    bars = [{"t": f"{d}T04:00:00Z", "c": c} for d, c in zip(D, ["100", "101", "102", "99", "103"])]
+    bars = [{"t": f"{d}T04:00:00Z", "c": c} for d, c in zip(D, ["100", "101", "102", "99", "103"], strict=True)]
 
     def read(*args):
         calls.append(args)

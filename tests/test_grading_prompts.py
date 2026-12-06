@@ -1,7 +1,7 @@
 """The grading harness's prompts live in prompts/, not in its shell scripts,
 and the grader prompt stays the text docs/RUBRIC.md section 4 freezes."""
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 

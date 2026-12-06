@@ -1,17 +1,34 @@
 """The coordinator (ADR 0010): one account-wide lease, intents recorded before
 the broker sees them, reservations derived from intents, recovery that only
 restores coverage. Offline: a bare repository plays origin, a stub the broker."""
-from datetime import timedelta
 import json
+from datetime import timedelta
 
 import pytest
 
 from scripts import coordinator as co
-from scripts.coordinator import (EXIT_LEASE_WAIT, EXIT_NOT_RECORDED, Outcome, Session, coordinate, fold,
-                                 recover_only, session_closed_since, store_reservations)
+from scripts.coordinator import (
+    EXIT_LEASE_WAIT,
+    EXIT_NOT_RECORDED,
+    Outcome,
+    Session,
+    coordinate,
+    fold,
+    recover_only,
+    session_closed_since,
+    store_reservations,
+)
 from scripts.state_store import EXIT_STORE_UNAVAILABLE, CorruptState, new_event
-from tests.store_support import NOW, Broker, Clock, git, intent_lines, make_origin, stored, writer_store
-
+from tests.store_support import (
+    NOW,
+    Broker,
+    Clock,
+    git,
+    intent_lines,
+    make_origin,
+    stored,
+    writer_store,
+)
 
 # --- the replay rule -------------------------------------------------------------
 
@@ -308,8 +325,8 @@ def test_crash_between_cancel_and_sell_restores_coverage_as_dead_restored(tmp_pa
 
 
 def test_recovery_restores_even_when_unbound_and_raises_the_version_incident(tmp_path, origin):
-    from scripts.strategy_version import Binding
     from risk_engine import V1
+    from scripts.strategy_version import Binding
     broker, clock = Broker(), Clock()
     broker.hold("AMD", 10)
     stop = broker.stop("AMD", 10, "90")
@@ -453,7 +470,7 @@ def test_a_failed_lookup_after_the_post_never_frees_the_intent_and_the_rerun_doe
         try:
             entry_body()(s)
         except SystemExit:
-            raise Outcome(8, "submitted_outcome_unknown_rerun", intent=ENTRY)
+            raise Outcome(8, "submitted_outcome_unknown_rerun", intent=ENTRY) from None
     first = act(store, broker, clock, body)
     assert first.code == 8 and fold(stored(origin)).intents[ENTRY].state in co.NON_TERMINAL
 

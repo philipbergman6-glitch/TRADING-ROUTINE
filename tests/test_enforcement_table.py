@@ -7,8 +7,8 @@ standing intention with no mechanism, which is how rule 14 entered unowned.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 

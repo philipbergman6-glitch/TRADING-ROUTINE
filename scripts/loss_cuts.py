@@ -26,10 +26,10 @@ Exit codes (branch on these, never on reading the JSON):
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal, InvalidOperation
 import json
-from pathlib import Path
 import sys
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 

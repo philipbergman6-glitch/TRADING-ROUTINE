@@ -45,19 +45,24 @@ the gate's inputs; `rule` is text (or a list of texts) a refusal must contain;
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime
 import json
-from pathlib import Path
 import re
 import sys
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from risk_engine import (OrderProposal, PortfolioState, Position, validate_order,  # noqa: E402
-                         validate_stop_change)
+from risk_engine import (  # noqa: E402
+    OrderProposal,
+    PortfolioState,
+    Position,
+    validate_order,
+    validate_stop_change,
+)
 from risk_engine.versions import VERSIONS  # noqa: E402
 from scripts import refusal_inputs  # noqa: E402
 from scripts.run_record import Run, fold  # noqa: E402
@@ -204,7 +209,7 @@ def load_case(path: Path) -> Case:
 
     sources: list[Source] = []
     data = _unwrap(raw, "", sources, path.name)
-    for i, (step, unwrapped) in enumerate(zip(steps, data["steps"])):
+    for i, (step, unwrapped) in enumerate(zip(steps, data["steps"], strict=True)):
         rule = step["expect"].get("rule", [])
         unwrapped["rules"] = (rule,) if isinstance(rule, str) else tuple(rule)
         if "recorded" in step:

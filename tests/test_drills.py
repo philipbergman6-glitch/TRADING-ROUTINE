@@ -4,7 +4,6 @@ import pytest
 
 from scripts import coordinator
 
-
 # --- the drill account has its own state store ------------------------------------
 
 def test_the_drill_profile_coordinates_on_its_own_store_branch():
@@ -32,7 +31,7 @@ def drill_start(work, environ):
                     "--command-file", "docs/DRILLS.md", "--model", "claude-opus-5-5"], environ=environ)
 
 
-def test_a_drill_run_is_recorded_on_the_drill_store_never_on_main(checkout):
+def test_a_drill_run_is_recorded_on_the_drill_store_never_on_main(checkout):  # noqa: F811
     (checkout / "docs" / "DRILLS.md").write_text("# Drills\n")
     git("add", ".", cwd=checkout)
     git("commit", "-q", "-m", "runbook", cwd=checkout)
@@ -46,7 +45,7 @@ def test_a_drill_run_is_recorded_on_the_drill_store_never_on_main(checkout):
     assert rr.fold(StateStore(checkout).fetch().events) == []
 
 
-def test_a_drill_run_record_is_refused_outside_the_drill_profile(checkout):
+def test_a_drill_run_record_is_refused_outside_the_drill_profile(checkout):  # noqa: F811
     assert drill_start(checkout, {}) == rr.EXIT_USAGE
     assert drill_start(checkout, {"ALPACA_PROFILE": "production"}) == rr.EXIT_USAGE
     assert rr.fold(StateStore(checkout).fetch().events) == []

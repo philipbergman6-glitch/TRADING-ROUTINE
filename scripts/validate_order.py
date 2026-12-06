@@ -56,17 +56,16 @@ from ledger.live_path import (  # noqa: E402
     persist_decision,
 )
 from risk_engine import (  # noqa: E402
+    V1,
     OrderProposal,
     PortfolioState,
     Position,
     Side,
     StrategyParams,
-    V1,
     max_affordable_shares,
     params_from_env,
     validate_order,
 )
-
 from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"

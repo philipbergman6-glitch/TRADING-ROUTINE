@@ -40,14 +40,14 @@ Exit codes (JSON report on stdout):
 from __future__ import annotations
 
 import argparse
-from datetime import date, datetime, timedelta, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import urllib.parse
 import urllib.request
+from datetime import date, datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

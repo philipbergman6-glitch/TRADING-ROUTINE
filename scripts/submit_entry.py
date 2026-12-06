@@ -67,26 +67,39 @@ Exit codes (JSON on stdout):
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import shlex
 import sys
 import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from risk_engine import FixedStop, build_oto_entry, fixed_stop_at_distance  # noqa: E402
 from scripts import coordinator  # noqa: E402
-from scripts.execution_identity import (Resolution, mint_intent, next_free_intent, parse_intent,  # noqa: E402
-                                        resolve_intent)
-from scripts.replace_stop import (EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_USAGE,  # noqa: E402
-                                  Outcome, live_coverage, mutate)
+from scripts import validate_mutation as _validate_mutation  # noqa: E402
+from scripts.execution_identity import (  # noqa: E402
+    Resolution,
+    mint_intent,
+    next_free_intent,
+    parse_intent,
+    resolve_intent,
+)
+from scripts.replace_stop import (  # noqa: E402
+    EXIT_NO_STATE,
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    Outcome,
+    live_coverage,
+    mutate,
+)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import bind  # noqa: E402
-from scripts import validate_mutation as _validate_mutation  # noqa: E402
 from scripts.validate_order import adapter  # noqa: E402
 
 KIND = "en"
@@ -144,9 +157,9 @@ def _submit(s, body, symbol, now, intent, tag, read, check, binding, waiver):
                           client_order_id=res.client_order_id, order=res.order, **named)
         _, coverage = live_coverage(read, symbol, now)
     except SystemExit as exc:
-        raise Outcome(EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named)
+        raise Outcome(EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named) from exc
     except (ValueError, TypeError, KeyError) as exc:
-        raise Outcome(EXIT_NO_STATE, "unreadable_broker_state", error=str(exc), **named)
+        raise Outcome(EXIT_NO_STATE, "unreadable_broker_state", error=str(exc), **named) from exc
     cid = res.client_order_id
 
     def refusal(state, code=EXIT_REFUSED, **detail):
@@ -172,7 +185,7 @@ def _submit(s, body, symbol, now, intent, tag, read, check, binding, waiver):
         proposal = check("order", json.dumps(attempt), reservations=s.reservations(exclude=res.intent),
                          composition_waiver=waiver)
     except SystemExit as exc:
-        raise Outcome(EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named)
+        raise Outcome(EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named) from exc
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         refuse("refused", [str(exc)], reason=str(exc))
     s.record(res.intent, action="entry", symbol=symbol, qty=str(body["qty"]), price=str(proposal.price),
@@ -183,7 +196,7 @@ def _submit(s, body, symbol, now, intent, tag, read, check, binding, waiver):
         placed, http, reason, sent = s.post(cid, json.dumps(attempt))
     except SystemExit as exc:
         raise Outcome(EXIT_UNPROTECTED, "submitted_outcome_unknown_rerun", client_order_id=cid,
-                      adapter_exit=exc.code, **named)
+                      adapter_exit=exc.code, **named) from exc
     if isinstance(placed, dict) and placed.get("status") not in DEAD:
         raise Outcome(EXIT_OK, "submitted", client_order_id=cid, order=placed, http_status=http,
                       dead_attempts=res.dead, **named, **superseded)

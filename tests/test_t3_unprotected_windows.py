@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 from risk_engine import (
-    CUT_LOSER_STEPS,
     CONVERT_FIXED_TO_TRAIL_STEPS,
+    CUT_LOSER_STEPS,
     TRAIL_TIGHTEN_STEPS,
     FixedStop,
     TrailingStop,
@@ -459,7 +459,7 @@ def test_convergence_gated_so_stop_never_moves_down(path: Path) -> None:
 def test_no_hand_written_stop_replacement(path: Path) -> None:
     """A cancel followed by an order is a stop replacement; only replace_stop.py may do it."""
     verbs = _first_mutating_block(path.read_text(), ("cancel", "order", "close"))
-    for first, second in zip(verbs, verbs[1:]):
+    for first, second in zip(verbs, verbs[1:], strict=False):  # consecutive pairs
         assert (first, second) != ("cancel", "order"), f"{path.name}: use scripts/replace_stop.py"
 
 

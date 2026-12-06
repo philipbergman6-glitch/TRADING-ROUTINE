@@ -44,9 +44,17 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 from scripts.build_dashboard_data import (  # noqa: E402
-    BLOTTER, DAY0_DATE, SECTORS, TEST_SYMBOLS, TRADE_LOG, WEEKLY_REVIEW,
-    WEEK_HDR, ParseError, fail, parse_header_date, parse_trade_log,
-    read_blotter, read_state,
+    SECTORS,
+    TEST_SYMBOLS,
+    TRADE_LOG,
+    WEEK_HDR,
+    WEEKLY_REVIEW,
+    ParseError,
+    fail,
+    parse_header_date,
+    parse_trade_log,
+    read_blotter,
+    read_state,
 )
 from scripts.run_record import MalformedRunRecord, fold  # noqa: E402
 
@@ -327,7 +335,7 @@ def index_state(events, asof, symbols):
 def build():
     sectors = read_sectors()
     blotter = read_blotter()
-    symbols = (set(sectors) | {l["symbol"] for k in ("round_trips", "open_lots") for l in blotter[k]}) - TEST_SYMBOLS
+    symbols = (set(sectors) | {lot["symbol"] for k in ("round_trips", "open_lots") for lot in blotter[k]}) - TEST_SYMBOLS
     snaps = parse_trade_log(TRADE_LOG.read_text(encoding="utf-8"))
     asof = snaps[-1]["d"]
     research = parse_log(RESEARCH_LOG.read_text(encoding="utf-8"), "research", symbols)

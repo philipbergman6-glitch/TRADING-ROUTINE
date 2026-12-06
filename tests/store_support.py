@@ -3,11 +3,11 @@ repository plays `origin`, a stateful stub plays the broker, and a fake clock
 lets a lease expire without waiting."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import json
 import shutil
 import subprocess
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts.state_store import STATE_FILE, StateStore, replay

@@ -4,16 +4,21 @@ Research 0006 reconciled the paper account to the cent by hand once; these tests
 pin that result (equity $103,282.35 at the 2026-09-18 close, fees -$0.46) and the
 rules for what counts as an unexplained difference.
 """
+import json
 from datetime import date
 from decimal import Decimal
-import json
 from pathlib import Path
 
 import pytest
 
 from risk_engine.accounting import (
+    DayRow,
+    cash_after,
     close_for_session,
-    DayRow, cash_after, holdings_after, parse_activities, rebuild_days, session_equity,
+    holdings_after,
+    parse_activities,
+    rebuild_days,
+    session_equity,
     unexplained,
 )
 

@@ -66,23 +66,33 @@ Exit codes (JSON on stdout):
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import shlex
 import sys
 import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts import coordinator  # noqa: E402
 from scripts.coordinator import live_buys as _live_buys  # noqa: E402
 from scripts.execution_identity import Resolution, next_free_intent, parse_intent, resolve_intent  # noqa: E402
-from scripts.replace_stop import (EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_USAGE, LIVE,  # noqa: E402
-                                  OPEN, Outcome, live_coverage, mutate, observed_unprotected,
-                                  state_unavailable)
+from scripts.replace_stop import (  # noqa: E402
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    LIVE,
+    OPEN,
+    Outcome,
+    live_coverage,
+    mutate,
+    observed_unprotected,
+    state_unavailable,
+)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import bind  # noqa: E402
 from scripts.validate_mutation import checked_mutation  # noqa: E402
@@ -139,13 +149,13 @@ def _coordinated_close(session, symbol, now, intent, binding, **deps):
     except SystemExit as exc:
         # Classified from coverage observed so far, not from this process alone.
         raise state_unavailable(progress, "broker_state_unavailable_rerun_to_resume", symbol=symbol,
-                                adapter_exit=exc.code, **_named(progress))
+                                adapter_exit=exc.code, **_named(progress)) from exc
     except (ValueError, TypeError, KeyError) as exc:
         unreadable = state_unavailable(progress, "unreadable_broker_state_rerun_to_resume", symbol=symbol,
                                        error=str(exc), **_named(progress))
         if unreadable.state == "broker_state_unavailable":
             unreadable.state = "unreadable_broker_state"
-        raise unreadable
+        raise unreadable from exc
     raise AssertionError("close_position must end in an Outcome")
 
 

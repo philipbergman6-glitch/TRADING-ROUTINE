@@ -2,8 +2,8 @@
 engine, refusals are recorded, a dead writer's canceled stop is re-placed
 before anything else, and the monitor recovers every run. Offline: a bare
 repository plays origin, a stub the broker."""
-from datetime import timedelta
 import os
+from datetime import timedelta
 
 import pytest
 
@@ -17,7 +17,16 @@ from scripts.state_store import EXIT_STORE_UNAVAILABLE
 from scripts.strategy_version import bind
 from scripts.submit_entry import submit_entry
 from scripts.validate_mutation import validate_mutation
-from tests.store_support import NOW, Broker, Clock, git, intent_lines, make_origin, stored, writer_store
+from tests.store_support import (
+    NOW,
+    Broker,
+    Clock,
+    git,
+    intent_lines,
+    make_origin,
+    stored,
+    writer_store,
+)
 
 ENTRY = "en-20261013-AMD"
 

@@ -1,9 +1,9 @@
 """Offline regression cases from the September 17 safety audit."""
-from decimal import Decimal as D
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from decimal import Decimal as D
+from pathlib import Path
 
 import pytest
 

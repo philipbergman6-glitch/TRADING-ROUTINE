@@ -7,11 +7,24 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parent.parent
+from scripts.state_store import (
+    EXIT_STORE_UNAVAILABLE,
+    EXIT_USAGE,
+    PUSH_BUDGET,
+    STATE_FILE,
+    WITHDRAW_KIND,
+    ClaimLost,
+    CorruptState,
+    StateStore,
+    StoreUnavailable,
+    local_store,
+    main,
+    new_event,
+    replay,
+    validate,
+)
 
-from scripts.state_store import (EXIT_STORE_UNAVAILABLE, EXIT_USAGE, PUSH_BUDGET, STATE_FILE, WITHDRAW_KIND, ClaimLost,
-                                 CorruptState, StateStore, StoreUnavailable, local_store, main, new_event,
-                                 replay, validate)
+REPO = Path(__file__).resolve().parent.parent
 
 
 def line(**over):

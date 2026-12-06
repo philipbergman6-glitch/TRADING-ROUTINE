@@ -129,7 +129,7 @@ def fill_prompt(template_path, pairs):
     try:
         text = open(template_path, encoding="utf-8").read()
     except OSError as e:
-        raise SystemExit(f"grading: prompt template unreadable: {e}")
+        raise SystemExit(f"grading: prompt template unreadable: {e}") from e
     if any("=" not in p for p in pairs):
         raise SystemExit(f"grading: prompt values must be KEY=VALUE: {pairs}")
     values = dict(p.split("=", 1) for p in pairs)
@@ -170,7 +170,7 @@ def render(run, rubric, dest, dims):
             i = c["id"]
             met = next(x["met"] for x in m["criteria"] if x["id"] == i)
             L += [f"## {i} ({c['bar']}): {_yn(met)}", "", f"> {c['text']}", ""]
-            for n, (raw, got) in graders.items():
+            for n, (_raw, got) in graders.items():
                 if i not in got:
                     continue
                 g = got[i]
