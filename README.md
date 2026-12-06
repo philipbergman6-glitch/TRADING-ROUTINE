@@ -226,11 +226,14 @@ into its weekly reviews, not broker data, and the page labels them unverified.
 
 ## How it was built
 
-The code is agent-written and human-directed. I designed the boundary, the
-rules and the incident fixes, and I reviewed every PR.
+AI coding agents, Claude Code and Codex, wrote the code. I directed the work
+through GitHub issues, designed the boundary, the rules and the incident fixes,
+reviewed the pull requests, and ran the blind grading behind the
+[scorecard](docs/SCORECARD.md).
 
-Claude Code and Codex follow the same project instructions (`AGENTS.md`,
-through `CLAUDE.md`). The history above is in the commits and issues it links.
+Both agents follow the same project instructions: `AGENTS.md`, which Claude
+Code reads through `CLAUDE.md`. The history above is in the commits and issues
+it links.
 
 The routines are prompts: markdown files in `routines/` that the cloud agent
 reads fresh on every run.
@@ -266,7 +269,8 @@ emails on a miss.
 | `memory/`, `routines/` | Rulebook and logs; the instruction files the scheduled agent runs |
 
 More: [Architecture](ARCHITECTURE.md) · [Strategy spec](docs/STRATEGY-SPEC.md) ·
-[Glossary](CONTEXT.md) · [Engineering handoff](docs/PROJECT-STATUS.md)
+[Glossary](CONTEXT.md) · [Runbook](docs/RUNBOOK.md) ·
+[Threat model](docs/THREAT-MODEL.md) · [Engineering handoff](docs/PROJECT-STATUS.md)
 
 ## Run it locally
 
@@ -274,8 +278,7 @@ None of these needs credentials:
 
 ```bash
 make demo                              # the replay above; needs only Python 3.11+
-python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+uv sync --locked --extra dev           # same lockfile and Python as CI
 .venv/bin/python -m pytest -q -m 'not integration'
 .venv/bin/python scripts/doctor.py
 ```
@@ -290,7 +293,7 @@ drill account.
 Ledger tests run against an isolated Postgres:
 
 ```bash
-.venv/bin/pip install -e ".[dev,ledger]"
+uv sync --locked --extra dev --extra ledger
 docker compose up -d
 DATABASE_URL=postgresql://trading:trading@localhost:5433/trading .venv/bin/python -m pytest -q
 ```
