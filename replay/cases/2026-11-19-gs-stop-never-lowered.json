@@ -16,9 +16,24 @@
     "cash": {"value": "16464.54", "from": "memory/TRADE-LOG.md:4976", "quote": "cash $16,464.54"},
     "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:4962", "quote": "**Week of 2026-11-16 trade count: 2/3**"},
     "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4945", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22669.61", "from": "memory/RESEARCH-LOG.md:9449", "quote": "XLP 22.46%", "derived": "22.46% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:4944", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18147.80", "from": "memory/RESEARCH-LOG.md:9449", "quote": "WMT 17.98%", "derived": "17.98% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4942", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "13726.92", "from": "memory/RESEARCH-LOG.md:9449", "quote": "LLY 13.60%", "derived": "13.60% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4943", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10406.22", "from": "memory/RESEARCH-LOG.md:9449", "quote": "TMO 10.31%", "derived": "10.31% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "JPM", "sector": "Financials",
+       "qty": {"value": "30", "from": "memory/TRADE-LOG.md:4974", "quote": "filled_qty 30 == qty 30"},
+       "market_value": {"value": "9789.40", "from": "memory/TRADE-LOG.md:4974", "quote": "avg $326.313334", "derived": "30 sh x fill 326.313334; JPM filled at 14:38:38, just after the GS conversion, and is listed because the cited cash is the post-trade figure"}},
       {"symbol": "GS", "sector": "Financials",
        "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4972", "quote": "filled_qty 11 == qty 11"},
-       "market_value": {"value": "9718.72", "from": "memory/TRADE-LOG.md:4972", "quote": "--side sell --price 883.52", "derived": "11 sh x the mark the model validated the sell at; 0.90 x 883.52 = 795.168, the level the gate refused. Only the protected position is listed: the stop-floor check refuses before any portfolio rule runs"}}
+       "market_value": {"value": "9718.72", "from": "memory/TRADE-LOG.md:4972", "quote": "--side sell --price 883.52", "derived": "11 sh x the mark the model validated the sell at; 0.90 x 883.52 = 795.168, the level the gate refused"}}
     ]
   },
   "steps": [

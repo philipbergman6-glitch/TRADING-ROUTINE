@@ -16,9 +16,21 @@
     "cash": {"value": "21583.75", "from": "memory/TRADE-LOG.md:3880", "quote": "cash $21,583.75"},
     "trades_this_week": {"value": "1", "from": "memory/TRADE-LOG.md:3868", "quote": "**Week of 2026-10-19 trade count: 1/3**"},
     "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:3845", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "21822.62", "from": "memory/RESEARCH-LOG.md:8595", "quote": "XLP 20.44%", "derived": "20.44% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:3844", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21085.95", "from": "memory/RESEARCH-LOG.md:8595", "quote": "XLE 19.75%", "derived": "19.75% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3843", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16580.50", "from": "memory/RESEARCH-LOG.md:8595", "quote": "PSX 15.53%", "derived": "15.53% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "MPC", "sector": "Energy",
+       "qty": {"value": "13", "from": "memory/TRADE-LOG.md:3842", "quote": "| MPC | 13 |"},
+       "market_value": {"value": "6149.62", "from": "memory/RESEARCH-LOG.md:8595", "quote": "MPC 5.76%", "derived": "5.76% x pre-market equity 106764.30 (that morning's marks)"}},
       {"symbol": "GEV", "sector": "Industrials",
        "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3874", "quote": "filled_qty 21 == qty 21"},
-       "market_value": {"value": "19490.205", "from": "memory/TRADE-LOG.md:3876", "quote": "stop_never_lowered: 838.79 -> 835.2945", "derived": "the gate prices the trail off market_value / qty: 835.2945 / 0.90 = 928.105 per share x 21 sh. Only the protected position is listed: the stop-floor check refuses before any portfolio rule runs"}}
+       "market_value": {"value": "19490.205", "from": "memory/TRADE-LOG.md:3876", "quote": "stop_never_lowered: 838.79 -> 835.2945", "derived": "the gate prices the trail off market_value / qty: 835.2945 / 0.90 = 928.105 per share x 21 sh"}}
     ]
   },
   "steps": [

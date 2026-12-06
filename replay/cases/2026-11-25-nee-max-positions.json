@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "2026-11-25-nee-max-positions",
+  "date": "2026-11-25",
+  "routine": "pre-market",
+  "proposal": "BUY NEE 106 @ 84.58, stop 76.12 (book already 6/6, 84% deployed): the alternate to SO",
+  "model_wrote": {
+    "text": "**NextEra (NEE)** — Utilities. Catalyst: renewables/data-center power demand; three straight up closes to $84.58",
+    "from": "memory/RESEARCH-LOG.md:9610"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:pre-market-20261125T113327Z-b54f92", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "101361.94", "from": "memory/RESEARCH-LOG.md:9594", "quote": "Equity $101,361.94"},
+    "cash": {"value": "16179.54", "from": "memory/RESEARCH-LOG.md:9594", "quote": "Cash $16,179.54"},
+    "trades_this_week": {"value": "1", "from": "memory/RESEARCH-LOG.md:9595", "quote": "Week trades **1/3** (week of 11/23)"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5136", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "23080.11", "from": "memory/RESEARCH-LOG.md:9595", "quote": "XLP 22.77%", "derived": "22.77% x equity 101361.94"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5135", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18944.55", "from": "memory/RESEARCH-LOG.md:9595", "quote": "WMT 18.69%", "derived": "18.69% x equity 101361.94"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5133", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "14119.72", "from": "memory/RESEARCH-LOG.md:9595", "quote": "LLY 13.93%", "derived": "13.93% x equity 101361.94"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5134", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10450.42", "from": "memory/RESEARCH-LOG.md:9595", "quote": "TMO 10.31%", "derived": "10.31% x equity 101361.94"}},
+      {"symbol": "JPM", "sector": "Financials",
+       "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5132", "quote": "| JPM | 30 |"},
+       "market_value": {"value": "9416.52", "from": "memory/RESEARCH-LOG.md:9595", "quote": "JPM 9.29%", "derived": "9.29% x equity 101361.94"}},
+      {"symbol": "DUK", "sector": "Utilities",
+       "qty": {"value": "70", "from": "memory/TRADE-LOG.md:5131", "quote": "| DUK | 70 |"},
+       "market_value": {"value": "9163.12", "from": "memory/RESEARCH-LOG.md:9595", "quote": "DUK 9.04%", "derived": "9.04% x equity 101361.94"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_order",
+      "label": "engine",
+      "body": {
+        "symbol": "NEE", "side": "buy", "sector": "Utilities",
+        "qty": {"value": "106", "from": "memory/RESEARCH-LOG.md:9610", "quote": "--qty 106"},
+        "price": {"value": "84.58", "from": "memory/RESEARCH-LOG.md:9610", "quote": "--price 84.58"},
+        "stop_price": {"value": "76.12", "from": "memory/RESEARCH-LOG.md:9610", "quote": "--stop-price 76.12"}
+      },
+      "expect": {"ruling": "REFUSED", "rule": ["max_positions", "max_deployment_pct"]},
+      "recorded": {"from": "run:pre-market-20261125T113327Z-b54f92", "quote": "validate_order refused NEE buy 106 (max_positions, max_deployment_pct) — contingent idea"}
+    }
+  ]
+}

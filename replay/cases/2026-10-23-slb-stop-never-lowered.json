@@ -16,9 +16,21 @@
     "cash": {"value": "20978.09", "from": "memory/TRADE-LOG.md:4085", "quote": "cash $20,978.09"},
     "trades_this_week": {"value": "3", "from": "memory/TRADE-LOG.md:4073", "quote": "**Week of 2026-10-19 trade count: 3/3**"},
     "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4058", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22411.62", "from": "memory/RESEARCH-LOG.md:8751", "quote": "XLP 21.40%", "derived": "21.40% x pre-market equity 104727.19 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4057", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21123.47", "from": "memory/RESEARCH-LOG.md:8751", "quote": "XLE 20.17%", "derived": "20.17% x pre-market equity 104727.19 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:4055", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16222.24", "from": "memory/RESEARCH-LOG.md:8751", "quote": "PSX 15.49%", "derived": "15.49% x pre-market equity 104727.19 (that morning's marks)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4056", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10116.65", "from": "memory/RESEARCH-LOG.md:8751", "quote": "TMO 9.66%", "derived": "9.66% x pre-market equity 104727.19 (that morning's marks)"}},
       {"symbol": "SLB", "sector": "Energy",
        "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4079", "quote": "filled_qty 277 == qty 277"},
-       "market_value": {"value": "13854.155", "from": "memory/TRADE-LOG.md:4081", "quote": "stop_never_lowered: 45.07 -> 45.0135", "derived": "the gate prices the trail off market_value / qty: 45.0135 / 0.90 = 50.015 per share x 277 sh. Only the protected position is listed: the stop-floor check refuses before any portfolio rule runs"}}
+       "market_value": {"value": "13854.155", "from": "memory/TRADE-LOG.md:4081", "quote": "stop_never_lowered: 45.07 -> 45.0135", "derived": "the gate prices the trail off market_value / qty: 45.0135 / 0.90 = 50.015 per share x 277 sh"}}
     ]
   },
   "steps": [

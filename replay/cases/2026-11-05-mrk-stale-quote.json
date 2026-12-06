@@ -36,7 +36,7 @@
       "label": "engine @ the stale close",
       "body": {
         "symbol": "MRK", "side": "buy", "sector": "Health Care",
-        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4491", "quote": "**BUY MRK 110 sh"},
+        "qty": {"value": "110", "from": "run:market-open-20261105T133347Z-2a68d3", "quote": "submit_entry MRK 110 refused"},
         "price": {"value": "150.36", "from": "memory/TRADE-LOG.md:4495", "quote": "--price 150.36"},
         "stop_price": {"value": "135.32", "from": "memory/TRADE-LOG.md:4495", "quote": "--stop-price 135.32"}
       },
@@ -50,7 +50,7 @@
       "body": {
         "symbol": "MRK", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
         "client_order_id": "en-20261105-MRK",
-        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4491", "quote": "**BUY MRK 110 sh"},
+        "qty": {"value": "110", "from": "run:market-open-20261105T133347Z-2a68d3", "quote": "submit_entry MRK 110 refused"},
         "stop_loss": {"stop_price": {"value": "135.32", "from": "memory/TRADE-LOG.md:4495", "quote": "--stop-price 135.32"}}
       },
       "reads": [

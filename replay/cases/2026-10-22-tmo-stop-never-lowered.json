@@ -16,9 +16,21 @@
     "cash": {"value": "17223.86", "from": "memory/TRADE-LOG.md:4028", "quote": "cash $17,223.86"},
     "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:4016", "quote": "**Week of 2026-10-19 trade count: 2/3**"},
     "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4001", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22003.91", "from": "memory/RESEARCH-LOG.md:8707", "quote": "XLP 20.66%", "derived": "20.66% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4000", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21386.18", "from": "memory/RESEARCH-LOG.md:8707", "quote": "XLE 20.08%", "derived": "20.08% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "GEV", "sector": "Industrials",
+       "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3998", "quote": "| GEV | 21 |"},
+       "market_value": {"value": "18744.86", "from": "memory/RESEARCH-LOG.md:8707", "quote": "GEV 17.60%", "derived": "17.60% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3999", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16699.97", "from": "memory/RESEARCH-LOG.md:8707", "quote": "PSX 15.68%", "derived": "15.68% x pre-market equity 106504.88 (that morning's marks)"}},
       {"symbol": "TMO", "sector": "Health Care",
        "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4022", "quote": "filled_qty 15 == qty 15"},
-       "market_value": {"value": "10410.90", "from": "memory/TRADE-LOG.md:4024", "quote": "stop_never_lowered: 627.85 -> 624.654", "derived": "the gate prices the trail off market_value / qty: 624.654 / 0.90 = 694.06 per share x 15 sh (the log's '~$693.71' is approximate). Only the protected position is listed: the stop-floor check refuses before any portfolio rule runs"}}
+       "market_value": {"value": "10410.90", "from": "memory/TRADE-LOG.md:4024", "quote": "stop_never_lowered: 627.85 -> 624.654", "derived": "the gate prices the trail off market_value / qty: 624.654 / 0.90 = 694.06 per share x 15 sh (the log's '~$693.71' is approximate)"}}
     ]
   },
   "steps": [
