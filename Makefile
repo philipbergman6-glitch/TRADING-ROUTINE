@@ -11,4 +11,3 @@ PYTHON ?= $(shell for p in .venv/bin/python python3.13 python3.12 python3.11 pyt
 demo:
 	@test -n "$(PYTHON)" || { echo "make demo needs Python 3.11+ (set PYTHON=...)"; exit 1; }
 	@$(PYTHON) scripts/demo.py
-
