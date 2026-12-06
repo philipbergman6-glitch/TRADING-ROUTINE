@@ -111,8 +111,17 @@ def parse_fills(rows: Iterable[Mapping[str, Any]]) -> list[Fill]:
         price = to_money(str(row["price"]), "fill price")
         if qty <= 0 or price <= 0:
             raise ValueError(f"fill {row['id']}: qty and price must be positive")
-        fills.append(Fill(str(row["id"]), at, str(row["symbol"]).upper(), side, qty, price,
-                          str(row["order_id"])))
+        fills.append(
+            Fill(
+                str(row["id"]),
+                at,
+                str(row["symbol"]).upper(),
+                side,
+                qty,
+                price,
+                str(row["order_id"]),
+            )
+        )
     fills.sort(key=lambda f: (f.at, f.id))
     return fills
 
@@ -134,9 +143,20 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
         avg_out = (acc["proceeds"] / qty).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
         pnl = (acc["proceeds"] - acc["cost"]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         pnl_pct = (pnl / acc["cost"] * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        trips.append(RoundTrip(symbol, acc["entered"], acc["exited"], qty, avg_in, avg_out, pnl,
-                               pnl_pct, tuple(dict.fromkeys(acc["entry_ids"])),
-                               tuple(dict.fromkeys(acc["exit_ids"]))))
+        trips.append(
+            RoundTrip(
+                symbol,
+                acc["entered"],
+                acc["exited"],
+                qty,
+                avg_in,
+                avg_out,
+                pnl,
+                pnl_pct,
+                tuple(dict.fromkeys(acc["entry_ids"])),
+                tuple(dict.fromkeys(acc["exit_ids"])),
+            )
+        )
 
     for fill in fills:
         if fill.symbol in exclude_symbols:
@@ -150,9 +170,18 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
             book.append([fill.qty, fill.price, fill.at, fill.order_id])
             continue
         remaining = fill.qty
-        acc = pending.setdefault(fill.symbol, {"qty": Decimal(0), "cost": Decimal(0),
-                                               "proceeds": Decimal(0), "entered": None,
-                                               "exited": None, "entry_ids": [], "exit_ids": []})
+        acc = pending.setdefault(
+            fill.symbol,
+            {
+                "qty": Decimal(0),
+                "cost": Decimal(0),
+                "proceeds": Decimal(0),
+                "entered": None,
+                "exited": None,
+                "entry_ids": [],
+                "exit_ids": [],
+            },
+        )
         while remaining > 0:
             if not book:
                 raise ValueError(f"{fill.symbol}: sell {fill.id} of {remaining} exceeds open lots")
@@ -178,9 +207,15 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
             continue
         qty = sum((lot[0] for lot in book), Decimal(0))
         cost = sum((lot[0] * lot[1] for lot in book), Decimal(0))
-        opens.append(OpenLot(symbol, min(lot[2] for lot in book), qty,
-                             (cost / qty).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
-                             tuple(dict.fromkeys(lot[3] for lot in book))))
+        opens.append(
+            OpenLot(
+                symbol,
+                min(lot[2] for lot in book),
+                qty,
+                (cost / qty).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+                tuple(dict.fromkeys(lot[3] for lot in book)),
+            )
+        )
     # Partially closed positions keep their pending accumulator; report the
     # closed part as a trip so realized P&L is not hidden.
     for symbol in list(pending):
@@ -210,7 +245,9 @@ def cooldown_symbols(blotter: Blotter, today: date, sessions: int) -> frozenset[
         if trip.symbol not in latest or day > latest[trip.symbol]:
             latest[trip.symbol] = day
     # An exit dated after `today` (clock skew) is inside the window, not an error.
-    return frozenset(s for s, d in latest.items() if d > today or sessions_between(d, today) < sessions)
+    return frozenset(
+        s for s, d in latest.items() if d > today or sessions_between(d, today) < sessions
+    )
 
 
 def sector_failure_streaks(blotter: Blotter, sectors: Mapping[str, str]) -> dict[str, int]:
@@ -235,8 +272,9 @@ class SectorBan:
     lifts_on: date | None  # set once the streak reaches 2; may be in the past
 
 
-def sector_bans(blotter: Blotter, sectors: Mapping[str, str], today: date,
-                sessions: int = SECTOR_BAN_SESSIONS) -> dict[str, SectorBan]:
+def sector_bans(
+    blotter: Blotter, sectors: Mapping[str, str], today: date, sessions: int = SECTOR_BAN_SESSIONS
+) -> dict[str, SectorBan]:
     """Rule 10: per recorded sector, the failure streak and whether new entries are banned.
 
     Every sector in `sectors` is reported, so a sector missing from the result

@@ -16,6 +16,7 @@ without a sector is an error with --sector-streaks, never a guess).
 
 Exit codes: 0 ok · 2 usage · 4 broker state unavailable or reconciliation failed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -87,25 +88,43 @@ def blotter_from_broker(read=adapter, exclude: frozenset[str] = frozenset(), aft
 def to_json(blotter: Blotter) -> dict:
     return {
         "round_trips": [
-            {"symbol": t.symbol, "entered": t.entered.isoformat(), "exited": t.exited.isoformat(),
-             "qty": str(t.qty), "avg_in": str(t.avg_in), "avg_out": str(t.avg_out),
-             "pnl": str(t.pnl), "pnl_pct": str(t.pnl_pct),
-             "entry_order_ids": list(t.entry_order_ids), "exit_order_ids": list(t.exit_order_ids)}
+            {
+                "symbol": t.symbol,
+                "entered": t.entered.isoformat(),
+                "exited": t.exited.isoformat(),
+                "qty": str(t.qty),
+                "avg_in": str(t.avg_in),
+                "avg_out": str(t.avg_out),
+                "pnl": str(t.pnl),
+                "pnl_pct": str(t.pnl_pct),
+                "entry_order_ids": list(t.entry_order_ids),
+                "exit_order_ids": list(t.exit_order_ids),
+            }
             for t in blotter.round_trips
         ],
         "open_lots": [
-            {"symbol": o.symbol, "entered": o.entered.isoformat(), "qty": str(o.qty),
-             "avg_in": str(o.avg_in), "entry_order_ids": list(o.entry_order_ids)}
+            {
+                "symbol": o.symbol,
+                "entered": o.entered.isoformat(),
+                "qty": str(o.qty),
+                "avg_in": str(o.avg_in),
+                "entry_order_ids": list(o.entry_order_ids),
+            }
             for o in blotter.open_lots
         ],
     }
 
 
 def to_markdown(blotter: Blotter) -> str:
-    lines = ["| Sym | In | Out | Qty | Avg in | Avg out | P&L $ | P&L % |", "|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "| Sym | In | Out | Qty | Avg in | Avg out | P&L $ | P&L % |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
     for t in blotter.round_trips:
-        lines.append(f"| {t.symbol} | {t.entered:%m-%d} | {t.exited:%m-%d} | {t.qty} | {t.avg_in:.2f} | "
-                     f"{t.avg_out:.2f} | {t.pnl:+,.2f} | {t.pnl_pct:+.2f} |")
+        lines.append(
+            f"| {t.symbol} | {t.entered:%m-%d} | {t.exited:%m-%d} | {t.qty} | {t.avg_in:.2f} | "
+            f"{t.avg_out:.2f} | {t.pnl:+,.2f} | {t.pnl_pct:+.2f} |"
+        )
     if blotter.open_lots:
         lines += ["", "| Open | In | Qty | Avg in |", "|---|---|---|---|"]
         for o in blotter.open_lots:
@@ -114,9 +133,14 @@ def to_markdown(blotter: Blotter) -> str:
 
 
 def sector_streaks_report(blotter: Blotter, sectors: dict[str, str], today: date) -> dict:
-    return {sector: {"streak": ban.streak, "banned": ban.banned,
-                     "lifts_on": ban.lifts_on.isoformat() if ban.lifts_on else None}
-            for sector, ban in sector_bans(blotter, sectors, today).items()}
+    return {
+        sector: {
+            "streak": ban.streak,
+            "banned": ban.banned,
+            "lifts_on": ban.lifts_on.isoformat() if ban.lifts_on else None,
+        }
+        for sector, ban in sector_bans(blotter, sectors, today).items()
+    }
 
 
 def check_positions(blotter: Blotter, positions: list) -> list[str]:
@@ -126,19 +150,31 @@ def check_positions(blotter: Blotter, positions: list) -> list[str]:
     opens = blotter.open_qty()
     for symbol in sorted(set(held) | set(opens)):
         if held.get(symbol, Decimal(0)) != opens.get(symbol, Decimal(0)):
-            issues.append(f"{symbol}: broker holds {held.get(symbol, 0)}, fills imply {opens.get(symbol, 0)}")
+            issues.append(
+                f"{symbol}: broker holds {held.get(symbol, 0)}, fills imply {opens.get(symbol, 0)}"
+            )
     return issues
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--json", action="store_true")
     mode.add_argument("--markdown", action="store_true")
-    mode.add_argument("--cooldown", action="store_true", help="print symbols in re-entry cooldown, one per line")
-    mode.add_argument("--sector-streaks", action="store_true", help="rule 10 per sector: streak, banned, lifts_on")
-    mode.add_argument("--check", action="store_true", help="reconcile open lots against broker positions")
-    parser.add_argument("--exclude-symbol", action="append", default=[], help="engineering test symbol to exclude")
+    mode.add_argument(
+        "--cooldown", action="store_true", help="print symbols in re-entry cooldown, one per line"
+    )
+    mode.add_argument(
+        "--sector-streaks", action="store_true", help="rule 10 per sector: streak, banned, lifts_on"
+    )
+    mode.add_argument(
+        "--check", action="store_true", help="reconcile open lots against broker positions"
+    )
+    parser.add_argument(
+        "--exclude-symbol", action="append", default=[], help="engineering test symbol to exclude"
+    )
     parser.add_argument("--after", help="only fills after this UTC time (YYYY-MM-DDTHH:MM:SSZ)")
     args = parser.parse_args()
     exclude = frozenset(s.upper() for s in args.exclude_symbol)
@@ -153,14 +189,29 @@ def main() -> int:
         elif args.cooldown:
             params = params_from_env(os.environ)
             today = datetime.now(timezone.utc).date()
-            for symbol in sorted(cooldown_symbols(blotter, today, params.reentry_cooldown_sessions)):
+            for symbol in sorted(
+                cooldown_symbols(blotter, today, params.reentry_cooldown_sessions)
+            ):
                 print(symbol)
         elif args.sector_streaks:
             today = datetime.now(timezone.utc).date()
-            print(json.dumps(sector_streaks_report(blotter, load_sectors(), today), indent=2, sort_keys=True))
+            print(
+                json.dumps(
+                    sector_streaks_report(blotter, load_sectors(), today), indent=2, sort_keys=True
+                )
+            )
         else:
             issues = check_positions(blotter, adapter("positions"))
-            print(json.dumps({"ok": not issues, "issues": issues, "open_lots": to_json(blotter)["open_lots"]}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "ok": not issues,
+                        "issues": issues,
+                        "open_lots": to_json(blotter)["open_lots"],
+                    },
+                    indent=2,
+                )
+            )
             if issues:
                 return EXIT_NO_STATE
     except (ValueError, TypeError, KeyError) as exc:

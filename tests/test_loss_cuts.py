@@ -15,7 +15,13 @@ from scripts import loss_cuts  # noqa: E402
 
 def pos(symbol: str, plpc: str, qty: str = "10", side: str = "long", price: str = "800.00") -> dict:
     """The fields Alpaca's /v2/positions returns that the cut list reads (all strings)."""
-    return {"symbol": symbol, "qty": qty, "side": side, "unrealized_plpc": plpc, "current_price": price}
+    return {
+        "symbol": symbol,
+        "qty": qty,
+        "side": side,
+        "unrealized_plpc": plpc,
+        "current_price": price,
+    }
 
 
 def run(positions, capsys) -> tuple[int, dict | None]:
@@ -32,7 +38,9 @@ def test_no_position_at_or_below_minus_7_exits_0(capsys) -> None:
 
 
 def test_a_position_at_exactly_minus_7_is_cut_and_exits_5(capsys) -> None:
-    code, report = run([pos("AMD", "0.12"), pos("GS", "-0.0700000", qty="12", price="799.31")], capsys)
+    code, report = run(
+        [pos("AMD", "0.12"), pos("GS", "-0.0700000", qty="12", price="799.31")], capsys
+    )
     assert code == 5
     assert report["cuts"] == [
         {"symbol": "GS", "qty": "12", "unrealized_plpc": "-0.0700000", "current_price": "799.31"}
@@ -61,18 +69,29 @@ def test_broker_unavailable_exits_4(capsys) -> None:
 @pytest.mark.parametrize(
     "positions",
     (
-        {"message": "forbidden"},                       # not a list
+        {"message": "forbidden"},  # not a list
         [{"symbol": "GS", "qty": "12", "side": "long"}],  # no unrealized_plpc
-        [pos("GS", "n/a")],                              # unparseable plpc
-        [pos("GS", "-0.08", side="short")],              # stocks long only: a short is an anomaly
-        [{"symbol": "GS", "side": "long", "unrealized_plpc": "-0.08", "current_price": "1"}],  # no qty
-        [pos("GS", "-0.08", qty="abc")],                 # qty not a number
-        [pos("GS", "-0.08", qty="0")],                   # nothing held to close
-        [{**pos("GS", "-0.08"), "symbol": None}],        # no symbol to close
+        [pos("GS", "n/a")],  # unparseable plpc
+        [pos("GS", "-0.08", side="short")],  # stocks long only: a short is an anomaly
+        [
+            {"symbol": "GS", "side": "long", "unrealized_plpc": "-0.08", "current_price": "1"}
+        ],  # no qty
+        [pos("GS", "-0.08", qty="abc")],  # qty not a number
+        [pos("GS", "-0.08", qty="0")],  # nothing held to close
+        [{**pos("GS", "-0.08"), "symbol": None}],  # no symbol to close
         [{k: v for k, v in pos("GS", "-0.08").items() if k != "current_price"}],  # no mark
     ),
-    ids=("not-a-list", "missing-plpc", "unparseable-plpc", "short", "missing-qty",
-         "non-numeric-qty", "zero-qty", "missing-symbol", "missing-price"),
+    ids=(
+        "not-a-list",
+        "missing-plpc",
+        "unparseable-plpc",
+        "short",
+        "missing-qty",
+        "non-numeric-qty",
+        "zero-qty",
+        "missing-symbol",
+        "missing-price",
+    ),
 )
 def test_malformed_broker_state_exits_4_and_prints_no_cut_list(positions, capsys) -> None:
     code, report = run(positions, capsys)

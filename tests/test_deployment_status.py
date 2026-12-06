@@ -10,7 +10,8 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
-    "deployment_status", REPO / "scripts" / "deployment_status.py")
+    "deployment_status", REPO / "scripts" / "deployment_status.py"
+)
 ds = importlib.util.module_from_spec(spec)
 sys.modules["deployment_status"] = ds
 spec.loader.exec_module(ds)
@@ -65,8 +66,9 @@ def test_target_capped_by_cash():
 
 def test_stale_log_hard_fails():
     with pytest.raises(ValueError, match="untrustworthy"):
-        ds.evaluate(snaps(39, 39, 39, last="2026-09-08"), D("100000"), D("60000"),
-                    D("40000"), TODAY)
+        ds.evaluate(
+            snaps(39, 39, 39, last="2026-09-08"), D("100000"), D("60000"), D("40000"), TODAY
+        )
 
 
 def test_eod_staleness_counts_trading_sessions_not_calendar_days():
@@ -81,8 +83,12 @@ def test_eod_staleness_counts_trading_sessions_not_calendar_days():
 def test_monday_2026_12_07_gate_needs_the_12_04_snapshot():
     """Six sessions after the 11-27 EOD is past the limit; a Friday 12-04 EOD makes Monday pass."""
     with pytest.raises(ValueError, match="untrustworthy"):
-        ds.evaluate(snaps(25, last="2026-11-27"), D("100000"), D("84000"), D("16000"), date(2026, 12, 7))
-    r = ds.evaluate(snaps(25, last="2026-12-04"), D("100000"), D("84000"), D("16000"), date(2026, 12, 7))
+        ds.evaluate(
+            snaps(25, last="2026-11-27"), D("100000"), D("84000"), D("16000"), date(2026, 12, 7)
+        )
+    r = ds.evaluate(
+        snaps(25, last="2026-12-04"), D("100000"), D("84000"), D("16000"), date(2026, 12, 7)
+    )
     assert r["last_eod"] == "2026-12-04"
 
 
@@ -90,5 +96,18 @@ def test_cli_exit_codes(tmp_path):
     assert ds.main(["--equity", "100", "--today", "2026-09-17"]) == 2
     bad = tmp_path / "log.md"
     bad.write_text("no snapshots here")
-    assert ds.main(["--equity", "100", "--long-market-value", "60",
-                    "--trade-log", str(bad), "--today", "2026-09-17"]) == 4
+    assert (
+        ds.main(
+            [
+                "--equity",
+                "100",
+                "--long-market-value",
+                "60",
+                "--trade-log",
+                str(bad),
+                "--today",
+                "2026-09-17",
+            ]
+        )
+        == 4
+    )

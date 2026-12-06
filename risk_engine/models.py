@@ -62,9 +62,7 @@ def to_money(value: object, field_name: str) -> Decimal:
     exactly the silent failure this module exists to prevent.
     """
     if isinstance(value, float):
-        raise TypeError(
-            f"{field_name}: float is not accepted for money; pass str/int/Decimal"
-        )
+        raise TypeError(f"{field_name}: float is not accepted for money; pass str/int/Decimal")
     if isinstance(value, bool):
         # bool subclasses int: without this, True is one share.
         raise TypeError(f"{field_name}: bool is not a number")

@@ -39,10 +39,14 @@ class Action:
     reason: str = ""
 
     def as_dict(self) -> dict[str, Any]:
-        return {"kind": self.kind, "symbol": self.symbol, "order_id": self.order_id,
-                "trail_percent": None if self.trail_percent is None else str(self.trail_percent),
-                "stop_price": None if self.stop_price is None else str(self.stop_price),
-                "reason": self.reason}
+        return {
+            "kind": self.kind,
+            "symbol": self.symbol,
+            "order_id": self.order_id,
+            "trail_percent": None if self.trail_percent is None else str(self.trail_percent),
+            "stop_price": None if self.stop_price is None else str(self.stop_price),
+            "reason": self.reason,
+        }
 
 
 @dataclass
@@ -57,12 +61,20 @@ class Plan:
         return list(self.coverage.get("issues", []))
 
     def as_dict(self) -> dict[str, Any]:
-        return {"actions": [a.as_dict() for a in self.actions], "holds": self.holds,
-                "standing": self.standing, "coverage": self.coverage}
+        return {
+            "actions": [a.as_dict() for a in self.actions],
+            "holds": self.holds,
+            "standing": self.standing,
+            "coverage": self.coverage,
+        }
 
 
 def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal, Decimal]:
-    missing = [k for k in ("symbol", "qty", "avg_entry_price", "current_price") if position.get(k) in (None, "")]
+    missing = [
+        k
+        for k in ("symbol", "qty", "avg_entry_price", "current_price")
+        if position.get(k) in (None, "")
+    ]
     if missing:
         raise ValueError(f"position {position.get('symbol')!r} missing {missing}")
     price = to_money(str(position["current_price"]), "current_price")
@@ -74,22 +86,34 @@ def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal
 
 
 def plan_protection(
-    positions: list[Any], orders: list[Any], now: datetime, params: StrategyParams = V1,
+    positions: list[Any],
+    orders: list[Any],
+    now: datetime,
+    params: StrategyParams = V1,
     renewal_window_days: int = RENEWAL_WINDOW_DAYS,
 ) -> Plan:
     plan = Plan(coverage=reconcile_protection(positions, orders, now))
     renewing = {d["order_id"] for d in expiring_protective_stops(orders, now, renewal_window_days)}
     for due in expiring_protective_stops(orders, now, renewal_window_days):
-        plan.actions.append(Action("renew", due["symbol"], due["order_id"],
-                                   stop_price=to_money(due["renew_stop_price"], "renew_stop_price"),
-                                   reason=f"GTC expires {due['expires_at']}"))
+        plan.actions.append(
+            Action(
+                "renew",
+                due["symbol"],
+                due["order_id"],
+                stop_price=to_money(due["renew_stop_price"], "renew_stop_price"),
+                reason=f"GTC expires {due['expires_at']}",
+            )
+        )
 
     by_symbol: dict[str, list[Mapping[str, Any]]] = {}
     for order in orders:
         if not isinstance(order, Mapping):
             continue
-        if order.get("side") == "sell" and order.get("type") in ("stop", "trailing_stop") \
-                and order.get("status") in _OPEN:
+        if (
+            order.get("side") == "sell"
+            and order.get("type") in ("stop", "trailing_stop")
+            and order.get("status") in _OPEN
+        ):
             by_symbol.setdefault(str(order.get("symbol", "")).upper(), []).append(order)
 
     for position in positions:
@@ -98,7 +122,11 @@ def plan_protection(
             oid = str(order["id"])
             if oid in renewing:
                 continue  # renewal first; conversion/tightening is re-planned next run
-            stop = to_money(str(order.get("stop_price")), "stop_price") if order.get("stop_price") else None
+            stop = (
+                to_money(str(order.get("stop_price")), "stop_price")
+                if order.get("stop_price")
+                else None
+            )
             if stop is None:
                 plan.holds.append(f"{symbol}: order {oid} has no stop_price; cannot evaluate")
                 continue
@@ -107,24 +135,41 @@ def plan_protection(
                 if distance < params.min_stop_distance_pct:
                     plan.standing.append(
                         f"{symbol}: fixed stop {stop} is {distance:.2f}% below {price}, inside the "
-                        f"{params.min_stop_distance_pct}% minimum; rule 7 says leave it")
-                if params.trail_convert_gain_pct is not None and gain < params.trail_convert_gain_pct:
+                        f"{params.min_stop_distance_pct}% minimum; rule 7 says leave it"
+                    )
+                if (
+                    params.trail_convert_gain_pct is not None
+                    and gain < params.trail_convert_gain_pct
+                ):
                     plan.holds.append(
                         f"{symbol}: fixed stop held; gain {gain}% below {params.name} conversion "
-                        f"threshold {params.trail_convert_gain_pct}%")
+                        f"threshold {params.trail_convert_gain_pct}%"
+                    )
                     continue
                 new_stop = price * (1 - params.base_trail_pct / 100)
                 verdict = validate_stop_change(stop, new_stop, price, params)
                 if verdict.approved:
-                    plan.actions.append(Action("convert", symbol, oid, trail_percent=params.base_trail_pct,
-                                               reason=f"fixed {stop} -> {params.base_trail_pct}% trail at {price}"))
+                    plan.actions.append(
+                        Action(
+                            "convert",
+                            symbol,
+                            oid,
+                            trail_percent=params.base_trail_pct,
+                            reason=f"fixed {stop} -> {params.base_trail_pct}% trail at {price}",
+                        )
+                    )
                 else:
-                    plan.holds.append(f"{symbol}: HOLD fixed {stop}: " + "; ".join(verdict.reasons()))
+                    plan.holds.append(
+                        f"{symbol}: HOLD fixed {stop}: " + "; ".join(verdict.reasons())
+                    )
                 continue
             if order.get("type") != "trailing_stop":
                 continue
-            current_trail = to_money(str(order.get("trail_percent")), "trail_percent") \
-                if order.get("trail_percent") else None
+            current_trail = (
+                to_money(str(order.get("trail_percent")), "trail_percent")
+                if order.get("trail_percent")
+                else None
+            )
             if current_trail is None:
                 plan.holds.append(f"{symbol}: trailing order {oid} has no trail_percent")
                 continue
@@ -134,8 +179,17 @@ def plan_protection(
             new_stop = price * (1 - required / 100)
             verdict = validate_stop_change(stop, new_stop, price, params)
             if verdict.approved:
-                plan.actions.append(Action("tighten", symbol, oid, trail_percent=required,
-                                           reason=f"gain {gain}% requires {required}% (was {current_trail}%)"))
+                plan.actions.append(
+                    Action(
+                        "tighten",
+                        symbol,
+                        oid,
+                        trail_percent=required,
+                        reason=f"gain {gain}% requires {required}% (was {current_trail}%)",
+                    )
+                )
             else:
-                plan.holds.append(f"{symbol}: tighten to {required}% refused: " + "; ".join(verdict.reasons()))
+                plan.holds.append(
+                    f"{symbol}: tighten to {required}% refused: " + "; ".join(verdict.reasons())
+                )
     return plan

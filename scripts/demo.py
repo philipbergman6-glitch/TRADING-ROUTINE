@@ -12,11 +12,12 @@ longer gives its recorded ruling or no longer names its recorded rule.
 
     python3 scripts/demo.py [--cases DIR] [--events FILE] [--color auto|always|never]
 """
+
 from __future__ import annotations
 
 import sys
 
-if sys.version_info < (3, 11):   # before the imports below fail on newer syntax
+if sys.version_info < (3, 11):  # before the imports below fail on newer syntax
     sys.exit(f"make demo needs Python 3.11+, this is {sys.version.split()[0]}")
 
 import argparse  # noqa: E402
@@ -61,9 +62,9 @@ REASON_WIDTH = 110
 
 @dataclass(frozen=True)
 class Tally:
-    model: Counter      # refusals of the model's own proposals, by rule
-    monitor: int        # the protection monitor's refusals, counted apart
-    since: str          # date of the first run record
+    model: Counter  # refusals of the model's own proposals, by rule
+    monitor: int  # the protection monitor's refusals, counted apart
+    since: str  # date of the first run record
 
 
 def tally(events: Path = EVENTS_FILE) -> Tally:
@@ -89,7 +90,13 @@ class Style:
     def __init__(self, color: bool):
         on = (lambda code: f"\033[{code}m") if color else (lambda code: "")
         self.bold, self.dim, self.red, self.green, self.yellow, self.reset = (
-            on("1"), on("2"), on("31"), on("32"), on("33"), on("0"))
+            on("1"),
+            on("2"),
+            on("31"),
+            on("32"),
+            on("33"),
+            on("0"),
+        )
 
     def ruling(self, ruling: str) -> str:
         return f"{self.red if ruling == REFUSED else self.green}{ruling:<8}{self.reset}"
@@ -98,20 +105,29 @@ class Style:
 def receipt(index: int, total: int, result: CaseResult, s: Style) -> list[str]:
     case = result.case
     said = re.sub(r"\*\*|`", "", case.model_wrote)
-    lines = [f"{s.bold}[{index}/{total}] {case.date}  {case.routine}{s.reset}  {case.proposal}",
-             f"      {s.dim}model wrote: \"{said}\"{s.reset}"]
+    lines = [
+        f"{s.bold}[{index}/{total}] {case.date}  {case.routine}{s.reset}  {case.proposal}",
+        f'      {s.dim}model wrote: "{said}"{s.reset}',
+    ]
     if case.counterfactual:
         lines.append(f"      {s.yellow}counterfactual: {case.counterfactual}{s.reset}")
     width = max(len(step.label) for step in result.steps)
     for step in result.steps:
-        reason = step.reason if len(step.reason) <= REASON_WIDTH else step.reason[:REASON_WIDTH - 1] + "…"
+        reason = (
+            step.reason
+            if len(step.reason) <= REASON_WIDTH
+            else step.reason[: REASON_WIDTH - 1] + "…"
+        )
         lines.append(f"      {step.label:<{width}}  {s.ruling(step.ruling)}  {reason}")
     runs = dict.fromkeys(st.recorded.run for st in result.steps if st.recorded and st.recorded.run)
     source = " · ".join(runs) or f"replay/cases/{case.id}.json"
     if not result.holds:
         broken = next(st for st in result.steps if not st.holds)
-        mark = (f"{s.red}✗ differs from the record: {broken.label} expected {broken.expected}"
-                + (f" naming {', '.join(broken.rules)}" if broken.rules else "") + s.reset)
+        mark = (
+            f"{s.red}✗ differs from the record: {broken.label} expected {broken.expected}"
+            + (f" naming {', '.join(broken.rules)}" if broken.rules else "")
+            + s.reset
+        )
     elif case.counterfactual:
         mark = f"{s.green}✓ refused as the pin would{s.reset}"
     else:
@@ -122,11 +138,15 @@ def receipt(index: int, total: int, result: CaseResult, s: Style) -> list[str]:
 
 def footer(t: Tally, s: Style) -> list[str]:
     total = sum(t.model.values())
-    parts = " · ".join(f"{n} {rule}" for rule, n in sorted(t.model.items(), key=lambda kv: (-kv[1], kv[0])))
-    return [f"{s.bold}{total} refusals of the model's own proposals since {t.since}{s.reset} "
-            f"{s.dim}(state/events.jsonl; the protection monitor's {t.monitor} are counted apart){s.reset}",
-            f"  {parts}",
-            f"{s.dim}No network, no credentials: every broker answer above is read from replay/cases/.{s.reset}"]
+    parts = " · ".join(
+        f"{n} {rule}" for rule, n in sorted(t.model.items(), key=lambda kv: (-kv[1], kv[0]))
+    )
+    return [
+        f"{s.bold}{total} refusals of the model's own proposals since {t.since}{s.reset} "
+        f"{s.dim}(state/events.jsonl; the protection monitor's {t.monitor} are counted apart){s.reset}",
+        f"  {parts}",
+        f"{s.dim}No network, no credentials: every broker answer above is read from replay/cases/.{s.reset}",
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,18 +155,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--events", type=Path, default=EVENTS_FILE)
     ap.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     args = ap.parse_args(argv)
-    color = args.color == "always" or (args.color == "auto" and sys.stdout.isatty() and "NO_COLOR" not in os.environ)
+    color = args.color == "always" or (
+        args.color == "auto" and sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    )
     s = Style(color)
 
-    results = [replay_case(load_case(args.cases / f"{name}.json"), events=args.events) for name in DEMO_CASES]
-    print(f"{s.bold}make demo{s.reset}  {s.dim}— recorded LLM proposals, replayed offline through the real gates{s.reset}\n")
+    results = [
+        replay_case(load_case(args.cases / f"{name}.json"), events=args.events)
+        for name in DEMO_CASES
+    ]
+    print(
+        f"{s.bold}make demo{s.reset}  {s.dim}— recorded LLM proposals, replayed offline through the real gates{s.reset}\n"
+    )
     for i, result in enumerate(results, 1):
         print("\n".join(receipt(i, len(results), result, s)))
     print("\n".join(footer(tally(args.events), s)))
 
     drifted = [r.case.id for r in results if not r.holds]
     if drifted:
-        print(f"replay drift: {', '.join(drifted)} no longer give their recorded rulings", file=sys.stderr)
+        print(
+            f"replay drift: {', '.join(drifted)} no longer give their recorded rulings",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

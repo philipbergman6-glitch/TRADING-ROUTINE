@@ -99,9 +99,7 @@ def test_approved_order_is_recorded_as_proposed(ledger):
     result = validate_order(proposal, portfolio())
     assert result.approved
 
-    order = ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    order = ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
     assert order.status == "proposed"
 
     trail = ledger.audit_trail(order.id)
@@ -116,9 +114,7 @@ def test_refused_order_is_recorded_too(ledger):
     result = validate_order(proposal, portfolio())
     assert not result.approved
 
-    order = ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    order = ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
     assert order.status == "refused"
 
     counts = {row["rule"]: row["n"] for row in ledger.violation_counts()}
@@ -151,9 +147,7 @@ def test_duplicate_idempotency_key_is_refused_by_the_database(ledger):
     ledger.record_decision(proposal, result, idempotency_key=shared, strategy_version="v1")
 
     with pytest.raises(psycopg.errors.UniqueViolation):
-        ledger.record_decision(
-            proposal, result, idempotency_key=shared, strategy_version="v1"
-        )
+        ledger.record_decision(proposal, result, idempotency_key=shared, strategy_version="v1")
 
 
 def test_order_is_findable_by_idempotency_key(ledger):
@@ -174,9 +168,7 @@ def test_order_is_findable_by_idempotency_key(ledger):
 def approved_order(ledger):
     proposal = buy()
     result = validate_order(proposal, portfolio())
-    return ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    return ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
 
 
 def filled_buy(ledger):
@@ -193,9 +185,7 @@ def test_full_lifecycle_builds_an_audit_trail(ledger):
         order.id, broker_order_id="brk-1", response={"id": "brk-1"}, http_status=200
     )
     ledger.record_fill(order.id, filled_qty=Decimal("100"), filled_price=Decimal("100.25"))
-    ledger.record_stop(
-        order.id, response={"id": "brk-2", "type": "trailing_stop"}, http_status=200
-    )
+    ledger.record_stop(order.id, response={"id": "brk-2", "type": "trailing_stop"}, http_status=200)
 
     assert [e["event_type"] for e in ledger.audit_trail(order.id)] == [
         "order.validated",
@@ -209,9 +199,7 @@ def test_cannot_record_a_fill_before_a_submission(ledger):
     """Illegal state transitions are refused, not silently applied."""
     order = approved_order(ledger)
     with pytest.raises(RuntimeError, match="not in 'submitted' state"):
-        ledger.record_fill(
-            order.id, filled_qty=Decimal("100"), filled_price=Decimal("100")
-        )
+        ledger.record_fill(order.id, filled_qty=Decimal("100"), filled_price=Decimal("100"))
 
 
 def test_cannot_submit_the_same_order_twice(ledger):
@@ -225,9 +213,7 @@ def test_refused_orders_cannot_be_submitted(ledger):
     """The ledger will not record an execution the engine never approved."""
     proposal = buy(trail_percent=None)
     result = validate_order(proposal, portfolio())
-    order = ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    order = ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
     with pytest.raises(RuntimeError, match="not in 'proposed' state"):
         ledger.record_submission(order.id, broker_order_id="brk-1", response={})
 

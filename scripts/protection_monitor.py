@@ -47,6 +47,7 @@ Exit codes (JSON report always on stdout):
    10  state store unavailable: recovery did not run (replaces 0, 5 or 6)
    12  an action acted but its outcome could not be recorded in the store
 """
+
 from __future__ import annotations
 
 import argparse
@@ -88,14 +89,23 @@ def execute(plan, replace=replace_stop, reruns=MAX_RERUNS) -> list[dict]:
         outcome = None
         for _ in range(reruns):
             try:
-                replace(action.order_id, trail_percent=action.trail_percent, stop_price=action.stop_price)
+                replace(
+                    action.order_id,
+                    trail_percent=action.trail_percent,
+                    stop_price=action.stop_price,
+                )
             except Outcome as got:
                 outcome = got
             if outcome is not None and outcome.code != EXIT_UNPROTECTED:
                 break
-        results.append({**action.as_dict(), "exit": outcome.code if outcome else None,
-                        "state": outcome.state if outcome else "no_outcome",
-                        **({k: v for k, v in outcome.detail.items() if k != "order"} if outcome else {})})
+        results.append(
+            {
+                **action.as_dict(),
+                "exit": outcome.code if outcome else None,
+                "state": outcome.state if outcome else "no_outcome",
+                **({k: v for k, v in outcome.detail.items() if k != "order"} if outcome else {}),
+            }
+        )
     return results
 
 
@@ -117,10 +127,14 @@ def notify(report: dict, run=subprocess.run) -> str:
     lines = [f"protection monitor {report['observed_at']} exit {report['exit']}"]
     binding = report.get("version_binding") or {}
     if binding.get("error"):
-        lines.append(f"VERSION BINDING FAILED (approved {binding.get('approved')}): {binding['error']}")
+        lines.append(
+            f"VERSION BINDING FAILED (approved {binding.get('approved')}): {binding['error']}"
+        )
     recovery = report.get("recovery") or {}
     if recovery.get("exit"):
-        lines.append(f"RECOVERY {recovery.get('state')} (exit {recovery['exit']}): {recovery.get('reason', '')}")
+        lines.append(
+            f"RECOVERY {recovery.get('state')} (exit {recovery['exit']}): {recovery.get('reason', '')}"
+        )
     lines += [f"RECOVERY ALERT {a}" for a in recovery.get("alerts", [])]
     lines += [f"ISSUE {i}" for i in report["coverage"].get("issues", [])]
     lines += [f"{r['kind']} {r['symbol']} -> {r['state']}" for r in report["results"]]
@@ -133,7 +147,12 @@ def exit_code(code: int, alert_delivered: bool | None) -> int:
     """A lost alert fails the job. It replaces a clean or coverage-issue code so
     the failure is named; a broker-state outcome (7, 8) is kept as the more
     urgent signal and the report still records alert_delivered."""
-    if alert_delivered is False and code in (0, EXIT_ISSUES, EXIT_VERSION_BINDING, EXIT_STORE_UNAVAILABLE):
+    if alert_delivered is False and code in (
+        0,
+        EXIT_ISSUES,
+        EXIT_VERSION_BINDING,
+        EXIT_STORE_UNAVAILABLE,
+    ):
         return EXIT_ALERT_FAILED
     return code
 
@@ -146,12 +165,26 @@ def recover(binding, read, *, dry_run, run=mutate) -> dict:
             return {"exit": 0, "state": "status_only", **coordinator.status(store)}
     except StoreUnavailable as exc:
         return {"exit": EXIT_STORE_UNAVAILABLE, "state": "store_unavailable", "reason": str(exc)}
-    return coordinator.recover_only(store=store, writer=coordinator.writer_id("protection-monitor"), read=read,
-                                    run=run, binding=binding)
+    return coordinator.recover_only(
+        store=store,
+        writer=coordinator.writer_id("protection-monitor"),
+        read=read,
+        run=run,
+        binding=binding,
+    )
 
 
-def run_monitor(now, *, dry_run=False, email=False, read=adapter, replace=replace_stop, send=notify,
-                environ=None, recovery=None) -> dict:
+def run_monitor(
+    now,
+    *,
+    dry_run=False,
+    email=False,
+    read=adapter,
+    replace=replace_stop,
+    send=notify,
+    environ=None,
+    recovery=None,
+) -> dict:
     """One monitor pass; returns the report (its "exit" is the process exit code)."""
     try:
         binding = bind(os.environ if environ is None else environ)
@@ -163,25 +196,59 @@ def run_monitor(now, *, dry_run=False, email=False, read=adapter, replace=replac
     try:
         positions = read("positions")
         orders = read("orders", "open")
-        plan = (plan_protection(positions, orders, now, binding.params) if binding
-                else Plan(coverage=reconcile_protection(positions, orders, now)))
+        plan = (
+            plan_protection(positions, orders, now, binding.params)
+            if binding
+            else Plan(coverage=reconcile_protection(positions, orders, now))
+        )
     except SystemExit as exc:
-        return {"exit": EXIT_NO_STATE, "state": "broker_state_unavailable", "adapter_exit": exc.code,
-                "version_binding": version, "recovery": recovered}
+        return {
+            "exit": EXIT_NO_STATE,
+            "state": "broker_state_unavailable",
+            "adapter_exit": exc.code,
+            "version_binding": version,
+            "recovery": recovered,
+        }
     except (ValueError, TypeError, KeyError) as exc:
-        return {"exit": EXIT_NO_STATE, "state": "unreadable_broker_state", "error": str(exc),
-                "version_binding": version, "recovery": recovered}
+        return {
+            "exit": EXIT_NO_STATE,
+            "state": "unreadable_broker_state",
+            "error": str(exc),
+            "version_binding": version,
+            "recovery": recovered,
+        }
     results = [] if dry_run else execute(plan, replace=partial(replace, binding=binding))
     code = worst_exit(plan, results) if not dry_run else (EXIT_ISSUES if plan.issues else 0)
     if version["error"] and code in (0, EXIT_ISSUES):
         code = EXIT_VERSION_BINDING
-    if recovered["exit"] == EXIT_UNPROTECTED or (recovered["exit"] and code in (0, EXIT_ISSUES, EXIT_VERSION_BINDING)):
-        code = recovered["exit"] if recovered["exit"] in (EXIT_UNPROTECTED, EXIT_STORE_UNAVAILABLE) else EXIT_ISSUES
-    report = {"exit": code, "dry_run": dry_run, "strategy_version": version["engine"], "version_binding": version,
-              "observed_at": now.isoformat(), "recovery": recovered, "results": results, **plan.as_dict()}
-    restored = any(r.get("reason") == "restored" for r in recovered.get("recovery", []) if isinstance(r, dict))
+    if recovered["exit"] == EXIT_UNPROTECTED or (
+        recovered["exit"] and code in (0, EXIT_ISSUES, EXIT_VERSION_BINDING)
+    ):
+        code = (
+            recovered["exit"]
+            if recovered["exit"] in (EXIT_UNPROTECTED, EXIT_STORE_UNAVAILABLE)
+            else EXIT_ISSUES
+        )
+    report = {
+        "exit": code,
+        "dry_run": dry_run,
+        "strategy_version": version["engine"],
+        "version_binding": version,
+        "observed_at": now.isoformat(),
+        "recovery": recovered,
+        "results": results,
+        **plan.as_dict(),
+    }
+    restored = any(
+        r.get("reason") == "restored" for r in recovered.get("recovery", []) if isinstance(r, dict)
+    )
     delivery = send(report) if email and (code != 0 or results or restored) else None
-    if delivery not in (None, alert_delivery.VERIFIED, alert_delivery.UNVERIFIED, alert_delivery.FAILED):
+    if delivery not in (
+        None,
+        alert_delivery.VERIFIED,
+        alert_delivery.UNVERIFIED,
+        alert_delivery.FAILED,
+    ):
         raise ValueError(f"unknown alert delivery verdict {delivery!r}")
     alert_delivered = None if delivery is None else delivery != alert_delivery.FAILED
     report["alert_delivery"] = delivery
@@ -191,9 +258,13 @@ def run_monitor(now, *, dry_run=False, email=False, read=adapter, replace=replac
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--dry-run", action="store_true", help="plan only; no broker mutation")
-    parser.add_argument("--email", action="store_true", help="send the report when exit != 0 or an action ran")
+    parser.add_argument(
+        "--email", action="store_true", help="send the report when exit != 0 or an action ran"
+    )
     args = parser.parse_args()
     report = run_monitor(datetime.now(timezone.utc), dry_run=args.dry_run, email=args.email)
     print(json.dumps(report, indent=2, default=str))

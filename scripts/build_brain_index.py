@@ -74,7 +74,8 @@ DECISION_TEXT_CAP = 400
 ENTRY_HDR = re.compile(
     r"^(#{2,3})\s+(Day 0|[A-Z][a-z]{2}\s+\d{1,2}|\d{4}-\d{2}-\d{2})"
     r"(?:\s+through\s+(\d{4}-\d{2}-\d{2}))?"
-    r"(?:\s*\([^)]*\))?\s+—\s+(.+?)\s*$")
+    r"(?:\s*\([^)]*\))?\s+—\s+(.+?)\s*$"
+)
 TOP_LEVEL = re.compile(r"^##\s")
 
 # Every header kind the record has used, mapped to a stable slug. A new kind
@@ -157,10 +158,16 @@ def parse_log(text, log, symbols):
                 d, kind, title, note = hdr
                 seq[(d, kind)] = seq.get((d, kind), 0) + 1
                 current = {
-                    "id": f"{log}/{d}/{kind}/{seq[(d, kind)]}", "log": log,
-                    "file": FILES[log].relative_to(REPO).as_posix(), "line": n,
-                    "date": d, "kind": kind, "title": title, "note": note,
-                    "_body": [], "_sections": {},
+                    "id": f"{log}/{d}/{kind}/{seq[(d, kind)]}",
+                    "log": log,
+                    "file": FILES[log].relative_to(REPO).as_posix(),
+                    "line": n,
+                    "date": d,
+                    "kind": kind,
+                    "title": title,
+                    "note": note,
+                    "_body": [],
+                    "_sections": {},
                 }
                 entries.append(current)
                 section = None
@@ -168,9 +175,13 @@ def parse_log(text, log, symbols):
             if TOP_LEVEL.match(line) or line.startswith("# "):
                 if line.startswith("# ") and current is None:
                     continue  # the file title
-                fail(f"{FILES[log].name} line {n}: top-level header is not a dated entry: {line.strip()!r}")
+                fail(
+                    f"{FILES[log].name} line {n}: top-level header is not a dated entry: {line.strip()!r}"
+                )
             if current is None:
-                fail(f"{FILES[log].name} line {n}: subsection {line.strip()!r} before the first dated entry")
+                fail(
+                    f"{FILES[log].name} line {n}: subsection {line.strip()!r} before the first dated entry"
+                )
             section = line.lstrip("#").strip()
             current["_sections"].setdefault(section, [])
             continue
@@ -183,8 +194,12 @@ def parse_log(text, log, symbols):
         sections = e.pop("_sections")
         e["symbols"] = mentions(body, symbols)
         if log == "research":
-            ideas = "\n".join("\n".join(v) for k, v in sections.items() if k.startswith("Trade Ideas"))
-            decision = "\n".join("\n".join(v) for k, v in sections.items() if k.startswith("Decision"))
+            ideas = "\n".join(
+                "\n".join(v) for k, v in sections.items() if k.startswith("Trade Ideas")
+            )
+            decision = "\n".join(
+                "\n".join(v) for k, v in sections.items() if k.startswith("Decision")
+            )
             e["ideas"] = mentions(ideas, symbols)
             e["decision"] = mentions(decision, symbols)
             e["decision_text"] = squash(decision)[:DECISION_TEXT_CAP]
@@ -208,7 +223,7 @@ def parse_weeks(text, symbols):
     weeks = {}
     for i, h in enumerate(heads):
         end = date(int(h.group(1)), int(h.group(2)), int(h.group(3))).isoformat()
-        block = text[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        block = text[h.end() : heads[i + 1].start() if i + 1 < len(heads) else len(text)]
         block = block.split("\n## ", 1)[0]  # stop at a non-week top-level header
         g = GRADE.search(block)
         if not g:
@@ -218,7 +233,8 @@ def parse_weeks(text, symbols):
         parts = WEEK_SECTION.split(block)
         sections = {parts[k]: parts[k + 1] for k in range(1, len(parts) - 1, 2)}
         weeks[end] = {
-            "ending": end, "line": text[:h.start()].count("\n") + 1,
+            "ending": end,
+            "line": text[: h.start()].count("\n") + 1,
             "grade": g.group(1),
             "symbols": mentions(block, symbols),
             "closed_trades": mentions(sections.get("Closed Trades", ""), symbols),
@@ -242,6 +258,7 @@ def week_for(d, weeks):
 # --------------------------------------------------------------------------
 # Blotter and state
 # --------------------------------------------------------------------------
+
 
 def read_sectors():
     data = json.loads(SECTORS.read_text(encoding="utf-8"))
@@ -291,27 +308,50 @@ def index_state(events, asof, symbols):
                 sym = lead_symbol(text, symbols)
                 touched.update(mentions(text, symbols))
                 if field == "refusals":
-                    refusals.append({"at": run.ended_at or run.started_at, "run": run.run,
-                                     "routine": run.routine, "symbol": sym,
-                                     "source": "run", "text": text})
+                    refusals.append(
+                        {
+                            "at": run.ended_at or run.started_at,
+                            "run": run.run,
+                            "routine": run.routine,
+                            "symbol": sym,
+                            "source": "run",
+                            "text": text,
+                        }
+                    )
         runs[run.run] = {
-            "run": run.run, "routine": run.routine, "trigger": run.trigger,
-            "started_at": run.started_at, "ended_at": run.ended_at,
+            "run": run.run,
+            "routine": run.routine,
+            "trigger": run.trigger,
+            "started_at": run.started_at,
+            "ended_at": run.ended_at,
             "outcome": run.outcome or "unfinished",
-            "code_sha": s["code_sha"], "code_dirty": s["code_dirty"],
-            "rulebook_version": s["rulebook_version"], "rulebook_pinned": s["rulebook_pinned"],
-            "model_id": s["model_id"], "model_source": s["model_source"],
-            "actions": list(run.actions), "refusals": list(run.refusals),
-            "incidents": list(run.incidents), "intents": list(run.intents),
+            "code_sha": s["code_sha"],
+            "code_dirty": s["code_dirty"],
+            "rulebook_version": s["rulebook_version"],
+            "rulebook_pinned": s["rulebook_pinned"],
+            "model_id": s["model_id"],
+            "model_source": s["model_source"],
+            "actions": list(run.actions),
+            "refusals": list(run.refusals),
+            "incidents": list(run.incidents),
+            "intents": list(run.intents),
             "symbols": sorted(touched),
         }
     intents = {}
     for e in events:
         if e.get("kind") != "intent" or e["at"][:10] >= asof:
             continue
-        rec = intents.setdefault(e["intent"], {"intent": e["intent"], "symbol": None,
-                                               "action": None, "first_at": e["at"],
-                                               "last_state": None, "history": []})
+        rec = intents.setdefault(
+            e["intent"],
+            {
+                "intent": e["intent"],
+                "symbol": None,
+                "action": None,
+                "first_at": e["at"],
+                "last_state": None,
+                "history": [],
+            },
+        )
         if e.get("symbol") and e["symbol"] not in TEST_SYMBOLS:
             rec["symbol"] = e["symbol"]
         if e.get("action"):
@@ -320,10 +360,16 @@ def index_state(events, asof, symbols):
         rec["history"].append({k: v for k, v in e.items() if k not in ("kind", "schema", "intent")})
         if e["state"] == "refused":
             run = runs.get(e["writer"])
-            refusals.append({"at": e["at"], "run": e["writer"],
-                             "routine": run["routine"] if run else e["writer"].rsplit("-", 2)[0],
-                             "symbol": rec["symbol"], "source": "intent",
-                             "text": "; ".join(e.get("reasons") or [])})
+            refusals.append(
+                {
+                    "at": e["at"],
+                    "run": e["writer"],
+                    "routine": run["routine"] if run else e["writer"].rsplit("-", 2)[0],
+                    "symbol": rec["symbol"],
+                    "source": "intent",
+                    "text": "; ".join(e.get("reasons") or []),
+                }
+            )
     refusals.sort(key=lambda r: (r["at"], r["run"], r["text"]))
     return runs, dict(sorted(intents.items())), refusals
 
@@ -332,10 +378,13 @@ def index_state(events, asof, symbols):
 # Join
 # --------------------------------------------------------------------------
 
+
 def build():
     sectors = read_sectors()
     blotter = read_blotter()
-    symbols = (set(sectors) | {lot["symbol"] for k in ("round_trips", "open_lots") for lot in blotter[k]}) - TEST_SYMBOLS
+    symbols = (
+        set(sectors) | {lot["symbol"] for k in ("round_trips", "open_lots") for lot in blotter[k]}
+    ) - TEST_SYMBOLS
     snaps = parse_trade_log(TRADE_LOG.read_text(encoding="utf-8"))
     asof = snaps[-1]["d"]
     research = parse_log(RESEARCH_LOG.read_text(encoding="utf-8"), "research", symbols)
@@ -349,10 +398,22 @@ def build():
         e["week"] = week_for(e["date"], weeks)
         entries[e["id"]] = e
 
-    syms = {s: {"sector": sectors[s], "research": [], "trade_log": [], "ideas": [],
-                "decisions": [], "last_decision": None,
-                "round_trips": [], "open_lots": [], "runs": [], "intents": [], "weeks": []}
-            for s in sorted(symbols)}
+    syms = {
+        s: {
+            "sector": sectors[s],
+            "research": [],
+            "trade_log": [],
+            "ideas": [],
+            "decisions": [],
+            "last_decision": None,
+            "round_trips": [],
+            "open_lots": [],
+            "runs": [],
+            "intents": [],
+            "weeks": [],
+        }
+        for s in sorted(symbols)
+    }
     for s, rec in lifecycles.items():
         syms[s]["round_trips"] = rec["round_trips"]
         syms[s]["open_lots"] = rec["open_lots"]
@@ -364,7 +425,11 @@ def build():
             syms[s]["ideas"].append(e["id"])
         for s in e.get("decision", []):
             syms[s]["decisions"].append(e["id"])
-            syms[s]["last_decision"] = {"date": e["date"], "entry": e["id"], "text": e["decision_text"]}
+            syms[s]["last_decision"] = {
+                "date": e["date"],
+                "entry": e["id"],
+                "text": e["decision_text"],
+            }
     for rid, run in runs.items():
         for s in run["symbols"]:
             syms[s]["runs"].append(rid)
@@ -378,17 +443,38 @@ def build():
     dates = {}
 
     def day(d):
-        return dates.setdefault(d, {"fills": [], "intents": [], "research": [],
-                                    "runs": [], "trade_log": [], "week": week_for(d, weeks)})
+        return dates.setdefault(
+            d,
+            {
+                "fills": [],
+                "intents": [],
+                "research": [],
+                "runs": [],
+                "trade_log": [],
+                "week": week_for(d, weeks),
+            },
+        )
 
     for e in research + trade:
         day(e["date"])["research" if e["log"] == "research" else "trade_log"].append(e["id"])
     for s, rec in lifecycles.items():
         for rt in rec["round_trips"]:
-            day(rt["entered"][:10])["fills"].append({"symbol": s, "side": "entry", "qty": rt["qty"], "avg": rt["avg_in"]})
-            day(rt["exited"][:10])["fills"].append({"symbol": s, "side": "exit", "qty": rt["qty"], "avg": rt["avg_out"], "pnl": rt["pnl"]})
+            day(rt["entered"][:10])["fills"].append(
+                {"symbol": s, "side": "entry", "qty": rt["qty"], "avg": rt["avg_in"]}
+            )
+            day(rt["exited"][:10])["fills"].append(
+                {
+                    "symbol": s,
+                    "side": "exit",
+                    "qty": rt["qty"],
+                    "avg": rt["avg_out"],
+                    "pnl": rt["pnl"],
+                }
+            )
         for lot in rec["open_lots"]:
-            day(lot["entered"][:10])["fills"].append({"symbol": s, "side": "entry", "qty": lot["qty"], "avg": lot["avg_in"]})
+            day(lot["entered"][:10])["fills"].append(
+                {"symbol": s, "side": "entry", "qty": lot["qty"], "avg": lot["avg_in"]}
+            )
     for rid, run in runs.items():
         day(run["started_at"][:10])["runs"].append(rid)
     for iid, it in intents.items():
@@ -404,9 +490,11 @@ def build():
                 "memory/RESEARCH-LOG.md": {"entries": len(research)},
                 "memory/TRADE-LOG.md": {"entries": len(trade), "eod_snapshots": len(snaps)},
                 "memory/WEEKLY-REVIEW.md": {"weeks": len(weeks)},
-                "memory/BLOTTER.json": {"round_trips": sum(len(r["round_trips"]) for r in lifecycles.values()),
-                                        "open_lots": sum(len(r["open_lots"]) for r in lifecycles.values()),
-                                        "excluded_symbols": sorted(TEST_SYMBOLS)},
+                "memory/BLOTTER.json": {
+                    "round_trips": sum(len(r["round_trips"]) for r in lifecycles.values()),
+                    "open_lots": sum(len(r["open_lots"]) for r in lifecycles.values()),
+                    "excluded_symbols": sorted(TEST_SYMBOLS),
+                },
                 "state/events.jsonl": {"runs": len(runs), "intents": len(intents)},
             },
         },
@@ -423,6 +511,7 @@ def build():
 # --------------------------------------------------------------------------
 # Queries
 # --------------------------------------------------------------------------
+
 
 def query_symbol(index, symbol):
     if symbol not in index["symbols"]:
@@ -446,6 +535,7 @@ def query_refusals(index, month):
 # Render
 # --------------------------------------------------------------------------
 
+
 def render_json(index):
     return json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
@@ -466,24 +556,44 @@ def render_md(index):
     ]
     for s, r in index["symbols"].items():
         ld = r["last_decision"]
-        out.append(f"| {s} | {r['sector']} | {len(r['round_trips'])} | {len(r['open_lots'])} | "
-                   f"{len(r['research'])} | {len(r['trade_log'])} | {len(r['runs'])} | {len(r['intents'])} | "
-                   f"{ld['date'] if ld else '—'} |")
+        out.append(
+            f"| {s} | {r['sector']} | {len(r['round_trips'])} | {len(r['open_lots'])} | "
+            f"{len(r['research'])} | {len(r['trade_log'])} | {len(r['runs'])} | {len(r['intents'])} | "
+            f"{ld['date'] if ld else '—'} |"
+        )
     out += ["", "## Open lots", "", "| Symbol | Entered | Qty | Avg in |", "|---|---|---|---|"]
     for s, r in index["symbols"].items():
         for lot in r["open_lots"]:
             out.append(f"| {s} | {lot['entered'][:10]} | {lot['qty']} | {lot['avg_in']} |")
-    out += ["", "## Round trips", "", "| Symbol | Entered | Exited | Qty | Avg in | Avg out | P&L | P&L % |",
-            "|---|---|---|---|---|---|---|---|"]
-    trips = sorted((rt for r in index["symbols"].values() for rt in r["round_trips"]),
-                   key=lambda rt: (rt["exited"], rt["entered"]), reverse=True)
+    out += [
+        "",
+        "## Round trips",
+        "",
+        "| Symbol | Entered | Exited | Qty | Avg in | Avg out | P&L | P&L % |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    trips = sorted(
+        (rt for r in index["symbols"].values() for rt in r["round_trips"]),
+        key=lambda rt: (rt["exited"], rt["entered"]),
+        reverse=True,
+    )
     for rt in trips:
-        out.append(f"| {rt['symbol']} | {rt['entered'][:10]} | {rt['exited'][:10]} | {rt['qty']} | "
-                   f"{rt['avg_in']} | {rt['avg_out']} | {rt['pnl']} | {rt['pnl_pct']} |")
-    out += ["", "## Refusals", "", "| At (UTC) | Routine | Symbol | Source | Reason |", "|---|---|---|---|---|"]
+        out.append(
+            f"| {rt['symbol']} | {rt['entered'][:10]} | {rt['exited'][:10]} | {rt['qty']} | "
+            f"{rt['avg_in']} | {rt['avg_out']} | {rt['pnl']} | {rt['pnl_pct']} |"
+        )
+    out += [
+        "",
+        "## Refusals",
+        "",
+        "| At (UTC) | Routine | Symbol | Source | Reason |",
+        "|---|---|---|---|---|",
+    ]
     for r in reversed(index["refusals"]):
         text = r["text"].replace("|", "\\|")
-        out.append(f"| {r['at'][:16]} | {r['routine']} | {r['symbol'] or '—'} | {r['source']} | {text} |")
+        out.append(
+            f"| {r['at'][:16]} | {r['routine']} | {r['symbol'] or '—'} | {r['source']} | {text} |"
+        )
     out += ["", "## Sources", "", "| Source | Counts |", "|---|---|"]
     for src, counts in g["sources"].items():
         out.append(f"| `{src}` | " + ", ".join(f"{k} {v}" for k, v in counts.items()) + " |")
@@ -500,12 +610,18 @@ def main(argv=None):
         # three times in one day). build() has already parsed every input;
         # an unknown header kind raised ParseError before this line.
         g = index["generated_from"]["sources"]
-        print(f"OK: parsed research {g['memory/RESEARCH-LOG.md']['entries']} · "
-              f"trade-log {g['memory/TRADE-LOG.md']['entries']} · weeks {len(index['weeks'])} · "
-              f"latest EOD {index['generated_from']['trade_log_asof']}; nothing written")
+        print(
+            f"OK: parsed research {g['memory/RESEARCH-LOG.md']['entries']} · "
+            f"trade-log {g['memory/TRADE-LOG.md']['entries']} · weeks {len(index['weeks'])} · "
+            f"latest EOD {index['generated_from']['trade_log_asof']}; nothing written"
+        )
         return 0
     if "--symbol" in argv:
-        print(json.dumps(query_symbol(index, argv[argv.index("--symbol") + 1]), indent=1, sort_keys=True))
+        print(
+            json.dumps(
+                query_symbol(index, argv[argv.index("--symbol") + 1]), indent=1, sort_keys=True
+            )
+        )
         return 0
     if "--refusals" in argv:
         for r in query_refusals(index, argv[argv.index("--refusals") + 1]):
@@ -516,18 +632,22 @@ def main(argv=None):
         cur_js = OUT_JSON.read_text(encoding="utf-8") if OUT_JSON.exists() else None
         cur_md = OUT_MD.read_text(encoding="utf-8") if OUT_MD.exists() else None
         if cur_js != js or cur_md != md:
-            print("MISMATCH: regenerated brain index differs from committed docs/brain/index.json / INDEX.md",
-                  file=sys.stderr)
+            print(
+                "MISMATCH: regenerated brain index differs from committed docs/brain/index.json / INDEX.md",
+                file=sys.stderr,
+            )
             return 1
         print("OK: docs/brain/index.json and INDEX.md reproduce committed values")
         return 0
     OUT_JSON.write_text(js, encoding="utf-8")
     OUT_MD.write_text(md, encoding="utf-8")
     g = index["generated_from"]["sources"]
-    print(f"wrote {OUT_JSON.relative_to(REPO)} and {OUT_MD.relative_to(REPO)} — "
-          f"symbols {len(index['symbols'])} · dates {len(index['dates'])} · "
-          f"research {g['memory/RESEARCH-LOG.md']['entries']} · trade-log {g['memory/TRADE-LOG.md']['entries']} · "
-          f"runs {g['state/events.jsonl']['runs']} · refusals {len(index['refusals'])}")
+    print(
+        f"wrote {OUT_JSON.relative_to(REPO)} and {OUT_MD.relative_to(REPO)} — "
+        f"symbols {len(index['symbols'])} · dates {len(index['dates'])} · "
+        f"research {g['memory/RESEARCH-LOG.md']['entries']} · trade-log {g['memory/TRADE-LOG.md']['entries']} · "
+        f"runs {g['state/events.jsonl']['runs']} · refusals {len(index['refusals'])}"
+    )
     return 0
 
 

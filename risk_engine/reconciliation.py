@@ -3,6 +3,7 @@
 This reports coverage at observation time, not guaranteed execution prices or
 continuous protection. Conditional/held/pending orders do not certify coverage.
 """
+
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -60,7 +61,9 @@ def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime)
                 if expiry.tzinfo is None or expiry <= now:
                     raise ValueError("expired or ambiguous expiry")
                 level = to_money(order["stop_price"], "stop_price")
-                remaining = to_money(order["qty"], "qty") - to_money(order["filled_qty"], "filled_qty")
+                remaining = to_money(order["qty"], "qty") - to_money(
+                    order["filled_qty"], "filled_qty"
+                )
                 if level <= 0 or remaining <= 0:
                     raise ValueError("invalid stop price/remaining quantity")
             except (KeyError, ValueError, TypeError) as exc:
@@ -70,5 +73,12 @@ def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime)
             covering.append(order["id"])
         if covered != qty:
             issues.append(f"{symbol}: held {qty}, verified protective quantity {covered}")
-        rows.append({"symbol": symbol, "held_qty": str(qty), "covered_qty": str(covered), "order_ids": covering})
+        rows.append(
+            {
+                "symbol": symbol,
+                "held_qty": str(qty),
+                "covered_qty": str(covered),
+                "order_ids": covering,
+            }
+        )
     return {"ok": not issues, "observed_at": now.isoformat(), "issues": issues, "positions": rows}

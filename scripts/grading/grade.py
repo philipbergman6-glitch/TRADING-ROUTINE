@@ -12,6 +12,7 @@ A criterion is met only if both graders mark it met with evidence, or the
 tie-break does. A verdict of "met" with no evidence counts as unmet (section 1).
 The letter follows mechanically from section 1's table.
 """
+
 import json
 import math
 import os
@@ -90,22 +91,50 @@ def merge(run, rubric, dim):
     if splits:
         tpath = f"{run}/{dim}-tiebreak.json"
         if not os.path.exists(tpath):
-            json.dump({"dimension": dim, "splits": [
-                {"id": i, "text": next(c["text"] for c in crit if c["id"] == i),
-                 "evidence_1": a[i]["evidence"], "evidence_2": b[i]["evidence"]} for i in splits]},
-                open(f"{run}/{dim}.split.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            json.dump(
+                {
+                    "dimension": dim,
+                    "splits": [
+                        {
+                            "id": i,
+                            "text": next(c["text"] for c in crit if c["id"] == i),
+                            "evidence_1": a[i]["evidence"],
+                            "evidence_2": b[i]["evidence"],
+                        }
+                        for i in splits
+                    ],
+                },
+                open(f"{run}/{dim}.split.json", "w", encoding="utf-8"),
+                indent=1,
+                ensure_ascii=False,
+            )
             print(f"{dim} splits {splits}: run run_tiebreak.sh")
             return None
         _, _, te = load(tpath, splits)
         tb = {i: te[i] for i in splits}
     merged = {i: tb.get(i, ae[i]) for i in ids}
-    out = {"dimension": dim, "name": criteria(rubric)[dim]["name"], "grade": letter(crit, merged),
-           "grader_grades": {"claude": letter(crit, ae), "codex": letter(crit, be)},
-           "criteria": [{"id": c["id"], "bar": c["bar"], "claude": ae[c["id"]], "codex": be[c["id"]],
-                         "tiebreak": tb.get(c["id"]), "met": merged[c["id"]]} for c in crit],
-           "splits": splits}
+    out = {
+        "dimension": dim,
+        "name": criteria(rubric)[dim]["name"],
+        "grade": letter(crit, merged),
+        "grader_grades": {"claude": letter(crit, ae), "codex": letter(crit, be)},
+        "criteria": [
+            {
+                "id": c["id"],
+                "bar": c["bar"],
+                "claude": ae[c["id"]],
+                "codex": be[c["id"]],
+                "tiebreak": tb.get(c["id"]),
+                "met": merged[c["id"]],
+            }
+            for c in crit
+        ],
+        "splits": splits,
+    }
     json.dump(out, open(f"{run}/{dim}.merged.json", "w", encoding="utf-8"), indent=1)
-    print(f"{dim} {out['grade']} (claude {out['grader_grades']['claude']}, codex {out['grader_grades']['codex']}, splits {splits})")
+    print(
+        f"{dim} {out['grade']} (claude {out['grader_grades']['claude']}, codex {out['grader_grades']['codex']}, splits {splits})"
+    )
     return out
 
 
@@ -157,15 +186,32 @@ def render(run, rubric, dest, dims):
         graders = {}
         for n in names:
             raw, got, _ = load(f"{run}/{dim}-{n}.json", m["splits"] if n == "tiebreak" else ids)
-            json.dump(raw, open(f"{dest}/{dim}-{n}.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            json.dump(
+                raw,
+                open(f"{dest}/{dim}-{n}.json", "w", encoding="utf-8"),
+                indent=1,
+                ensure_ascii=False,
+            )
             graders[n] = (raw, got)
-        L = [f"# {dim}: {m['name']}", "",
-             f"Run `{os.path.basename(dest.rstrip('/'))}` · SHA `{graders['claude'][0]['sha']}` · rubric {graders['claude'][0]['rubric_version']}", "",
-             f"**Merged grade: {m['grade']}**  (grade computed from criteria: Claude {m['grader_grades']['claude']}, Codex {m['grader_grades']['codex']})", "",
-             "| ID | Bar | Claude | Codex | Tie-break | Merged |", "|---|---|---|---|---|---|"]
+        L = [
+            f"# {dim}: {m['name']}",
+            "",
+            f"Run `{os.path.basename(dest.rstrip('/'))}` · SHA `{graders['claude'][0]['sha']}` · rubric {graders['claude'][0]['rubric_version']}",
+            "",
+            f"**Merged grade: {m['grade']}**  (grade computed from criteria: Claude {m['grader_grades']['claude']}, Codex {m['grader_grades']['codex']})",
+            "",
+            "| ID | Bar | Claude | Codex | Tie-break | Merged |",
+            "|---|---|---|---|---|---|",
+        ]
         for c in m["criteria"]:
-            L.append(f"| {c['id']} | {c['bar']} | {_yn(c['claude'])} | {_yn(c['codex'])} | {_yn(c['tiebreak'])} | **{_yn(c['met'])}** |")
-        L += ["", "Raw grader output: " + ", ".join(f"[{n}]({dim}-{n}.json)" for n in graders) + ".", ""]
+            L.append(
+                f"| {c['id']} | {c['bar']} | {_yn(c['claude'])} | {_yn(c['codex'])} | {_yn(c['tiebreak'])} | **{_yn(c['met'])}** |"
+            )
+        L += [
+            "",
+            "Raw grader output: " + ", ".join(f"[{n}]({dim}-{n}.json)" for n in graders) + ".",
+            "",
+        ]
         for c in R[dim]["crit"]:
             i = c["id"]
             met = next(x["met"] for x in m["criteria"] if x["id"] == i)
@@ -175,7 +221,10 @@ def render(run, rubric, dest, dims):
                     continue
                 g = got[i]
                 L += [f"**{n}: {_yn(g['met'] and bool(g['evidence']))}.** {_esc(g['note'])}", ""]
-                L += [f"- `{_esc(e)}`" if len(e) < 160 and "`" not in e else f"- {_esc(e)}" for e in g["evidence"]]
+                L += [
+                    f"- `{_esc(e)}`" if len(e) < 160 and "`" not in e else f"- {_esc(e)}"
+                    for e in g["evidence"]
+                ]
                 L.append("")
         L += ["## Top gaps (as reported by each grader)", ""]
         for n in ("claude", "codex"):
@@ -188,7 +237,8 @@ def render(run, rubric, dest, dims):
 
 ESCAPE = re.compile(
     r"((?:secret|password|passwd|api[_-]?key|token)[\"']?\s*[:=]\s*[\"']?)(?![<$]|\{\{)([A-Za-z0-9_+/=@.-]{8,})",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 
 
 def escape(paths):

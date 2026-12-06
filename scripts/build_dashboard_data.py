@@ -57,9 +57,12 @@ TEST_SYMBOLS = performance.TEST_SYMBOLS
 YEAR = 2026
 DAY0_DATE = "2026-04-27"  # "Day 0" baseline header carries no calendar date
 
-MONTHS = {m: i + 1 for i, m in enumerate(
-    ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
+MONTHS = {
+    m: i + 1
+    for i, m in enumerate(
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    )
+}
 
 
 class ParseError(RuntimeError):
@@ -125,10 +128,12 @@ DAY_NO = re.compile(r"\(Day\s+(\d+)\b")
 PORTFOLIO = re.compile(
     r"^\*\*Portfolio:\*\*\s+\**(\$[\d,]+(?:\.\d+)?)\**\s+\|\s+"
     r"\*\*Cash:\*\*\s+\**\$[\d,]+(?:\.\d+)?\**\s+\**\(([\d.]+)%\)\**\s+\|\s+"
-    r"\*\*Day P&L:\*\*\s+\**([+\-−]?\$[\d,]+(?:\.\d+)?)\**(?:\s+\**\(([+\-−]?[\d.]+)%\)\**)?")
+    r"\*\*Day P&L:\*\*\s+\**([+\-−]?\$[\d,]+(?:\.\d+)?)\**(?:\s+\**\(([+\-−]?[\d.]+)%\)\**)?"
+)
 POS_HDR = re.compile(
     r"^\|\s*Ticker\s*\|\s*Shares\s*\|\s*Entry\s*\|\s*Close\s*\|\s*Day Chg\s*\|"
-    r"\s*Unrealized P&L\s*\|\s*Stop\s*\|")
+    r"\s*Unrealized P&L\s*\|\s*Stop\s*\|"
+)
 
 
 def parse_trade_log(text):
@@ -143,8 +148,10 @@ def parse_trade_log(text):
         d = parse_header_date(m.group(1).split("(")[0])
         kind = m.group(2)
         if kind != "EOD Snapshot":
-            fail(f"EQ is a daily-close series but '{lines[i].strip()}' is a "
-                 f"{kind}; intraday observations need their own series")
+            fail(
+                f"EQ is a daily-close series but '{lines[i].strip()}' is a "
+                f"{kind}; intraday observations need their own series"
+            )
         # phase day number — "Day 0" baseline carries none, every other header must
         if m.group(1).strip() == "Day 0":
             n = 0
@@ -162,8 +169,15 @@ def parse_trade_log(text):
         if not pm:
             fail(f"snapshot '{lines[i].strip()}' has no **Portfolio:** line")
         dp = parse_pct(pm.group(4) + "%") if pm.group(4) else 0.0
-        snap = {"d": d, "n": n, "kind": kind, "v": parse_money(pm.group(1)),
-                "cash": float(pm.group(2)), "dp": dp, "positions": None}
+        snap = {
+            "d": d,
+            "n": n,
+            "kind": kind,
+            "v": parse_money(pm.group(1)),
+            "cash": float(pm.group(2)),
+            "dp": dp,
+            "positions": None,
+        }
         # positions table (EOD snapshots)
         for j in range(i + 1, min(i + 8, len(lines))):
             if POS_HDR.match(lines[j]):
@@ -211,12 +225,22 @@ def build_book(snap):
         q = int(shares)
         close_v = parse_money(close)
         w = round(q * close_v / snap["v"] * 100, 1)
-        book.append({
-            "s": sym, "q": q, "in": parse_money(entry),
-            "pl": parse_money(um.group(1)), "plp": parse_pct(um.group(2)),
-            "stop": stop_s, "w": w,
-            "protection": "trailing" if "trail" in stop.lower() else "fixed" if "fixed" in stop.lower() else "unspecified",
-        })
+        book.append(
+            {
+                "s": sym,
+                "q": q,
+                "in": parse_money(entry),
+                "pl": parse_money(um.group(1)),
+                "plp": parse_pct(um.group(2)),
+                "stop": stop_s,
+                "w": w,
+                "protection": "trailing"
+                if "trail" in stop.lower()
+                else "fixed"
+                if "fixed" in stop.lower()
+                else "unspecified",
+            }
+        )
     return book
 
 
@@ -246,8 +270,7 @@ KNOWN_SPX_CHAIN_BREAKS = {
 
 
 def stats_row(block, metric):
-    m = re.search(r"^\|\s*" + re.escape(metric) + r"\s*\|\s*(.+?)\s*\|\s*$",
-                  block, re.MULTILINE)
+    m = re.search(r"^\|\s*" + re.escape(metric) + r"\s*\|\s*(.+?)\s*\|\s*$", block, re.MULTILINE)
     if not m:
         fail(f"weekly review block missing stats row {metric!r}")
     return m.group(1)
@@ -271,7 +294,7 @@ def parse_weekly_review(text):
     seen_breaks = {}
     for n, m in enumerate(matches):
         wk_end = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
-        block = text[m.end(): matches[n + 1].start() if n + 1 < len(matches) else len(text)]
+        block = text[m.end() : matches[n + 1].start() if n + 1 < len(matches) else len(text)]
         ret = stats_row(block, "Week return")
         rm = re.search(r"\(([+\-−][\d.]+)%\)", ret)
         if not rm:
@@ -284,16 +307,20 @@ def parse_weekly_review(text):
 
         levels = [float(v.replace(",", "")) for v in SPX_LEVEL.findall(spx_raw)]
         if levels and len(levels) < 2:
-            fail(f"'S&P 500 week' row for {wk_end} quotes one index level, "
-                 f"expected a start AND a close: {spx_raw!r}")
+            fail(
+                f"'S&P 500 week' row for {wk_end} quotes one index level, "
+                f"expected a start AND a close: {spx_raw!r}"
+            )
         start, close = (levels[0], levels[1]) if levels else (None, None)
 
         # the quoted percent must agree with the quoted levels
         if start is not None:
             implied = (close / start - 1) * 100
             if abs(implied - spx_logged) > 0.06:
-                fail(f"{wk_end}: levels imply {implied:+.2f}% but row says "
-                     f"{spx_logged:+.2f}%: {spx_raw!r}")
+                fail(
+                    f"{wk_end}: levels imply {implied:+.2f}% but row says "
+                    f"{spx_logged:+.2f}%: {spx_raw!r}"
+                )
             # continuity against the prior week's close
             if prev_close is not None and abs(prev_close - start) > 0.01:
                 seen_breaks[wk_end] = (round(prev_close, 2), round(start, 2))
@@ -305,23 +332,31 @@ def parse_weekly_review(text):
             spx_chained = spx_logged  # no levels to chain from — first weeks
             est = True
 
-        weeks.append({"w": f"{m.group(2)}/{m.group(3)}",
-                      "bot": parse_pct(rm.group(1) + "%"),
-                      "spx": spx_logged,
-                      "spxc": spx_chained,
-                      "est": est})
+        weeks.append(
+            {
+                "w": f"{m.group(2)}/{m.group(3)}",
+                "bot": parse_pct(rm.group(1) + "%"),
+                "spx": spx_logged,
+                "spxc": spx_chained,
+                "est": est,
+            }
+        )
         if close is not None:
             prev_close = close
 
     unknown = {k: v for k, v in seen_breaks.items() if KNOWN_SPX_CHAIN_BREAKS.get(k) != v}
     if unknown:
-        fail("NEW S&P chain break(s) — each week must start at the prior week's "
-             "logged close. Fix the log, or document and grandfather in "
-             f"KNOWN_SPX_CHAIN_BREAKS: {unknown}")
+        fail(
+            "NEW S&P chain break(s) — each week must start at the prior week's "
+            "logged close. Fix the log, or document and grandfather in "
+            f"KNOWN_SPX_CHAIN_BREAKS: {unknown}"
+        )
     repaired = set(KNOWN_SPX_CHAIN_BREAKS) - set(seen_breaks)
     if repaired:
-        fail(f"grandfathered S&P chain break(s) no longer present: {sorted(repaired)} "
-             "— remove them from KNOWN_SPX_CHAIN_BREAKS and from the errata section")
+        fail(
+            f"grandfathered S&P chain break(s) no longer present: {sorted(repaired)} "
+            "— remove them from KNOWN_SPX_CHAIN_BREAKS and from the errata section"
+        )
     return weeks
 
 
@@ -333,17 +368,28 @@ def parse_weekly_review(text):
 # dashboard orders them for a reader: open lots first (newest entry first),
 # then closed round trips, newest exit first.
 
-CHIP_BY_SECTOR = {"Information Technology": "tech", "Communication Services": "tech",
-                  "Energy": "enrg"}
-SHORT_SECTOR = {"Information Technology": "TECH", "Communication Services": "COMMS",
-                "Energy": "ENERGY", "Consumer Staples": "STAPLES",
-                "Consumer Discretionary": "DISCRETIONARY", "Materials": "MATERIALS",
-                "Industrials": "INDUSTRIALS", "Financials": "FINANCIALS"}
+CHIP_BY_SECTOR = {
+    "Information Technology": "tech",
+    "Communication Services": "tech",
+    "Energy": "enrg",
+}
+SHORT_SECTOR = {
+    "Information Technology": "TECH",
+    "Communication Services": "COMMS",
+    "Energy": "ENERGY",
+    "Consumer Staples": "STAPLES",
+    "Consumer Discretionary": "DISCRETIONARY",
+    "Materials": "MATERIALS",
+    "Industrials": "INDUSTRIALS",
+    "Financials": "FINANCIALS",
+}
 
 
 def read_blotter():
     if not BLOTTER.exists():
-        fail(f"{BLOTTER.relative_to(REPO)} missing: run scripts/blotter.py --json > memory/BLOTTER.json")
+        fail(
+            f"{BLOTTER.relative_to(REPO)} missing: run scripts/blotter.py --json > memory/BLOTTER.json"
+        )
     try:
         data = json.loads(BLOTTER.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
@@ -379,27 +425,50 @@ def build_trades(blotter, book, log_asof):
     lots = sorted(o["symbol"] for o in opens)
     held = sorted(b["s"] for b in book)
     if lots != held:
-        fail(f"BLOTTER.json open lots {lots} do not match the latest EOD book {held}: "
-             "refresh the blotter with the EOD snapshot")
+        fail(
+            f"BLOTTER.json open lots {lots} do not match the latest EOD book {held}: "
+            "refresh the blotter with the EOD snapshot"
+        )
 
     rows = []
     for o in sorted(opens, key=lambda o: o["entered"], reverse=True):
         entered = date.fromisoformat(o["entered"][:10])
         chip, label = sector_chip(o["symbol"], sectors)
-        rows.append({"d": entered.isoformat(), "s": o["symbol"], "sec": chip, "lbl": label,
-                     "q": int(o["qty"]), "in": f"{float(o['avg_in']):.2f}", "out": None,
-                     "days": (asof - entered).days, "pl": None, "plp": None, "open": 1})
+        rows.append(
+            {
+                "d": entered.isoformat(),
+                "s": o["symbol"],
+                "sec": chip,
+                "lbl": label,
+                "q": int(o["qty"]),
+                "in": f"{float(o['avg_in']):.2f}",
+                "out": None,
+                "days": (asof - entered).days,
+                "pl": None,
+                "plp": None,
+                "open": 1,
+            }
+        )
     for r in sorted(closed, key=lambda r: (r["exited"], r["entered"]), reverse=True):
         entered = date.fromisoformat(r["entered"][:10])
         exited = date.fromisoformat(r["exited"][:10])
         chip, label = sector_chip(r["symbol"], sectors)
         pnl = float(r["pnl"])
-        rows.append({"d": entered.isoformat(), "s": r["symbol"], "sec": chip, "lbl": label,
-                     "q": int(r["qty"]), "in": f"{float(r['avg_in']):.2f}",
-                     "out": f"{exited.isoformat()} · {float(r['avg_out']):.2f}",
-                     "days": (exited - entered).days,
-                     "pl": {"v": signed_money(pnl), "up": 1 if pnl >= 0 else 0},
-                     "plp": signed_money(r["pnl_pct"]), "open": 0})
+        rows.append(
+            {
+                "d": entered.isoformat(),
+                "s": r["symbol"],
+                "sec": chip,
+                "lbl": label,
+                "q": int(r["qty"]),
+                "in": f"{float(r['avg_in']):.2f}",
+                "out": f"{exited.isoformat()} · {float(r['avg_out']):.2f}",
+                "days": (exited - entered).days,
+                "pl": {"v": signed_money(pnl), "up": 1 if pnl >= 0 else 0},
+                "plp": signed_money(r["pnl_pct"]),
+                "open": 0,
+            }
+        )
     return rows
 
 
@@ -440,15 +509,26 @@ def summarize_runs(events, log_asof):
     recent = []
     for run in sorted(shown, key=lambda r: r.started_at, reverse=True)[:RECENT_RUNS]:
         s = run.start
-        recent.append({
-            "run": run.run, "r": run.routine, "t": run.trigger,
-            "s": run.started_at, "e": run.ended_at, "o": run.outcome or "unfinished",
-            "sha": s["code_sha"][:7], "dirty": s["code_dirty"],
-            "rb": s["rulebook_version"] + ("" if s["rulebook_pinned"] else " UNPINNED"),
-            "m": s["model_id"] or s["model_source"],
-            "n": {"a": len(run.actions), "r": len(run.refusals), "i": len(run.incidents),
-                  "in": len(run.intents)},
-        })
+        recent.append(
+            {
+                "run": run.run,
+                "r": run.routine,
+                "t": run.trigger,
+                "s": run.started_at,
+                "e": run.ended_at,
+                "o": run.outcome or "unfinished",
+                "sha": s["code_sha"][:7],
+                "dirty": s["code_dirty"],
+                "rb": s["rulebook_version"] + ("" if s["rulebook_pinned"] else " UNPINNED"),
+                "m": s["model_id"] or s["model_source"],
+                "n": {
+                    "a": len(run.actions),
+                    "r": len(run.refusals),
+                    "i": len(run.incidents),
+                    "in": len(run.intents),
+                },
+            }
+        )
     outcomes = {}
     for run in shown:
         key = run.outcome or "unfinished"
@@ -496,7 +576,7 @@ EQ_NOTES = {
     "2026-06-25": "Idle streak broken: GOOGL + XLF bought",
     "2026-06-29": "XLF→XLI/XLB sector rotation",
     "2026-06-30": "XLP added — INSIDE 75–85% band for the first time",
-    "2026-07-02": "Best week: +2.24%, beat S&P",   # week ending Jul 3, a market holiday
+    "2026-07-02": "Best week: +2.24%, beat S&P",  # week ending Jul 3, a market holiday
     "2026-07-06": "Post-reset high",
     "2026-07-15": "GOOGL +10.55% intraweek high",
     "2026-07-22": "GOOGL 0.7% above its stop into Q2 print",
@@ -514,7 +594,7 @@ EQ_NOTES = {
     "2026-10-13": "STRATEGY_VERSION unset: market-open halts at the version gate",
 }
 
-STATIC_TAIL = '''\
+STATIC_TAIL = """\
 // Commentary as of __ANALYSIS_ASOF__; not a live safety certification.
 // Decision tape: curated highlights, newest first.
 const FEED = [
@@ -548,12 +628,13 @@ const RISK = [
 {t:"Execution", v:"Every mutation under the coordinator lease with intent recovery (ADR 0010) since 2026-10-13", c:"up"},
 {t:"Benchmark", v:"Some weeks estimated; see comparison labels", c:"warn"}
 ];
-'''
+"""
 
 
 # --------------------------------------------------------------------------
 # Emit data.js
 # --------------------------------------------------------------------------
+
 
 def js_num(v, nd):
     if nd == 2 and v == int(v) and abs(v) < 1 and v == 0:
@@ -587,7 +668,7 @@ def build_equity(snaps, records):
     EOD snapshots dated after the records, tagged src "log". `n` counts NYSE
     sessions since the phase-start close for both, so the two never disagree."""
     try:
-        latest = performance.compute(records)   # proves every session through `end` is recorded
+        latest = performance.compute(records)  # proves every session through `end` is recorded
     except performance.RecordError as exc:
         fail(f"broker records (data/broker/): {exc}")
     start = performance.PHASE_START
@@ -596,15 +677,29 @@ def build_equity(snaps, records):
     rows, prev = [], None
     for d in sessions:
         v = records.equity[d]
-        rows.append({"d": d.isoformat(), "n": sessions_between(start, d), "v": _q(v, "0.01"),
-                     "cash": _q(cash[d] / v * 100, "0.1"),
-                     "dp": Decimal(0) if prev is None else _q((v / prev - 1) * 100, "0.01"),
-                     "src": "broker"})
+        rows.append(
+            {
+                "d": d.isoformat(),
+                "n": sessions_between(start, d),
+                "v": _q(v, "0.01"),
+                "cash": _q(cash[d] / v * 100, "0.1"),
+                "dp": Decimal(0) if prev is None else _q((v / prev - 1) * 100, "0.01"),
+                "src": "broker",
+            }
+        )
         prev = v
     for s in snaps:
         if s["d"] > latest.end.isoformat():
-            rows.append({"d": s["d"], "n": sessions_between(start, date.fromisoformat(s["d"])),
-                         "v": s["v"], "cash": s["cash"], "dp": s["dp"], "src": "log"})
+            rows.append(
+                {
+                    "d": s["d"],
+                    "n": sessions_between(start, date.fromisoformat(s["d"])),
+                    "v": s["v"],
+                    "cash": s["cash"],
+                    "dp": s["dp"],
+                    "src": "log",
+                }
+            )
     return rows, latest
 
 
@@ -631,19 +726,22 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         dp = "0" if r["dp"] == 0 else fmt(r["dp"], 2)
         note = EQ_NOTES.get(r["d"], "")
         eq_rows.append(
-            f'{{d:{js_str(r["d"])},n:{r["n"]},v:{fmt(r["v"], 2)},'
-            f'cash:{fmt(r["cash"], 1)},dp:{dp},src:{js_str(r["src"])},note:{js_str(note)}}}')
+            f"{{d:{js_str(r['d'])},n:{r['n']},v:{fmt(r['v'], 2)},"
+            f"cash:{fmt(r['cash'], 1)},dp:{dp},src:{js_str(r['src'])},note:{js_str(note)}}}"
+        )
 
     week_rows = [
-        f'{{w:{js_str(w["w"])}, bot:{fmt(w["bot"], 2)}, spx:{fmt(w["spx"], 2)}, '
-        f'spxc:{fmt(w["spxc"], 2)}, est:{1 if w["est"] else 0}}}'
-        for w in weeks]
+        f"{{w:{js_str(w['w'])}, bot:{fmt(w['bot'], 2)}, spx:{fmt(w['spx'], 2)}, "
+        f"spxc:{fmt(w['spxc'], 2)}, est:{1 if w['est'] else 0}}}"
+        for w in weeks
+    ]
 
     book_label = date.fromisoformat(snaps[-1]["d"]).strftime("%b %d").replace(" 0", " ")
     book_rows = [
-        f'{{s:{js_str(b["s"])}, q:{b["q"]}, in:{fmt(b["in"], 2)}, pl:{fmt(b["pl"], 2)}, '
-        f'plp:{fmt(b["plp"], 2)}, stop:{b["stop"]}, protection:{js_str(b["protection"])}, w:{fmt(b["w"], 1)}}}'
-        for b in book]
+        f"{{s:{js_str(b['s'])}, q:{b['q']}, in:{fmt(b['in'], 2)}, pl:{fmt(b['pl'], 2)}, "
+        f"plp:{fmt(b['plp'], 2)}, stop:{b['stop']}, protection:{js_str(b['protection'])}, w:{fmt(b['w'], 1)}}}"
+        for b in book
+    ]
 
     # Current rule observations are generated from the latest log, never
     # extrapolated from an old editorial audit. No claim of broker verification.
@@ -651,10 +749,24 @@ def emit(snaps, weeks, events, blotter=None, records=None):
     fixed = sum(b["protection"] == "fixed" for b in book)
     deployed = 100 - snaps[-1]["cash"]
     rules = [
-        {"ok": "?", "c": "warn", "t": "Logged protection", "v": f"{trailing} trailing / {fixed} fixed; broker status unverified"},
-        {"ok": "?", "c": "warn", "t": "Historical rule compliance", "v": "not independently verified"},
-        {"ok": "✓" if 75 <= deployed <= 85 else "!", "c": "up" if 75 <= deployed <= 85 else "warn",
-         "t": "Logged deployment", "v": f"{deployed:.1f}% as of {snaps[-1]['d']}"},
+        {
+            "ok": "?",
+            "c": "warn",
+            "t": "Logged protection",
+            "v": f"{trailing} trailing / {fixed} fixed; broker status unverified",
+        },
+        {
+            "ok": "?",
+            "c": "warn",
+            "t": "Historical rule compliance",
+            "v": "not independently verified",
+        },
+        {
+            "ok": "✓" if 75 <= deployed <= 85 else "!",
+            "c": "up" if 75 <= deployed <= 85 else "warn",
+            "t": "Logged deployment",
+            "v": f"{deployed:.1f}% as of {snaps[-1]['d']}",
+        },
     ]
     static_tail = STATIC_TAIL.replace("__RULES_JSON__", json.dumps(rules, ensure_ascii=False))
     static_tail = static_tail.replace("__ANALYSIS_ASOF__", ANALYSIS_ASOF)
@@ -669,8 +781,8 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         f"const LOG_ASOF = {js_str(snaps[-1]['d'])};\n"
         f"const ANALYSIS_ASOF = {js_str(ANALYSIS_ASOF)};\n"
         "\n"
-        "// Equity at each session close. src \"broker\": data/broker/ (broker 1D equity, cash %\n"
-        "// rebuilt from broker activities; scripts/performance.py). src \"log\": a TRADE-LOG\n"
+        '// Equity at each session close. src "broker": data/broker/ (broker 1D equity, cash %\n'
+        '// rebuilt from broker activities; scripts/performance.py). src "log": a TRADE-LOG\n'
         "// EOD snapshot after the last broker fetch, broker unverified.\n"
         "// {d, n: sessions since the phase-start close, v: equity $, cash: cash %, dp: day P&L %, src}\n"
         f"const EQ_BROKER = {{through: {js_str(latest.end.isoformat())}, "
@@ -694,7 +806,9 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "// Trade blotter from memory/BLOTTER.json (scripts/blotter.py --json: broker\n"
         "// fills, FIFO). Open lots first, newest entry first; then closed round trips,\n"
         f"// newest exit first. Test symbols excluded: {sorted(TEST_SYMBOLS)}.\n"
-        "const TRADES = [\n" + ",\n".join(json.dumps(t, ensure_ascii=False) for t in trades) + "\n];\n"
+        "const TRADES = [\n"
+        + ",\n".join(json.dumps(t, ensure_ascii=False) for t in trades)
+        + "\n];\n"
         "\n"
         "// ============ Curated: hand-written, dated by ANALYSIS_ASOF ============\n"
         "\n" + static_tail
@@ -708,25 +822,31 @@ def main():
         # Log-format gate for the routines that append to the logs: a snapshot
         # the parser rejects would otherwise fail dashboard-data, tests and the
         # next morning's rule-12 deployment gate (2026-10-15). Writes nothing.
-        print(f"OK: parsed {len(snaps)} EOD snapshots (latest {snaps[-1]['d']}) "
-              f"and {len(weeks)} weekly reviews")
+        print(
+            f"OK: parsed {len(snaps)} EOD snapshots (latest {snaps[-1]['d']}) "
+            f"and {len(weeks)} weekly reviews"
+        )
         return
     out = emit(snaps, weeks, read_state(), read_blotter())
     check = "--check" in sys.argv
     current = OUT.read_text(encoding="utf-8") if OUT.exists() else None
     if check:
         if current != out:
-            print("MISMATCH: regenerated data.js differs from committed docs/dashboard/data.js",
-                  file=sys.stderr)
+            print(
+                "MISMATCH: regenerated data.js differs from committed docs/dashboard/data.js",
+                file=sys.stderr,
+            )
             sys.exit(1)
         print("OK: data.js reproduces committed values")
         return
     OUT.write_text(out, encoding="utf-8")
     trade_rows = out.count('\n{"d"')
     eq_broker, eq_log = out.count('src:"broker"'), out.count('src:"log"')
-    print(f"wrote {OUT} — EQ {eq_broker} broker + {eq_log} log · WEEKS {len(weeks)} · "
-          f"BOOK {len(build_book(snaps[-1]))} (latest EOD {snaps[-1]['d']}) · "
-          f"TRADES {trade_rows} from BLOTTER.json")
+    print(
+        f"wrote {OUT} — EQ {eq_broker} broker + {eq_log} log · WEEKS {len(weeks)} · "
+        f"BOOK {len(build_book(snaps[-1]))} (latest EOD {snaps[-1]['d']}) · "
+        f"TRADES {trade_rows} from BLOTTER.json"
+    )
 
 
 if __name__ == "__main__":

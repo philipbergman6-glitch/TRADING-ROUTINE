@@ -79,9 +79,7 @@ def main() -> int:
         orders = json.load(sys.stdin)
         if not isinstance(orders, list):
             parser.error("stdin must be the JSON array from `alpaca.sh orders`")
-        due = expiring_protective_stops(
-            orders, datetime.now(timezone.utc), args.window_days
-        )
+        due = expiring_protective_stops(orders, datetime.now(timezone.utc), args.window_days)
         print(json.dumps(due, indent=2))
         return 0
 

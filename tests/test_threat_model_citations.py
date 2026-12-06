@@ -8,6 +8,7 @@ that range. Editing a cited file so the quoted text leaves the range fails here.
 A backticked token that looks like a citation but does not parse fails too, so
 no citation escapes the check by being written in another form.
 """
+
 from __future__ import annotations
 
 import re
@@ -41,7 +42,7 @@ class Span(NamedTuple):
         return (ROOT / self.path).read_text(encoding="utf-8").splitlines()
 
     def text(self) -> str:
-        return "\n".join(self.lines()[self.start - 1:self.end])
+        return "\n".join(self.lines()[self.start - 1 : self.end])
 
 
 def _sections() -> tuple[str, str]:
@@ -95,5 +96,7 @@ def test_every_body_citation_has_a_quoted_evidence_entry():
 
 def test_every_evidence_quote_appears_in_its_cited_range():
     for span, quote in _evidence().items():
-        assert len(quote.strip()) >= MIN_QUOTE, f"{span}: quote «{quote}» is too short to prove anything"
+        assert len(quote.strip()) >= MIN_QUOTE, (
+            f"{span}: quote «{quote}» is too short to prove anything"
+        )
         assert quote.strip() in span.text(), f"{span} no longer contains «{quote}»"

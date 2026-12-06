@@ -55,6 +55,7 @@ Exit codes (JSON on stdout, except usage errors):
        store); nothing launched
     5  a past session was missed; nothing launched
 """
+
 from __future__ import annotations
 
 import argparse
@@ -73,12 +74,32 @@ from scripts.run_record import CLAUDE_ROUTINES, MONITOR, fold  # noqa: E402
 from scripts.state_store import STATE_FILE, StoreUnavailable, replay  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-EXIT_OK, EXIT_LAUNCH_FAILED, EXIT_USAGE, EXIT_UNFINISHED, EXIT_UNKNOWN, EXIT_PAST_SESSION = 0, 1, 2, 3, 4, 5
-MONITOR_DISPATCH = ["gh", "workflow", "run", "protection-monitor.yml", "--ref", "main", "-f", "dry_run=false"]
+EXIT_OK, EXIT_LAUNCH_FAILED, EXIT_USAGE, EXIT_UNFINISHED, EXIT_UNKNOWN, EXIT_PAST_SESSION = (
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+)
+MONITOR_DISPATCH = [
+    "gh",
+    "workflow",
+    "run",
+    "protection-monitor.yml",
+    "--ref",
+    "main",
+    "-f",
+    "dry_run=false",
+]
 # Routine -> subject prefix of the commit it pushes, as the heartbeat matches it (daily-summary is its "eod").
-COMMIT_PREFIX = {"pre-market": EXPECTED_DAILY["pre-market"], "market-open": EXPECTED_DAILY["market-open"],
-                 "midday": EXPECTED_DAILY["midday"], "daily-summary": EXPECTED_DAILY["eod"],
-                 "weekly-review": EXPECTED_FRIDAY["weekly-review"]}
+COMMIT_PREFIX = {
+    "pre-market": EXPECTED_DAILY["pre-market"],
+    "market-open": EXPECTED_DAILY["market-open"],
+    "midday": EXPECTED_DAILY["midday"],
+    "daily-summary": EXPECTED_DAILY["eod"],
+    "weekly-review": EXPECTED_FRIDAY["weekly-review"],
+}
 assert set(COMMIT_PREFIX) == CLAUDE_ROUTINES, "every Claude routine needs its commit prefix"
 FRIDAY = 4
 SESSION_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -96,14 +117,18 @@ def session_of(subject: str, prefix: str) -> str | None:
 def _git(*args: str) -> str:
     done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=120)
     if done.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} failed: exit {done.returncode}: {done.stderr.strip()}")
+        raise RuntimeError(
+            f"git {' '.join(args)} failed: exit {done.returncode}: {done.stderr.strip()}"
+        )
     return done.stdout
 
 
 def read_origin_main(day: date) -> tuple[list[str], str]:
     """Commit subjects on origin/main since `day`, and origin/main's state file, freshly fetched."""
     _git("fetch", "--quiet", "origin", "main")
-    subjects = _git("log", "origin/main", f"--since={day.isoformat()}T00:00:00Z", "--format=%s").splitlines()
+    subjects = _git(
+        "log", "origin/main", f"--since={day.isoformat()}T00:00:00Z", "--format=%s"
+    ).splitlines()
     return [s for s in subjects if s.strip()], _git("show", f"origin/main:{STATE_FILE}")
 
 
@@ -115,13 +140,29 @@ def run_command(argv: list[str]) -> int:
         return 127
 
 
-def main(argv=None, *, read_sources=read_origin_main, launch=run_command, today: date | None = None,
-         environ=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(
+    argv=None,
+    *,
+    read_sources=read_origin_main,
+    launch=run_command,
+    today: date | None = None,
+    environ=None,
+) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("routine", choices=sorted(COMMIT_PREFIX) + [MONITOR])
-    parser.add_argument("--date", type=date.fromisoformat, help="YYYY-MM-DD session; default today in New York")
-    parser.add_argument("--after", metavar="RUN_ID", help="the day's latest run, which stopped on an incident before acting")
-    parser.add_argument("--dry-run", action="store_true", help="check and print the command; launch nothing")
+    parser.add_argument(
+        "--date", type=date.fromisoformat, help="YYYY-MM-DD session; default today in New York"
+    )
+    parser.add_argument(
+        "--after",
+        metavar="RUN_ID",
+        help="the day's latest run, which stopped on an incident before acting",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="check and print the command; launch nothing"
+    )
     args = parser.parse_args(argv)
     environ = os.environ if environ is None else environ
     today = today or assessment_date(datetime.now(timezone.utc))
@@ -130,7 +171,9 @@ def main(argv=None, *, read_sources=read_origin_main, launch=run_command, today:
         parser.error("production routines only; unset ALPACA_PROFILE")
     if args.routine == MONITOR:
         if day != today:
-            parser.error("protection-monitor: a dispatch acts now; --date names no past monitor run")
+            parser.error(
+                "protection-monitor: a dispatch acts now; --date names no past monitor run"
+            )
         return _launch(args.routine, day, MONITOR_DISPATCH, launch, args.dry_run)
     if args.routine == "weekly-review" and day.weekday() != FRIDAY:
         parser.error(f"weekly-review runs on Fridays; {day} is not one")
@@ -141,8 +184,12 @@ def main(argv=None, *, read_sources=read_origin_main, launch=run_command, today:
 
     try:
         subjects, events = read_sources(day)
-        runs = [r for r in fold(replay(events)) if r.routine == args.routine
-                and datetime.fromisoformat(r.started_at).astimezone(EXCHANGE_TZ).date() == day]
+        runs = [
+            r
+            for r in fold(replay(events))
+            if r.routine == args.routine
+            and datetime.fromisoformat(r.started_at).astimezone(EXCHANGE_TZ).date() == day
+        ]
     except (RuntimeError, OSError, ValueError, StoreUnavailable) as exc:
         return report("unknown", EXIT_UNKNOWN, error=str(exc))
     landed = [s for s in subjects if session_of(s, COMMIT_PREFIX[args.routine]) == str(day)]
@@ -150,22 +197,44 @@ def main(argv=None, *, read_sources=read_origin_main, launch=run_command, today:
         return report("already_ran", EXIT_OK, commit=landed[0])
     unfinished = [r.run for r in runs if r.ended_at is None]
     if unfinished:
-        return report("unfinished_run", EXIT_UNFINISHED, runs=unfinished,
-                      next=(f"still running: wait for it. Dead: python3 scripts/run_record.py --local finish "
-                            f"--run {unfinished[0]} --incident '<why it died>', then rerun with --after {unfinished[0]}"))
+        return report(
+            "unfinished_run",
+            EXIT_UNFINISHED,
+            runs=unfinished,
+            next=(
+                f"still running: wait for it. Dead: python3 scripts/run_record.py --local finish "
+                f"--run {unfinished[0]} --incident '<why it died>', then rerun with --after {unfinished[0]}"
+            ),
+        )
     latest = runs[-1] if runs else None
     stopped = latest is not None and latest.outcome == "incident" and not latest.actions
     if args.after is not None and not (stopped and latest.run == args.after):
-        return report("after_refused", EXIT_USAGE, after=args.after, latest=latest and latest.run,
-                      reason="--after must name the day's latest run, finished on an incident with no broker mutation")
+        return report(
+            "after_refused",
+            EXIT_USAGE,
+            after=args.after,
+            latest=latest and latest.run,
+            reason="--after must name the day's latest run, finished on an incident with no broker mutation",
+        )
     if runs and args.after is None:
-        return report("already_ran", EXIT_OK, runs=[r.run for r in runs], outcomes=[r.outcome for r in runs],
-                      next=(f"it stopped before acting: once the cause is fixed, rerun with --after {latest.run}"
-                            if stopped else "nothing to recover"))
+        return report(
+            "already_ran",
+            EXIT_OK,
+            runs=[r.run for r in runs],
+            outcomes=[r.outcome for r in runs],
+            next=(
+                f"it stopped before acting: once the cause is fixed, rerun with --after {latest.run}"
+                if stopped
+                else "nothing to recover"
+            ),
+        )
     if day != today:
-        return report("missed_past_session", EXIT_PAST_SESSION,
-                      next="the local twin runs as today and cannot stand in for a past session; record the gap "
-                           "as an incident")
+        return report(
+            "missed_past_session",
+            EXIT_PAST_SESSION,
+            next="the local twin runs as today and cannot stand in for a past session; record the gap "
+            "as an incident",
+        )
     return _launch(args.routine, day, ["claude", f"/{args.routine}"], launch, args.dry_run)
 
 
@@ -175,7 +244,11 @@ def _launch(routine: str, day: date, command: list[str], launch, dry_run: bool) 
         print(json.dumps({**fields, "state": "would_launch"}))
         return EXIT_OK
     rc = launch(command)
-    print(json.dumps({**fields, "state": "launched" if rc == 0 else "launch_failed", "command_exit": rc}))
+    print(
+        json.dumps(
+            {**fields, "state": "launched" if rc == 0 else "launch_failed", "command_exit": rc}
+        )
+    )
     return EXIT_OK if rc == 0 else EXIT_LAUNCH_FAILED
 
 

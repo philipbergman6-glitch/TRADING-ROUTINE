@@ -95,7 +95,9 @@ def cooldown_from_fills(now: datetime, params: StrategyParams) -> frozenset[str]
     from risk_engine.blotter import cooldown_symbols  # noqa: E402  (local: keeps import cheap)
     from scripts.blotter import blotter_from_broker  # noqa: E402
 
-    window_start = (now - timedelta(days=params.reentry_cooldown_sessions * 2 + 14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    window_start = (now - timedelta(days=params.reentry_cooldown_sessions * 2 + 14)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
     try:
         blotter = blotter_from_broker(after=window_start)
     except (ValueError, TypeError, KeyError) as exc:
@@ -124,8 +126,8 @@ def adapter(*args: str) -> object:
         )
     except subprocess.CalledProcessError as exc:
         print(
-            f"broker adapter failed ({' '.join(args)}): "
-            f"exit {exc.returncode}", file=sys.stderr,
+            f"broker adapter failed ({' '.join(args)}): exit {exc.returncode}",
+            file=sys.stderr,
         )
         sys.exit(EXIT_NO_STATE)
     except subprocess.TimeoutExpired:
@@ -165,8 +167,14 @@ def trades_this_week(now: datetime) -> int:
             continue
         if not order.get("filled_at") and Decimal(str(order.get("filled_qty") or 0)) <= 0:
             continue
-        ended = next((order[k] for k in ("filled_at", "canceled_at", "expired_at", "updated_at")
-                      if order.get(k)), None)
+        ended = next(
+            (
+                order[k]
+                for k in ("filled_at", "canceled_at", "expired_at", "updated_at")
+                if order.get(k)
+            ),
+            None,
+        )
         if ended is None:  # cannot window it: count it (refuses more, never less)
             count += 1
             continue
@@ -223,6 +231,7 @@ def buy_reservations(exclude: str | None = None):
     judged without them could take capacity another intent holds."""
     from scripts.coordinator import open_store, store_reservations  # noqa: E402  (local: avoids a cycle)
     from scripts.state_store import EXIT_STORE_UNAVAILABLE, StoreUnavailable  # noqa: E402
+
     try:
         return store_reservations(open_store(), adapter, exclude=exclude)
     except StoreUnavailable as exc:
@@ -299,12 +308,25 @@ def main() -> int:
     result = validate_order(proposal, state, params, composition_waiver=args.composition_waiver)
     if not result.approved:
         # The inputs this refusal judged, for the run's finish (#255); never raises.
-        record_refusal(gate="validate_order", command=None, reason="; ".join(result.reasons()),
-                       body={"symbol": args.symbol, "qty": args.qty, "side": args.side, "price": args.price,
-                             "stop_price": args.stop_price, "trail_percent": args.trail_percent,
-                             "sector": proposal.sector},
-                       sector=proposal.sector, portfolio=state, now=now, composition_waiver=args.composition_waiver,
-                       strategy_version=params.name)
+        record_refusal(
+            gate="validate_order",
+            command=None,
+            reason="; ".join(result.reasons()),
+            body={
+                "symbol": args.symbol,
+                "qty": args.qty,
+                "side": args.side,
+                "price": args.price,
+                "stop_price": args.stop_price,
+                "trail_percent": args.trail_percent,
+                "sector": proposal.sector,
+            },
+            sector=proposal.sector,
+            portfolio=state,
+            now=now,
+            composition_waiver=args.composition_waiver,
+            strategy_version=params.name,
+        )
     version_label = args.strategy_version or (
         params.name if os.environ.get("STRATEGY_VERSION") else DEFAULT_STRATEGY_VERSION
     )
@@ -342,15 +364,12 @@ def main() -> int:
                     "idempotency_key": recorded.idempotency_key if recorded else None,
                     "ledger_status": recorded.status if recorded else None,
                     "violations": [
-                        {"rule": v.rule.value, "detail": v.detail}
-                        for v in result.violations
+                        {"rule": v.rule.value, "detail": v.detail} for v in result.violations
                     ],
                     "composition_waiver": (
                         args.composition_waiver.strip() if args.composition_waiver else None
                     ),
-                    "waived": [
-                        {"rule": v.rule.value, "detail": v.detail} for v in result.waived
-                    ],
+                    "waived": [{"rule": v.rule.value, "detail": v.detail} for v in result.waived],
                 },
                 indent=2,
             )

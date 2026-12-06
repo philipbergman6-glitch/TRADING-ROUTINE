@@ -32,7 +32,9 @@ LIVE_MUTATING_WORKFLOWS = (
 )
 
 
-def _run_alpaca(*args: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _run_alpaca(
+    *args: str, env_extra: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     # Paper endpoint + dummy keys so the paper/credential guards pass and we
     # reach the mutation gate (or curl). Never touch a real account.
@@ -52,19 +54,24 @@ def _run_alpaca(*args: str, env_extra: dict[str, str] | None = None) -> subproce
         fake.chmod(0o700)
         env["PATH"] = directory + os.pathsep + env["PATH"]
         return subprocess.run(
-            ["bash", str(ALPACA), *args], capture_output=True, text=True,
-            env=env, timeout=15,
+            ["bash", str(ALPACA), *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=15,
         )
 
 
-
-@pytest.mark.parametrize("cmd,argv", [
-    ("order", ["order", "{}"]),
-    ("close", ["close", "AAPL"]),
-    ("close-all", ["close-all"]),
-    ("cancel", ["cancel", "ord-1"]),
-    ("cancel-all", ["cancel-all"]),
-])
+@pytest.mark.parametrize(
+    "cmd,argv",
+    [
+        ("order", ["order", "{}"]),
+        ("close", ["close", "AAPL"]),
+        ("close-all", ["close-all"]),
+        ("cancel", ["cancel", "ord-1"]),
+        ("cancel-all", ["cancel-all"]),
+    ],
+)
 def test_mutating_cmd_refuses_without_risk_ok(cmd: str, argv: list[str]) -> None:
     """Mutating paths hard-fail before any broker write when ungated."""
     result = _run_alpaca(*argv)
@@ -77,16 +84,18 @@ def test_mutating_cmd_refuses_without_risk_ok(cmd: str, argv: list[str]) -> None
     assert "paper-api.alpaca.markets" not in result.stdout
 
 
-@pytest.mark.parametrize("cmd,argv", [
-    ("order", ["order", "{}"]),
-    ("close", ["close", "AAPL"]),
-])
+@pytest.mark.parametrize(
+    "cmd,argv",
+    [
+        ("order", ["order", "{}"]),
+        ("close", ["close", "AAPL"]),
+    ],
+)
 def test_flagged_mutation_still_requires_valid_payload_and_state(cmd: str, argv: list[str]) -> None:
     """The flag clears caller-intent checks but never approves invalid mutations."""
     result = _run_alpaca(*argv, env_extra={"ALPACA_RISK_OK": "1"})
     assert result.returncode != 5, (
-        f"{cmd} with ALPACA_RISK_OK=1 must not hit the risk gate\n"
-        f"stderr={result.stderr!r}"
+        f"{cmd} with ALPACA_RISK_OK=1 must not hit the risk gate\nstderr={result.stderr!r}"
     )
     assert result.returncode in (2, 3, 4), result.stderr
     # Exit 139 = SIGSEGV/stack overflow from _curl recursion — must not greenwash.
@@ -140,8 +149,11 @@ _SCRIPTED_MUTATION = re.compile(r"(submit_entry|close_position|replace_stop)\.py
 
 def _mutating_line_indexes(text: str) -> list[int]:
     """0-based line indexes that invoke a mutating alpaca.sh subcommand or script."""
-    return [i for i, line in enumerate(text.splitlines())
-            if _RAW_MUTATION.search(line) or _SCRIPTED_MUTATION.search(line)]
+    return [
+        i
+        for i, line in enumerate(text.splitlines())
+        if _RAW_MUTATION.search(line) or _SCRIPTED_MUTATION.search(line)
+    ]
 
 
 @pytest.mark.parametrize("path", LIVE_MUTATING_WORKFLOWS, ids=lambda p: p.name)

@@ -1,6 +1,7 @@
 """scripts/perplexity.sh sends the system prompt read from prompts/, never one
 embedded in code, and fails hard (exit 2) when that file is missing or empty.
 Run against a copy of the script with a stub `curl` on PATH: no network."""
+
 import json
 import os
 import shutil
@@ -39,11 +40,18 @@ def tree(tmp_path, prompt=None):
 
 def run(root, key="pplx-test"):
     env = {k: v for k, v in os.environ.items() if not k.startswith("PERPLEXITY_")}
-    env.update({"PATH": f"{root / 'bin'}:{env['PATH']}", "CURL_PAYLOAD": str(root / "payload.json")})
+    env.update(
+        {"PATH": f"{root / 'bin'}:{env['PATH']}", "CURL_PAYLOAD": str(root / "payload.json")}
+    )
     if key:
         env["PERPLEXITY_API_KEY"] = key
-    return subprocess.run(["bash", str(root / "scripts" / "perplexity.sh"), "VIX level today"],
-                          env=env, capture_output=True, text=True, timeout=30)
+    return subprocess.run(
+        ["bash", str(root / "scripts" / "perplexity.sh"), "VIX level today"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
 
 
 def test_repo_prompt_file_exists_and_is_not_empty():
@@ -64,13 +72,19 @@ def test_system_message_is_the_prompt_file_verbatim(tmp_path):
 def test_edited_prompt_file_changes_what_is_sent(tmp_path):
     root = tree(tmp_path, prompt="Answer in one line.\n")
     assert run(root).returncode == 0
-    assert json.loads((root / "payload.json").read_text())["messages"][0]["content"] == "Answer in one line."
+    assert (
+        json.loads((root / "payload.json").read_text())["messages"][0]["content"]
+        == "Answer in one line."
+    )
 
 
 @pytest.mark.parametrize("prompt", [None, "", "  \n\t\n"], ids=["missing", "empty", "whitespace"])
 def test_missing_or_empty_prompt_fails_hard_before_any_request(tmp_path, prompt):
     root = tree(tmp_path, prompt=prompt)
-    for key in ("pplx-test", None):  # exit 2 even without a key: never the exit-3 WebSearch fallback
+    for key in (
+        "pplx-test",
+        None,
+    ):  # exit 2 even without a key: never the exit-3 WebSearch fallback
         r = run(root, key=key)
         assert r.returncode == 2, (key, r.returncode, r.stderr)
         assert "system prompt file" in r.stderr

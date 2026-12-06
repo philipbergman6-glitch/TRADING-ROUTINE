@@ -172,9 +172,7 @@ def test_cli_oto_emits_valid_json() -> None:
 
 def _first_mutating_block(text: str, verbs: tuple[str, ...]) -> list[str]:
     """Ordered mutating alpaca.sh verbs in document order."""
-    pattern = re.compile(
-        r"alpaca\.sh\s+(" + "|".join(verbs) + r")\b"
-    )
+    pattern = re.compile(r"alpaca\.sh\s+(" + "|".join(verbs) + r")\b")
     return [m.group(1) for m in pattern.finditer(text)]
 
 
@@ -187,7 +185,7 @@ def test_buy_path_uses_oto_not_naked_market_buy(path: Path) -> None:
     assert "build_oto_order.py" in text
     # Buys go through the idempotent entry script, never a hand-written order call.
     assert "submit_entry.py --symbol SYM --qty N --price P" in text
-    assert "alpaca.sh order \"$OTO_JSON\"" not in text
+    assert 'alpaca.sh order "$OTO_JSON"' not in text
     # Must not instruct a bare two-call market buy without OTO.
     bare = re.search(
         r"alpaca\.sh order '\{[^']*\"side\":\"buy\"[^']*\}'",
@@ -219,7 +217,9 @@ def test_midday_cut_is_cancel_then_close(path: Path) -> None:
     assert _first_mutating_block(step3, ("cancel", "close")) == [], (
         f"{path.name}: STEP 3 must not hand-write cancel/close"
     )
-    assert "close_position.py --symbol SYM" in step3, f"{path.name}: STEP 3 must use close_position.py"
+    assert "close_position.py --symbol SYM" in step3, (
+        f"{path.name}: STEP 3 must use close_position.py"
+    )
     assert "cancel-then-close" in step3
     assert list(CUT_LOSER_STEPS) == ["cancel", "close"]
 
@@ -240,8 +240,13 @@ def test_midday_trail_tighten_cancel_before_replace(path: Path) -> None:
 
 def test_is_leftover_fixed_stop_detects_fixed_sell() -> None:
     assert is_leftover_fixed_stop(
-        {"side": "sell", "type": "stop", "status": "new", "stop_price": "12.57",
-         "trail_percent": None}
+        {
+            "side": "sell",
+            "type": "stop",
+            "status": "new",
+            "stop_price": "12.57",
+            "trail_percent": None,
+        }
     )
     assert not is_leftover_fixed_stop(
         {"side": "sell", "type": "trailing_stop", "status": "new", "trail_percent": "10"}
@@ -253,8 +258,13 @@ def test_is_leftover_fixed_stop_detects_fixed_sell() -> None:
         {"side": "sell", "type": "stop", "status": "canceled", "stop_price": "12.57"}
     )
     assert not is_leftover_fixed_stop(
-        {"side": "sell", "type": "stop", "status": "new", "stop_price": "12.57",
-         "trail_percent": "10"}
+        {
+            "side": "sell",
+            "type": "stop",
+            "status": "new",
+            "stop_price": "12.57",
+            "trail_percent": "10",
+        }
     )
 
 
@@ -303,7 +313,8 @@ def test_partial_fill_is_hard_fail_incident(path: Path) -> None:
     buy_path = text[buy_idx:]
     fq = buy_path.find("filled_qty")
     convert_markers = [
-        i for i in (
+        i
+        for i in (
             buy_path.find("STEP 5"),
             buy_path.find("CONVERT_FIXED_TO_TRAIL_STEPS"),
             buy_path.lower().find("convert the fixed"),
@@ -350,8 +361,12 @@ def test_trade_sell_is_cancel_then_close() -> None:
     chunk = text[sell_idx : sell_idx + 600]
     # The pair lives inside close_position.py (confirmed cancel, then sell);
     # a hand-written pair in the prompt would lose confirmation and resume.
-    assert _first_mutating_block(chunk, ("cancel", "close")) == [], "trade.md must not hand-write cancel/close"
-    assert "close_position.py --symbol SYM" in chunk, "trade.md SELL path must use close_position.py"
+    assert _first_mutating_block(chunk, ("cancel", "close")) == [], (
+        "trade.md must not hand-write cancel/close"
+    )
+    assert "close_position.py --symbol SYM" in chunk, (
+        "trade.md SELL path must use close_position.py"
+    )
     assert "cancel-then-close" in chunk
     assert list(CUT_LOSER_STEPS) == ["cancel", "close"]
     # Honesty: do not claim #40 PATCH closed.
@@ -363,9 +378,15 @@ def test_trade_sell_is_cancel_then_close() -> None:
 
 def _open_stop(**over: object) -> dict[str, object]:
     base: dict[str, object] = {
-        "id": "o1", "symbol": "xlb", "qty": "412", "side": "sell",
-        "type": "trailing_stop", "status": "new", "stop_price": "48.771",
-        "trail_percent": "10", "expires_at": "2026-09-25T20:00:00Z",
+        "id": "o1",
+        "symbol": "xlb",
+        "qty": "412",
+        "side": "sell",
+        "type": "trailing_stop",
+        "status": "new",
+        "stop_price": "48.771",
+        "trail_percent": "10",
+        "expires_at": "2026-09-25T20:00:00Z",
     }
     base.update(over)
     return base
@@ -390,8 +411,12 @@ def test_expiring_stops_flags_within_window_and_rounds_level_up() -> None:
     )
     assert due == [
         {
-            "order_id": "o1", "symbol": "XLB", "qty": "412", "type": "trailing_stop",
-            "expires_at": "2026-09-25T20:00:00Z", "renew_stop_price": "48.78",
+            "order_id": "o1",
+            "symbol": "XLB",
+            "qty": "412",
+            "type": "trailing_stop",
+            "expires_at": "2026-09-25T20:00:00Z",
+            "renew_stop_price": "48.78",
         }
     ]
 
@@ -413,8 +438,12 @@ def test_build_fixed_stop_payload_has_no_trail_fields() -> None:
 
     body = build_fixed_stop(symbol="xlb", qty=412, protection=FixedStop(stop_price="48.78"))
     assert body == {
-        "symbol": "XLB", "qty": "412", "side": "sell", "type": "stop",
-        "time_in_force": "gtc", "stop_price": "48.78",
+        "symbol": "XLB",
+        "qty": "412",
+        "side": "sell",
+        "type": "stop",
+        "time_in_force": "gtc",
+        "stop_price": "48.78",
     }
     assert is_leftover_fixed_stop({**body, "status": "new"})
 
@@ -433,7 +462,7 @@ def test_renew_steps_are_cancel_then_order() -> None:
 def test_midday_renews_expiring_stops_as_fixed(path: Path) -> None:
     text = path.read_text()
     assert "build_oto_order.py expiring" in text
-    renew = text[text.index("STEP 2c"):text.index("STEP 3 — ")]
+    renew = text[text.index("STEP 2c") : text.index("STEP 3 — ")]
     # Fixed replacement at the rounded-up level, through the resumable replacer.
     assert "replace_stop.py --order-id ORDER_ID --stop-price RENEW_STOP_PRICE" in renew
     assert _first_mutating_block(renew, ("cancel", "order")) == []
@@ -449,13 +478,15 @@ def test_midday_renews_expiring_stops_as_fixed(path: Path) -> None:
 @pytest.mark.parametrize("path", CONVERGENCE_WORKFLOWS, ids=lambda p: str(p.relative_to(REPO)))
 def test_convergence_gated_so_stop_never_moves_down(path: Path) -> None:
     text = path.read_text()
-    step = text[text.index("STEP 2b"):text.index("STEP 3 — ")]
+    step = text[text.index("STEP 2b") : text.index("STEP 3 — ")]
     gate = step.index("validate_stop_change.py --current-stop")
     assert gate < step.index("replace_stop.py --order-id"), "gate must run before the replacement"
     assert "HOLD" in step and "stop_never_lowered" in step
 
 
-@pytest.mark.parametrize("path", MARKET_OPEN_WORKFLOWS + MIDDAY_WORKFLOWS, ids=lambda p: str(p.relative_to(REPO)))
+@pytest.mark.parametrize(
+    "path", MARKET_OPEN_WORKFLOWS + MIDDAY_WORKFLOWS, ids=lambda p: str(p.relative_to(REPO))
+)
 def test_no_hand_written_stop_replacement(path: Path) -> None:
     """A cancel followed by an order is a stop replacement; only replace_stop.py may do it."""
     verbs = _first_mutating_block(path.read_text(), ("cancel", "order", "close"))
@@ -465,17 +496,28 @@ def test_no_hand_written_stop_replacement(path: Path) -> None:
 
 # --- coordinator exits 10/11/12 (ADR 0010, #144) ------------------------------
 
-ROUTINE_FILES = sorted([*(REPO / "routines").glob("*.md"), *(REPO / ".claude" / "commands").glob("*.md")])
+ROUTINE_FILES = sorted(
+    [*(REPO / "routines").glob("*.md"), *(REPO / ".claude" / "commands").glob("*.md")]
+)
 HELPERS = ("submit_entry", "close_position", "replace_stop")
 STORE_SCRIPTS = (*HELPERS, "validate_order", "protection_monitor", "coordinator")
 _HELPER_INVOCATION = re.compile(r"python3 scripts/(?:" + "|".join(HELPERS) + r")\.py")
-_HELPER_CALL = re.compile(r"(\w+)_JSON=\$\((?:TRADING_STATE_STORE=local )?python3 scripts/(?:"
-                          + "|".join(HELPERS) + r")\.py[^\n]*\); (\w+)_EXIT=\$\?")
+_HELPER_CALL = re.compile(
+    r"(\w+)_JSON=\$\((?:TRADING_STATE_STORE=local )?python3 scripts/(?:"
+    + "|".join(HELPERS)
+    + r")\.py[^\n]*\); (\w+)_EXIT=\$\?"
+)
 # A legend ends at the next validator/helper call or the next step.
-_LEGEND_END = re.compile(r"python3 scripts/(?:" + "|".join((*HELPERS, "validate_order")) + r")\.py"
-                         r"|\n(?:LAST )?STEP |\n\d+\. ")
-COORDINATOR_LEGEND = ("10 store unavailable", "11 lease wait exhausted",
-                      "12 acted, outcome NOT recorded", "do NOT rerun")
+_LEGEND_END = re.compile(
+    r"python3 scripts/(?:" + "|".join((*HELPERS, "validate_order")) + r")\.py"
+    r"|\n(?:LAST )?STEP |\n\d+\. "
+)
+COORDINATOR_LEGEND = (
+    "10 store unavailable",
+    "11 lease wait exhausted",
+    "12 acted, outcome NOT recorded",
+    "do NOT rerun",
+)
 
 
 def _flat(text: str) -> str:
@@ -485,7 +527,7 @@ def _flat(text: str) -> str:
 def _after(text: str, start: int) -> str:
     """The text from `start` to where the instruction's legend ends."""
     end = _LEGEND_END.search(text, start)
-    return _flat(text[start:end.start() if end else len(text)])
+    return _flat(text[start : end.start() if end else len(text)])
 
 
 def _helper_calls(path: Path) -> list[re.Match[str]]:
@@ -495,8 +537,13 @@ def _helper_calls(path: Path) -> list[re.Match[str]]:
 def test_every_mutating_workflow_is_checked() -> None:
     """The legend checks below find their files by the helper calls in them."""
     found = {str(p.relative_to(REPO)) for p in ROUTINE_FILES if _helper_calls(p)}
-    assert found == {"routines/market-open.md", "routines/midday.md", ".claude/commands/market-open.md",
-                     ".claude/commands/midday.md", ".claude/commands/trade.md"}
+    assert found == {
+        "routines/market-open.md",
+        "routines/midday.md",
+        ".claude/commands/market-open.md",
+        ".claude/commands/midday.md",
+        ".claude/commands/trade.md",
+    }
 
 
 @pytest.mark.parametrize("path", ROUTINE_FILES, ids=lambda p: str(p.relative_to(REPO)))
@@ -506,7 +553,8 @@ def test_every_helper_call_is_captured_and_has_a_coordinator_legend(path: Path) 
     text = path.read_text()
     calls = _helper_calls(path)
     assert len(calls) == len(_HELPER_INVOCATION.findall(text)), (
-        f"{path.name}: every helper call is captured as X_JSON=$(...); X_EXIT=$?")
+        f"{path.name}: every helper call is captured as X_JSON=$(...); X_EXIT=$?"
+    )
     for call in calls:
         assert call.group(1) == call.group(2), call.group(0)
         legend = _after(text, call.end())
@@ -515,8 +563,9 @@ def test_every_helper_call_is_captured_and_has_a_coordinator_legend(path: Path) 
             assert phrase in legend, f"{path.name}: {call.group(2)}_EXIT legend lacks {phrase!r}"
 
 
-@pytest.mark.parametrize("path", [p for p in ROUTINE_FILES if _helper_calls(p)],
-                         ids=lambda p: str(p.relative_to(REPO)))
+@pytest.mark.parametrize(
+    "path", [p for p in ROUTINE_FILES if _helper_calls(p)], ids=lambda p: str(p.relative_to(REPO))
+)
 def test_mutating_workflow_explains_coordinator_exits(path: Path) -> None:
     text = path.read_text()
     assert "## Coordinator exits (ADR 0010)" in text
@@ -536,7 +585,9 @@ def test_buy_validation_handles_store_unavailable(path: Path) -> None:
     text = path.read_text()
     for call in re.finditer(r"python3 scripts/validate_order\.py[^)]*--side buy[^)]*\)", text):
         legend = _after(text, call.end()).lower()
-        assert re.search(r"exit 10\b[^.]*state store", legend), f"{path.name}: buy validate lacks exit 10"
+        assert re.search(r"exit 10\b[^.]*state store", legend), (
+            f"{path.name}: buy validate lacks exit 10"
+        )
 
 
 @pytest.mark.parametrize("path", ROUTINE_FILES, ids=lambda p: str(p.relative_to(REPO)))
@@ -544,7 +595,9 @@ def test_protection_monitor_exit_10_is_handled(path: Path) -> None:
     text = path.read_text()
     for call in re.finditer(r"python3 scripts/protection_monitor\.py[^\n]*", text):
         legend = _after(text, call.end())
-        assert "Exit 10" in legend and "state store" in legend.lower(), f"{path.name}: monitor exit 10"
+        assert "Exit 10" in legend and "state store" in legend.lower(), (
+            f"{path.name}: monitor exit 10"
+        )
         assert "Any other exit" in legend, f"{path.name}: monitor exits beyond the legend must STOP"
 
 
@@ -557,5 +610,7 @@ def test_local_commands_use_the_dedicated_store_clone(path: Path) -> None:
     local = ".claude" in path.parts
     prefix = "TRADING_STATE_STORE=local "
     for call in re.finditer(r"python3 scripts/(?:" + "|".join(STORE_SCRIPTS) + r")\.py", text):
-        prefixed = text[max(0, call.start() - len(prefix)):call.start()] == prefix
-        assert prefixed == local, f"{path.relative_to(REPO)}: {text[call.start() - 30:call.end()]!r}"
+        prefixed = text[max(0, call.start() - len(prefix)) : call.start()] == prefix
+        assert prefixed == local, (
+            f"{path.relative_to(REPO)}: {text[call.start() - 30 : call.end()]!r}"
+        )

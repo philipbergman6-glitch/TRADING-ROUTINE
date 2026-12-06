@@ -23,6 +23,7 @@ Exit codes (branch on these, never on reading the JSON):
     2  usage error (argparse)
     4  broker state unavailable or malformed: no cut list is printed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -63,7 +64,9 @@ def cut_list(positions: object) -> list[dict]:
             raise MalformedPositions(f"{symbol}: qty {p['qty']!r} is not a held quantity")
         _number(p, "current_price")
         if _number(p, "unrealized_plpc") <= CUT_AT_PLPC:
-            cuts.append({field: p[field] for field in ("symbol", "qty", "unrealized_plpc", "current_price")})
+            cuts.append(
+                {field: p[field] for field in ("symbol", "qty", "unrealized_plpc", "current_price")}
+            )
     return cuts
 
 
@@ -94,11 +97,15 @@ def main(argv: list[str] | None = None, *, read=adapter) -> int:
     except MalformedPositions as exc:
         print(f"LOSS CUTS UNAVAILABLE: {exc}", file=sys.stderr)
         return EXIT_NO_STATE
-    print(json.dumps({
-        "threshold": str(CUT_AT_PLPC),
-        "positions_checked": len(positions),
-        "cuts": cuts,
-    }))
+    print(
+        json.dumps(
+            {
+                "threshold": str(CUT_AT_PLPC),
+                "positions_checked": len(positions),
+                "cuts": cuts,
+            }
+        )
+    )
     return EXIT_CUTS_DUE if cuts else EXIT_OK
 
 

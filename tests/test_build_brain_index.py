@@ -16,7 +16,8 @@ from scripts.build_dashboard_data import DAY0_DATE
 
 REPO = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
-    "build_brain_index", REPO / "scripts" / "build_brain_index.py")
+    "build_brain_index", REPO / "scripts" / "build_brain_index.py"
+)
 bi = importlib.util.module_from_spec(spec)
 sys.modules["build_brain_index"] = bi
 spec.loader.exec_module(bi)
@@ -29,11 +30,13 @@ def built():
 
 # ---------------------------------------------------------------- golden
 
+
 @pytest.mark.golden
 def test_golden_reproduces_committed_index_json(built):
     assert bi.render_json(built) == bi.OUT_JSON.read_text(encoding="utf-8"), (
         "regenerated index.json differs from committed docs/brain/index.json — "
-        "run scripts/build_brain_index.py and commit, or fix the parser")
+        "run scripts/build_brain_index.py and commit, or fix the parser"
+    )
 
 
 @pytest.mark.golden
@@ -51,15 +54,22 @@ def test_json_is_deterministic_and_sorted(built):
 
 # ---------------------------------------------------------- entry headers
 
+
 def test_entry_header_forms_are_recognised():
     parse = bi.parse_entry_header
     assert parse("## 2026-10-15 — Pre-market Research", "research")[:3] == (
-        "2026-10-15", "pre-market-research", "Pre-market Research")
+        "2026-10-15",
+        "pre-market-research",
+        "Pre-market Research",
+    )
     assert parse("### Sep 9 — EOD Snapshot (Day 96, Wednesday)", "trade")[:2] == (
-        "2026-09-09", "eod-snapshot")
+        "2026-09-09",
+        "eod-snapshot",
+    )
     assert parse("## Day 0 — EOD Snapshot", "trade")[0] == DAY0_DATE
     d, kind, title, note = parse(
-        "## 2026-09-17 — Pre-Market Research — FOMC DECISION DAY", "research")
+        "## 2026-09-17 — Pre-Market Research — FOMC DECISION DAY", "research"
+    )
     assert (d, kind, note) == ("2026-09-17", "pre-market-research", "FOMC DECISION DAY")
     assert parse("### Decision", "research") is None
     assert parse("### May 21 Execution Note", "research") is None
@@ -87,9 +97,11 @@ def test_hard_fails_on_a_top_level_header_that_is_not_an_entry():
 
 
 def test_entries_carry_line_symbols_and_sections():
-    text = ("# Research Log\n\n## 2026-10-01 — Pre-market Research\n\n"
-            "### Trade Ideas\n- AMD looks strong; MU weak\n\n### Decision\nBuy AMD.\n\n"
-            "## 2026-10-02 — Midday Scan\n\nHold MU.\n")
+    text = (
+        "# Research Log\n\n## 2026-10-01 — Pre-market Research\n\n"
+        "### Trade Ideas\n- AMD looks strong; MU weak\n\n### Decision\nBuy AMD.\n\n"
+        "## 2026-10-02 — Midday Scan\n\nHold MU.\n"
+    )
     entries = bi.parse_log(text, "research", symbols={"AMD", "MU", "F"})
     assert [e["line"] for e in entries] == [3, 11]
     first = entries[0]
@@ -102,7 +114,7 @@ def test_entries_carry_line_symbols_and_sections():
 
 
 def test_same_day_same_kind_entries_get_a_sequence():
-    text = ("## 2026-10-01 — Midday Scan\na\n\n## 2026-10-01 — Midday Scan\nb\n")
+    text = "## 2026-10-01 — Midday Scan\na\n\n## 2026-10-01 — Midday Scan\nb\n"
     ids = [e["id"] for e in bi.parse_log(text, "trade", symbols=set())]
     assert ids == ["trade/2026-10-01/midday-scan/1", "trade/2026-10-01/midday-scan/2"]
 
@@ -114,6 +126,7 @@ def test_engineering_test_symbol_is_never_mentioned():
 
 
 # ----------------------------------------------------------- weekly review
+
 
 def test_weeks_cover_their_seven_days(built):
     weeks = built["weeks"]
@@ -131,6 +144,7 @@ def test_hard_fails_on_a_week_without_a_grade():
 
 # --------------------------------------------------------- blotter + state
 
+
 def test_lifecycles_exclude_test_fills_and_carry_sectors(built):
     syms = built["symbols"]
     assert "F" not in syms
@@ -140,9 +154,18 @@ def test_lifecycles_exclude_test_fills_and_carry_sectors(built):
 
 
 def test_hard_fails_on_traded_symbol_without_sector():
-    blotter = {"round_trips": [], "open_lots": [{
-        "symbol": "ZZZ", "entered": "2026-10-01T13:30:00+00:00", "qty": "1",
-        "avg_in": "1.00", "entry_order_ids": ["x"]}]}
+    blotter = {
+        "round_trips": [],
+        "open_lots": [
+            {
+                "symbol": "ZZZ",
+                "entered": "2026-10-01T13:30:00+00:00",
+                "qty": "1",
+                "avg_in": "1.00",
+                "entry_order_ids": ["x"],
+            }
+        ],
+    }
     with pytest.raises(bi.ParseError, match="ZZZ traded but missing"):
         bi.index_blotter(blotter, {"AMD": "Information Technology"})
 
@@ -162,14 +185,22 @@ def test_runs_are_cut_off_at_the_latest_eod_log_date(built):
 
 
 def test_hard_fails_on_a_malformed_run_record(built, monkeypatch):
-    bad = {"id": "deadbeef" * 4, "kind": "run", "at": "2026-10-12T00:00:00+00:00",
-           "writer": "w", "schema": 1, "op": "start", "run": "x"}
+    bad = {
+        "id": "deadbeef" * 4,
+        "kind": "run",
+        "at": "2026-10-12T00:00:00+00:00",
+        "writer": "w",
+        "schema": 1,
+        "op": "start",
+        "run": "x",
+    }
     monkeypatch.setattr(bi, "read_state", lambda: [bad])
     with pytest.raises(bi.ParseError):
         bi.build()
 
 
 # ------------------------------------------------------------------ query
+
 
 def test_everything_about_a_symbol(built):
     pltr = bi.query_symbol(built, "PLTR")
@@ -198,11 +229,23 @@ def test_readme_links_the_index():
 # ------------------------------------------------------------ routine gate
 
 LOG_WRITING_ROUTINES = [
-    REPO / "routines" / name for name in
-    ("pre-market.md", "market-open.md", "midday.md", "daily-summary.md", "weekly-review.md")
+    REPO / "routines" / name
+    for name in (
+        "pre-market.md",
+        "market-open.md",
+        "midday.md",
+        "daily-summary.md",
+        "weekly-review.md",
+    )
 ] + [
-    REPO / ".claude" / "commands" / name for name in
-    ("pre-market.md", "market-open.md", "midday.md", "daily-summary.md", "weekly-review.md")
+    REPO / ".claude" / "commands" / name
+    for name in (
+        "pre-market.md",
+        "market-open.md",
+        "midday.md",
+        "daily-summary.md",
+        "weekly-review.md",
+    )
 ]
 
 
@@ -221,7 +264,8 @@ def test_parse_mode_parses_everything_and_writes_nothing(tmp_path, monkeypatch, 
 
 def test_parse_mode_hard_fails_on_an_unknown_header(tmp_path, monkeypatch):
     bad = bi.TRADE_LOG.read_text(encoding="utf-8").replace(
-        "— Midday Scan (Day 124", "— Midday (Day 124", 1)
+        "— Midday Scan (Day 124", "— Midday (Day 124", 1
+    )
     assert bad != bi.TRADE_LOG.read_text(encoding="utf-8")
     (tmp_path / "TRADE-LOG.md").write_text(bad, encoding="utf-8")
     monkeypatch.setattr(bi, "TRADE_LOG", tmp_path / "TRADE-LOG.md")

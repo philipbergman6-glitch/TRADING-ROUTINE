@@ -122,8 +122,11 @@ UNMECHANISED: dict[str, str] = {
 
 
 def validate_order(
-    proposal: OrderProposal, portfolio: PortfolioState, params: StrategyParams = V1,
-    *, composition_waiver: str | None = None,
+    proposal: OrderProposal,
+    portfolio: PortfolioState,
+    params: StrategyParams = V1,
+    *,
+    composition_waiver: str | None = None,
 ) -> ValidationResult:
     """Judge a proposed order against every mechanised rule of one version.
 
@@ -205,9 +208,7 @@ def _composition_mandate(
     )
 
 
-def _validate_sell(
-    proposal: OrderProposal, portfolio: PortfolioState
-) -> list[Violation]:
+def _validate_sell(proposal: OrderProposal, portfolio: PortfolioState) -> list[Violation]:
     """Sells reduce risk, so only coherence is checked, never sizing."""
     held = portfolio.position_for(proposal.symbol)
     if held is None:
@@ -259,9 +260,7 @@ def _validate_buy(
     # large holding is caught too.
     same_symbol = [r for r in portfolio.reservations if r.symbol == proposal.symbol]
     resulting_value = (
-        notional
-        + (existing.market_value if existing else Decimal(0))
-        + _notional(same_symbol)
+        notional + (existing.market_value if existing else Decimal(0)) + _notional(same_symbol)
     )
     position_pct = _pct(resulting_value, portfolio.equity)
     if not fallback and position_pct > params.max_position_pct:
@@ -290,8 +289,11 @@ def _validate_buy(
         )
 
     # v2 rule 14: re-entry cooldown after a stop-out in the same name.
-    if (params.reentry_cooldown_sessions > 0 and not fallback
-            and proposal.symbol in portfolio.cooldown_symbols):
+    if (
+        params.reentry_cooldown_sessions > 0
+        and not fallback
+        and proposal.symbol in portfolio.cooldown_symbols
+    ):
         violations.append(
             Violation(
                 Rule.REENTRY_COOLDOWN,
@@ -323,8 +325,7 @@ def _validate_buy(
         violations.append(
             Violation(
                 Rule.SUFFICIENT_CASH,
-                f"costs {notional} but only {available} cash available"
-                + _reserved_by(reserved),
+                f"costs {notional} but only {available} cash available" + _reserved_by(reserved),
             )
         )
 
@@ -370,8 +371,11 @@ def _reserved_by(reservations: list[Reservation]) -> str:
 
 
 def _validate_sector_cap(
-    proposal: OrderProposal, active: list[Position], pending: dict[str, list[Reservation]],
-    params: StrategyParams, cap: int,
+    proposal: OrderProposal,
+    active: list[Position],
+    pending: dict[str, list[Reservation]],
+    params: StrategyParams,
+    cap: int,
 ) -> list[Violation]:
     if proposal.sector is None:
         return [
@@ -393,8 +397,7 @@ def _validate_sector_cap(
         ]
     same = [p.symbol for p in active if p.sector == proposal.sector]
     same_reserved = {
-        symbol: rs for symbol, rs in pending.items()
-        if any(r.sector == proposal.sector for r in rs)
+        symbol: rs for symbol, rs in pending.items() if any(r.sector == proposal.sector for r in rs)
     }
     if len(same) + len(same_reserved) + 1 > cap:
         return [
@@ -420,8 +423,7 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
         return [
             Violation(
                 Rule.STOP_REQUIRED,
-                "buy has no stop_price and no trail_percent; every position "
-                "requires a stop",
+                "buy has no stop_price and no trail_percent; every position requires a stop",
             )
         ]
 
@@ -447,27 +449,33 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
                 )
             )
         if not low <= distance_pct <= high:
-            violations.append(Violation(
-                Rule.STOP_DISTANCE,
-                f"entry fixed stop must be {low}–{high}% below entry, got {distance_pct:.2f}%",
-            ))
+            violations.append(
+                Violation(
+                    Rule.STOP_DISTANCE,
+                    f"entry fixed stop must be {low}–{high}% below entry, got {distance_pct:.2f}%",
+                )
+            )
     if trail is not None and trail < params.min_stop_distance_pct:
         violations.append(
             Violation(
                 Rule.STOP_DISTANCE,
-                f"trail of {trail}% is inside the "
-                f"{params.min_stop_distance_pct}% minimum distance",
+                f"trail of {trail}% is inside the {params.min_stop_distance_pct}% minimum distance",
             )
         )
     if trail is not None and trail != params.base_trail_pct:
-        violations.append(Violation(
-            Rule.STOP_DISTANCE, f"entry trail must be {params.base_trail_pct}%",
-        ))
+        violations.append(
+            Violation(
+                Rule.STOP_DISTANCE,
+                f"entry trail must be {params.base_trail_pct}%",
+            )
+        )
     return violations
 
 
 def validate_stop_change(
-    current_stop: object, new_stop: object, current_price: object,
+    current_stop: object,
+    new_stop: object,
+    current_price: object,
     params: StrategyParams = V1,
 ) -> ValidationResult:
     """Rule 7: a stop may be raised or held, never lowered, never too close.
@@ -496,7 +504,9 @@ def validate_stop_change(
 
 
 def validate_stop_placement(
-    new_stop: object, current_price: object, params: StrategyParams = V1,
+    new_stop: object,
+    current_price: object,
+    params: StrategyParams = V1,
 ) -> ValidationResult:
     """Rule 7's distance clause: never place or move a stop to within the
     minimum distance of current price (3% in v1)."""
@@ -507,13 +517,23 @@ def validate_stop_placement(
     if proposed <= 0:
         raise ValueError(f"new_stop must be positive, got {proposed}")
     if proposed >= price:
-        return ValidationResult((Violation(
-            Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"),))
+        return ValidationResult(
+            (
+                Violation(
+                    Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"
+                ),
+            )
+        )
     distance_pct = _pct(price - proposed, price)
     if distance_pct < params.min_stop_distance_pct:
-        return ValidationResult((Violation(
-            Rule.STOP_DISTANCE,
-            f"stop is {distance_pct:.2f}% below price, minimum is {params.min_stop_distance_pct}%"),))
+        return ValidationResult(
+            (
+                Violation(
+                    Rule.STOP_DISTANCE,
+                    f"stop is {distance_pct:.2f}% below price, minimum is {params.min_stop_distance_pct}%",
+                ),
+            )
+        )
     return ValidationResult(())
 
 
@@ -526,7 +546,9 @@ def is_renewal_level(current_stop: object, new_stop: object) -> bool:
 
 
 def validate_stop_renewal(
-    current_stop: object, new_stop: object, current_price: object,
+    current_stop: object,
+    new_stop: object,
+    current_price: object,
     params: StrategyParams = V1,
 ) -> ValidationResult:
     """Rule 7 (v1.2): renewing a stop at its current level is never a violation.
@@ -546,8 +568,13 @@ def validate_stop_renewal(
     if proposed <= 0:
         raise ValueError("current_stop and new_stop must be positive")
     if proposed >= price:
-        return ValidationResult((Violation(
-            Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"),))
+        return ValidationResult(
+            (
+                Violation(
+                    Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"
+                ),
+            )
+        )
     return ValidationResult(())
 
 
@@ -566,7 +593,9 @@ def required_trail_percent(gain_pct: object, params: StrategyParams = V1) -> Dec
 
 
 def max_affordable_shares(
-    portfolio: PortfolioState, price: object, symbol: str | None = None,
+    portfolio: PortfolioState,
+    price: object,
+    symbol: str | None = None,
     params: StrategyParams = V1,
 ) -> int:
     """Largest whole-share buy that violates no sizing rule.
@@ -587,9 +616,9 @@ def max_affordable_shares(
     held_value += _notional([r for r in reserved if r.symbol == target])
 
     position_headroom = (portfolio.equity * params.max_position_pct / 100) - held_value
-    deployment_headroom = (
-        portfolio.equity * params.max_deployment_pct / 100
-    ) - (portfolio.deployed_value + _notional(reserved))
+    deployment_headroom = (portfolio.equity * params.max_deployment_pct / 100) - (
+        portfolio.deployed_value + _notional(reserved)
+    )
     budget = min(position_headroom, deployment_headroom, portfolio.cash - _notional(reserved))
     if budget <= 0:
         return 0

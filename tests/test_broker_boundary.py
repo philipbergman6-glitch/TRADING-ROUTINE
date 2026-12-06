@@ -1,4 +1,5 @@
 """End-to-end wrapper tests: real validation, fake HTTP transport, no secrets."""
+
 import json
 import os
 import shutil
@@ -17,14 +18,20 @@ ROOT = Path(__file__).resolve().parents[1]
 def broker(tmp_path):
     for name in ("scripts", "risk_engine", "ledger"):
         shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
-    for name in ("docs/rulebook-pins.json", "memory/TRADING-STRATEGY.md"):  # version binding (ADR 0011)
+    for name in (
+        "docs/rulebook-pins.json",
+        "memory/TRADING-STRATEGY.md",
+    ):  # version binding (ADR 0011)
         (tmp_path / name).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
     (tmp_path / "scripts" / "_env.sh").write_text(":\n")
     (tmp_path / "scripts" / "accounts.json").write_text(
-        '{"production": {"account_number": "PATEST000001", "id": null}, "drill": {"account_number": null, "id": null}}')
+        '{"production": {"account_number": "PATEST000001", "id": null}, "drill": {"account_number": null, "id": null}}'
+    )
     curl = tmp_path / "curl"
-    curl.write_text(f"#!{sys.executable}\n" + '''
+    curl.write_text(
+        f"#!{sys.executable}\n"
+        + """
 import json, os, sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,24 +62,45 @@ if "-o" in a:
     print(os.environ.get("FAKE_HTTP_STATUS", "200"), end="")
 else:
     print(out)
-''')
+"""
+    )
     curl.chmod(0o700)
-    env = {"PATH": f"{tmp_path}:{Path(sys.executable).parent}:/usr/bin:/bin",
-           "ALPACA_API_KEY": "offline", "ALPACA_SECRET_KEY": "offline",
-           "ALPACA_RISK_OK": "1", "POSTS": str(tmp_path / "posts"),
-           "ALPACA_HTTP_STATUS_FILE": str(tmp_path / "status"),
-           "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
-           # An empty, reachable state store: no reservations (ADR 0010).
-           "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "state").repo)}
+    env = {
+        "PATH": f"{tmp_path}:{Path(sys.executable).parent}:/usr/bin:/bin",
+        "ALPACA_API_KEY": "offline",
+        "ALPACA_SECRET_KEY": "offline",
+        "ALPACA_RISK_OK": "1",
+        "POSTS": str(tmp_path / "posts"),
+        "ALPACA_HTTP_STATUS_FILE": str(tmp_path / "status"),
+        "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
+        # An empty, reachable state store: no reservations (ADR 0010).
+        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "state").repo),
+    }
+
     def run(command, body="", **extra):
-        return subprocess.run(["/bin/bash", str(tmp_path / "scripts/alpaca.sh"), command, body],
-                              env={**env, **extra}, text=True, capture_output=True, timeout=10)
+        return subprocess.run(
+            ["/bin/bash", str(tmp_path / "scripts/alpaca.sh"), command, body],
+            env={**env, **extra},
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+
     return run, tmp_path
 
 
 def payload(qty="100"):
-    return json.dumps({"symbol": "AAPL", "qty": qty, "side": "buy", "type": "market",
-                       "order_class": "oto", "time_in_force": "gtc", "stop_loss": {"stop_price": "90"}})
+    return json.dumps(
+        {
+            "symbol": "AAPL",
+            "qty": qty,
+            "side": "buy",
+            "type": "market",
+            "order_class": "oto",
+            "time_in_force": "gtc",
+            "stop_loss": {"stop_price": "90"},
+        }
+    )
 
 
 def test_validated_body_is_the_body_posted(broker):
@@ -96,8 +124,12 @@ def test_changed_quantity_never_reaches_post(broker):
 
 def test_naked_buy_never_reaches_post(broker):
     run, path = broker
-    result = run("order", json.dumps({"symbol": "AAPL", "qty": "1", "side": "buy",
-                                     "type": "market", "time_in_force": "gtc"}))
+    result = run(
+        "order",
+        json.dumps(
+            {"symbol": "AAPL", "qty": "1", "side": "buy", "type": "market", "time_in_force": "gtc"}
+        ),
+    )
     assert result.returncode == 3
     assert "OTO" in result.stderr
     assert not (path / "posts").exists()

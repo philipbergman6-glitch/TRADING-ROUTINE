@@ -1,4 +1,5 @@
 """Offline regression cases from the September 17 safety audit."""
+
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,11 @@ def test_tightening_must_not_lower_actual_resting_stop():
     replacement_stop = D("120") * D("0.95")
     assert replacement_stop < resting_stop
     result, _, _ = validate_trail_path(
-        gain_pct="20", proposed_trail="5", current_trail="10", current_price="120", current_stop="117"
+        gain_pct="20",
+        proposed_trail="5",
+        current_trail="10",
+        current_price="120",
+        current_stop="117",
     )
     assert not result.approved, "approved lowering actual stop from 117 to 114"
 
@@ -35,7 +40,9 @@ def test_entry_protection_must_follow_rule_four(protection):
 def test_stocks_only_requires_asset_validation():
     state = PortfolioState(equity="100000", cash="100000", is_paper=True, reservations=())
     order = OrderProposal(symbol="BTC/USD", qty="1", side="buy", price="100", trail_percent="10")
-    assert not validate_order(order, state).approved, "non-equity symbol approved by stocks-only engine"
+    assert not validate_order(order, state).approved, (
+        "non-equity symbol approved by stocks-only engine"
+    )
 
 
 def run_adapter(tmp_path, curl_source, *, capture_status=False, endpoint=None, command="order"):
@@ -59,8 +66,16 @@ def run_adapter(tmp_path, curl_source, *, capture_status=False, endpoint=None, c
     if capture_status:
         env["ALPACA_HTTP_STATUS_FILE"] = str(tmp_path / "status")
     return subprocess.run(
-        ["/bin/bash", str(adapter), command, '{"symbol":"AAPL","qty":"999999","side":"buy","type":"market"}'],
-        env=env, capture_output=True, text=True, timeout=5,
+        [
+            "/bin/bash",
+            str(adapter),
+            command,
+            '{"symbol":"AAPL","qty":"999999","side":"buy","type":"market"}',
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=5,
     )
 
 
@@ -76,7 +91,8 @@ def test_transport_failure_must_propagate(tmp_path):
 
 def test_paper_endpoint_requires_exact_host(tmp_path):
     result = run_adapter(
-        tmp_path, "echo offline-broker-called\n",
+        tmp_path,
+        "echo offline-broker-called\n",
         endpoint="https://example.invalid/paper-api.alpaca.markets/v2",
     )
     assert result.returncode != 0, "paper hostname substring in path bypassed endpoint guard"

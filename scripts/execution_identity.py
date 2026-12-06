@@ -17,6 +17,7 @@ The state store (ADR 0004) also records intents, including ones that never
 reached the broker (refused, or dead before a POST). Callers pass those ids as
 `known` so the family walk and the next free intent skip past them.
 """
+
 from __future__ import annotations
 
 import re
@@ -24,7 +25,9 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 KINDS = frozenset({"en", "cl"})
-LIVE = frozenset({"new", "accepted", "pending_new", "held", "accepted_for_bidding", "partially_filled"})
+LIVE = frozenset(
+    {"new", "accepted", "pending_new", "held", "accepted_for_bidding", "partially_filled"}
+)
 DEAD = frozenset({"canceled", "expired", "rejected"})
 MAX_RETRIES = 5
 MAX_SEQ = 9
@@ -43,6 +46,7 @@ class Resolution:
     that attempt's id; with no such attempt, `client_order_id` is the next free
     attempt id, or None when every attempt is dead (exhausted).
     """
+
     intent: str
     client_order_id: str | None
     order: dict | None = None
@@ -77,7 +81,9 @@ def _check_seq(seq: str) -> str:
 def mint_intent(kind: str, symbol: str, day: date, seq: str | None = None) -> str:
     if kind not in KINDS:
         raise ValueError(f"intent kind {kind!r} is not one of {sorted(KINDS)}")
-    intent = f"{kind}-{day:%Y%m%d}-{symbol.upper()}" + (f"-{_check_seq(seq)}" if seq is not None else "")
+    intent = f"{kind}-{day:%Y%m%d}-{symbol.upper()}" + (
+        f"-{_check_seq(seq)}" if seq is not None else ""
+    )
     attempt_id(intent, MAX_RETRIES)  # the longest attempt id must be broker-safe too
     return intent
 
@@ -89,11 +95,15 @@ def attempt_id(intent: str, n: int) -> str:
     return cid
 
 
-def parse_intent(intent: str, kind: str, symbol: str, today: date | None = None) -> tuple[str, date, str, str | None]:
+def parse_intent(
+    intent: str, kind: str, symbol: str, today: date | None = None
+) -> tuple[str, date, str, str | None]:
     """Validate an intent id named by the caller for this helper and symbol (and not minted after `today`)."""
     m = _INTENT.fullmatch(intent or "")
     if not m:
-        raise ValueError(f"intent {intent!r} has the wrong format; expected <kind>-<YYYYMMDD>-<SYM>[-<seq>]")
+        raise ValueError(
+            f"intent {intent!r} has the wrong format; expected <kind>-<YYYYMMDD>-<SYM>[-<seq>]"
+        )
     got_kind, day_text, got_symbol, seq = m.groups()
     if got_kind != kind:
         raise ValueError(f"intent {intent!r} has kind {got_kind!r}; this helper resolves {kind!r}")
@@ -107,7 +117,9 @@ def parse_intent(intent: str, kind: str, symbol: str, today: date | None = None)
         raise ValueError(f"intent {intent!r} is dated in the future")
     if seq is not None:
         if _ATTEMPT_SUFFIX.fullmatch(seq):
-            raise ValueError(f"{intent!r} is an attempt id, not an intent id; pass the intent without -r<n>")
+            raise ValueError(
+                f"{intent!r} is an attempt id, not an intent id; pass the intent without -r<n>"
+            )
         _check_seq(seq)
     return got_kind, day, got_symbol, seq
 
@@ -147,8 +159,17 @@ def _family(read, kind, symbol, day, dead, tag=None, known=frozenset()) -> list[
     return found
 
 
-def resolve_intent(read, kind: str, symbol: str, now: datetime, *, intent: str | None = None,
-                   tag: str | None = None, dead=DEAD, known=frozenset()) -> Resolution:
+def resolve_intent(
+    read,
+    kind: str,
+    symbol: str,
+    now: datetime,
+    *,
+    intent: str | None = None,
+    tag: str | None = None,
+    dead=DEAD,
+    known=frozenset(),
+) -> Resolution:
     """The intent this run works under, and where it stands at the broker."""
     dead = frozenset(dead)
     if intent is not None:
@@ -161,7 +182,9 @@ def resolve_intent(read, kind: str, symbol: str, now: datetime, *, intent: str |
     todays = _family(read, kind, symbol, today, dead, tag, known)
     live = [r for r in yesterday + todays if r.live]
     if len(live) > 1:
-        raise ValueError(f"several live attempts for {kind} {symbol}: {[r.client_order_id for r in live]}")
+        raise ValueError(
+            f"several live attempts for {kind} {symbol}: {[r.client_order_id for r in live]}"
+        )
     if live:
         return live[0]
     if todays:
@@ -170,8 +193,9 @@ def resolve_intent(read, kind: str, symbol: str, now: datetime, *, intent: str |
     return Resolution(fresh, fresh)
 
 
-def next_free_intent(read, kind: str, symbol: str, now: datetime, *, dead=DEAD,
-                     known=frozenset()) -> str | None:
+def next_free_intent(
+    read, kind: str, symbol: str, now: datetime, *, dead=DEAD, known=frozenset()
+) -> str | None:
     """The next unminted untagged intent of today, or None when the sequence is spent."""
     seq = len(_family(read, kind, symbol, now.date(), frozenset(dead), known=known)) + 1
     if seq > MAX_SEQ:

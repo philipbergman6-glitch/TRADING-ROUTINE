@@ -39,7 +39,10 @@ WAIVER = "no single name passed the entry checklist (RESEARCH-LOG 2026-10-13)"
 
 def book(*symbols, reservations=()):
     return PortfolioState(
-        equity="100000", cash="100000", is_paper=True, reservations=tuple(reservations),
+        equity="100000",
+        cash="100000",
+        is_paper=True,
+        reservations=tuple(reservations),
         positions=tuple(Position(symbol=s, qty="10", market_value="1000") for s in symbols),
     )
 
@@ -112,9 +115,15 @@ def test_v2_has_no_composition_mandate():
     assert result.approved and not result.broke(Rule.COMPOSITION_MANDATE)
 
 
-@pytest.mark.parametrize("waiver,error", [
-    ("", ValueError), ("   ", ValueError), (b"reason", TypeError), (1, TypeError),
-])
+@pytest.mark.parametrize(
+    "waiver,error",
+    [
+        ("", ValueError),
+        ("   ", ValueError),
+        (b"reason", TypeError),
+        (1, TypeError),
+    ],
+)
 def test_malformed_waiver_hard_fails(waiver, error):
     with pytest.raises(error, match="composition_waiver"):
         validate_order(buy("XLV"), book("XLK"), composition_waiver=waiver)
@@ -144,12 +153,30 @@ def test_waiver_never_waives_another_rule():
 
 # --- validate_order.py: --composition-waiver --------------------------------------
 
+
 def run_cli(monkeypatch, capsys, *extra, positions=()):
     import scripts.validate_order as vo
+
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(vo, "read_portfolio", lambda *_a, **_k: book(*positions))
-    monkeypatch.setattr("sys.argv", ["validate_order.py", "--symbol", "XLV", "--qty", "50", "--side", "buy",
-                                     "--price", "100", "--stop-price", "90", "--json", *extra])
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "validate_order.py",
+            "--symbol",
+            "XLV",
+            "--qty",
+            "50",
+            "--side",
+            "buy",
+            "--price",
+            "100",
+            "--stop-price",
+            "90",
+            "--json",
+            *extra,
+        ],
+    )
     code = vo.main()
     return code, json.loads(capsys.readouterr().out)
 
@@ -163,7 +190,9 @@ def test_cli_waiver_approves_and_is_recorded(monkeypatch, capsys):
     code, out = run_cli(monkeypatch, capsys, "--composition-waiver", WAIVER)
     assert code == 0 and out["approved"]
     assert out["composition_waiver"] == WAIVER
-    assert [w["rule"] for w in out["waived"]] == ["composition_mandate"] and WAIVER in out["waived"][0]["detail"]
+    assert [w["rule"] for w in out["waived"]] == ["composition_mandate"] and WAIVER in out[
+        "waived"
+    ][0]["detail"]
 
 
 def test_cli_blank_waiver_is_a_usage_error(monkeypatch, capsys):
@@ -188,12 +217,22 @@ class Market(Broker):
 
 def gate(broker, body, **kw):
     """The exact-payload gate as alpaca.sh runs it: no reservations handed in."""
-    return validate_mutation("order", json.dumps(body), read=broker.read, portfolio=book(), now=NOW,
-                             binding=bind(os.environ), **kw)
+    return validate_mutation(
+        "order",
+        json.dumps(body),
+        read=broker.read,
+        portfolio=book(),
+        now=NOW,
+        binding=bind(os.environ),
+        **kw,
+    )
 
 
 def etf_oto(**changes):
-    return {**build_oto_entry(symbol="XLV", qty="50", protection=fixed_stop_at_distance("100", "10")), **changes}
+    return {
+        **build_oto_entry(symbol="XLV", qty="50", protection=fixed_stop_at_distance("100", "10")),
+        **changes,
+    }
 
 
 def test_gate_refuses_an_etf_buy_into_an_empty_book_without_a_waiver(tmp_path, monkeypatch):
@@ -208,13 +247,32 @@ def test_gate_passes_with_a_waiver_from_the_caller():
 
 def entry(store, broker, **kw):
     def check(command, argument, reservations=(), composition_waiver=None):
-        return validate_mutation(command, argument, read=broker.read, portfolio=book(), now=NOW,
-                                 binding=bind(os.environ), reservations=reservations,
-                                 composition_waiver=composition_waiver)
+        return validate_mutation(
+            command,
+            argument,
+            read=broker.read,
+            portfolio=book(),
+            now=NOW,
+            binding=bind(os.environ),
+            reservations=reservations,
+            composition_waiver=composition_waiver,
+        )
+
     clock = Clock(NOW)
     with pytest.raises(Outcome) as info:
-        submit_entry(etf_oto(), read=broker.read, run=broker.run, now=NOW, store=store, writer="market-open",
-                     check=check, clock=clock, sleep=clock.sleep, fault=lambda _: None, **kw)
+        submit_entry(
+            etf_oto(),
+            read=broker.read,
+            run=broker.run,
+            now=NOW,
+            store=store,
+            writer="market-open",
+            check=check,
+            clock=clock,
+            sleep=clock.sleep,
+            fault=lambda _: None,
+            **kw,
+        )
     return info.value
 
 
@@ -228,7 +286,9 @@ def test_coordinated_entry_records_the_waiver_and_the_alpaca_gate_reads_it(tmp_p
     # alpaca.sh re-validates the exact body before its POST (no buy pending yet);
     # the waiver comes from the store.
     (tmp_path / "gate").mkdir()
-    monkeypatch.setattr(coordinator, "open_store", lambda environ=None: writer_store(tmp_path / "gate", origin, "g"))
+    monkeypatch.setattr(
+        coordinator, "open_store", lambda environ=None: writer_store(tmp_path / "gate", origin, "g")
+    )
     assert gate(Market(), broker.posts[0]).symbol == "XLV"
 
 
@@ -237,24 +297,43 @@ def test_coordinated_entry_without_a_waiver_is_refused_and_recorded(tmp_path):
     got = entry(writer_store(tmp_path, origin, "a"), Market())
     assert (got.code, got.state) == (3, "refused")
     refused = intent_lines(origin, "en-20261013-XLV")
-    assert [e["state"] for e in refused] == ["refused"] and "composition_mandate" in refused[0]["reasons"][0]
+    assert [e["state"] for e in refused] == ["refused"] and "composition_mandate" in refused[0][
+        "reasons"
+    ][0]
 
 
-def test_an_etf_body_whose_intent_carries_no_waiver_cannot_slip_past_the_alpaca_gate(tmp_path, monkeypatch):
+def test_an_etf_body_whose_intent_carries_no_waiver_cannot_slip_past_the_alpaca_gate(
+    tmp_path, monkeypatch
+):
     origin = make_origin(tmp_path)
     store, broker = writer_store(tmp_path, origin, "a"), Market()
     assert entry(store, broker, composition_waiver=WAIVER).state == "submitted"
     (tmp_path / "gate").mkdir()
-    monkeypatch.setattr(coordinator, "open_store", lambda environ=None: writer_store(tmp_path / "gate", origin, "g"))
-    forged = {**broker.posts[0], "client_order_id": "en-20261013-XLV-b"}   # an intent never recorded
+    monkeypatch.setattr(
+        coordinator, "open_store", lambda environ=None: writer_store(tmp_path / "gate", origin, "g")
+    )
+    forged = {**broker.posts[0], "client_order_id": "en-20261013-XLV-b"}  # an intent never recorded
     with pytest.raises(ValueError, match="composition_mandate"):
         gate(Market(), forged)
 
 
 def test_submit_entry_cli_rejects_a_blank_waiver(monkeypatch):
     from scripts import submit_entry as cli
-    monkeypatch.setattr("sys.argv", ["submit_entry.py", "--symbol", "XLV", "--qty", "5", "--price", "100",
-                                     "--composition-waiver", ""])
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "submit_entry.py",
+            "--symbol",
+            "XLV",
+            "--qty",
+            "5",
+            "--price",
+            "100",
+            "--composition-waiver",
+            "",
+        ],
+    )
     with pytest.raises(SystemExit) as info:
         cli.main()
     assert info.value.code == 2
@@ -266,8 +345,21 @@ def test_submit_entry_rerun_command_keeps_the_waiver(monkeypatch, capsys):
     def fake(b, intent=None, tag=None, binding=None, composition_waiver=None):
         assert composition_waiver == WAIVER
         raise Outcome(8, "submitted_outcome_unknown_rerun", intent="en-20261013-XLV")
+
     monkeypatch.setattr(cli, "submit_entry", fake)
-    monkeypatch.setattr("sys.argv", ["submit_entry.py", "--symbol", "XLV", "--qty", "5", "--price", "100",
-                                     "--composition-waiver", WAIVER])
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "submit_entry.py",
+            "--symbol",
+            "XLV",
+            "--qty",
+            "5",
+            "--price",
+            "100",
+            "--composition-waiver",
+            WAIVER,
+        ],
+    )
     assert cli.main() == 8
     assert json.loads(capsys.readouterr().out)["rerun"].endswith(f"--composition-waiver '{WAIVER}'")

@@ -67,9 +67,7 @@ def test_a_clean_order_is_approved():
 
 
 def test_paper_account_passes():
-    assert not validate_order(buy(), portfolio(is_paper=True)).broke(
-        Rule.PAPER_ACCOUNT_ONLY
-    )
+    assert not validate_order(buy(), portfolio(is_paper=True)).broke(Rule.PAPER_ACCOUNT_ONLY)
 
 
 def test_live_account_is_refused():
@@ -117,9 +115,7 @@ def test_seventh_position_is_refused():
 def test_adding_to_an_existing_position_does_not_open_a_slot():
     held = positions(MAX_POSITIONS)
     topping_up = buy(symbol=held[0].symbol)
-    assert not validate_order(topping_up, portfolio(positions=held)).broke(
-        Rule.MAX_POSITIONS
-    )
+    assert not validate_order(topping_up, portfolio(positions=held)).broke(Rule.MAX_POSITIONS)
 
 
 # --- Rule 3b: max 20% per position ------------------------------------------
@@ -147,9 +143,7 @@ def test_cap_is_measured_on_the_resulting_position_not_the_order():
 
 
 def test_third_trade_of_the_week_is_allowed():
-    assert not validate_order(buy(), portfolio(trades_this_week=2)).broke(
-        Rule.MAX_TRADES_PER_WEEK
-    )
+    assert not validate_order(buy(), portfolio(trades_this_week=2)).broke(Rule.MAX_TRADES_PER_WEEK)
 
 
 def test_fourth_trade_of_the_week_is_refused():
@@ -162,9 +156,7 @@ def test_fourth_trade_of_the_week_is_refused():
 
 
 def test_order_within_cash_is_allowed():
-    assert not validate_order(buy(), portfolio(cash=Decimal("10000"))).broke(
-        Rule.SUFFICIENT_CASH
-    )
+    assert not validate_order(buy(), portfolio(cash=Decimal("10000"))).broke(Rule.SUFFICIENT_CASH)
 
 
 def test_order_exceeding_cash_is_refused():

@@ -266,9 +266,7 @@ def test_midday_step4_still_cancel_then_order_no_patch(path: Path) -> None:
     """#40 OPEN — T2 must not invent PATCH; TRAIL_TIGHTEN_STEPS remain cancel→order."""
     text = path.read_text()
     step4 = text.split("STEP 4", 1)[1].split("STEP 5", 1)[0]
-    assert "TRAIL_TIGHTEN_STEPS" in step4 or (
-        "cancel" in step4 and "order" in step4
-    )
+    assert "TRAIL_TIGHTEN_STEPS" in step4 or ("cancel" in step4 and "order" in step4)
     assert list(TRAIL_TIGHTEN_STEPS) == ["cancel", "order"]
     # Must not claim PATCH closed the naked window.
     assert re.search(r"\bPATCH\b", step4) is None or "#40" in step4

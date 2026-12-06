@@ -1,5 +1,6 @@
 """Protection monitor: planning is pure and version-aware; execution drives
 replace_stop and never invents a cancel/place pair."""
+
 import json
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -20,25 +21,42 @@ SOON = (NOW + timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
 APPROVED = json.loads(PINS_FILE.read_text())["active"]  # the live approved version
 
 
-
 @pytest.fixture(autouse=True)
 def coordinated(tmp_path, monkeypatch):
     """Recovery runs against an empty store unless a test says otherwise."""
     monkeypatch.setattr(coordinator, "open_store", fresh_stores(tmp_path))
 
+
 def position(symbol, qty="100", entry="100", price="100"):
-    return {"symbol": symbol, "qty": qty, "avg_entry_price": entry, "current_price": price,
-            "market_value": str(Decimal(qty) * Decimal(price))}
+    return {
+        "symbol": symbol,
+        "qty": qty,
+        "avg_entry_price": entry,
+        "current_price": price,
+        "market_value": str(Decimal(qty) * Decimal(price)),
+    }
 
 
 def stop(oid, symbol, kind, level, qty="100", trail=None, expires=FAR, status="new"):
-    return {"id": oid, "symbol": symbol, "side": "sell", "type": kind, "status": status, "qty": qty,
-            "filled_qty": "0", "stop_price": level, "trail_percent": trail, "expires_at": expires,
-            "time_in_force": "gtc"}
+    return {
+        "id": oid,
+        "symbol": symbol,
+        "side": "sell",
+        "type": kind,
+        "status": status,
+        "qty": qty,
+        "filled_qty": "0",
+        "stop_price": level,
+        "trail_percent": trail,
+        "expires_at": expires,
+        "time_in_force": "gtc",
+    }
 
 
 def test_covered_book_with_nothing_due_is_a_no_op():
-    plan = plan_protection([position("AMD")], [stop("s1", "AMD", "trailing_stop", "90", trail="10")], NOW)
+    plan = plan_protection(
+        [position("AMD")], [stop("s1", "AMD", "trailing_stop", "90", trail="10")], NOW
+    )
     assert plan.actions == [] and plan.holds == [] and plan.coverage["ok"]
 
 
@@ -49,53 +67,70 @@ def test_uncovered_position_is_an_issue_not_an_action():
 
 
 def test_expiring_stop_is_renewed_at_its_level_rounded_up():
-    plan = plan_protection([position("XLB", price="50")],
-                           [stop("s1", "XLB", "stop", "48.781", expires=SOON)], NOW)
+    plan = plan_protection(
+        [position("XLB", price="50")], [stop("s1", "XLB", "stop", "48.781", expires=SOON)], NOW
+    )
     assert [(a.kind, str(a.stop_price)) for a in plan.actions] == [("renew", "48.79")]
 
 
 def test_v1_converts_leftover_fixed_leg_when_trail_would_not_lower():
-    plan = plan_protection([position("AMD", entry="100", price="101")],
-                           [stop("s1", "AMD", "stop", "90")], NOW, V1)
+    plan = plan_protection(
+        [position("AMD", entry="100", price="101")], [stop("s1", "AMD", "stop", "90")], NOW, V1
+    )
     assert [(a.kind, str(a.trail_percent)) for a in plan.actions] == [("convert", "10")]
 
 
 def test_v1_holds_fixed_leg_when_conversion_would_lower_it():
-    plan = plan_protection([position("XLB", entry="52", price="50")],
-                           [stop("s1", "XLB", "stop", "48.78")], NOW, V1)
+    plan = plan_protection(
+        [position("XLB", entry="52", price="50")], [stop("s1", "XLB", "stop", "48.78")], NOW, V1
+    )
     assert plan.actions == [] and "HOLD fixed 48.78" in plan.holds[0]
     assert "inside the 3% minimum" in plan.standing[0]
 
 
 def test_v2_converts_only_once_gain_reaches_threshold():
-    below = plan_protection([position("AMD", entry="100", price="104")],
-                            [stop("s1", "AMD", "stop", "93")], NOW, V2)
+    below = plan_protection(
+        [position("AMD", entry="100", price="104")], [stop("s1", "AMD", "stop", "93")], NOW, V2
+    )
     assert below.actions == [] and "below v2 conversion threshold 5%" in below.holds[0]
-    above = plan_protection([position("AMD", entry="100", price="105")],
-                            [stop("s1", "AMD", "stop", "93")], NOW, V2)
+    above = plan_protection(
+        [position("AMD", entry="100", price="105")], [stop("s1", "AMD", "stop", "93")], NOW, V2
+    )
     assert [(a.kind, str(a.trail_percent)) for a in above.actions] == [("convert", "10")]
 
 
-@pytest.mark.parametrize("params, price, expected", [
-    (V1, "116", "7"), (V1, "121", "5"), (V2, "121", "7"), (V2, "114", None)])
+@pytest.mark.parametrize(
+    "params, price, expected",
+    [(V1, "116", "7"), (V1, "121", "5"), (V2, "121", "7"), (V2, "114", None)],
+)
 def test_tighten_follows_the_version_ladder(params, price, expected):
-    plan = plan_protection([position("MU", entry="100", price=price)],
-                           [stop("s1", "MU", "trailing_stop", str(Decimal(price) * Decimal("0.9")), trail="10")],
-                           NOW, params)
+    plan = plan_protection(
+        [position("MU", entry="100", price=price)],
+        [stop("s1", "MU", "trailing_stop", str(Decimal(price) * Decimal("0.9")), trail="10")],
+        NOW,
+        params,
+    )
     got = [(a.kind, str(a.trail_percent)) for a in plan.actions]
     assert got == ([("tighten", expected)] if expected else [])
 
 
 def test_tighten_never_lowers_below_resting_stop():
     # Resting trail already sits at 112 (high-water mark 124.4); mark fell to 116.
-    plan = plan_protection([position("MU", entry="100", price="116")],
-                           [stop("s1", "MU", "trailing_stop", "112", trail="10")], NOW, V1)
+    plan = plan_protection(
+        [position("MU", entry="100", price="116")],
+        [stop("s1", "MU", "trailing_stop", "112", trail="10")],
+        NOW,
+        V1,
+    )
     assert plan.actions == [] and "tighten to 7% refused" in plan.holds[0]
 
 
 def test_renewal_takes_precedence_over_tightening_this_run():
-    plan = plan_protection([position("MU", entry="100", price="116")],
-                           [stop("s1", "MU", "trailing_stop", "104.4", trail="10", expires=SOON)], NOW)
+    plan = plan_protection(
+        [position("MU", entry="100", price="116")],
+        [stop("s1", "MU", "trailing_stop", "104.4", trail="10", expires=SOON)],
+        NOW,
+    )
     assert [a.kind for a in plan.actions] == ["renew"]
 
 
@@ -133,17 +168,26 @@ def test_alert_delivery_failure_fails_an_otherwise_clean_run():
 
     from scripts.protection_monitor import EXIT_ALERT_FAILED, exit_code, notify
 
-    report = {"observed_at": "2026-10-12T14:00:00+00:00", "exit": 0, "coverage": {"issues": []},
-              "results": [{"kind": "tighten", "symbol": "MPC", "state": "replaced"}], "holds": [], "standing": []}
+    report = {
+        "observed_at": "2026-10-12T14:00:00+00:00",
+        "exit": 0,
+        "coverage": {"issues": []},
+        "results": [{"kind": "tighten", "symbol": "MPC", "state": "replaced"}],
+        "holds": [],
+        "standing": [],
+    }
     sent = []
 
     def ok(cmd, **kw):
         sent.append(cmd[-1])
-        return subprocess.CompletedProcess(cmd, 0, stdout="sent id=e1\ndelivery=verified\n", stderr="")
+        return subprocess.CompletedProcess(
+            cmd, 0, stdout="sent id=e1\ndelivery=verified\n", stderr=""
+        )
 
     def send_only_key(cmd, **kw):
-        return subprocess.CompletedProcess(cmd, 0, stdout="delivery=unverified reason=restricted_api_key\n",
-                                           stderr="")
+        return subprocess.CompletedProcess(
+            cmd, 0, stdout="delivery=unverified reason=restricted_api_key\n", stderr=""
+        )
 
     def refused(cmd, **kw):
         return subprocess.CompletedProcess(cmd, 4)
@@ -188,8 +232,14 @@ def monitor(monkeypatch, version, outcome=None, book=CONVERT_BOOK, delivered="ve
         seen["sent"].append(report)
         return delivered
 
-    report = run_monitor(NOW, read=lambda cmd, *a: positions if cmd == "positions" else orders,
-                         replace=replace, send=send, email=True, **kw)
+    report = run_monitor(
+        NOW,
+        read=lambda cmd, *a: positions if cmd == "positions" else orders,
+        replace=replace,
+        send=send,
+        email=True,
+        **kw,
+    )
     return report, seen
 
 
@@ -205,7 +255,9 @@ def test_unbound_monitor_plans_under_the_approved_version_and_fails_loudly(monke
     report, seen = monitor(monkeypatch, version, outcome=refused)
     assert report["exit"] == EXIT_VERSION_BINDING
     assert report["strategy_version"] == "v1" and report["version_binding"]["approved"] == APPROVED
-    assert report["version_binding"]["error"] and seen["replace"][0][1].error  # replace_stop decides restoration
+    assert (
+        report["version_binding"]["error"] and seen["replace"][0][1].error
+    )  # replace_stop decides restoration
     assert seen["sent"], "a binding failure always alerts"
 
 
@@ -221,7 +273,9 @@ def test_unbound_dry_run_still_reports_the_binding(monkeypatch):
 
 
 def test_incident_outranks_the_binding_code(monkeypatch):
-    report, _ = monitor(monkeypatch, None, outcome=Outcome(EXIT_UNPROTECTED, "replacement_and_restore_failed"))
+    report, _ = monitor(
+        monkeypatch, None, outcome=Outcome(EXIT_UNPROTECTED, "replacement_and_restore_failed")
+    )
     assert report["exit"] == EXIT_UNPROTECTED
 
 
@@ -245,6 +299,7 @@ def test_unknown_delivery_verdict_is_refused(monkeypatch):
 
 def test_unreadable_pins_still_verify_coverage_but_act_on_nothing(monkeypatch, tmp_path):
     from scripts import strategy_version
+
     monkeypatch.setattr(strategy_version, "PINS_FILE", tmp_path / "missing.json")
     naked = ([position("AMD")], [])
     report, seen = monitor(monkeypatch, "v1", book=naked)
@@ -257,8 +312,18 @@ def test_binding_failure_is_in_the_alert_text():
     import subprocess
 
     from scripts.protection_monitor import notify
+
     sent = []
-    report = {"observed_at": "t", "exit": 6, "coverage": {"issues": []}, "results": [], "holds": [],
-              "standing": [], "version_binding": {"approved": APPROVED, "error": "STRATEGY_VERSION is unset"}}
-    notify(report, run=lambda cmd, **kw: sent.append(cmd[-1]) or subprocess.CompletedProcess(cmd, 0))
+    report = {
+        "observed_at": "t",
+        "exit": 6,
+        "coverage": {"issues": []},
+        "results": [],
+        "holds": [],
+        "standing": [],
+        "version_binding": {"approved": APPROVED, "error": "STRATEGY_VERSION is unset"},
+    }
+    notify(
+        report, run=lambda cmd, **kw: sent.append(cmd[-1]) or subprocess.CompletedProcess(cmd, 0)
+    )
     assert "VERSION BINDING" in sent[0] and "unset" in sent[0]
