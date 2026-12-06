@@ -28,7 +28,7 @@ directory, or set `GRADING_FORCE=1` and call `run_grader.sh` directly.
 | File | Does |
 |---|---|
 | `run_pass.sh` | Runs the whole pass: graders, merge, tie-breaks, publish. |
-| `run_grader.sh <claude\|codex> <DIM> <SHA> <RUN_ID>` | One grader for one dimension, in a fresh clone. Uses the section 4 prompt, verbatim apart from the placeholders. |
+| `run_grader.sh <claude\|codex> <DIM> <SHA> <RUN_ID>` | One grader for one dimension, in a fresh clone. Uses the section 4 prompt, verbatim apart from the placeholders, from `prompts/grader.v1.txt` (tie-break: `prompts/tiebreak.v1.txt`). |
 | `run_tiebreak.sh <DIM> <SHA> <RUN_ID>` | Third grader for the criteria that split. It gets the criterion text and both evidence lists, never a verdict. |
 | `make_clone.sh <SHA> <DIR>` | Clone holding only the history of `<SHA>`: no remotes, no other refs, and no `docs/SCORECARD.md` or `docs/scorecard/`. |
 | `bin/gh` | The `gh` graders see. It allows only `gh run list` and `gh run view`. |

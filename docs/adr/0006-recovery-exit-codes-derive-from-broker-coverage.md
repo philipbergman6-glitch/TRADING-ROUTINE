@@ -24,10 +24,15 @@ verified stop rests and nothing changed; exit 4 means nothing changed and no
 uncovered position was observed. The success paths are unchanged: an OTO entry
 whose leg is still `held` is not an incident at submission.
 
+## Consequences
+
+Reusing reconciliation costs two extra GET calls per replacement and makes a
+position whose stop is `held`, `pending_cancel`, expired or short exit 8 as
+well; that is the intended conservatism — a repeat 8 is escalated to a human,
+a false 3 is not.
+
 ## Considered options
 
 Keeping a per-process flag and adding a "stops present" heuristic was
 rejected: a stop that is `held`, `pending_cancel`, expired or short would still
-have downgraded the incident. Reusing reconciliation costs two extra GET calls
-per replacement and makes those states exit 8 as well; that is the intended
-conservatism — a repeat 8 is escalated to a human, a false 3 is not.
+have downgraded the incident.

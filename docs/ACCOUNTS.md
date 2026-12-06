@@ -1,7 +1,7 @@
 # Broker accounts and profiles
 
 Two Alpaca **paper** accounts under one login, selected per invocation by
-account profile (see `CONTEXT.md`, ADR 0004). Keys are never recorded here;
+account profile (see `CONTEXT.md`, ADR 0014). Keys are never recorded here;
 only identifying fields. Both accounts use the same paper endpoint, which
 `scripts/alpaca.sh` hard-pins.
 

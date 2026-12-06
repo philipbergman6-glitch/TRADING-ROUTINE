@@ -4,6 +4,7 @@ Subcommands:
   unwrap RAW OUT            claude -p JSON envelope -> the grader object
   merge RUN_DIR RUBRIC DIM  merged report, or DIM.split.json when a split awaits a tie-break
   split-prompt SPLIT_JSON   the tie-break prompt's criteria block (no verdicts)
+  prompt TEMPLATE KEY=VALUE...  a prompts/ template with every {{KEY}} filled
   render RUN_DIR RUBRIC DEST DIM...  publish raw JSON + DIM.md under DEST
   escape FILE...            wrap literal values after key=/token: so the secret scan passes
 
@@ -117,6 +118,27 @@ def split_prompt(path):
         print("\n".join(f"- {e}" for e in s["evidence_2"]) + "\n")
 
 
+PLACEHOLDER = re.compile(r"\{\{([A-Z_]+)\}\}")
+
+
+def fill_prompt(template_path, pairs):
+    """The template at `template_path` with each {{KEY}} replaced by its value.
+    Hard-fails on a missing file, a placeholder with no value, or a value with
+    no placeholder, so a renamed variable cannot ship a half-filled prompt.
+    Values are inserted in one pass and never rescanned."""
+    try:
+        text = open(template_path, encoding="utf-8").read()
+    except OSError as e:
+        raise SystemExit(f"grading: prompt template unreadable: {e}")
+    if any("=" not in p for p in pairs):
+        raise SystemExit(f"grading: prompt values must be KEY=VALUE: {pairs}")
+    values = dict(p.split("=", 1) for p in pairs)
+    wanted = set(PLACEHOLDER.findall(text))
+    if wanted != set(values):
+        raise SystemExit(f"grading: {template_path} needs {sorted(wanted)}, got {sorted(values)}")
+    return PLACEHOLDER.sub(lambda m: values[m.group(1)], text)
+
+
 def _yn(v):
     return "—" if v is None else ("met" if v else "unmet")
 
@@ -189,6 +211,8 @@ def main(argv):
         merge(*args)
     elif cmd == "split-prompt":
         split_prompt(*args)
+    elif cmd == "prompt":
+        sys.stdout.buffer.write(fill_prompt(args[0], args[1:]).encode("utf-8"))
     elif cmd == "render":
         render(args[0], args[1], args[2], args[3:])
     elif cmd == "escape":
