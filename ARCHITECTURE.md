@@ -235,18 +235,24 @@ Enforced on midday trail/stop *changes* via `scripts/validate_stop_change.py`
   [#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40)
   (OPEN — do not invent PATCH).
 
-Deliberately **not** enforced, and named in `risk_engine.UNMECHANISED` rather
-than quietly dropped:
+Deliberately **not** enforced by the engine, and named in
+`risk_engine.UNMECHANISED` rather than quietly dropped (the per-rule class,
+Script or Judgement included, is the table in `docs/STRATEGY-SPEC.md` §2.1):
 
-- **Sector momentum**, **catalyst quality**, **patience over activity** —
-  judgments, not predicates.
+- **Sector momentum** and **patience over activity** — the Judgement class
+  (ADR 0015): the engine guards risk, the model owns selection. Each names
+  the rules that bound a bad call (3, 10, 14; and 12). **Catalyst quality** —
+  whether a catalyst is real is not checkable.
 - **The minimum-deployment backstop.** A safety layer refuses orders; it never
-  *compels* one. Enforcing a mandate to add risk belongs in the routines.
+  *compels* one. `scripts/deployment_status.py` computes the mandate and the
+  routines act on it (Script class).
 - **Cut losers at −7%** — an exit trigger evaluated against live prices, not a
-  property of a proposed order.
-- **Exit a sector after 2 failed trades** — mechanisable in principle, but
-  `TRADE-LOG.md` records no sector field, so it cannot be computed. Add the
-  field and this rule graduates into the engine.
+  property of a proposed order. `scripts/loss_cuts.py` computes the cut list
+  and midday STEP 3 closes each name (Script class); a scheduled check stays
+  structurally late.
+- **Exit a sector after 2 failed trades** — computed from broker fills by
+  `scripts/blotter.py --sector-streaks` and checked before every buy (Script
+  class).
 
 Knowing which rules were deliberately left to a human is as much a design
 decision as automating the rest.

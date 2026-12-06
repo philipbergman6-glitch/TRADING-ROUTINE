@@ -62,8 +62,9 @@ _EQUITY_SYMBOL = re.compile(r"^[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)?$")
 
 UNMECHANISED: dict[str, str] = {
     "sector_momentum": (
-        "Rule 9 'follow sector momentum' -- requires a judgment about which "
-        "sectors are leading. No sector data is recorded structurally."
+        "Rule 9 'follow sector momentum' -- Judgement class (ADR 0015): "
+        "selection, not safety; the engine guards risk, the model owns "
+        "selection. v1 never defines momentum. Bounded by rules 3, 10 and 14."
     ),
     "documented_catalyst": (
         "Entry checklist 'specific catalyst?' -- presence in RESEARCH-LOG is "
@@ -82,8 +83,9 @@ UNMECHANISED: dict[str, str] = {
         "the entry checklist, written in RESEARCH-LOG) is not checkable."
     ),
     "patience_over_activity": (
-        "Rule 11 -- a disposition, not a predicate. Deliberately left to the "
-        "operator."
+        "Rule 11 -- Judgement class (ADR 0015): a disposition, not a "
+        "predicate, deliberately left to the model. Bounded by rule 12's "
+        "forced add after 3 under-band sessions."
     ),
     "min_deployment_backstop": (
         "Rule 12 -- a mandate to ADD risk after 3 under-deployed sessions. "
@@ -92,9 +94,11 @@ UNMECHANISED: dict[str, str] = {
         "scripts/deployment_status.py (pre-market / market-open STEP 2c)."
     ),
     "cut_losers_at_7pct": (
-        "Rule 5 -- an exit trigger evaluated against live prices, not a "
-        "property of a proposed order. See required_trail_percent for the "
-        "mechanised half of stop management."
+        "Rule 5 -- Script class in v1: an exit trigger evaluated against live "
+        "prices, not a property of a proposed order. scripts/loss_cuts.py "
+        "computes the cut list from broker positions and midday STEP 3 must "
+        "close each listed symbol. Structurally late: a scheduled check "
+        "cannot fire at exactly -7%."
     ),
 }
 

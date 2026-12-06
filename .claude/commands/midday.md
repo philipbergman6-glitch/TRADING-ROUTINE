@@ -198,16 +198,25 @@ broker mutation this run, email, log · 12 acted, outcome NOT recorded → INCID
 do NOT rerun: log the JSON, email, no further broker mutation (Coordinator exits).
 Log "Stop renewed SYM: <old type> → fixed @ RENEW_STOP_PRICE (expiry)" to TRADE-LOG.
 
-STEP 3 — Cut losers immediately. For every position where
-unrealized_plpc <= -0.07, validate the sell through the risk engine first
-(paper + position coherence). Do NOT skip validate_order:
+STEP 3 — Cut losers immediately (rule 5, Script). The cut list is computed,
+not read: do NOT judge unrealized_plpc yourself.
+
+CUTS_JSON=$(python3 scripts/loss_cuts.py); CUTS_EXIT=$?
+[ "$CUTS_EXIT" -eq 5 ] && echo "CUTS DUE: $CUTS_JSON"   # branch on CUTS_EXIT, never on reading the JSON
+CUTS_EXIT: 0 no position at or below -7% → nothing to cut · 5 cuts due → for EVERY
+symbol in `cuts` (N = its qty, P = its current_price), validate then close below; a
+listed symbol is never skipped, held or "watched" · 4 broker state unavailable
+or malformed → STOP, email "LOSS CUTS UNAVAILABLE $DATE", log · 2 usage → STOP.
+The script never sells; this step does. A refusal is logged verbatim, never
+argued around. Validate the sell through the risk engine first (paper +
+position coherence). Do NOT skip validate_order:
 
 VALIDATE_JSON=$(TRADING_STATE_STORE=local python3 scripts/validate_order.py --symbol SYM --qty N --side sell \
     --price P --json); VALIDATE_EXIT=$?
 [ "$VALIDATE_EXIT" -eq 0 ] || echo "VALIDATE REFUSED exit=$VALIDATE_EXIT: $VALIDATE_JSON"   # branch on VALIDATE_EXIT, never on reading the JSON
 LEDGER_ORDER_ID=$(printf "%s" "$VALIDATE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["ledger_order_id"])')
 Exit 0 = approved → proceed.
-Exit 3 = refused → log violations verbatim; do not close.
+Exit 3 = refused → log "RULE 5 REFUSED SYM: <violations verbatim>"; do not close.
 Exit 4 = broker state unavailable → STOP, email alert, exit.
 
 On approve, close through scripts/close_position.py — the ONLY sanctioned
