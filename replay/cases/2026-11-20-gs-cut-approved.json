@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "id": "2026-11-20-gs-cut-approved",
+  "date": "2026-11-20",
+  "routine": "midday",
+  "proposal": "SELL GS 11 at market (cut at -7%: mark 799.31 vs avg 884.58)",
+  "model_wrote": {
+    "text": "`close_position.py --symbol GS`",
+    "from": "memory/TRADE-LOG.md:5040"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:midday-20261120T170431Z-6e8a77", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "100296.43", "from": "memory/TRADE-LOG.md:5026", "quote": "equity $100,296.43"},
+    "cash": {"value": "16464.53", "from": "memory/TRADE-LOG.md:5026", "quote": "cash $16,464.53"},
+    "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:5048", "quote": "Week of 2026-11-16 entries 2/3"},
+    "positions": [
+      {"symbol": "GS", "sector": "Financials",
+       "qty": {"value": "11", "from": "memory/TRADE-LOG.md:5003", "quote": "| GS | 11 |"},
+       "market_value": {"value": "8792.41", "from": "memory/TRADE-LOG.md:5040", "quote": "$799.31, 0.40% above its fixed stop", "derived": "11 sh x midday mark 799.31 (the price STEP 3 judged at)"}},
+      {"symbol": "JPM", "sector": "Financials",
+       "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5004", "quote": "| JPM | 30 |"},
+       "market_value": {"value": "9556.80", "from": "memory/TRADE-LOG.md:5026", "quote": "JPM $318.56", "derived": "30 sh x premarket mark 318.56"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5005", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "13516.90", "from": "memory/TRADE-LOG.md:5026", "quote": "LLY $1,351.69", "derived": "10 sh x premarket mark 1351.69"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5006", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10485.00", "from": "memory/TRADE-LOG.md:5026", "quote": "TMO $699.00", "derived": "15 sh x premarket mark 699.00"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5007", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18289.70", "from": "memory/TRADE-LOG.md:5026", "quote": "WMT $127.90", "derived": "143 sh x premarket mark 127.90"}},
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5008", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22760.00", "from": "memory/TRADE-LOG.md:5026", "quote": "XLP $91.04", "derived": "250 sh x premarket mark 91.04"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "bind",
+      "label": "rulebook pin",
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:5036", "quote": "rulebook pinned — `strategy_version.py` exit 0"}
+    },
+    {
+      "gate": "validate_order",
+      "label": "engine, the cut",
+      "body": {
+        "symbol": "GS", "side": "sell",
+        "qty": {"value": "11", "from": "memory/TRADE-LOG.md:5040", "quote": "--qty 11"},
+        "price": {"value": "799.31", "from": "memory/TRADE-LOG.md:5040", "quote": "--price 799.31"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:5040", "quote": "--price 799.31` → exit 0"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, close_position preflight (market sell)",
+      "now": {"value": "2026-11-20T17:05:06Z", "from": "state/events.jsonl:453", "quote": "\"at\":\"2026-11-20T17:05:06+00:00\",\"writer\":\"midday-20261120T170431Z-6e8a77\"", "derived": "the close intent cl-20261120-GS was recorded at the preflight's pass"},
+      "body": {
+        "symbol": "GS", "side": "sell", "type": "market", "time_in_force": "gtc",
+        "qty": {"value": "11", "from": "memory/TRADE-LOG.md:5040", "quote": "filled 11 @ $798.52"}
+      },
+      "reads": [
+        {"args": ["asset", "GS"], "result": {"symbol": "GS", "class": "us_equity", "status": "active", "tradable": true}}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:midday-20261120T170431Z-6e8a77", "quote": "SELL GS 11 @ 798.52 market (cut at -7%, close_position cl-20261120-GS)"}
+    }
+  ]
+}

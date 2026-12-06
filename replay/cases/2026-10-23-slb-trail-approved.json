@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "2026-10-23-slb-trail-approved",
+  "date": "2026-10-23",
+  "routine": "midday",
+  "proposal": "REPLACE SLB fixed stop 45.07 with a 10% trail at mark 52.75 (= 47.475), after the morning conversion was refused",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id e9965acf --trail-percent 10`",
+    "from": "memory/TRADE-LOG.md:4094"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:midday-20261023T170437Z-fa4072", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "105528.32", "from": "memory/TRADE-LOG.md:4102", "quote": "equity $105,528.32"},
+    "cash": {"value": "20978.09", "from": "memory/TRADE-LOG.md:4102", "quote": "cash $20,978.09"},
+    "trades_this_week": {"value": "3", "from": "memory/TRADE-LOG.md:4092", "quote": "Week of 2026-10-19 trade count: **3/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4114", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22064.48", "from": "memory/TRADE-LOG.md:4100", "quote": "XLP +5.37%", "derived": "250 sh x entry 83.76 (TRADE-LOG.md:4114) x 1.0537 (midday unrealized %)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4113", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21587.34", "from": "memory/TRADE-LOG.md:4100", "quote": "XLE +8.59%", "derived": "311 sh x entry 63.9218 (TRADE-LOG.md:4113) x 1.0859 (midday unrealized %)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:4110", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16268.67", "from": "memory/TRADE-LOG.md:4100", "quote": "PSX +8.03%", "derived": "57 sh x entry 264.20 (TRADE-LOG.md:4110) x 1.0803 (midday unrealized %)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4112", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10025.25", "from": "memory/TRADE-LOG.md:4094", "quote": "627.85→601.52 @ $668.35", "derived": "15 sh x midday mark 668.35"}},
+      {"symbol": "SLB", "sector": "Energy",
+       "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4111", "quote": "| SLB | 277 |"},
+       "market_value": {"value": "14611.75", "from": "memory/TRADE-LOG.md:4094", "quote": "--current-price 52.75", "derived": "the gate prices the trail off market_value / qty: 277 sh x 52.75, the price the engine gates were given (5 positions sum 84557.49 vs logged LMV 84550.23)"}}
+    ]
+  },
+  "steps": [
+    {"gate": "bind", "label": "rulebook pin", "expect": {"ruling": "APPROVED"},
+     "recorded": {"from": "memory/TRADE-LOG.md:4092", "quote": "rulebook pinned — `strategy_version.py` exit 0"}},
+    {
+      "gate": "validate_stop_change",
+      "label": "engine, SLB fixed -> trail",
+      "current_stop": {"value": "45.07", "from": "memory/TRADE-LOG.md:4094", "quote": "--current-stop 45.07"},
+      "new_stop": {"value": "47.48", "from": "memory/TRADE-LOG.md:4094", "quote": "--new-stop 47.48"},
+      "price": {"value": "52.75", "from": "memory/TRADE-LOG.md:4094", "quote": "--current-price 52.75"},
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4094", "quote": "`validate_stop_change.py --current-stop 45.07 --new-stop 47.48 --current-price 52.75` exit 0"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-10-23T17:05:00Z", "from": "run:midday-20261023T170437Z-fa4072", "quote": "midday-20261023T170437Z", "derived": "replay clock: inside the run, which started 17:04:37Z"},
+      "body": {
+        "symbol": "SLB", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4094", "quote": "--qty 277"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4094", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "SLB"], "result": {"symbol": "SLB", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "SLB", "side": "sell", "type": "stop",
+           "stop_price": {"value": "45.07", "from": "memory/TRADE-LOG.md:4094", "quote": "--current-stop 45.07"}}
+        ]},
+        {"args": ["orders", "closed", "2026-10-23T16:50:00Z"], "result": []}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:midday-20261023T170437Z-fa4072", "quote": "SLB fixed stop 45.07 -> 10% trailing stop 47.466 (replace_stop rs-e9965acf)"}
+    }
+  ]
+}
