@@ -79,7 +79,10 @@ bash scripts/perplexity.sh "<query>" for each:
 - News on any currently-held ticker
 
 If Perplexity exits 3, fall back to native WebSearch and note the
-fallback in the log entry.
+fallback in the log entry. If it exits 2, its prompt file
+(prompts/perplexity-system.v1.txt) is missing or empty: a repo defect, not
+an outage. Do NOT fall back; STOP, email "PERPLEXITY PROMPT MISSING $DATE",
+and exit.
 
 STEP 4 — Write a dated entry to memory/RESEARCH-LOG.md:
 - Account snapshot (equity, cash, buying power, daytrade count)
