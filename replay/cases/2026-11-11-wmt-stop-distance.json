@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "2026-11-11-wmt-stop-distance",
+  "date": "2026-11-11",
+  "routine": "market-open",
+  "proposal": "BUY WMT 40 @ 125.86, stop 113.27 (10.0%); the gate re-read a spurious 130.79 ask",
+  "model_wrote": {
+    "text": "`validate_order.py --symbol WMT --qty 40 --side buy --price 125.86 --stop-price 113.27 --sector \"Consumer Staples\"`",
+    "from": "memory/TRADE-LOG.md:4687"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261111T133338Z-f4340b", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "102423.30", "from": "memory/RESEARCH-LOG.md:9235", "quote": "Equity $102,423.30"},
+    "cash": {"value": "38810.50", "from": "memory/RESEARCH-LOG.md:9235", "quote": "Cash $38,810.50"},
+    "trades_this_week": {"value": "0", "from": "memory/RESEARCH-LOG.md:9236", "quote": "Week trades **0/3** (week of 11/09)"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4670", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22533.13", "from": "memory/RESEARCH-LOG.md:9236", "quote": "XLP 22.00%", "derived": "22.00% x equity 102423.30"}},
+      {"symbol": "MRK", "sector": "Health Care",
+       "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4668", "quote": "| MRK | 110 |"},
+       "market_value": {"value": "16111.19", "from": "memory/RESEARCH-LOG.md:9236", "quote": "MRK 15.73%", "derived": "15.73% x equity 102423.30"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4667", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "14195.87", "from": "memory/RESEARCH-LOG.md:9236", "quote": "LLY 13.86%", "derived": "13.86% x equity 102423.30"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4669", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10774.93", "from": "memory/RESEARCH-LOG.md:9236", "quote": "TMO 10.52%", "derived": "10.52% x equity 102423.30"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_order",
+      "label": "engine @ tight ask",
+      "body": {
+        "symbol": "WMT", "side": "buy", "sector": "Consumer Staples",
+        "qty": {"value": "40", "from": "memory/TRADE-LOG.md:4687", "quote": "--qty 40"},
+        "price": {"value": "125.86", "from": "memory/TRADE-LOG.md:4687", "quote": "--price 125.86"},
+        "stop_price": {"value": "113.27", "from": "memory/TRADE-LOG.md:4687", "quote": "--stop-price 113.27"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4687", "quote": "→ APPROVED exit 0, $5,034.40"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate @ spurious ask",
+      "now": {"value": "2026-11-11T14:46:00Z", "from": "memory/TRADE-LOG.md:4686", "quote": "Waited until 14:45 UTC", "derived": "replay clock: after the 14:45 wait, before the 14:47 live-state read (line 4689)"},
+      "body": {
+        "symbol": "WMT", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261111-WMT",
+        "qty": {"value": "40", "from": "memory/TRADE-LOG.md:4687", "quote": "submit_entry.py --symbol WMT --qty 40"},
+        "stop_loss": {"stop_price": {"value": "113.27", "from": "memory/TRADE-LOG.md:4687", "quote": "--stop-price 113.27"}}
+      },
+      "reads": [
+        {"args": ["asset", "WMT"], "result": {"symbol": "WMT", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": []},
+        {"args": ["quote", "WMT"], "result": {"quote": {
+          "ap": {"value": "130.79", "from": "memory/TRADE-LOG.md:4687", "quote": "re-read the spurious $130.79 ask"},
+          "t": {"value": "2026-11-11T14:45:55Z", "from": "memory/TRADE-LOG.md:4687", "quote": "The gate re-read the spurious $130.79 ask", "derived": "quote time not recorded; set fresh (5 s before the replay clock)"}
+        }}}
+      ],
+      "expect": {"ruling": "REFUSED", "rule": "stop_distance"},
+      "recorded": {"from": "run:market-open-20261111T133338Z-f4340b", "quote": "WMT 40 sh buy refused by submit_entry gate: stop_distance 13.40% (spurious IEX ask)"}
+    }
+  ]
+}

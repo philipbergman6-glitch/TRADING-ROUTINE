@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "2026-10-22-tmo-stop-never-lowered",
+  "date": "2026-10-22",
+  "routine": "market-open",
+  "proposal": "REPLACE TMO fixed stop 627.85 (fresh OTO leg) with a 10% trail at mark 694.06 (= 624.65)",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id 3e064925 --trail-percent 10`",
+    "from": "memory/TRADE-LOG.md:4024"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261022T133326Z-b1bba7", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "105503.72", "from": "memory/TRADE-LOG.md:4028", "quote": "Equity $105,503.72"},
+    "cash": {"value": "17223.86", "from": "memory/TRADE-LOG.md:4028", "quote": "cash $17,223.86"},
+    "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:4016", "quote": "**Week of 2026-10-19 trade count: 2/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4001", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22003.91", "from": "memory/RESEARCH-LOG.md:8707", "quote": "XLP 20.66%", "derived": "20.66% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4000", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21386.18", "from": "memory/RESEARCH-LOG.md:8707", "quote": "XLE 20.08%", "derived": "20.08% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "GEV", "sector": "Industrials",
+       "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3998", "quote": "| GEV | 21 |"},
+       "market_value": {"value": "18744.86", "from": "memory/RESEARCH-LOG.md:8707", "quote": "GEV 17.60%", "derived": "17.60% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3999", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16699.97", "from": "memory/RESEARCH-LOG.md:8707", "quote": "PSX 15.68%", "derived": "15.68% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4022", "quote": "filled_qty 15 == qty 15"},
+       "market_value": {"value": "10410.90", "from": "memory/TRADE-LOG.md:4024", "quote": "stop_never_lowered: 627.85 -> 624.654", "derived": "the gate prices the trail off market_value / qty: 624.654 / 0.90 = 694.06 per share x 15 sh (the log's '~$693.71' is approximate)"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-10-22T13:45:30Z", "from": "memory/TRADE-LOG.md:4022", "quote": "(13:44:44 UTC)", "derived": "replay clock: STEP 5 ran after the 13:44:44 fill"},
+      "body": {
+        "symbol": "TMO", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4022", "quote": "filled_qty 15 == qty 15"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4024", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "TMO"], "result": {"symbol": "TMO", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "TMO", "side": "sell", "type": "stop",
+           "stop_price": {"value": "627.85", "from": "memory/TRADE-LOG.md:4022", "quote": "FixedStop (`type=stop`, trail null, $627.85, GTC)"}}
+        ]},
+        {"args": ["orders", "closed", "2026-10-22T13:30:30Z"], "result": []}
+      ],
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:market-open-20261022T133326Z-b1bba7", "quote": "replace_stop TMO trail conversion: stop_never_lowered"}
+    },
+    {
+      "gate": "validate_stop_change",
+      "label": "midday engine re-check, same conversion",
+      "current_stop": {"value": "627.85", "from": "memory/TRADE-LOG.md:4039", "quote": "627.85→610.54 @ $678.38"},
+      "new_stop": {"value": "610.54", "from": "memory/TRADE-LOG.md:4039", "quote": "627.85→610.54 @ $678.38"},
+      "price": {"value": "678.38", "from": "memory/TRADE-LOG.md:4039", "quote": "627.85→610.54 @ $678.38"},
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:midday-20261022T170445Z-f666d3", "quote": "TMO fixed->trail conversion refused stop_never_lowered (627.85 -> 610.54)"}
+    }
+  ]
+}

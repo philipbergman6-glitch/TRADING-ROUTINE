@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "2026-11-20-avgo-max-positions",
+  "date": "2026-11-20",
+  "routine": "pre-market",
+  "proposal": "BUY AVGO 27 @ 346.65, stop 311.99 (book already 6/6, 83.6% deployed): second contingent idea",
+  "model_wrote": {
+    "text": "**Broadcom (AVGO)** — Info Tech. Catalyst: AI-networking demand (AMD/AVGO cited on AI-demand optimism)",
+    "from": "memory/RESEARCH-LOG.md:9505"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:pre-market-20261120T113312Z-ebd10c", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "100395.04", "from": "memory/RESEARCH-LOG.md:9489", "quote": "Equity $100,395.04"},
+    "cash": {"value": "16464.53", "from": "memory/RESEARCH-LOG.md:9489", "quote": "Cash $16,464.53"},
+    "trades_this_week": {"value": "2", "from": "memory/RESEARCH-LOG.md:9490", "quote": "Week trades **2/3** (week of 11/16)"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5008", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22719.40", "from": "memory/RESEARCH-LOG.md:9490", "quote": "XLP 22.63%", "derived": "22.63% x equity 100395.04"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5007", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18332.13", "from": "memory/RESEARCH-LOG.md:9490", "quote": "WMT 18.26%", "derived": "18.26% x equity 100395.04"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5005", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "13563.37", "from": "memory/RESEARCH-LOG.md:9490", "quote": "LLY 13.51%", "derived": "13.51% x equity 100395.04"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5006", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10370.81", "from": "memory/RESEARCH-LOG.md:9490", "quote": "TMO 10.33%", "derived": "10.33% x equity 100395.04"}},
+      {"symbol": "JPM", "sector": "Financials",
+       "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5004", "quote": "| JPM | 30 |"},
+       "market_value": {"value": "9668.04", "from": "memory/RESEARCH-LOG.md:9490", "quote": "JPM 9.63%", "derived": "9.63% x equity 100395.04"}},
+      {"symbol": "GS", "sector": "Financials",
+       "qty": {"value": "11", "from": "memory/TRADE-LOG.md:5003", "quote": "| GS | 11 |"},
+       "market_value": {"value": "9286.54", "from": "memory/RESEARCH-LOG.md:9490", "quote": "GS 9.25%", "derived": "9.25% x equity 100395.04"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_order",
+      "label": "engine (idea check)",
+      "body": {
+        "symbol": "AVGO", "side": "buy", "sector": "Information Technology",
+        "qty": {"value": "27", "from": "memory/RESEARCH-LOG.md:9505", "quote": "AVGO --qty 27"},
+        "price": {"value": "346.65", "from": "memory/RESEARCH-LOG.md:9505", "quote": "--price 346.65"},
+        "stop_price": {"value": "311.99", "from": "memory/RESEARCH-LOG.md:9505", "quote": "--stop-price 311.99"}
+      },
+      "expect": {"ruling": "REFUSED", "rule": ["max_positions", "max_deployment_pct"]},
+      "recorded": {"from": "run:pre-market-20261120T113312Z-ebd10c", "quote": "validate_order AVGO 27 buy (idea check): max_positions, max_deployment_pct"}
+    }
+  ]
+}

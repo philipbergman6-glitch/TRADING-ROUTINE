@@ -8,8 +8,8 @@
     python3 scripts/build_brain_index.py --refusals 2026-10   # every refusal in a month
 
 First slice of the brain (map #169, ticket #174): the committed record joined
-per symbol and per UTC date. No trade id yet (that is ADR 0014, ticket #172);
-the join key is (symbol, date).
+per symbol and per UTC date. No trade id (ticket #172, closed not-planned, no
+ADR); the join key is (symbol, date).
 
 Sources and what is taken from each:
   memory/RESEARCH-LOG.md   dated entry headers; symbols named in the entry,

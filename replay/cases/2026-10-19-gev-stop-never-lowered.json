@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "2026-10-19-gev-stop-never-lowered",
+  "date": "2026-10-19",
+  "routine": "market-open",
+  "proposal": "REPLACE GEV fixed stop 838.79 (fresh OTO leg) with a 10% trail at mark 928.105 (= 835.29)",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id 41858b3e --trail-percent 10`",
+    "from": "memory/TRADE-LOG.md:3876"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261019T133552Z-91d245", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "107252.15", "from": "memory/TRADE-LOG.md:3880", "quote": "Equity $107,252.15"},
+    "cash": {"value": "21583.75", "from": "memory/TRADE-LOG.md:3880", "quote": "cash $21,583.75"},
+    "trades_this_week": {"value": "1", "from": "memory/TRADE-LOG.md:3868", "quote": "**Week of 2026-10-19 trade count: 1/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:3845", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "21822.62", "from": "memory/RESEARCH-LOG.md:8595", "quote": "XLP 20.44%", "derived": "20.44% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:3844", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21085.95", "from": "memory/RESEARCH-LOG.md:8595", "quote": "XLE 19.75%", "derived": "19.75% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3843", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16580.50", "from": "memory/RESEARCH-LOG.md:8595", "quote": "PSX 15.53%", "derived": "15.53% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "MPC", "sector": "Energy",
+       "qty": {"value": "13", "from": "memory/TRADE-LOG.md:3842", "quote": "| MPC | 13 |"},
+       "market_value": {"value": "6149.62", "from": "memory/RESEARCH-LOG.md:8595", "quote": "MPC 5.76%", "derived": "5.76% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "GEV", "sector": "Industrials",
+       "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3874", "quote": "filled_qty 21 == qty 21"},
+       "market_value": {"value": "19490.205", "from": "memory/TRADE-LOG.md:3876", "quote": "stop_never_lowered: 838.79 -> 835.2945", "derived": "the gate prices the trail off market_value / qty: 835.2945 / 0.90 = 928.105 per share x 21 sh"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-10-19T13:39:00Z", "from": "memory/TRADE-LOG.md:3874", "quote": "(13:38:12 UTC)", "derived": "replay clock: STEP 5 ran after the 13:38:12 fill"},
+      "body": {
+        "symbol": "GEV", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3874", "quote": "filled_qty 21 == qty 21"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:3876", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "GEV"], "result": {"symbol": "GEV", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "GEV", "side": "sell", "type": "stop",
+           "stop_price": {"value": "838.79", "from": "memory/TRADE-LOG.md:3874", "quote": "FixedStop (`type=stop`, trail null, $838.79, GTC)"}}
+        ]},
+        {"args": ["orders", "closed", "2026-10-19T13:24:00Z"], "result": []}
+      ],
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:market-open-20261019T133552Z-91d245", "quote": "replace_stop GEV fixed->10% trail: stop_never_lowered 838.79 -> 835.2945"}
+    },
+    {
+      "gate": "validate_stop_change",
+      "label": "midday engine re-check, same conversion",
+      "current_stop": {"value": "838.79", "from": "memory/TRADE-LOG.md:3891", "quote": "838.79→824.25 @ $915.835"},
+      "new_stop": {"value": "824.25", "from": "memory/TRADE-LOG.md:3891", "quote": "838.79→824.25 @ $915.835"},
+      "price": {"value": "915.835", "from": "memory/TRADE-LOG.md:3891", "quote": "838.79→824.25 @ $915.835"},
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:midday-20261019T171051Z-67d107", "quote": "GEV fixed->10% trail conversion: stop_never_lowered (838.79->824.25), held"}
+    }
+  ]
+}
