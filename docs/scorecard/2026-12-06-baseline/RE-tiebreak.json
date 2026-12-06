@@ -1,0 +1,47 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "RE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE4",
+   "met": true,
+   "evidence": [
+    "$ rg -n -- '-X (POST|DELETE|PATCH)' scripts/alpaca.sh -> 254: -X POST -d \"$body\" \"$API/orders\" | 258: -X DELETE \"$API/orders/$oid\" | 261: -X DELETE \"$API/orders\" | 265: -X DELETE \"$API/positions/$sym\" | 268: -X DELETE \"$API/positions\"  (these are the only broker writes: subcommands order, cancel, cancel-all, close, close-all)",
+    "scripts/alpaca.sh:4@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (set -euo pipefail)",
+    "scripts/alpaca.sh:116-130@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (case order|close|close-all|cancel|cancel-all: exit 5 without ALPACA_RISK_OK=1, then python3 validate_mutation.py \"$cmd\" before any write)",
+    "scripts/validate_mutation.py:35@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (imports validate_order, validate_stop_change, validate_stop_placement, validate_stop_renewal from risk_engine)",
+    "scripts/validate_mutation.py:152@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (bulk cancel-all/close-all refused)",
+    "scripts/validate_mutation.py:104-109@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (stop placement/change/renewal through engine)",
+    "scripts/validate_mutation.py:250-255@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (order/close through engine validate_order)",
+    "scripts/validate_mutation.py:150-192@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (cancel: engine strategy-version binding, order identity, cancelable status, paper account, held-position check)",
+    "$ env -i PATH=<fake-curl dir>:$PATH ALPACA_API_KEY=k ALPACA_SECRET_KEY=s ALPACA_RISK_OK=1 bash scripts/alpaca.sh <cmd> <arg> -> order {} exit 3 'REFUSED mutation: strategy version binding failed ...'; cancel abc exit 3 (same); cancel-all x exit 3 'REFUSED mutation: bulk mutations are disabled'; close-all x exit 3 (same); close AAPL exit 3 (binding failed). The fake curl logged no call in any of these runs.",
+    "$ ... bash scripts/alpaca.sh order '{}' (no ALPACA_RISK_OK) -> 'REFUSING: mutating command 'order' requires risk-engine approval.' no flag exit 5",
+    "scripts/replace_stop.py:105-111@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (mutate() = subprocess bash alpaca.sh <cmd>; the default run= for submit_entry.py:96, close_position.py:113, replace_stop.py:139, coordinator.py:1061, protection_monitor.py:134)",
+    "scripts/coordinator.py:778-818@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (Session.run/post call self._run = mutate; call sites coordinator.py:707/797/814, replace_stop.py:248/293/301, close_position.py:240/280, submit_entry.py:178)",
+    "routines/market-open.md:60@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, routines/midday.md:59@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, .claude/commands/market-open.md:61@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, .claude/commands/midday.md:61@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, .claude/commands/trade.md:76@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (each: ALPACA_RISK_OK=1 bash scripts/alpaca.sh order \"$ORDER_JSON\")",
+    "$ grep -rnlE 'paper-api|api\\.alpaca|-X (POST|DELETE|PATCH)|APCA-API' --exclude-dir=tests --exclude-dir=.git . -> outside alpaca.sh, only reads or non-broker hits: scripts/heartbeat.py:220-222 (urllib GET /calendar), scripts/email.sh:74 (POST $API/emails), dispatcher/setup.sh:225 (GitHub API), validate_order.py:236 (endpoint compare), workflow env lines, docs"
+   ],
+   "note": "I found the following mutation call sites. Python: submit_entry.py:178, close_position.py:240/280, replace_stop.py:248/293/301, coordinator.py:707/797/814 and protection_monitor recovery. Prompts: the 2 routines and 3 command files. All of them go through mutate()/Session.run or call alpaca.sh directly, and alpaca.sh's gate runs validate_mutation.py, which calls risk_engine, before any write. No other code path writes to the broker. One limit: a single cancel gets only the gate's version-binding, identity and position checks, because the engine has no cancel rule. Cancel-all and close-all are refused outright."
+  },
+  {
+   "id": "RE7",
+   "met": false,
+   "evidence": [
+    "README.md:9@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (links ARCHITECTURE.md and docs/STRATEGY-SPEC.md)",
+    "ARCHITECTURE.md:238-249@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (Deliberately not enforced, each with a reason: sector momentum, catalyst quality, patience, min-deployment backstop, cut losers at -7%, sector exit after 2 failures)",
+    "risk_engine/engine.py:63-100@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (UNMECHANISED gives reasons for sector_momentum, documented_catalyst, sector_exit, composition waiver truth, patience, min_deployment, cut_losers. It has no entry for the target or the sector checklist item.)",
+    "docs/STRATEGY-SPEC.md:107@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (checklist 'catalyst, sector, stop 10%, target >= 2:1' classed Advisory. The only reason given is UNMECHANISED[\"documented_catalyst\"], which covers the catalyst.)",
+    "$ env -i PATH=\"$PATH\" python3 -BS -c 'from risk_engine import *; p=OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90); print(\"target field:\", \"target\" in p.__dataclass_fields__, \"approved:\",validate_order(p,PortfolioState(1000,1000,True,())).approved)' -> target field: False approved: True",
+    "$ grep -rnE '2:1|reward|target' ARCHITECTURE.md docs/STRATEGY-SPEC.md README.md docs/adr/*.md -> for v1, only STRATEGY-SPEC.md:107 (Advisory, no reason). Lines 171/259 cover the proposed v2 rule 15, not why v1 leaves the target unenforced."
+   ],
+   "note": "Most unenforced rules are listed with a reason in docs reachable from the README. The v1 entry-checklist item 'target >= 2:1' is not: the engine has no target field and approves a buy without one. The spec marks the item Advisory but never says why it is unenforced, and the same goes for the checklist's 'sector' item. One unenforced rule without a reason makes this criterion unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "RE7: in ARCHITECTURE.md's 'Deliberately not enforced' list and in UNMECHANISED, add the v1 entry-checklist 'target >= 2:1' and 'sector' items, each with why it is left to the routine"
+ ]
+}

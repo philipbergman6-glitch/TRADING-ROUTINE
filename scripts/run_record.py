@@ -37,13 +37,14 @@ from pathlib import Path
 from typing import Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scripts import refusal_inputs  # noqa: E402
 from scripts.state_store import (EXIT_STORE_UNAVAILABLE, GitError, StateStore,  # noqa: E402
                                  StoreUnavailable, local_store, new_event, store_branch, validate)
 
 EXIT_OK, EXIT_USAGE = 0, 2
 # The run id `start` minted, kept in the checkout's git directory: never
 # committed, and survives the routines' `git reset --hard`.
-CURRENT_RUN = "trading-routine-run.json"
+CURRENT_RUN = refusal_inputs.CURRENT_RUN  # "trading-routine-run.json"
 
 KIND = "run"
 CLAUDE_ROUTINES = frozenset({"pre-market", "market-open", "midday", "daily-summary", "weekly-review"})
@@ -64,6 +65,9 @@ START_FIELDS = ("op", "run", "routine", "trigger", "code_sha", "code_subject", "
                 "rulebook_version", "rulebook_sha256", "rulebook_pinned", "command_file",
                 "command_sha256", "model_id", "model_source", "host_ref")
 FINISH_FIELDS = ("op", "run", "outcome", *LISTS, "intents")
+# Added 2026-12 (#255): finish lines written since carry it; older ones do not.
+OPTIONAL_FINISH_FIELDS = ("refusal_inputs",)
+MAX_REFUSAL_INPUTS = 20
 
 RUN_ID = re.compile(r"([a-z-]+)-(\d{8}T\d{6}Z)-([0-9a-f]{6})")
 SHA1 = re.compile(r"[0-9a-f]{40}")
@@ -93,6 +97,9 @@ class Run:
     refusals: tuple[str, ...] = ()
     incidents: tuple[str, ...] = ()
     intents: tuple[str, ...] = ()
+    # The inputs each gate refusal judged (scripts/refusal_inputs.py); () for
+    # runs finished before #255 and for runs whose gates refused nothing.
+    refusal_inputs: tuple[dict, ...] = ()
 
 
 def outcome_of(*, actions, refusals, incidents) -> str:
@@ -122,6 +129,20 @@ def _texts(event: dict, field: str, pattern: re.Pattern | None = None) -> tuple[
     return tuple(value)
 
 
+def _refusal_inputs(event: dict) -> tuple[dict, ...]:
+    records = event.get("refusal_inputs", [])
+    if not isinstance(records, list) or len(records) > MAX_REFUSAL_INPUTS:
+        _bad(event, f"'refusal_inputs' must be a list of at most {MAX_REFUSAL_INPUTS} records")
+    for record in records:
+        try:
+            refusal_inputs.validate_record(record)
+        except refusal_inputs.MalformedRefusalInputs as exc:
+            _bad(event, str(exc))
+        if record["run"] != event["run"]:
+            _bad(event, f"refusal inputs of run {record['run']!r} on another run's finish")
+    return tuple(records)
+
+
 def validate_line(event: dict) -> dict:
     """Return a run line if its fields are exactly right for its op, else raise."""
     op = event.get("op")
@@ -129,6 +150,8 @@ def validate_line(event: dict) -> dict:
     if fields is None:
         _bad(event, f"'op' must be start or finish, got {op!r}")
     keys, want = set(event), set(ENVELOPE) | set(fields)
+    if op == "finish":
+        want |= keys & set(OPTIONAL_FINISH_FIELDS)
     if keys != want:
         _bad(event, f"fields missing {sorted(want - keys)}, unexpected {sorted(keys - want)}")
     run = event["run"]
@@ -140,6 +163,7 @@ def validate_line(event: dict) -> dict:
     if op == "finish":
         lists = {f: _texts(event, f) for f in LISTS}
         _texts(event, "intents", INTENT_ID)
+        _refusal_inputs(event)
         if event["outcome"] != outcome_of(**lists):
             _bad(event, f"outcome {event['outcome']!r} contradicts its lists "
                         f"(expected {outcome_of(**lists)!r})")
@@ -201,7 +225,8 @@ def fold(events: list[dict]) -> list[Run]:
             _bad(event, "finish is earlier than its start")
         runs[run_id] = Run(current.run, current.routine, current.trigger, current.started_at,
                            current.start, event["at"], event["outcome"],
-                           *(tuple(event[f]) for f in (*LISTS, "intents")))
+                           *(tuple(event[f]) for f in (*LISTS, "intents")),
+                           tuple(event.get("refusal_inputs", ())))
     return list(runs.values())
 
 
@@ -345,12 +370,27 @@ def finish(store: StateStore, repo: Path, *, run: str | None, actions: list[str]
             raise Usage("no run started in this checkout; pass --run <id>") from None
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise Usage(f"unreadable {current}: {exc}") from None
-    line = new_event(KIND, run, op="finish", run=run,
-                     outcome=outcome_of(actions=actions, refusals=refusals, incidents=incidents),
-                     actions=actions, refusals=refusals, incidents=incidents, intents=intents)
+    # What the gates recorded for this run (#255). They ride on the finish but
+    # never stop it: a set the store would refuse is dropped with a warning.
+    recorded = refusal_inputs.take_pending(repo, run)
+    if len(recorded) > MAX_REFUSAL_INPUTS:
+        print(f"REFUSAL INPUTS: kept the first {MAX_REFUSAL_INPUTS} of {len(recorded)}", file=sys.stderr)
+        recorded = recorded[:MAX_REFUSAL_INPUTS]
+    fields = dict(op="finish", run=run,
+                  outcome=outcome_of(actions=actions, refusals=refusals, incidents=incidents),
+                  actions=actions, refusals=refusals, incidents=incidents, intents=intents)
     snap = _stored(store)
-    store.commit(snap, [_checked(line, snap.events)], writer=run, intent="run-finish")
+    line = new_event(KIND, run, **fields, refusal_inputs=recorded)
+    try:
+        line = _checked(line, snap.events)
+    except Usage as exc:
+        if not recorded:
+            raise
+        print(f"REFUSAL INPUTS DROPPED from the finish: {exc}", file=sys.stderr)
+        line = _checked(new_event(KIND, run, **fields, refusal_inputs=[]), snap.events)
+    store.commit(snap, [line], writer=run, intent="run-finish")
     current.unlink(missing_ok=True)
+    refusal_inputs.clear_pending(repo)
     return line
 
 

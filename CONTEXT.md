@@ -213,6 +213,13 @@ proposals apart from the monitor's own: only the first show the model being
 overruled.
 _Avoid_: rejection (the broker's word for an order it turns down), block, veto
 
+**Refusal inputs**:
+Exactly what a gate judged when it refused: the proposal, the broker's
+answers (the quote and its time among them), the portfolio, the gate's clock
+and the rules named. Carried on the run record's finish; enough to replay the
+refusal offline unchanged (ADR 0012).
+_Avoid_: refusal context, snapshot (a snapshot is broker state alone)
+
 ### Execution identity
 
 **Intent**:

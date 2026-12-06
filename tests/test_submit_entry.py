@@ -58,7 +58,7 @@ def coordinated(tmp_path, monkeypatch):
     bare-repo store: these tests pin the broker-side identity rules. The store's
     part is in tests/test_coordinated_helpers.py."""
     monkeypatch.setattr(coordinator, "open_store", fresh_stores(tmp_path))
-    monkeypatch.setattr(submit_entry_module, "_validate_mutation", SimpleNamespace(validate_mutation=approve))
+    monkeypatch.setattr(submit_entry_module, "_validate_mutation", SimpleNamespace(checked_mutation=approve))
 AFTER_MIDNIGHT = datetime(2026, 9, 22, 0, 10, tzinfo=timezone.utc)
 
 

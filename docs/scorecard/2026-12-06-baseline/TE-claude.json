@@ -1,0 +1,89 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "TE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (documented command: .venv/bin/python -m pytest -q -m 'not integration')",
+    "$ python3 -m venv .venv && .venv/bin/pip install -e \".[dev]\" && env -u ALPHAVANTAGE_API_KEY .venv/bin/python -m pytest -q -m 'not integration' -rs -> 'SKIPPED [1] tests/test_ledger.py:25: psycopg not installed' / '1026 passed, 1 skipped, 1 deselected in 187.66s'"
+   ],
+   "note": "Fresh venv, the one documented command, and no credentials: I removed the only credential-like variable in the environment with env -u. The suite passes."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ pytest -q -m 'not integration' --cov=risk_engine --cov-branch --cov-report=json -> risk_engine covered_lines 1054 / num_statements 1127 = 93.5%"
+   ],
+   "note": "Line coverage of the risk_engine package is 93.5%, above the 70% bar."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "M1: risk_engine/engine.py:245@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'if not fallback and position_pct > params.max_position_pct:' -> 'if False:'; $ pytest -q -m 'not integration' -x -> 'FAILED tests/test_broker_boundary.py::test_changed_quantity_never_reaches_post' '1 failed, 72 passed'",
+    "M2: risk_engine/engine.py:298@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'if notional > available:' -> 'if False:'; -> 'FAILED tests/test_coordinated_helpers.py::test_a_pending_entry_reservation_refuses_a_buy_broker_state_alone_would_allow' '1 failed, 214 passed'",
+    "M3: risk_engine/engine.py:464@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'if proposed < current:' -> 'if False:'; -> 'FAILED tests/test_audit_regressions.py::test_tightening_must_not_lower_actual_resting_stop' '1 failed, 44 passed'"
+   ],
+   "note": "How I chose: three checks of different kinds, namely max position size, sufficient cash, and the rule that a stop never moves down. I removed each one separately and the suite failed each time. engine.py was restored after each mutant."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "commit da3cb05: 'The 2026-10-15 EOD snapshot bolded its Day P&L value, which the PORTFOLIO regex rejected ... the 2026-10-16 pre-market STOPPED' -> adds tests/test_build_dashboard_data.py::test_portfolio_line_tolerates_bold_wrapped_values, which uses the real snapshot text",
+    "commit 621c92a: 'The 2026-11-27 early close ... was shifted to 11-26, which SIP cannot price, so daily-summary stopped 11-30..12-06' -> changes tests/test_accounting.py and tests/test_reconcile_equity.py",
+    "commit 6eb8de1: 'The production RESEND_API_KEY can only send, so every status read answered 401 restricted_api_key and every alert ended in exit 5' -> adds tests/test_email_sh.py::test_send_only_key_is_sent_unverified_not_a_failure"
+   ],
+   "note": "Three commits whose messages describe live production failures each add or change a test that reproduces the failure."
+  },
+  {
+   "id": "TE5",
+   "met": false,
+   "evidence": [
+    "$ pytest -q -m 'not integration' --cov=risk_engine --cov=ledger --cov=dispatcher --cov=scripts --cov-branch --cov-report=json -> risk_engine covered_branches 386 / num_branches 460 = 83.9%; whole Python codebase covered_lines 4292 / 5134 = 83.6%"
+   ],
+   "note": "Whole-codebase line coverage (83.6%) passes. Risk-engine branch coverage is 83.9%, under the 90% bar."
+  },
+  {
+   "id": "TE6",
+   "met": false,
+   "evidence": [
+    "$ ls -R tests/fixtures -> actions_runs_2026-10-07_and_12.json activities_through_2026-09-18.json",
+    "$ grep -rln -i 'golden\\|recorded proposal\\|replay' tests -> only test_build_brain_index.py, test_build_dashboard_data.py (golden = data.js build), test_state_store.py, test_coordinator.py (state-file replay), store_support.py"
+   ],
+   "note": "I found no recorded set of LLM proposals replayed offline through the engine."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ for i in 1 2; do pytest -q -m 'not integration' -rA -p no:cacheprovider | grep -E '^(PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)' | sort > /tmp/te_run$i.txt; done; diff /tmp/te_run1.txt /tmp/te_run2.txt && echo IDENTICAL -> '1027' '1027' 'IDENTICAL'",
+    "tests/test_ledger.py:25@8d548a53cd20ce6a3aa08e2deae1350e0db675ff importorskip(\"psycopg\", reason=\"psycopg not installed\")",
+    "tests/test_ledger.py:31@8d548a53cd20ce6a3aa08e2deae1350e0db675ff skipif(not DSN, reason=\"DATABASE_URL unset; skipping ledger tests\")",
+    "tests/test_t4_ledger_live_path.py:626@8d548a53cd20ce6a3aa08e2deae1350e0db675ff skipif(not DSN, reason=\"DATABASE_URL unset\")"
+   ],
+   "note": "Two consecutive full runs gave identical per-test outcomes (1027 lines each, no diff). Every skip in tests/ carries a reason, and I found no xfail."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "$ grep -rn -i 'boundary\\|at_the_limit\\|exactly\\|just_\\|edge' tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py -> only tests/test_risk_engine.py:129 'validate_order(buy(qty=Decimal(\"200\")), portfolio())  # exactly 20%'",
+    "risk_engine/versions.py:128-157@8d548a53cd20ce6a3aa08e2deae1350e0db675ff thresholds: max_positions, max_position_pct, max_trades_per_week, max_deployment_pct, min_stop_distance_pct, entry_stop_pct band, trail_convert_gain_pct, max_sector_positions"
+   ],
+   "note": "I found an at-the-limit test only for max_position_pct. There is no evidence that every engine threshold is tested at, just inside, and just outside its limit, so this is unmet by default."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "TE5: raise risk_engine branch coverage from 83.9% to at least 90%, mainly reconciliation.py, protection.py and versions.py.",
+  "TE8: for each numeric threshold in StrategyParams, add tests at, just inside and just outside the limit, so that flipping > to >= fails the suite.",
+  "TE6: commit at least 20 recorded LLM proposals and a test that replays them through validate_order and asserts allowed or refused, plus the refusing Rule, for each."
+ ]
+}

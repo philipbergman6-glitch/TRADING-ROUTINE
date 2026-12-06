@@ -85,7 +85,7 @@ from scripts.replace_stop import (EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_
                                   state_unavailable)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import bind  # noqa: E402
-from scripts.validate_mutation import validate_mutation  # noqa: E402
+from scripts.validate_mutation import checked_mutation  # noqa: E402
 from scripts.validate_order import adapter  # noqa: E402
 
 KIND = "cl"
@@ -153,7 +153,7 @@ def _named(progress):
     return {"intent": progress["intent"]} if progress["intent"] else {}
 
 
-def _close_position(symbol, now, progress, intent, *, session, read=adapter, check=validate_mutation,
+def _close_position(symbol, now, progress, intent, *, session, read=adapter, check=checked_mutation,
                     sleep=time.sleep, polls=20):
     run = session.run
     orders = read("orders", "open")
