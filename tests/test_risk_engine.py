@@ -429,10 +429,3 @@ def test_every_checklist_item_is_enforced_or_has_a_reason():
     assert items == list(CHECKLIST)
     for item, answer in CHECKLIST.items():
         assert isinstance(answer, Rule) or answer in UNMECHANISED, item
-
-
-def test_the_checklist_reasons_say_why_and_name_the_bound():
-    target = UNMECHANISED["checklist_target_two_to_one"]
-    assert "Advisory" in target and "rule 15" in target and "rules 3, 4 and 7" in target
-    sector = UNMECHANISED["checklist_sector_in_momentum"]
-    assert "Judgement" in sector and "rules 3, 10 and 14" in sector

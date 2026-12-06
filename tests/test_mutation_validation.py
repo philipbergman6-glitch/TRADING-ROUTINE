@@ -6,6 +6,7 @@ import pytest
 
 from risk_engine import PortfolioState, Position
 from scripts.validate_mutation import validate_mutation
+from tests.test_risk_engine_fail_closed import Boom, broken_v1
 
 NOW = datetime(2026, 9, 17, 14, 0, tzinfo=timezone.utc)
 
@@ -159,10 +160,6 @@ def test_a_boolean_quantity_in_the_body_refuses(snapshot, qty):
         check(order(qty=qty), snapshot)
 
 
-class Boom(RuntimeError):
-    pass
-
-
 def failing_read(snapshot, key):
     def read(*args):
         if args == key:
@@ -186,33 +183,29 @@ def test_an_exception_inside_a_gate_read_is_a_refusal(snapshot, key):
 
 
 def test_an_exception_inside_an_engine_check_is_a_refusal(snapshot):
-    from risk_engine.versions import V1, StrategyParams
-
-    class BrokenParams(StrategyParams):
-        def __getattribute__(self, name):
-            if name == "max_position_pct":
-                raise Boom("max_position_pct unreadable")
-            return super().__getattribute__(name)
-
-    broken = BrokenParams(**{f: getattr(V1, f) for f in V1.__dataclass_fields__})
+    from risk_engine.versions import V1
     assert gate(snapshot, params=V1) is not None  # the same order is approved when the check runs
     with pytest.raises(ValueError, match="max_position_pct unreadable"):
-        gate(snapshot, params=broken)
+        gate(snapshot, params=broken_v1())
 
 
-def test_an_exception_inside_a_check_is_recorded_as_a_refusal(snapshot, tmp_path, monkeypatch):
+def test_a_crash_on_recorded_inputs_is_recorded_and_replays_to_the_same_refusal(snapshot, tmp_path, monkeypatch):
     import subprocess
     from scripts import refusal_inputs as ri
+    run = "midday-20260917T140000Z-a1b2c3"
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    (tmp_path / ".git" / "trading-routine-run.json").write_text(json.dumps({"run": "midday-20260917T140000Z-a1b2c3"}))
+    (tmp_path / ".git" / "trading-routine-run.json").write_text(json.dumps({"run": run}))
     monkeypatch.setattr(ri, "REPO", tmp_path)
-    with pytest.raises(ValueError):
-        gate(snapshot, read=failing_read(snapshot, ("quote", "AAPL")))
-    (record,) = ri.take_pending(tmp_path, "midday-20260917T140000Z-a1b2c3")
-    assert "Boom" in record["reason"]
+    snapshot[("quote", "AAPL")] = {"quote": "not an object"}  # the quote check calls .get on it
+    with pytest.raises(ValueError, match="AttributeError inside a check") as refused:
+        gate(snapshot)
+    (record,) = ri.take_pending(tmp_path, run)
+    assert record["reason"] == str(refused.value)
+    assert ri.replay(json.loads(json.dumps(record))) == record["reason"]
 
 
 def test_an_exception_inside_a_check_exits_refused_on_the_cli(snapshot, monkeypatch, capsys):
+    # The CLI reads the live broker and has no read seam, so the gate itself is replaced.
     from scripts import validate_mutation as vm
     monkeypatch.setattr(vm, "validate_mutation", lambda *a, **k: (_ for _ in ()).throw(Boom("inside a check")))
     monkeypatch.setattr(vm.sys, "argv", ["validate_mutation.py", "order", json.dumps(order())])

@@ -25,7 +25,7 @@ def book(**overrides) -> PortfolioState:
 
 @pytest.mark.parametrize("field", ["qty", "price", "stop_price", "trail_percent"])
 @pytest.mark.parametrize("flag", [True, False])
-def test_a_boolean_order_field_is_refused(field, flag):
+def test_a_boolean_order_field_is_not_accepted(field, flag):
     fields = {"symbol": "AAPL", "qty": 1, "side": "buy", "price": 100, "stop_price": 90,
               field: flag}
     with pytest.raises(TypeError, match="bool"):
@@ -33,24 +33,24 @@ def test_a_boolean_order_field_is_refused(field, flag):
 
 
 @pytest.mark.parametrize("field", ["equity", "cash"])
-def test_a_boolean_account_figure_is_refused(field):
+def test_a_boolean_account_figure_is_not_accepted(field):
     with pytest.raises(TypeError, match="bool"):
         book(**{field: True})
 
 
-def test_a_boolean_weekly_trade_count_is_refused():
+def test_a_boolean_weekly_trade_count_is_not_accepted():
     with pytest.raises(TypeError, match="bool"):
         book(trades_this_week=True)
 
 
 @pytest.mark.parametrize("field", ["qty", "market_value"])
-def test_a_boolean_position_figure_is_refused(field):
+def test_a_boolean_position_figure_is_not_accepted(field):
     with pytest.raises(TypeError, match="bool"):
         Position(**{"symbol": "AAPL", "qty": 1, "market_value": 100, field: True})
 
 
 @pytest.mark.parametrize("field", ["qty", "price"])
-def test_a_boolean_reservation_figure_is_refused(field):
+def test_a_boolean_reservation_figure_is_not_accepted(field):
     with pytest.raises(TypeError, match="bool"):
         Reservation(**{"intent_id": "en-1", "symbol": "AAPL", "qty": 1, "price": 100, field: True})
 
@@ -70,6 +70,11 @@ class BrokenParams(StrategyParams):
         return super().__getattribute__(name)
 
 
+def broken_v1() -> BrokenParams:
+    """V1's limits, except that reading the position cap raises."""
+    return BrokenParams(**{f: getattr(V1, f) for f in V1.__dataclass_fields__})
+
+
 class BrokenBook(PortfolioState):
     """A snapshot whose position lookup fails mid-check."""
 
@@ -86,9 +91,8 @@ def test_the_unbroken_order_is_approved():
 
 
 def test_an_exception_reading_a_limit_is_raised_not_approved():
-    broken = BrokenParams(**{f: getattr(V1, f) for f in V1.__dataclass_fields__})
     with pytest.raises(Boom):
-        validate_order(buy(), book(), broken)
+        validate_order(buy(), book(), broken_v1())
 
 
 @pytest.mark.parametrize("side", ["buy", "sell"])

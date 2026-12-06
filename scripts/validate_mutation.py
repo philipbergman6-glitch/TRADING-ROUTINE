@@ -59,15 +59,15 @@ QUOTE_CLOCK_SKEW = timedelta(seconds=5)
 _STOP_TYPES = ("stop", "trailing_stop")
 
 
-def _order_rows(rows, what):
+def _require_order_rows(rows, label):
     """A broker order snapshot, every row naming its symbol and side. A row
     without them could be the pending buy or the resting stop being checked
     for; it is malformed, not evidence of absence."""
-    require(isinstance(rows, list) and len(rows) < 500, f"{what} snapshot incomplete")
+    require(isinstance(rows, list) and len(rows) < 500, f"{label} snapshot incomplete")
     for row in rows:
         require(isinstance(row, dict) and isinstance(row.get("symbol"), str) and row["symbol"]
                 and row.get("side") in ("buy", "sell"),
-                f"{what} snapshot has a malformed row (no symbol or side): {row!r}")
+                f"{label} snapshot has a malformed row (no symbol or side): {row!r}")
     return rows
 
 
@@ -84,7 +84,7 @@ def _check_stop_floor(body, symbol, level, price, read, now, params):
     3% minimum does not apply. Any other level is a change, and a stop with no
     floor is a new placement; both get the 3% minimum.
     """
-    opens = _order_rows(read("orders", "open"), "open-order")
+    opens = _require_order_rows(read("orders", "open"), "open-order")
     live = [o for o in opens if o.get("symbol") == symbol and o.get("side") == "sell"
             and (o.get("type") in _STOP_TYPES or o.get("stop_price") is not None)]
     cid = str(body.get("client_order_id", ""))
@@ -106,7 +106,7 @@ def _check_stop_floor(body, symbol, level, price, read, now, params):
         floors = [floor]
     else:
         start = (now - RECENT_CANCEL_WINDOW).strftime("%Y-%m-%dT%H:%M:%SZ")
-        closed = _order_rows(read("orders", "closed", start), "recent closed-order")
+        closed = _require_order_rows(read("orders", "closed", start), "recent closed-order")
         recent = [o for o in closed if o.get("symbol") == symbol and o.get("side") == "sell"
                   and o.get("type") in _STOP_TYPES and o.get("status") == "canceled"]
         floors = [o.get("stop_price") for o in live + recent]
@@ -227,7 +227,7 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             stop = body.get("stop_loss")
             require(isinstance(stop, dict) and set(stop) == {"stop_price"}, "fixed stop_loss required")
             require(not (set(body) & {"stop_price", "trail_percent"}), "ambiguous protection fields")
-            opens = _order_rows(read("orders", "open"), "open-order")
+            opens = _require_order_rows(read("orders", "open"), "open-order")
             require(not any(o.get("side") == "buy" for o in opens),
                     "pending buy exists; wait for reconciliation before adding risk")
             payload = read("quote", symbol)
@@ -304,6 +304,13 @@ class CheckFailed(ValueError):
     refusal, so every caller that refuses on ValueError refuses on it too."""
 
 
+def as_refusal(exc: Exception) -> Exception:
+    """A refusal stands; any other exception inside a check becomes CheckFailed.
+    Shared with refusal_inputs.replay, so a crash the recorded inputs cause
+    replays to the same refusal."""
+    return exc if isinstance(exc, REFUSALS) else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")
+
+
 def checked_mutation(command, argument, **kwargs):
     """validate_mutation, and on a refusal record the inputs it judged for the
     checkout's current run (scripts/refusal_inputs.py). A refusal is re-raised
@@ -315,7 +322,7 @@ def checked_mutation(command, argument, **kwargs):
     try:
         return validate_mutation(command, argument, seen=seen, **kwargs)
     except Exception as exc:  # noqa: BLE001 — fail closed: every exception refuses
-        refusal = exc if isinstance(exc, REFUSALS) else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")
+        refusal = as_refusal(exc)
         if command in ("order", "close", "cancel"):  # a bulk mutation is no proposal to replay
             try:
                 _record(command, argument, seen, refusal)

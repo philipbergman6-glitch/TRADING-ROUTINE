@@ -234,7 +234,7 @@ def replay(record: dict) -> str | None:
         return None if result.approved else "; ".join(result.reasons())
     if record["reads"] is None:
         raise ValueError("record omitted its broker reads (over the size cap); it cannot be replayed")
-    from scripts.validate_mutation import REFUSALS, validate_mutation  # noqa: PLC0415 (imports this module)
+    from scripts.validate_mutation import as_refusal, validate_mutation  # noqa: PLC0415 (imports this module)
     argument = json.dumps(record["body"]) if record["command"] == "order" else record["body"]
     sector = record["sector"]
     try:
@@ -244,8 +244,9 @@ def replay(record: dict) -> str | None:
                           reservations=(),  # judged with the recorded portfolio: no store read
                           composition_waiver=record["composition_waiver"],
                           sectors={record["body"].get("symbol"): sector} if sector and isinstance(record["body"], dict) else {})
-    except REFUSALS as exc:
-        return str(exc) or type(exc).__name__
+    except Exception as exc:  # noqa: BLE001 — the gate's own fail-closed conversion
+        refusal = as_refusal(exc)
+        return str(refusal) or type(refusal).__name__
     return None
 
 

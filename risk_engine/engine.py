@@ -79,12 +79,13 @@ UNMECHANISED: dict[str, str] = {
     "checklist_target_two_to_one": (
         "Entry checklist 'target (min 2:1 R:R)' -- Advisory, a record-keeping "
         "clause: the routine writes the target in TRADE-LOG. In v1 nothing acts "
-        "on it (exits are the stop, the rule 6 ladder and rule 5's cut) and the "
-        "proposal carries no target, so a check could only test that the model "
-        "wrote a forecast at least twice the stop distance. That bounds no "
-        "risk: an entry's loss is bounded by its size and stop (rules 3, 4 "
-        "and 7). v2 rule 15 makes the target operative (a trim at target), and "
-        "only then does the engine check it."
+        "on it (exits are the stop, the rule 6 ladder, rule 5's cut and "
+        "midday's thesis check) and the proposal carries no target, so a check "
+        "could only test that the model wrote a forecast at least twice the "
+        "stop distance. That bounds no risk: an entry's loss is bounded by its "
+        "size and stop (rules 3, 4 and 7). Proposed v2 rule 15 would make the "
+        "target operative (a trim at target), and only then would the engine "
+        "check it."
     ),
     "sector_exit_after_two_failures": (
         "Rule 10 -- Script class in v1: scripts/blotter.py --sector-streaks "

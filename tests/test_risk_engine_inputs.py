@@ -1,9 +1,10 @@
-"""Malformed input at every risk_engine entry point is refused, not guessed.
+"""Malformed input at every risk_engine entry point is not accepted, not guessed.
 
 Companion to tests/test_risk_engine_fail_closed.py (rubric RE6). Each case is
 a value a caller could plausibly pass by mistake: zero, negative, the wrong
-type, an expired or unverifiable broker order. The engine raises or reports
-an issue; it never returns a payload or a clean bill built on it.
+type, an expired or unverifiable broker order. The engine raises, refuses
+(a rule violation) or reports an issue; it never returns a payload or a clean
+bill built on it. A few well-formed cases anchor each group.
 """
 
 from dataclasses import replace
@@ -39,36 +40,36 @@ def book() -> PortfolioState:
 @pytest.mark.parametrize("value,error", [
     (None, TypeError), ([1], TypeError), ("ten", ValueError), ("NaN", ValueError), ("Infinity", ValueError),
 ])
-def test_money_that_is_not_a_finite_decimal_is_refused(value, error):
+def test_money_that_is_not_a_finite_decimal_is_not_accepted(value, error):
     with pytest.raises(error):
         to_money(value, "x")
 
 
-def test_non_positive_equity_is_refused():
+def test_non_positive_equity_is_not_accepted():
     with pytest.raises(ValueError, match="equity must be positive"):
         PortfolioState(equity="0", cash="0", is_paper=True, reservations=())
 
 
 @pytest.mark.parametrize("sector", [5, "   "])
-def test_a_sector_that_is_not_a_name_is_refused(sector):
+def test_a_sector_that_is_not_a_name_is_not_accepted(sector):
     with pytest.raises((TypeError, ValueError), match="sector"):
         OrderProposal("AAPL", 1, "buy", 100, stop_price=90, sector=sector)
 
 
 @pytest.mark.parametrize("symbol,error", [(7, TypeError), ("  ", ValueError)])
-def test_a_symbol_that_is_not_a_ticker_is_refused(symbol, error):
+def test_a_symbol_that_is_not_a_ticker_is_not_accepted(symbol, error):
     with pytest.raises(error, match="symbol"):
         OrderProposal(symbol, 1, "buy", 100, stop_price=90)
 
 
 @pytest.mark.parametrize("count", [-1, "2"])
-def test_a_weekly_trade_count_that_is_not_a_count_is_refused(count):
+def test_a_weekly_trade_count_that_is_not_a_count_is_not_accepted(count):
     with pytest.raises(ValueError, match="non-negative int"):
         PortfolioState(equity="100000", cash="0", is_paper=True, reservations=(), trades_this_week=count)
 
 
 @pytest.mark.parametrize("price", ["0", "-1"])
-def test_a_non_positive_order_price_is_refused(price):
+def test_a_non_positive_order_price_is_not_accepted(price):
     with pytest.raises(ValueError, match="price must be positive"):
         OrderProposal("AAPL", 1, "buy", price, stop_price=90)
 
@@ -91,13 +92,13 @@ def test_a_buy_with_both_a_stop_and_a_trail_is_refused():
 
 
 @pytest.mark.parametrize("current,new,price", [("0", "95", "100"), ("90", "-1", "100"), ("90", "95", "0")])
-def test_a_stop_change_on_non_positive_levels_is_refused(current, new, price):
+def test_a_stop_change_on_non_positive_levels_is_not_accepted(current, new, price):
     with pytest.raises(ValueError, match="positive"):
         validate_stop_change(current, new, price)
 
 
 @pytest.mark.parametrize("new,price", [("95", "0"), ("0", "100")])
-def test_a_stop_placement_on_non_positive_levels_is_refused(new, price):
+def test_a_stop_placement_on_non_positive_levels_is_not_accepted(new, price):
     with pytest.raises(ValueError, match="positive"):
         validate_stop_placement(new, price)
 
@@ -108,7 +109,7 @@ def test_a_stop_placed_at_or_above_price_is_refused():
 
 
 @pytest.mark.parametrize("stop,price", [("90", "0"), ("0", "100")])
-def test_a_renewal_on_non_positive_levels_is_refused(stop, price):
+def test_a_renewal_on_non_positive_levels_is_not_accepted(stop, price):
     with pytest.raises(ValueError, match="positive"):
         validate_stop_renewal(stop, stop, price)
 
@@ -122,7 +123,7 @@ def test_a_renewal_inside_the_minimum_distance_is_a_hold():
     assert validate_stop_renewal("98", "98", "99").approved
 
 
-def test_sizing_at_a_non_positive_price_is_refused():
+def test_sizing_at_a_non_positive_price_is_not_accepted():
     with pytest.raises(ValueError, match="price must be positive"):
         max_affordable_shares(book(), "0")
 
@@ -146,7 +147,7 @@ def test_broad_etf_check_refuses_a_non_symbol(symbol):
     ({"reentry_cooldown_sessions": -1}, "non-negative"),
     ({"fallback_symbol": "XLK"}, "sector ETF"),
 ])
-def test_an_incoherent_version_record_is_refused(change, match):
+def test_an_incoherent_version_record_is_not_accepted(change, match):
     with pytest.raises((TypeError, ValueError), match=match):
         replace(V1, **change)
 
@@ -160,7 +161,7 @@ def test_an_incoherent_version_record_is_refused(change, match):
     lambda: fixed_stop_at_distance("100", "0"),
     lambda: fixed_stop_at_distance("100", "100"),
 ])
-def test_a_non_positive_or_impossible_protection_is_refused(build):
+def test_a_non_positive_or_impossible_protection_is_not_accepted(build):
     with pytest.raises(ValueError, match="positive|in \\(0, 100\\)"):
         build()
 
@@ -171,7 +172,7 @@ def test_a_non_positive_or_impossible_protection_is_refused(build):
     (build_fixed_stop, FixedStop("90")),
 ])
 @pytest.mark.parametrize("qty,match", [("0", "positive"), ("1.5", "whole shares")])
-def test_a_protection_payload_for_a_bad_quantity_is_refused(builder, protection, qty, match):
+def test_a_protection_payload_for_a_bad_quantity_is_not_accepted(builder, protection, qty, match):
     with pytest.raises(ValueError, match=match):
         builder(symbol="AAPL", qty=qty, protection=protection)
 
@@ -180,13 +181,13 @@ def test_a_protection_payload_for_a_bad_quantity_is_refused(builder, protection,
     (build_trailing_stop, FixedStop("90")),
     (build_fixed_stop, TrailingStop("10")),
 ])
-def test_a_protection_payload_of_the_wrong_kind_is_refused(builder, wrong):
+def test_a_protection_payload_of_the_wrong_kind_is_not_accepted(builder, wrong):
     with pytest.raises(TypeError):
         builder(symbol="AAPL", qty="10", protection=wrong)
 
 
 @pytest.mark.parametrize("symbol,error", [(7, TypeError), (" ", ValueError)])
-def test_a_protection_payload_for_a_non_symbol_is_refused(symbol, error):
+def test_a_protection_payload_for_a_non_symbol_is_not_accepted(symbol, error):
     with pytest.raises(error, match="symbol"):
         build_fixed_stop(symbol=symbol, qty="10", protection=FixedStop("90"))
 
@@ -201,7 +202,7 @@ def test_a_fixed_stop_payload_carries_the_level():
     ({"type": "stop"}, "missing stop_price"),
     ({"type": "stop", "stop_price": "89"}, "!= expected"),
 ])
-def test_an_oto_leg_that_does_not_match_is_refused(leg, match):
+def test_an_oto_leg_that_does_not_match_is_not_accepted(leg, match):
     with pytest.raises(AssertionError, match=match):
         assert_leg_matches_fixed(leg, FixedStop("90"))
 
@@ -222,7 +223,7 @@ def test_a_fully_covered_position_is_ok():
     assert report["ok"] and report["positions"][0]["order_ids"] == ["s1"]
 
 
-def test_a_naive_clock_is_refused():
+def test_a_naive_clock_is_not_accepted():
     with pytest.raises(ValueError, match="timezone-aware"):
         reconcile_protection(HELD, [stop()], NOW.replace(tzinfo=None))
 

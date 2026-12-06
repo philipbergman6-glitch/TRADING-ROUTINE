@@ -247,8 +247,8 @@ Script or Judgement included, is the table in `docs/STRATEGY-SPEC.md` §2.1):
   of one entry, so Judgement, bounded by the same rules. "Target (min 2:1)" is
   a record-keeping clause: in v1 nothing exits at the target and the proposal
   carries none, so a check would test the model's forecast, not a risk. Size
-  and stop (rules 3, 4, 7) bound the loss; v2 rule 15 makes the target
-  operative. The stop band is engine-enforced (rule 4).
+  and stop (rules 3, 4, 7) bound the loss; proposed v2 rule 15 would make the
+  target operative. The stop band is engine-enforced (rule 4).
 - **The minimum-deployment backstop.** A safety layer refuses orders; it never
   *compels* one. `scripts/deployment_status.py` computes the mandate and the
   routines act on it (Script class).
