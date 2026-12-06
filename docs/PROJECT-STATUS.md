@@ -3,6 +3,24 @@
 Updated: **2026-12-06**. Baseline: `origin/main` `bc76711` + branch
 `241-live-green` (ticket #241, map #236).
 
+## Session 2026-12-06: refusal inputs on run records (#255)
+
+- **What:** a gate refusal now records exactly what the gate judged (proposal
+  body, broker reads incl. the quote + timestamp, portfolio, clock, rules,
+  reason). `validate_mutation.checked_mutation` (alpaca.sh, submit_entry,
+  replace_stop, close_position) and `validate_order.py` append to
+  `trading-routine-refusals.jsonl` in the git dir; `run_record.py finish`
+  carries them as optional `refusal_inputs` on the finish line. Schema in
+  `scripts/refusal_inputs.py`; ADR 0012 amended. `refusals[]` unchanged.
+- **Fail-closed:** recording never raises or changes a verdict; no started
+  run = nothing recorded; bad pending lines never block a finish.
+- **Deployment:** live from the first routine run after merge; no routine
+  text or env change. First proof: a refused proposal's finish line in
+  `state/events.jsonl` carries `refusal_inputs`.
+- **#254 (make demo):** its fixtures were not pushed when this landed; the
+  record shape here is the proposed fixture shape (replay helpers
+  `portfolio_from_record`, `reader_from_record`).
+
 ## Session 2026-12-06: live bot green again (#241)
 
 - **EOD reconcile:** the 12-04 diagnosis (Thanksgiving point) was wrong.

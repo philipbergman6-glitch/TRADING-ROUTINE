@@ -238,6 +238,60 @@ def test_a_corrupt_store_is_a_store_failure(checkout):
     assert start_market_open(checkout) == rr.EXIT_STORE_UNAVAILABLE
 
 
+# --- refusal inputs on the finish line (#255) -----------------------------------
+
+from scripts import refusal_inputs as ri  # noqa: E402
+
+
+def refusal_record(run=RUN, reason="stop_distance: entry fixed stop must be 9.5-10.5% below entry, got 10.72%"):
+    return ri.build(run=run, gate="validate_mutation", command="order",
+                    body={"symbol": "LLY", "qty": "11", "side": "buy"}, reason=reason,
+                    reads=[(("quote", "LLY"), {"quote": {"ap": "1396.32", "t": "2026-10-29T13:43:55Z"}})])
+
+
+def pending(work, *lines):
+    with open(work / ".git" / ri.PENDING, "a", encoding="utf-8") as fh:
+        for line in lines:
+            fh.write((line if isinstance(line, str) else json.dumps(line)) + "\n")
+
+
+def started_run(work):
+    return json.loads((work / ".git" / rr.CURRENT_RUN).read_text())["run"]
+
+
+def test_finish_carries_the_refusal_inputs_its_gates_recorded(checkout):
+    start_market_open(checkout, "--model", "claude-opus-5")
+    record = refusal_record(started_run(checkout))
+    pending(checkout, record)
+    assert cli(checkout, "finish", "--refusal", "BUY LLY 11: stop_distance 10.72%") == rr.EXIT_OK
+    (run,) = runs_on_origin(checkout)
+    assert run.refusals == ("BUY LLY 11: stop_distance 10.72%",)
+    assert run.refusal_inputs == (record,)
+    assert not (checkout / ".git" / ri.PENDING).exists()
+
+
+def test_bad_or_foreign_pending_lines_never_stop_the_finish(checkout, capsys):
+    start_market_open(checkout)
+    own = refusal_record(started_run(checkout))
+    pending(checkout, "{not json", {**own, "rules": ["no_such_rule"]},
+            refusal_record("midday-20261013T170000Z-ffffff"), own)
+    assert cli(checkout, "finish", "--refusal", "LLY refused") == rr.EXIT_OK
+    (run,) = runs_on_origin(checkout)
+    assert run.refusal_inputs == (own,)
+    assert "skipped 3" in capsys.readouterr().err
+
+
+def test_a_finish_line_from_before_refusal_inputs_still_folds():
+    (run,) = rr.fold([start(), finish(outcome="refused", refusals=["rule 8: MU"])])
+    assert run.refusal_inputs == ()
+
+
+def test_a_stored_finish_with_malformed_refusal_inputs_hard_fails():
+    bad = finish(outcome="refused", refusals=["x"], refusal_inputs=[{"run": RUN}])
+    with pytest.raises(rr.MalformedRunRecord, match="refusal inputs"):
+        rr.fold([start(), bad])
+
+
 # --- the protection monitor's report -------------------------------------------
 
 def report_file(tmp_path, report):

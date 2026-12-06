@@ -36,6 +36,7 @@ from risk_engine import (OrderProposal, Rule, Side, validate_order, validate_sto
                          validate_stop_renewal)
 from risk_engine.engine import is_renewal_level
 from risk_engine.models import to_money
+from scripts.refusal_inputs import record_refusal
 from scripts.strategy_version import bind
 from scripts.validate_order import adapter, buy_reservations, load_sectors, read_portfolio
 
@@ -142,12 +143,17 @@ def _store_waiver(body):
 
 
 def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=None, params=None, binding=None,
-                      reservations=None, composition_waiver=None):
+                      reservations=None, composition_waiver=None, seen=None):
     """Raise on unsafe/unsupported input; injectable reads keep tests offline.
     Returns the validated OrderProposal (None for cancel). `reservations` and
     `composition_waiver` are the coordinator's; without reservations a buy reads
-    both from the state store (the waiver only when rule 14 refuses it)."""
+    both from the state store (the waiver only when rule 14 refuses it).
+    `seen`, a dict, is filled with what the gate judged (broker reads, portfolio,
+    clock, version) so a refusal can be recorded (checked_mutation, #255)."""
     binding = binding or bind(os.environ)
+    if seen is not None:
+        seen.update(reads=[], strategy_version=binding.approved, composition_waiver=composition_waiver)
+        read = _recording(read, seen["reads"])
     from_store = reservations is None
     require(command in ("order", "close", "cancel"), "bulk mutations are disabled")
     unbound = f"strategy version binding failed ({binding.error}); only protective-stop restoration may proceed"
@@ -185,6 +191,8 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             reservations = (lambda: _store_reservations(body)) if buying else ()
         portfolio = read_portfolio(now or datetime.now(timezone.utc), None, params, reservations=reservations)
     state = portfolio
+    if seen is not None:
+        seen["portfolio"] = state
     require(state.is_paper, "paper account required")
     if command == "cancel":
         if body.get("side") == "sell":
@@ -215,7 +223,10 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             quote = payload.get("quote", {}) if isinstance(payload, dict) else {}
             stamped = datetime.fromisoformat(str(quote.get("t", "")).replace("Z", "+00:00"))
             require(stamped.tzinfo is not None, "quote timestamp has no timezone")
-            age = (now or datetime.now(timezone.utc)) - stamped
+            clock = now or datetime.now(timezone.utc)
+            if seen is not None:
+                seen["now"] = clock
+            age = clock - stamped
             require(age >= -QUOTE_CLOCK_SKEW,
                     f"quote stamped {-age.total_seconds():.3f}s ahead of the host clock "
                     f"(allowed skew {QUOTE_CLOCK_SKEW.total_seconds():.0f}s); check the host clock")
@@ -246,10 +257,15 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
                 require(not (set(body) & {"stop_price", "trail_percent"}), "market sell has stop fields")
                 level = None
             if level is not None:
-                _check_stop_floor(body, symbol, level, price, read, now or datetime.now(timezone.utc), params)
+                clock = now or datetime.now(timezone.utc)
+                if seen is not None:
+                    seen["now"] = clock
+                _check_stop_floor(body, symbol, level, price, read, clock, params)
     result = validate_order(proposal, state, params, composition_waiver=composition_waiver)
     if from_store and composition_waiver is None and result.broke(Rule.COMPOSITION_MANDATE):
         waiver = _store_waiver(body)
+        if seen is not None:
+            seen["composition_waiver"] = waiver
         if waiver is not None:
             result = validate_order(proposal, state, params, composition_waiver=waiver)
     require(result.approved, "; ".join(result.reasons()))
@@ -259,12 +275,51 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
     return proposal
 
 
+def _recording(read, log):
+    def recorded(*args):
+        result = read(*args)
+        log.append((args, result))
+        return result
+    return recorded
+
+
+REFUSALS = (ValueError, TypeError, KeyError, ArithmeticError)
+
+
+def checked_mutation(command, argument, **kwargs):
+    """validate_mutation, and on a refusal record the inputs it judged for the
+    checkout's current run (scripts/refusal_inputs.py). The refusal is re-raised
+    unchanged; recording never raises. A broker read that exits (SystemExit) is
+    not a refusal and is not recorded."""
+    seen = {}
+    try:
+        return validate_mutation(command, argument, seen=seen, **kwargs)
+    except REFUSALS as exc:
+        if command in ("order", "close", "cancel"):  # a bulk mutation is no proposal to replay
+            try:
+                _record(command, argument, seen, exc)
+            except Exception as failed:  # noqa: BLE001 — the refusal must stand unchanged
+                print(f"REFUSAL INPUTS NOT RECORDED: {type(failed).__name__}: {failed}", file=sys.stderr)
+        raise
+
+
+def _record(command, argument, seen, exc):
+    try:
+        body = json.loads(argument, parse_float=str) if command == "order" else argument
+    except ValueError:
+        body = argument
+    record_refusal(gate="validate_mutation", command=command, body=body, reason=str(exc) or type(exc).__name__,
+                   reads=seen.get("reads"), portfolio=seen.get("portfolio"), now=seen.get("now"),
+                   composition_waiver=seen.get("composition_waiver"),
+                   strategy_version=seen.get("strategy_version"))
+
+
 def main():
     if len(sys.argv) != 3:
         print("usage: validate_mutation.py order|close|cancel ARG", file=sys.stderr)
         return 2
     try:
-        validate_mutation(sys.argv[1], sys.argv[2])
+        checked_mutation(sys.argv[1], sys.argv[2])
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         print(f"REFUSED mutation: {exc}", file=sys.stderr)
         return 3

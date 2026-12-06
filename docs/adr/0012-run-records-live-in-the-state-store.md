@@ -118,6 +118,40 @@ shown: every such line was on `main` when that log's rebuild ran, so monitor
 records pushed afterwards cannot make the committed data.js stale. The cost
 is a lag of at least one trading day.
 
+### Refusal inputs (amended 2026-12-06, #255)
+
+`refusals[]` is the routine's free text, so every golden-replay case for
+`make demo` (#246) had to rebuild the gate's inputs from narrative logs. A
+finish line now also carries `refusal_inputs`: one record per gate refusal
+in the run, holding exactly what the gate judged — the proposal body, every
+broker read with its answer (the quote and its timestamp among them), the
+portfolio snapshot, the gate's clock, the waiver and strategy version, the
+engine rules named, and the refusal text. The schema is in
+`scripts/refusal_inputs.py`; the records replay offline through the same
+gate to the same refusal, and are the fixture shape for golden-replay cases.
+
+- **Who records.** The two gates: `validate_mutation.checked_mutation` (the
+  path of `alpaca.sh` and of `submit_entry.py`, `replace_stop.py` and
+  `close_position.py`) and `validate_order.py`. On a refusal each appends a
+  line to `trading-routine-refusals.jsonl` in the checkout's git directory,
+  tagged with the run `start` remembered there. No network and no store push
+  in the gate; a refusal before the version binding or a broker read that
+  exits records nothing.
+- **Never changes a verdict.** Recording never raises: a failure prints
+  `REFUSAL INPUTS NOT RECORDED` and the refusal stands. No started run (a
+  manual `/trade`) means nothing is recorded.
+- **Carried by the finish.** `finish` takes the run's valid lines (others are
+  skipped with a warning), at most 20, writes them on the finish line, and
+  clears the file after the push. A set the store would refuse is dropped
+  with a warning rather than leaving the run unfinished. A run that dies
+  before its finish loses its records with its outcome.
+- **Optional field.** Finish lines from before this amendment have no
+  `refusal_inputs`; readers treat it as empty. A present field is validated
+  like every other run field and hard-fails when malformed.
+- `refusals[]` is unchanged, so its readers (brain index, dashboard) are too.
+  Records hold broker payloads and account figures, never credentials; a
+  record over 64 KiB keeps everything but its reads.
+
 ## Considered and rejected
 
 - **A separate committed JSONL for runs.** A second file with the same

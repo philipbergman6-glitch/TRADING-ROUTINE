@@ -93,6 +93,11 @@ KIND = "en"
 DEAD = {"canceled", "expired", "rejected", "replaced"}
 
 
+def default_check():
+    """The gate a coordinated entry is judged by: it records a refusal's inputs (#255)."""
+    return _validate_mutation.checked_mutation
+
+
 def submit_entry(body: dict, *, intent: str | None = None, tag: str | None = None, read=adapter, run=mutate,
                  now=None, binding=None, store=None, writer=None, check=None, clock=None, sleep=time.sleep,
                  fault=None, composition_waiver: str | None = None) -> None:
@@ -106,7 +111,7 @@ def submit_entry(body: dict, *, intent: str | None = None, tag: str | None = Non
     symbol = str(body["symbol"]).upper()
     clock = clock or coordinator._now  # lease timing is wall time, never the caller's `now`
     now = now or clock()
-    check = check or _validate_mutation.validate_mutation
+    check = check or default_check()
     storeless = None
     if store is None:
         try:
