@@ -202,6 +202,8 @@ First week outperformed S&P by +1.58%. AMD was the standout. Discipline held. De
 
 ### Overall Grade: B+
 
+> **Correction (2026-12-06, #267):** "edge of +3.62%" and "the system is earning its keep" above are withdrawn as edge claims: by May 8 the account had 2 closed round trips in 9 sessions, far below the 30 closed trades an outperformance claim needs. Broker records for the same week (May 1 close to May 8 close, 5 sessions): bot +4.69% against SPY +2.35% total return. Source: `python3 scripts/performance.py --through 2026-05-01 --json` and `--through 2026-05-08 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
+
 ---
 
 ## Week ending 2026-05-15
@@ -262,6 +264,8 @@ First week outperformed S&P by +1.58%. AMD was the standout. Discipline held. De
 - Do NOT re-enter any stopped-out ticker within 2 trading days of stop trigger
 
 ### Overall Grade: B
+
+> **Correction (2026-12-06, #267):** "Energy diversification is real alpha" above is withdrawn as an edge claim: it rests on one session's offset, and by May 15 the account had 2 closed round trips in 14 sessions. Broker records for the same week (May 8 close to May 15 close, 5 sessions): bot +0.63% against SPY +0.21% total return. Source: `python3 scripts/performance.py --through 2026-05-08 --json` and `--through 2026-05-15 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
@@ -382,6 +386,8 @@ First week outperformed S&P by +1.58%. AMD was the standout. Discipline held. De
 
 ### Overall Grade: B+
 Strong absolute week (+4.85%) and meaningful alpha (+3.35% over S&P). Phase return +11.67% slightly trails S&P est. +13–14% — deployment gap is the structural issue. All 3 open positions profitable and well-positioned heading into next week. No rule violations.
+
+> **Correction (2026-12-06, #267):** "meaningful alpha" above is withdrawn as an edge claim: by May 29 the account had 6 closed round trips in 23 sessions. Broker records for the same week (May 22 close to May 29 close, 4 sessions): bot +4.95% against SPY +1.45% total return. The phase line was also wrong about the benchmark: from the Apr 27 close to the May 29 close the bot returned +11.88% against SPY +5.78% (`--through 2026-05-29`), not a lag behind an estimated +13–14%. Source: `python3 scripts/performance.py --through 2026-05-22 --json` and `--through 2026-05-29 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
@@ -670,6 +676,8 @@ A step up from the prior two C- weeks: capital was finally deployed, risk rules 
 ### Overall Grade: B+
 
 The best week of the phase and a clear inflection: capital was fully deployed inside the target band for the first time, the book beat the S&P on real deployed alpha (+0.53%), risk rules were spotless, and the one closed trade was a disciplined -0.26% thesis-break rotation. Short of an A only on portfolio construction — three correlated sector ETFs plus one carrying single-name is thin diversification, and all three weekly trades were spent by Tuesday. No strategy rule changes: the chronic deficit (under-deployment) was execution, and this week it was fixed by executing. Sustain the deployment cadence and broaden the book's diversification next.
+
+> **Correction (2026-12-06, #267):** "real deployed alpha" and "real relative alpha" above are withdrawn as edge claims: they rest on one 4-session week, and by the Jul 2 close the account had 13 closed round trips in 46 sessions, below the 30 closed trades an outperformance claim needs. Broker records for the same week (Jun 26 close to Jul 2 close; Jul 3 was a market holiday): bot +2.26% against SPY +2.17% total return, +0.09 pp rather than the +0.53% above. Source: `python3 scripts/performance.py --through 2026-06-26 --json` and `--through 2026-07-02 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
@@ -1080,6 +1088,8 @@ A clear recovery from last week's D+, and a validation week for the process fix.
 ### Overall Grade: B
 
 The best week of the recovery and the first with a clean, positive relative result. In a -1.9% S&P sell-off the book fell only -0.94% and beat the index by +0.96% — the direct mirror of the -2.05% melt-up blowout two weeks ago, and proof the deployment fix now works in both directions. The multi-sector spread (XLP +2.66%, XLB +4.84%) did the cushioning that a bloated cash pile used to do badly, and did it while staying 80% deployed. Risk was spotless for an eighth straight week and patience was correctly held into a soft pre-Jackson Hole tape with no clean base. Held short of a B+/A- by two things: the return was still negative in absolute terms (a relative win, not money made), and the book remains four broad-sector ETFs with no idiosyncratic single-name — XLK has now dragged for two weeks, so the structure is validated but the alpha engine is still missing. No strategy rule change: the deployment-backstop rule is now proven in both tape directions and needs no amendment; the work is to keep executing it and finally source a genuine leader.
+
+> **Correction (2026-12-06, #267):** "proof the fix works" (What Worked) and "proof the deployment fix now works in both directions" (grade) are withdrawn: one down week cannot prove a rule change, and by Aug 21 the account had 14 closed round trips in 81 sessions. Broker records for the same week (Aug 14 close to Aug 21 close, 5 sessions): bot −1.02% against SPY −1.37% total return, +0.35 pp rather than +0.96%. Source: `python3 scripts/performance.py --through 2026-08-14 --json` and `--through 2026-08-21 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
@@ -1508,6 +1518,8 @@ Closed-trade stats from broker fills (`blotter.py --check` exit 0, no issues, 5 
 
 The week the mechanism worked. Rule 14, written seven days ago, bound on Monday and produced MPC at +6.56% — the book's best leg, the first idiosyncratic position in eight weeks, and the proximate cause of the **first relative win in six weeks (+0.17% vs +0.03% chained, +0.14pp)**. Last week's "pre-source the stop-out contingency" adjustment also converted: when XLB's stop fired Wednesday and the rule-12 clock armed with no deferral available, Friday's add was a name researched and validated two days earlier, not whatever was nearest — deployment restored 65.37% → 80.02% on the last session before the mandate fell due, week closing 2/3 at a new phase high of +3.27% with the phase's first all-green session. Risk machinery spotless for a thirteenth week: XLB fired unassisted at -4.50% inside the -7% line, no stop lowered or hand-moved, three trails self-lifting, 5/5 coverage, blotter reconciled every session, and two PSX attempts correctly killed at the mutation gate rather than sent with a bad protective leg. Not higher than B, because the scoreboard is honest about what was actually earned: the only trade that closed was a **loss (-$947.79, 0% win rate, 0.00 profit factor)**, the week's +$175 is all unrealized mark-up, and a +0.14pp win over an index that moved 2.70 points is not yet proof the composition fix works — the real test is the next clean up-week. And the fix has already leaked: eliminating correlated-ETF stacking produced **correlated single-name stacking, 38.84% of the book in energy/refining across three names**, every one of them legal under rule 3 and flagged by hand in three consecutive session logs with nothing in the rulebook to measure it. That is the third appearance of the failure mode rules 12 and 14 were written to fix, so **this week it is a rule proposal instead of a note**: rule 15, a 35% sector cap, entry-only, no forced sales. Not lower than B, because every rule was followed every session, the one loss was a floor the system imposed rather than a mistake it made, XLP's 0.77% cushion is being managed by the stop exactly as designed, and for the first time this phase the book has two engines instead of one.
 
+> **Correction (2026-12-06, #267):** "The week the mechanism worked" above is withdrawn as an edge claim, as this entry's own lessons already said ("not yet evidence the composition fix works"): one week, and by Oct 2 the account had 16 closed round trips in 110 sessions. Broker records for the same week (Sep 25 close to Oct 2 close, 5 sessions): bot +0.19% against SPY −0.22% total return. Source: `python3 scripts/performance.py --through 2026-09-25 --json` and `--through 2026-10-02 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
+
 ---
 ## Week ending 2026-10-09
 
@@ -1602,6 +1614,8 @@ Day-by-day: Mon +$847.63 (+0.82%) · Tue +$414.93 (+0.40%) · Wed +$7.32 (+0.01%
 ### Overall Grade: A-
 
 The best week of the phase, and the week the composition thesis stopped being an argument. **+2.43% against the S&P's +0.91% — a +1.53pp relative win, the largest of the phase and the second in a row — and this time earned over an index that moved 69.91 points, which is exactly the test last week's review named as the one the fix had not yet passed.** Equity closed at a new phase high of **+5.78%** after seven consecutive phase highs, and the whole of it came from positions opened in earlier weeks: **zero trades, zero orders submitted, 0/3 of the trade budget used, and `deployment_status.py` confirming in-band with `target_notional` 0 on all five days** — the first week of the phase where doing nothing was a state the engine verified rather than drift it flagged. Rule 6's tighten ladder fired for the first time, cleanly, on MPC at +16.9%, with two independent implementations agreeing within seconds and the idempotency guard catching the overlap instead of double-submitting; MPC's trail then ratcheted four more times unaided to **$437.0999, $40.77 above its fill, locking ~$530** — the first position of the phase that cannot lose money. Fourteenth straight week with the risk machinery spotless: no stop lowered, none hand-moved, nine self-lifting ratchets, 5/5 coverage and a reconciled FIFO book every session, and the PepsiCo guidance cut that six sessions were written around landed with XLP **up** 2.07%. Not an A, because **nothing was realized — realized P&L for the week was exactly $0.00**, win rate and profit factor are undefined rather than good, and the paper gain sits on one factor: **energy/refining went through 40.02% of the book**, compounding purely on appreciation, with a dated bear catalyst (the G7 diesel tranche inside ~10/22) pointed straight at it and Friday's last two hours giving back $413 to demonstrate the mechanism. The largest position, XLK at 21.05%, has been dead since Tuesday and goes into CPI 10/14 alongside XLP as 40.77% of equity on the rate factor. Not lower than A-, because every rule was followed in every session, the one discretionary judgement available (zero trades at 4.5% headroom) was the right one, and the only structural gap left is the one this review proposes for the second week running: **rule 15, a 35% entry-only sector cap** — which this week also showed must never force a sale, since the forced version would have had the routine trimming its two best legs in the week they produced the outperformance.
+
+> **Correction (2026-12-06, #267):** "the week the composition thesis stopped being an argument" above is withdrawn as an edge claim: it rests on two weeks of relative gains, and by Oct 9 the account had 16 closed round trips in 115 sessions; from the Apr 27 close it was +5.76% against SPY +9.42% (`--through 2026-10-09`). Broker records for the same week (Oct 2 close to Oct 9 close, 5 sessions): bot +2.43% against SPY +1.16% total return, +1.27 pp rather than +1.53pp. Source: `python3 scripts/performance.py --through 2026-10-02 --json` and `--through 2026-10-09 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 ## Week ending 2026-10-16

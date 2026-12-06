@@ -44,19 +44,34 @@ The stop example follows Alpaca's documented high-water-mark behavior. Alpaca al
 
 **What the recorded performance actually says**
 
-| Measurement | Result | Limitation |
-|---|---:|---|
-| EOD observations | 97 | Phase counter is 101; observation count is not a complete trading calendar |
-| Starting equity, April 27 | $100,000.00 | Markdown baseline |
-| Latest equity, September 16 | $102,827.45 | Last committed EOD, not a fresh broker read |
-| Change from baseline | **+2.83%** | Assumes no external cash flows |
-| Recorded EOD peak, June 2 | $115,135.09 | Sparse/reconstructed portions of history remain |
-| Maximum observed EOD drawdown | **−10.69%** | Intraday drawdown may be larger |
-| Compounded logged weekly bot returns through September 11 | **+3.99%** | Rounded weekly inputs |
-| Compounded chained benchmark over those 20 reviews | **+5.86%** | Eight weeks flagged estimated by the parser |
-| Difference across the weekly series | **−1.87 percentage points** | Provisional, not verified investment alpha |
+Bot figures: the committed markdown logs (`memory/TRADE-LOG.md` EOD snapshots,
+`memory/WEEKLY-REVIEW.md` stats), computed by [metrics.py](metrics.py) into
+[metrics.json](metrics.json). The SPY column was added 2026-12-06 (#267) from
+the broker's SPY daily SIP bars, dividend-adjusted, committed in
+`data/broker/spy-daily-bars.json` (fetched 2026-12-06), via
+`python3 scripts/performance.py --through 2026-09-16` and `--through 2026-09-11`.
 
-Do not compare September 16's +2.83% with September 11's +5.86% as if their endpoints match. September 11 EOD equity implies +3.93% from inception, while compounded weekly reports imply +3.99%; that smaller mismatch also needs explanation before presenting exact relative performance.
+| Measurement | Period | Result | SPY, same period | Limitation |
+|---|---|---:|---:|---|
+| EOD observations | Apr 27 to Sep 16 | 97 | | Phase counter is 101; observation count is not a complete trading calendar (98 NYSE sessions followed the Apr 27 close) |
+| Starting equity, April 27 | Apr 27 close | $100,000.00 | | Markdown baseline |
+| Latest equity, September 16 | Sep 16 | $102,827.45 | | Last committed EOD, not a fresh broker read |
+| Change from baseline | Apr 27 close to Sep 16 | **+2.83%** | **+5.71%** | Assumes no external cash flows |
+| Recorded EOD peak, June 2 | Apr 27 to Sep 16 | $115,135.09 | | Sparse/reconstructed portions of history remain |
+| Maximum observed EOD drawdown | Apr 27 to Sep 16 | **−10.69%** | **−4.49%** | Intraday drawdown may be larger |
+| Compounded logged weekly bot returns | Apr 27 close to Sep 11 (20 reviews) | **+3.99%** | **+7.14%** | Rounded weekly inputs |
+| Compounded chained benchmark over those 20 reviews | Apr 27 close to Sep 11 | **+5.86%** | | S&P levels quoted in the logs; eight weeks flagged estimated by the parser |
+| Difference across the weekly series | Apr 27 close to Sep 11 | **−1.87 percentage points** | | Provisional, not verified investment alpha |
+
+Restated 2026-12-06 from broker records (#267): the broker's daily equity in
+`data/broker/portfolio-history.json` gives, from the Apr 27 close to the Sep 16
+close, +2.81% ($102,811.51) against SPY +5.71%, a maximum drawdown on closes of
+−10.32% against SPY −4.49%, 98 sessions and 15 closed round trips. To the
+Sep 11 close it gives +3.93% against SPY +7.14%, 95 sessions and 14 closed
+round trips. Same command as above. The log figures in the table stay as this
+audit's record.
+
+Do not compare September 16's +2.83% with September 11's +5.86% as if their endpoints match. September 11 EOD equity implies +3.93% from inception, while compounded weekly reports imply +3.99%; that smaller mismatch also needs explanation before presenting exact relative performance. (2026-12-06: the table now gives same-period SPY for each endpoint, +5.71% to Sep 16 and +7.14% to Sep 11.)
 
 There are **22 differences greater than 0.025 percentage points** between adjacent logged equity changes and reported daily percentages. Some involve missing observations, so they are reconciliation flags, not 22 proven bad daily returns. A concrete adjacent-day inconsistency: June 2 equity $115,135.09 becomes June 3 $114,269.45, a **−0.75%** change, while the log reports **+0.80%**. The dashboard currently trusts the logged daily percentage.
 
