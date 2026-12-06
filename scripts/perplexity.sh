@@ -19,7 +19,7 @@ if [[ -z "$query" ]]; then
   exit 1
 fi
 
-PROMPT_FILE="$(cd "$(dirname "$0")/.." && pwd)/prompts/perplexity-system.v1.txt"
+PROMPT_FILE="$ROOT/prompts/perplexity-system.v1.txt"   # ROOT: set by _env.sh
 if [[ ! -f "$PROMPT_FILE" ]]; then
   echo "ERROR: system prompt file missing: $PROMPT_FILE" >&2
   exit 2

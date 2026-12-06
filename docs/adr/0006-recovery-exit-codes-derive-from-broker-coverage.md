@@ -28,8 +28,8 @@ whose leg is still `held` is not an incident at submission.
 
 Reusing reconciliation costs two extra GET calls per replacement and makes a
 position whose stop is `held`, `pending_cancel`, expired or short exit 8 as
-well; that is the intended conservatism — a repeat 8 is escalated to a human, a false 3
-is not.
+well; that is the intended conservatism — a repeat 8 is escalated to a human,
+a false 3 is not.
 
 ## Considered options
 

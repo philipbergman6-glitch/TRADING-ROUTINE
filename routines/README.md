@@ -17,15 +17,15 @@ Thin prompt template:
 ## Where prompts live
 
 Every prompt the bot runs on is a file of its own; no trading script embeds
-one. The scorecard's grading harness is offline tooling, not the bot, and is
-listed last.
+one. The scorecard's grading harness is offline tooling, not the bot; its two
+prompts are still inline in shell and are listed last.
 
 | Prompt | Lives in | Read by |
 |---|---|---|
 | Scheduled routines | `routines/<name>.md` (this directory) | the cloud routine, via the thin prompt above |
 | Local slash commands | `.claude/commands/<name>.md`: a twin of each routine, plus `conviction`, `portfolio`, `trade` | a local Claude Code session |
 | Research model system message | `prompts/perplexity-system.v1.txt` | `scripts/perplexity.sh`, which exits 2 if the file is missing or empty |
-| Scorecard grader prompts | `docs/RUBRIC.md` section 4 (grader); `scripts/grading/run_tiebreak.sh` (tie-break) | `scripts/grading/run_grader.sh` and `run_tiebreak.sh`, which fill in the placeholders (`scripts/grading/README.md`) |
+| Scorecard grader prompts | inline in `scripts/grading/run_grader.sh` (a copy of `docs/RUBRIC.md` section 4 with placeholders filled) and `scripts/grading/run_tiebreak.sh` | those two scripts (`scripts/grading/README.md`) |
 
 Callers still run `bash scripts/perplexity.sh "<query>"`; the script finds
 its prompt. To change that prompt, add the next version's file

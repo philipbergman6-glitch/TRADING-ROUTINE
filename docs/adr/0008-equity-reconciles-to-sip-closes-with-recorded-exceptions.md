@@ -44,7 +44,7 @@ three choices had to be made, each verified against the full account history
 - An unexplained difference halts `daily-summary` (exit 4) before it writes
   the EOD snapshot: a reconciliation failure leaves a gap in the trade log,
   not a wrong figure.
-- Each new explained difference needs a reviewed entry in
+- Each new explained difference needs an entry in
   `memory/RECONCILIATION-EXCEPTIONS.json`, and an entry stops covering its
   session once the live diff changes.
 
