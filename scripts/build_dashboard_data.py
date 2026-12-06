@@ -15,6 +15,9 @@ Parses:
                               daily summary from broker fills: FIFO round
                               trips and open lots; open lots must equal the
                               latest EOD book or the build fails)
+  - data/broker/           -> the figures in FEED's research 0006 line
+                              (scripts/performance.py over committed broker
+                              equity, activities and SPY bars)
 
 FEED / RISK and per-date chart notes are curated, not derivable
 from the logs — they are written below and dated by ANALYSIS_ASOF, which the
@@ -33,6 +36,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 from scripts.run_record import MalformedRunRecord, fold  # noqa: E402
 from scripts.state_store import STATE_FILE, CorruptState, replay  # noqa: E402
+from scripts import performance  # noqa: E402
 
 STATE = REPO / STATE_FILE
 TRADE_LOG = REPO / "memory" / "TRADE-LOG.md"
@@ -43,7 +47,7 @@ OUT = REPO / "docs" / "dashboard" / "data.js"
 
 # Engineering test fills (research 0006 excludes them from every figure).
 # Excluded here by symbol, and the exclusion is printed in the blotter label.
-TEST_SYMBOLS = frozenset({"F"})
+TEST_SYMBOLS = performance.TEST_SYMBOLS
 
 YEAR = 2026
 DAY0_DATE = "2026-04-27"  # "Day 0" baseline header carries no calendar date
@@ -515,7 +519,7 @@ const FEED = [
 {d:"10/02", b:"trade",x:"PSX 57 @ $264.20 — second refiner. <b>validate_order exit 0</b>, bracket entry, protective leg converted to a 10% trail."},
 {d:"09/30", b:"cut",  x:"XLB fixed stop fires at $48.77: <b>−$947.79 (−4.50%)</b> after 93 days. Book is now energy-led."},
 {d:"09/28", b:"trade",x:"MPC 13 @ $396.33 — <b>first single name since GOOGL</b>, under rule 14's composition mandate."},
-{d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. Bot +3.28% vs SPY +7.04% to Sep 18; the ETF segment is the drag."},
+{d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. __RESEARCH_0006_RESULT__; the ETF segment is the drag."},
 {d:"09/17", b:"trade",x:"XLE 311 @ $63.92 — energy sleeve opened."},
 {d:"09/14", b:"cut",  x:"XLI trailing stop fires at $168.58: <b>−$1,575.36 (−7.46%)</b>."},
 {d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). Chart now plots the re-chained series — <b>which is worse for the bot</b>. Build hard-fails on any new break."},
@@ -553,7 +557,21 @@ def js_num(v, nd):
     return fmt(v, nd)
 
 
-def emit(snaps, weeks, events, blotter=None):
+def research_0006_result(perf=None):
+    """The 09/19 feed line's figures, computed from the committed broker records
+    (scripts/performance.py) for research 0006's window, never typed."""
+    if perf is None:
+        try:
+            perf = performance.compute(performance.load_records(), performance.RESEARCH_0006_END)
+        except performance.RecordError as exc:
+            fail(f"broker records (data/broker/): {exc}")
+    if perf.end != performance.RESEARCH_0006_END:
+        fail(f"research 0006 figures must end {performance.RESEARCH_0006_END}, got {perf.end}")
+    label = perf.end.strftime("%b %d").replace(" 0", " ")
+    return f"Bot {performance.pct(perf.bot_return)} vs SPY {performance.pct(perf.spy_return)} to {label}"
+
+
+def emit(snaps, weeks, events, blotter=None, perf=None):
     book = build_book(snaps[-1])
     runs = summarize_runs(events, snaps[-1]["d"])
     trades = build_trades(blotter if blotter is not None else read_blotter(), book, snaps[-1]["d"])
@@ -596,6 +614,7 @@ def emit(snaps, weeks, events, blotter=None):
     ]
     static_tail = STATIC_TAIL.replace("__RULES_JSON__", json.dumps(rules, ensure_ascii=False))
     static_tail = static_tail.replace("__ANALYSIS_ASOF__", ANALYSIS_ASOF)
+    static_tail = static_tail.replace("__RESEARCH_0006_RESULT__", research_0006_result(perf))
 
     return (
         f"// ============ DATA — origin/main, latest log {snaps[-1]['d']} ============\n"

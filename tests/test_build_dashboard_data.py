@@ -398,3 +398,23 @@ def test_a_bolded_stop_level_parses():
            "**$59.778** (10% trail GTC, hwm **$66.42**)")
     book = b.build_book({"kind": "EOD Snapshot", "d": "2026-10-12", "v": 106269.74, "positions": [row]})
     assert book[0]["stop"] == "59.778" and book[0]["protection"] == "trailing"
+
+
+# ---- research 0006 headline: computed from broker records (#270) -----------
+
+def test_research_0006_figures_are_computed_not_typed():
+    # The 09/19 feed line once carried "+3.28% vs SPY +7.04%" as a literal.
+    assert "__RESEARCH_0006_RESULT__" in b.STATIC_TAIL
+    assert not re.search(r"[+−-]\d+\.\d\d% vs SPY", b.STATIC_TAIL)
+    _, _, out = build()
+    assert "__RESEARCH_0006_RESULT__" not in out
+    assert "Bot +3.28% vs SPY +7.04% to Sep 18; the ETF segment is the drag." in out
+
+
+def test_research_0006_figures_must_cover_its_window():
+    from datetime import date
+    from scripts import performance
+
+    p = performance.compute(performance.load_records(), date(2026, 9, 17))
+    with pytest.raises(b.ParseError, match="must end 2026-09-18"):
+        b.research_0006_result(p)

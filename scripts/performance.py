@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""Headline performance, computed from broker records committed in data/broker/.
+
+    python3 scripts/performance.py                      # phase start -> latest recorded session
+    python3 scripts/performance.py --through 2026-09-18 # phase start -> that session
+    python3 scripts/performance.py --json
+    python3 scripts/performance.py --fetch              # refresh data/broker/ (read-only GETs, credentials)
+
+Everything but --fetch runs offline, with no credentials: a grader recomputes
+every figure from the committed files. The records, each the broker's response
+verbatim with its request and fetch time (numbers kept as the decimal strings
+the broker sent, never floats):
+
+- portfolio-history.json  daily broker equity (GET /v2/account/portfolio/history, 1D)
+- activities.json         every account activity: fills, fees, the deposit (GET /v2/account/activities)
+- spy-daily-bars.json     SPY daily SIP bars, raw and adjusted for dividends (GET /v2/stocks/bars)
+
+What is computed, over the sessions after the 2026-04-27 phase-start close
+through the end session (both closes are the broker's 1D equity points):
+
+- bot return: end equity / start equity - 1. Valid only with no deposit or
+  withdrawal in the window, so any such flow is an error, not an adjustment.
+- SPY total return: the same two closes from the dividend-adjusted bars. The
+  price return from raw SIP closes (ADR 0008) is reported beside it.
+- max drawdown, bot and SPY: worst close-to-close fall from a running peak.
+- worst trade, closed trades: FIFO round trips from the fills
+  (risk_engine.blotter), test symbols excluded, exited in the window. A
+  partial exit of a position still open is not a closed trade.
+- average exposure: mean over the window's sessions of (equity - cash) /
+  equity, cash rebuilt from the activities (risk_engine.accounting).
+- sessions: NYSE sessions in the window; each must carry a broker equity
+  point and a SPY bar, or the records are rejected.
+
+Broker equity is used as recorded, including the three sessions ADR 0008
+records as broker snapshot artefacts (memory/RECONCILIATION-EXCEPTIONS.json).
+
+Exit codes: 0 ok · 2 usage, or a record missing, malformed or inconsistent · 4 broker unavailable (--fetch)
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from decimal import ROUND_HALF_UP, Decimal
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from typing import Any, Callable
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from risk_engine.accounting import (  # noqa: E402
+    EASTERN, CashFlow, fill_cash, parse_activities, session_equity, session_of,
+)
+from risk_engine.blotter import Fill, RoundTrip, build_blotter  # noqa: E402
+from risk_engine.market_calendar import is_trading_session  # noqa: E402
+from risk_engine.models import to_money  # noqa: E402
+
+DATA = ROOT / "data" / "broker"
+HISTORY_FILE = "portfolio-history.json"
+ACTIVITIES_FILE = "activities.json"
+SPY_FILE = "spy-daily-bars.json"
+PHASE_START = date(2026, 4, 27)   # baseline close; first strategy fills 2026-04-28 (research 0006)
+RESEARCH_0006_END = date(2026, 9, 18)   # last session of research 0006's hand reconciliation
+BENCHMARK = "SPY"
+# Engineering test fills of the OTO entry path (2026-08-11, research 0006), not trades.
+TEST_SYMBOLS = frozenset({"F"})
+# Money moved into or out of the account. Fees and dividends are performance; these are not.
+EXTERNAL_FLOWS = frozenset({"JNLC", "CSD", "CSW"})
+MAX_PAGES = 200
+EXIT_OK, EXIT_RECORDS, EXIT_BROKER = 0, 2, 4
+CENT, BP = Decimal("0.01"), Decimal("0.0001")
+
+
+class RecordError(Exception):
+    """A committed record is missing, malformed, or disagrees with another."""
+
+
+# --------------------------------------------------------------------------
+# Records
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Records:
+    equity: dict[date, Decimal]      # broker 1D equity by session
+    spy: dict[date, Decimal]         # dividend-adjusted SIP close
+    spy_raw: dict[date, Decimal]     # raw SIP close
+    fills: list[Fill]
+    flows: list[CashFlow]
+    fetched_on: date                 # Eastern date all three records were fetched
+
+
+def _read(path: Path) -> dict:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"), parse_float=str)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RecordError(f"{path}: {exc}") from exc
+    for key in ("source", "fetched_at", "response"):
+        if key not in doc:
+            raise RecordError(f"{path}: no '{key}'")
+    return doc
+
+
+def _fetched_on(path: Path, doc: dict) -> date:
+    try:
+        at = datetime.fromisoformat(str(doc["fetched_at"]).replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise RecordError(f"{path}: fetched_at is not an ISO timestamp") from exc
+    if at.tzinfo is None:
+        raise RecordError(f"{path}: fetched_at has no timezone")
+    return at.astimezone(EASTERN).date()
+
+
+def _closes(bars: Any, label: str) -> dict[date, Decimal]:
+    if not isinstance(bars, list) or not bars:
+        raise RecordError(f"{label}: no bars")
+    out: dict[date, Decimal] = {}
+    for bar in bars:
+        try:
+            day = date.fromisoformat(str(bar["t"])[:10])
+            close = to_money(bar["c"], f"{label} close")
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RecordError(f"{label}: malformed bar {bar!r}") from exc
+        if day in out:
+            raise RecordError(f"{label}: two bars for {day}")
+        out[day] = close
+    return out
+
+
+def load_records(data: Path | None = None) -> Records:
+    data = data or DATA
+    docs = {name: _read(data / name) for name in (HISTORY_FILE, ACTIVITIES_FILE, SPY_FILE)}
+    fetched = {name: _fetched_on(data / name, doc) for name, doc in docs.items()}
+    if len(set(fetched.values())) != 1:
+        raise RecordError(f"records were fetched on different days {fetched}; refresh them together (--fetch)")
+    history = docs[HISTORY_FILE]["response"]
+    spy = docs[SPY_FILE]["response"]
+    try:
+        equity = session_equity(history["timestamp"], history["equity"])
+        fills, flows = parse_activities(docs[ACTIVITIES_FILE]["response"])
+        adjusted, raw = _closes(spy["adjusted"], "SPY adjusted"), _closes(spy["raw"], "SPY raw")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RecordError(f"{data}: {exc}") from exc
+    if set(adjusted) != set(raw):
+        raise RecordError("SPY raw and adjusted bars cover different sessions")
+    return Records(equity, adjusted, raw, fills, flows, next(iter(fetched.values())))
+
+
+# --------------------------------------------------------------------------
+# Computation (pure)
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Drawdown:
+    pct: Decimal          # fraction, <= 0
+    peak_on: date
+    peak: Decimal
+    trough_on: date
+    trough: Decimal
+
+
+@dataclass(frozen=True)
+class Performance:
+    start: date
+    end: date
+    fetched_on: date
+    equity_start: Decimal
+    equity_end: Decimal
+    bot_return: Decimal           # fractions throughout
+    spy_start: Decimal            # adjusted closes
+    spy_end: Decimal
+    spy_return: Decimal
+    spy_price_return: Decimal
+    drawdown: Drawdown
+    spy_drawdown: Drawdown
+    worst_trade: RoundTrip | None
+    closed_trades: int
+    avg_exposure: Decimal
+    sessions: int
+
+
+def max_drawdown(series: dict[date, Decimal]) -> Drawdown:
+    days = sorted(series)
+    peak_on = days[0]
+    worst = Drawdown(Decimal(0), peak_on, series[peak_on], peak_on, series[peak_on])
+    for day in days:
+        if series[day] > series[peak_on]:
+            peak_on = day
+        dd = series[day] / series[peak_on] - 1
+        if dd < worst.pct:
+            worst = Drawdown(dd, peak_on, series[peak_on], day, series[day])
+    return worst
+
+
+def closed_trips(fills: list[Fill], end: date) -> list[RoundTrip]:
+    """Round trips closed by the end session, test symbols excluded.
+
+    build_blotter also reports the sold part of a position still open as a
+    trip; that is a partial exit, not a closed trade, so it is dropped."""
+    blotter = build_blotter([f for f in fills if session_of(f.at) <= end], TEST_SYMBOLS)
+    still_open = {lot.symbol: lot.entered for lot in blotter.open_lots}
+    return [t for t in blotter.round_trips
+            if not (t.symbol in still_open and still_open[t.symbol] <= t.exited)]
+
+
+def cash_by_session(fills: list[Fill], flows: list[CashFlow], sessions: list[date]) -> dict[date, Decimal]:
+    events = sorted([(c.on, c.amount) for c in flows] + [(session_of(f.at), fill_cash(f)) for f in fills],
+                    key=lambda e: e[0])
+    out: dict[date, Decimal] = {}
+    cash, i = Decimal(0), 0
+    for day in sorted(sessions):
+        while i < len(events) and events[i][0] <= day:
+            cash += events[i][1]
+            i += 1
+        out[day] = cash
+    return out
+
+
+def compute(records: Records, through: date | None = None, start: date = PHASE_START) -> Performance:
+    end = through or max(records.spy)
+    if end <= start:
+        raise RecordError(f"end session {end} is not after the phase start {start}")
+    if end > max(records.spy):
+        raise RecordError(f"no SPY bar after {max(records.spy)}; {end} is past the records")
+    late = [d for d in records.equity if d > max(records.spy) and d < records.fetched_on]
+    if late:
+        raise RecordError(f"broker equity runs to {max(late)} but SPY bars stop at {max(records.spy)}")
+    sessions = []
+    day = start
+    while day <= end:
+        if is_trading_session(day):
+            sessions.append(day)
+        day += timedelta(days=1)
+    for name, series in (("broker equity", records.equity), ("SPY bars", records.spy)):
+        missing = [d.isoformat() for d in sessions if d not in series]
+        if missing:
+            raise RecordError(f"{name} has no point for session(s) {', '.join(missing[:5])}"
+                              + (f" and {len(missing) - 5} more" if len(missing) > 5 else ""))
+    moved = [c for c in records.flows if c.kind in EXTERNAL_FLOWS and start < c.on <= end]
+    if moved:
+        raise RecordError(f"{moved[0].kind} {moved[0].amount} on {moved[0].on} moves money in or out of the "
+                          "account inside the window; a simple equity ratio is no longer a return")
+
+    equity = {d: records.equity[d] for d in sessions}
+    spy = {d: records.spy[d] for d in sessions}
+    window = sessions[1:]                     # sessions after the baseline close
+    cash = cash_by_session(records.fills, records.flows, window)
+    exposure = sum(((equity[d] - cash[d]) / equity[d] for d in window), Decimal(0)) / len(window)
+    trips = [t for t in closed_trips(records.fills, end) if start < session_of(t.exited)]
+    worst = min(trips, key=lambda t: (t.pnl, t.exited)) if trips else None
+    return Performance(
+        start=start, end=end, fetched_on=records.fetched_on,
+        equity_start=equity[start], equity_end=equity[end], bot_return=equity[end] / equity[start] - 1,
+        spy_start=spy[start], spy_end=spy[end], spy_return=spy[end] / spy[start] - 1,
+        spy_price_return=records.spy_raw[end] / records.spy_raw[start] - 1,
+        drawdown=max_drawdown(equity), spy_drawdown=max_drawdown(spy),
+        worst_trade=worst, closed_trades=len(trips), avg_exposure=exposure, sessions=len(window),
+    )
+
+
+# --------------------------------------------------------------------------
+# Formatting (shared by README numbers and the dashboard)
+# --------------------------------------------------------------------------
+
+def pct(fraction: Decimal, places: str = "0.01") -> str:
+    """+3.28% / −10.32% (U+2212 minus, as the docs and dashboard print it)."""
+    v = (fraction * 100).quantize(Decimal(places), rounding=ROUND_HALF_UP)
+    return f"{'−' if v < 0 else '+'}{abs(v)}%"
+
+
+def money(v: Decimal, signed: bool = False) -> str:
+    v = v.quantize(CENT, rounding=ROUND_HALF_UP)
+    sign = ("−" if v < 0 else "+") if signed else ("−" if v < 0 else "")
+    return f"{sign}${abs(v):,.2f}"
+
+
+def pp(fraction: Decimal) -> str:
+    v = (fraction * 100).quantize(CENT, rounding=ROUND_HALF_UP)
+    return f"{'−' if v < 0 else '+'}{abs(v)} pp"
+
+
+def trade_label(t: RoundTrip | None) -> str:
+    if t is None:
+        return "none closed"
+    return f"{t.symbol} {money(t.pnl, signed=True)} ({pct(t.pnl_pct / 100)})"
+
+
+def render(p: Performance) -> str:
+    dd, sdd, t = p.drawdown, p.spy_drawdown, p.worst_trade
+    rows = [
+        ("Bot (broker equity)", pct(p.bot_return), f"{money(p.equity_start)} → {money(p.equity_end)}"),
+        ("SPY total return", pct(p.spy_return), f"adjusted SIP close {p.spy_start} → {p.spy_end}; "
+                                                f"price return {pct(p.spy_price_return)}"),
+        ("Relative", pp(p.bot_return - p.spy_return), ""),
+        ("Max drawdown", pct(dd.pct), f"{dd.peak_on} {money(dd.peak)} → {dd.trough_on} {money(dd.trough)}"),
+        ("SPY max drawdown", pct(sdd.pct), f"{sdd.peak_on} → {sdd.trough_on}"),
+        ("Worst trade", trade_label(t), f"{session_of(t.entered)} → {session_of(t.exited)}" if t else ""),
+        ("Average exposure", pct(p.avg_exposure, "0.1").lstrip("+"), "(equity − cash) ÷ equity at each close"),
+        ("Closed trades", str(p.closed_trades), f"test symbols excluded: {', '.join(sorted(TEST_SYMBOLS))}"),
+        ("Sessions", str(p.sessions), f"NYSE sessions after the {p.start} close"),
+    ]
+    width = max(len(r[0]) for r in rows)
+    lines = [f"Headline performance, {p.start} close → {p.end} close",
+             f"Source: data/broker/ (Alpaca paper account records, fetched {p.fetched_on})", ""]
+    lines += [f"{label:<{width}}  {value:<26} {note}".rstrip() for label, value, note in rows]
+    return "\n".join(lines)
+
+
+def to_json(p: Performance) -> dict:
+    def dd(d: Drawdown) -> dict:
+        return {"pct": str(d.pct.quantize(BP)), "peak_on": d.peak_on.isoformat(), "peak": str(d.peak),
+                "trough_on": d.trough_on.isoformat(), "trough": str(d.trough)}
+    t = p.worst_trade
+    return {
+        "start": p.start.isoformat(), "end": p.end.isoformat(), "fetched_on": p.fetched_on.isoformat(),
+        "equity_start": str(p.equity_start), "equity_end": str(p.equity_end),
+        "bot_return": str(p.bot_return.quantize(BP)),
+        "spy_start": str(p.spy_start), "spy_end": str(p.spy_end),
+        "spy_return": str(p.spy_return.quantize(BP)), "spy_price_return": str(p.spy_price_return.quantize(BP)),
+        "max_drawdown": dd(p.drawdown), "spy_max_drawdown": dd(p.spy_drawdown),
+        "worst_trade": None if t is None else {
+            "symbol": t.symbol, "entered": session_of(t.entered).isoformat(),
+            "exited": session_of(t.exited).isoformat(), "pnl": str(t.pnl), "pnl_pct": str(t.pnl_pct)},
+        "closed_trades": p.closed_trades, "avg_exposure": str(p.avg_exposure.quantize(BP)),
+        "sessions": p.sessions, "test_symbols_excluded": sorted(TEST_SYMBOLS),
+    }
+
+
+# --------------------------------------------------------------------------
+# Fetch (the only part that touches the broker; GET only, via scripts/alpaca.sh)
+# --------------------------------------------------------------------------
+
+def last_closed_session(today: date) -> date:
+    """The latest session before today: its SIP close and 1D equity point are final."""
+    day = today - timedelta(days=1)
+    while not is_trading_session(day):
+        day -= timedelta(days=1)
+    return day
+
+
+def _bars(read: Callable[..., Any], cmd: str, end: date) -> list[dict]:
+    rows: list[dict] = []
+    cursor = None
+    for _ in range(MAX_PAGES):
+        page = read(cmd, BENCHMARK, PHASE_START.isoformat(), end.isoformat(), *([cursor] if cursor else []))
+        if not isinstance(page, dict) or not isinstance(page.get("bars"), dict):
+            raise RecordError(f"{cmd} response has no 'bars' object")
+        rows.extend(page["bars"].get(BENCHMARK, []))
+        cursor = page.get("next_page_token")
+        if not cursor:
+            return rows
+    raise RecordError(f"more than {MAX_PAGES} {cmd} pages; refusing an unbounded read")
+
+
+def fetch(read: Callable[..., Any], now: datetime, data: Path | None = None) -> dict[str, int]:
+    """Refresh the three records through `read` (scripts/alpaca.sh GETs). Returns row counts."""
+    data = data or DATA
+    from scripts.reconcile_equity import fetch_activities
+
+    today = now.astimezone(EASTERN).date()
+    end = last_closed_session(today)
+    period = f"{today.year - PHASE_START.year + 1}A"     # whole years back past the phase start
+    history = read("portfolio-history", period)
+    activities = fetch_activities(read)
+    raw, adjusted = _bars(read, "bars", end), _bars(read, "bars-adjusted", end)
+    stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    account = os.environ.get("ALPACA_PROFILE", "production")
+    note = ("Broker response verbatim, numbers kept as the decimal strings the broker sent. "
+            "Refresh with: python3 scripts/performance.py --fetch")
+    docs = {
+        HISTORY_FILE: {"source": f"Alpaca paper account ({account} profile): GET /v2/account/portfolio/history"
+                                 f"?period={period}&timeframe=1D (scripts/alpaca.sh portfolio-history {period})",
+                       "fetched_at": stamp, "note": note, "response": history},
+        ACTIVITIES_FILE: {"source": f"Alpaca paper account ({account} profile): GET /v2/account/activities, every "
+                                    "type, paged (scripts/alpaca.sh activities-all)",
+                          "fetched_at": stamp, "note": note, "response": activities},
+        SPY_FILE: {"source": f"Alpaca market data: GET /v2/stocks/bars?symbols={BENCHMARK}&timeframe=1Day"
+                             f"&start={PHASE_START}&end={end}&feed=sip, adjustment=raw (scripts/alpaca.sh bars) "
+                             "and adjustment=all (scripts/alpaca.sh bars-adjusted)",
+                   "fetched_at": stamp, "note": note + ". 'adjusted' closes move whenever SPY pays a dividend; "
+                                                      "their ratio is the total return.",
+                   "response": {"raw": raw, "adjusted": adjusted}},
+    }
+    data.mkdir(parents=True, exist_ok=True)
+    staged = []
+    for name, doc in docs.items():     # write all three or none
+        fd, tmp = tempfile.mkstemp(dir=data, prefix=f".{name}.")
+        os.chmod(tmp, 0o644)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, indent=1, ensure_ascii=False)
+            fh.write("\n")
+        staged.append((tmp, data / name))
+    for tmp, final in staged:
+        os.replace(tmp, final)
+    load_records(data)                   # the fresh records must parse, or fail loudly now
+    return {"equity points": len(history.get("equity", [])), "activities": len(activities), "SPY bars": len(raw)}
+
+
+# --------------------------------------------------------------------------
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--through", type=date.fromisoformat, help="end session (YYYY-MM-DD); default the latest recorded")
+    ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--fetch", action="store_true", help="refresh data/broker/ from the broker (read-only)")
+    args = ap.parse_args(argv)
+    try:
+        if args.fetch:
+            from scripts.validate_order import adapter    # broker reads exit 4 on any failure
+            try:
+                counts = fetch(adapter, datetime.now(timezone.utc))
+            except (RecordError, ValueError, KeyError, TypeError) as exc:
+                print(f"performance --fetch: {exc}", file=sys.stderr)
+                return EXIT_BROKER
+            print("fetched " + ", ".join(f"{n} {k}" for k, n in counts.items()) + f" into {DATA.relative_to(ROOT)}/")
+            return EXIT_OK
+        perf = compute(load_records(), args.through)
+    except RecordError as exc:
+        print(f"performance: {exc}", file=sys.stderr)
+        return EXIT_RECORDS
+    print(json.dumps(to_json(perf), indent=2) if args.json else render(perf))
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

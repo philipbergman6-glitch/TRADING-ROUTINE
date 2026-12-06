@@ -2,7 +2,8 @@ name: dashboard-data
 
 # Triggered by the EOD routine's ~20:10 push to memory/**, and by merges that
 # change a README-number source (docs/STRATEGY-SPEC.md, tests/**,
-# scripts/readme_numbers.py). No cron here.
+# scripts/readme_numbers.py, and the returns table's broker records in
+# data/broker/** with scripts/performance.py). No cron here.
 # Self-retrigger guard: the files this job commits (docs/dashboard/**,
 # docs/brain/**, README.md) are outside the paths filter, and the bot commit
 # carries [skip ci].
@@ -14,6 +15,8 @@ on:
       - "scripts/build_dashboard_data.py"
       - "scripts/build_brain_index.py"
       - "scripts/readme_numbers.py"
+      - "scripts/performance.py"
+      - "data/broker/**"
       - "docs/STRATEGY-SPEC.md"
       - "tests/**"
   workflow_dispatch:
@@ -50,7 +53,8 @@ jobs:
         run: python3 scripts/build_brain_index.py
 
       # Rules from docs/STRATEGY-SPEC.md, refusals and runs from
-      # state/events.jsonl, the test count from pytest's own collection.
+      # state/events.jsonl, the test count from pytest's own collection, the
+      # returns table from data/broker/ via scripts/performance.py.
       - name: Regenerate the README numbers block (hard-fails on an unparseable source)
         run: python3 scripts/readme_numbers.py --write
 
