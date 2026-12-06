@@ -12,6 +12,10 @@ state that counts as a pass, the evidence that proves it, and where it runs:
   broker and GitHub can show (a real lost response, a real non-fast-forward
   rejection, a real stale quote, real Actions history).
 
+These drills induce faults on purpose. For a fault that happens unplanned,
+[RUNBOOK.md](RUNBOOK.md) lists each failure mode with its detection signal,
+its recovery script and how to verify the recovery.
+
 ## Safety rules
 
 1. Broker mutations happen only with `ALPACA_PROFILE=drill`. The process
