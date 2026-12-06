@@ -69,6 +69,23 @@ def test_stale_log_hard_fails():
                     D("40000"), TODAY)
 
 
+def test_eod_staleness_counts_trading_sessions_not_calendar_days():
+    """2026-11-27 EOD still trusted on 2026-12-03 after missing holiday-weekend EODs."""
+    snap = snaps(25, last="2026-11-27")
+    r = ds.evaluate(snap, D("100000"), D("84000"), D("16000"), date(2026, 12, 3))
+    assert r["last_eod"] == "2026-11-27"
+    with pytest.raises(ValueError, match="untrustworthy"):
+        ds.evaluate(snap, D("100000"), D("84000"), D("16000"), date(2026, 12, 8))
+
+
+def test_monday_2026_12_07_gate_needs_the_12_04_snapshot():
+    """Six sessions after the 11-27 EOD is past the limit; a Friday 12-04 EOD makes Monday pass."""
+    with pytest.raises(ValueError, match="untrustworthy"):
+        ds.evaluate(snaps(25, last="2026-11-27"), D("100000"), D("84000"), D("16000"), date(2026, 12, 7))
+    r = ds.evaluate(snaps(25, last="2026-12-04"), D("100000"), D("84000"), D("16000"), date(2026, 12, 7))
+    assert r["last_eod"] == "2026-12-04"
+
+
 def test_cli_exit_codes(tmp_path):
     assert ds.main(["--equity", "100", "--today", "2026-09-17"]) == 2
     bad = tmp_path / "log.md"

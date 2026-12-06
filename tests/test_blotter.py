@@ -67,13 +67,13 @@ def test_exclusion_drops_test_symbol_only():
 def test_sessions_between_counts_weekdays():
     assert sessions_between(date(2026, 5, 18), date(2026, 5, 18)) == 0   # Monday -> same day
     assert sessions_between(date(2026, 5, 15), date(2026, 5, 18)) == 1   # Fri -> Mon
-    assert sessions_between(date(2026, 5, 18), date(2026, 6, 1)) == 10
+    assert sessions_between(date(2026, 5, 18), date(2026, 6, 1)) == 9  # Memorial Day 2026-05-25
 
 
 def test_cooldown_uses_latest_exit_and_version_window():
     b = build_blotter(parse_fills(FILLS))
     assert cooldown_symbols(b, date(2026, 5, 29), 10) == frozenset({"AMD"})   # 9 sessions after May 18
-    assert cooldown_symbols(b, date(2026, 6, 1), 10) == frozenset()            # 10 sessions: expired
+    assert cooldown_symbols(b, date(2026, 6, 2), 10) == frozenset()            # 10 sessions: expired
     assert cooldown_symbols(b, date(2026, 5, 7), 10) == frozenset({"AMD", "PLTR"})
     assert cooldown_symbols(b, date(2026, 5, 7), 0) == frozenset()
 
@@ -109,11 +109,11 @@ def trips(*legs):
 def test_two_consecutive_losses_ban_the_sector_for_20_sessions():
     b = trips(("NVDA", 100, 90, "2026-06-03"), ("MSFT", 100, 95, "2026-06-09"))
     bans = sector_bans(b, TECH, date(2026, 6, 10))
-    # 20 weekdays after Tue 2026-06-09 is Tue 2026-07-07.
-    assert (bans["IT"].streak, bans["IT"].banned, bans["IT"].lifts_on) == (2, True, date(2026, 7, 7))
-    assert sector_bans(b, TECH, date(2026, 7, 6))["IT"].banned is True      # 19 sessions
-    lifted = sector_bans(b, TECH, date(2026, 7, 7))["IT"]                    # 20 sessions
-    assert (lifted.streak, lifted.banned, lifted.lifts_on) == (2, False, date(2026, 7, 7))
+    # 20 trading sessions after Tue 2026-06-09 (skips Juneteenth and Jul 3) is Thu 2026-07-09.
+    assert (bans["IT"].streak, bans["IT"].banned, bans["IT"].lifts_on) == (2, True, date(2026, 7, 9))
+    assert sector_bans(b, TECH, date(2026, 7, 8))["IT"].banned is True      # 19 sessions
+    lifted = sector_bans(b, TECH, date(2026, 7, 9))["IT"]                    # 20 sessions
+    assert (lifted.streak, lifted.banned, lifted.lifts_on) == (2, False, date(2026, 7, 9))
 
 
 def test_a_win_between_losses_means_no_ban():
@@ -152,7 +152,7 @@ def test_sector_streaks_report_is_json_ready():
     b = trips(("NVDA", 100, 90, "2026-06-03"), ("MSFT", 100, 95, "2026-06-09"))
     assert cli.sector_streaks_report(b, TECH, date(2026, 6, 10)) == {
         "Energy": {"streak": 0, "banned": False, "lifts_on": None},
-        "IT": {"streak": 2, "banned": True, "lifts_on": "2026-07-07"},
+        "IT": {"streak": 2, "banned": True, "lifts_on": "2026-07-09"},
     }
 
 
@@ -208,7 +208,7 @@ def test_sector_streaks_cli_prints_the_report_and_exits_4_without_sectors(monkey
     monkeypatch.setattr("sys.argv", ["blotter.py", "--sector-streaks"])
     assert cli.main() == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["IT"]["streak"] == 2 and out["IT"]["lifts_on"] == "2026-07-07"
+    assert out["IT"]["streak"] == 2 and out["IT"]["lifts_on"] == "2026-07-09"
     monkeypatch.setattr(cli, "load_sectors", lambda: real_load(tmp_path / "missing.json"))
     assert cli.main() == 4
     assert "not found" in capsys.readouterr().err

@@ -157,6 +157,28 @@ def test_text_report_names_the_verdict_and_every_non_ok_day(capsys):
     assert "| 2026-04-28 |" not in text and "| 2026-04-28 |" in cli.render(report, show_all=True)
 
 
+def test_thanksgiving_point_uses_prior_trading_close():
+    """Alpaca 1D history can stamp a holiday; SIP has no bar that day."""
+    from datetime import datetime, timezone
+
+    calls = []
+    thanksgiving = date(2026, 11, 26)
+    ts_thu = int(datetime(2026, 11, 27, 0, 0, tzinfo=timezone.utc).timestamp())
+    ts_wed = int(datetime(2026, 11, 26, 0, 0, tzinfo=timezone.utc).timestamp())
+    ts_seed = int(datetime(2026, 11, 21, 0, 0, tzinfo=timezone.utc).timestamp())
+    hist = {"timestamp": [ts_seed, ts_wed, ts_thu], "equity": ["100000", "100000", "100000"]}
+    acts = [{"id": "1", "activity_type": "JNLC", "date": "2026-11-20", "net_amount": "100000"},
+            fill(2, "2026-11-24T14:30:00Z", "DUK", "buy", 70, "121.50")]
+    bars = {"bars": {"DUK": [{"t": "2026-11-25T05:00:00Z", "c": "121.50"}]}, "next_page_token": None}
+    report = cli.reconcile(
+        reader(calls, {"activities-all": acts, "portfolio-history": hist, "bars": bars,
+                        "account": {"cash": "91495.00", "equity": "100000"},
+                        "positions": [{"symbol": "DUK", "qty": "70"}]}),
+        today=date(2026, 11, 28), tolerance=Decimal("1"), exceptions={})
+    assert report["ok"] is True
+    assert any(r["session"] == thanksgiving.isoformat() for r in report["days"])
+
+
 def test_main_exit_codes(monkeypatch):
     monkeypatch.setattr(cli, "adapter", reader([], {"account": {"cash": "96999.98"}}))
     monkeypatch.setattr(cli, "today_eastern", lambda: date(2026, 4, 29))

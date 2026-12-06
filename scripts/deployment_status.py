@@ -35,13 +35,16 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
+sys.path.insert(0, str(REPO))
+from risk_engine.market_calendar import sessions_between as trading_sessions_between  # noqa: E402
+
 BAND_LOW = Decimal("75")
 BAND_MID = Decimal("80")
 MAX_POSITION_PCT = Decimal("20")
 MANDATE_SESSIONS = 3
-# Fri close -> Tue pre-market over a holiday weekend is 4 days; anything older
-# means an EOD run was missed and the session count cannot be trusted.
-MAX_LOG_AGE_DAYS = 5
+# Trading sessions that may elapse after the newest EOD snapshot before today
+# without treating the deployment streak as untrustworthy (long weekends/holidays).
+MAX_STALE_TRADING_SESSIONS = 5
 
 
 def _load_log_parser():
@@ -68,11 +71,14 @@ def evaluate(snaps, equity: Decimal, long_market_value: Decimal, cash: Decimal,
     if equity <= 0:
         raise ValueError(f"equity must be positive, got {equity}")
     last = snaps[-1]["d"]
-    age = (today - date.fromisoformat(last)).days
-    if age < 0 or age > MAX_LOG_AGE_DAYS:
+    last_day = date.fromisoformat(last)
+    if today < last_day:
+        raise ValueError(f"latest EOD snapshot {last} is after {today}; session count untrustworthy")
+    stale_sessions = trading_sessions_between(last_day, today)
+    if stale_sessions > MAX_STALE_TRADING_SESSIONS:
         raise ValueError(
-            f"latest EOD snapshot {last} is {age} days from {today}; "
-            f"session count untrustworthy (max {MAX_LOG_AGE_DAYS})")
+            f"latest EOD snapshot {last} is {stale_sessions} trading session(s) before {today}; "
+            f"session count untrustworthy (max {MAX_STALE_TRADING_SESSIONS})")
     deployed = (long_market_value / equity * 100).quantize(Decimal("0.01"))
     under = sessions_under_band(snaps)
     # Live back in band (e.g. a buy already filled) clears the mandate.

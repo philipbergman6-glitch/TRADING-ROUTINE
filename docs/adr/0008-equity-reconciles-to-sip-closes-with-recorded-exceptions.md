@@ -36,3 +36,18 @@ Considered and rejected: widening the tolerance to cover the three misses
 that cash flows explain the whole history); committing the daily output
 (the check is reproducible from broker data, so the verdict in the EOD email
 and the trade-log notes is enough).
+
+## Amendment 2026-12-06: broker points on closed sessions
+
+Alpaca portfolio-history can stamp a point on a day the NYSE was closed
+(2026-11-26, Thanksgiving), and SIP has no bar for it. Such a point is priced
+at the **prior trading session's SIP close** (`close_for_session` in
+`risk_engine/accounting.py`, calendar in `risk_engine/market_calendar.py`). This
+is a pricing rule, not an exception: the rebuilt equity is still compared to the
+broker's point within the $1 tolerance, so a closed-day point that does not
+match the prior close is UNEXPLAINED and exits 4 as before. A missing SIP bar on
+an open session still raises. Considered and rejected: one
+`RECONCILIATION-EXCEPTIONS.json` entry per holiday (records a known, recurring
+calendar fact as a surprise, and needs an edit every holiday). Before this
+amendment the 2026-11-26 point stopped `daily-summary` from 2026-11-30 to
+2026-12-04 (PR #233).
