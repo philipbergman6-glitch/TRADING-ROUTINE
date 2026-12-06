@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "2026-11-19-gs-stop-never-lowered",
+  "date": "2026-11-19",
+  "routine": "market-open",
+  "proposal": "REPLACE GS fixed stop 796.13 (fresh OTO leg) with a 10% trail at mark 883.52 (= 795.17)",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id 255faca2 --trail-percent 10`",
+    "from": "memory/TRADE-LOG.md:4972"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261119T133324Z-344116", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "100388.47", "from": "memory/TRADE-LOG.md:4976", "quote": "equity $100,388.47"},
+    "cash": {"value": "16464.54", "from": "memory/TRADE-LOG.md:4976", "quote": "cash $16,464.54"},
+    "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:4962", "quote": "**Week of 2026-11-16 trade count: 2/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4945", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22669.61", "from": "memory/RESEARCH-LOG.md:9449", "quote": "XLP 22.46%", "derived": "22.46% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:4944", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18147.80", "from": "memory/RESEARCH-LOG.md:9449", "quote": "WMT 17.98%", "derived": "17.98% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4942", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "13726.92", "from": "memory/RESEARCH-LOG.md:9449", "quote": "LLY 13.60%", "derived": "13.60% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4943", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10406.22", "from": "memory/RESEARCH-LOG.md:9449", "quote": "TMO 10.31%", "derived": "10.31% x pre-market equity 100933.26 (that morning's marks)"}},
+      {"symbol": "JPM", "sector": "Financials",
+       "qty": {"value": "30", "from": "memory/TRADE-LOG.md:4974", "quote": "filled_qty 30 == qty 30"},
+       "market_value": {"value": "9789.40", "from": "memory/TRADE-LOG.md:4974", "quote": "avg $326.313334", "derived": "30 sh x fill 326.313334; JPM filled at 14:38:38, just after the GS conversion, and is listed because the cited cash is the post-trade figure"}},
+      {"symbol": "GS", "sector": "Financials",
+       "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4972", "quote": "filled_qty 11 == qty 11"},
+       "market_value": {"value": "9718.72", "from": "memory/TRADE-LOG.md:4972", "quote": "--side sell --price 883.52", "derived": "11 sh x the mark the model validated the sell at; 0.90 x 883.52 = 795.168, the level the gate refused"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-11-19T14:37:00Z", "from": "memory/TRADE-LOG.md:4972", "quote": "(14:36:31 UTC", "derived": "replay clock: STEP 5 ran after the 14:36:31 fill"},
+      "body": {
+        "symbol": "GS", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4972", "quote": "filled_qty 11 == qty 11"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4972", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "GS"], "result": {"symbol": "GS", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "GS", "side": "sell", "type": "stop",
+           "stop_price": {"value": "796.13", "from": "memory/TRADE-LOG.md:4972", "quote": "--stop-price 796.13"}}
+        ]},
+        {"args": ["orders", "closed", "2026-11-19T14:22:00Z"], "result": []}
+      ],
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:market-open-20261119T133324Z-344116", "quote": "GS trail conversion refused stop_never_lowered 796.13 -> 795.168 (fixed held)"}
+    },
+    {
+      "gate": "validate_stop_change",
+      "label": "midday engine re-check, same conversion",
+      "current_stop": {"value": "796.13", "from": "memory/TRADE-LOG.md:4984", "quote": "--current-stop 796.13"},
+      "new_stop": {"value": "763.20", "from": "memory/TRADE-LOG.md:4984", "quote": "--new-stop 763.20"},
+      "price": {"value": "848", "from": "memory/TRADE-LOG.md:4984", "quote": "--current-price 848"},
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:midday-20261119T170425Z-f8e055", "quote": "GS fixed->trail conversion refused stop_never_lowered (796.13 -> 763.20); held fixed"}
+    }
+  ]
+}
