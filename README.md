@@ -226,10 +226,10 @@ into its weekly reviews, not broker data, and the page labels them unverified.
 
 ## How it was built
 
-AI coding agents, Claude Code and Codex, wrote the code. I directed the work
-through GitHub issues, designed the boundary, the rules and the incident fixes,
-reviewed the pull requests, and ran the blind grading behind the
-[scorecard](docs/SCORECARD.md).
+The code is agent-written and human-directed. AI coding agents, Claude Code
+and Codex, wrote it. I directed the work through GitHub issues, designed the
+boundary, the rules and the incident fixes, reviewed the pull requests, and ran
+the blind grading behind the [scorecard](docs/SCORECARD.md).
 
 Both agents follow the same project instructions: `AGENTS.md`, which Claude
 Code reads through `CLAUDE.md`. The history above is in the commits and issues
@@ -274,10 +274,11 @@ More: [Architecture](ARCHITECTURE.md) · [Strategy spec](docs/STRATEGY-SPEC.md) 
 
 ## Run it locally
 
-None of these needs credentials:
+None of these needs credentials. `make demo` needs only Python; the rest
+needs [uv](https://docs.astral.sh/uv/), which installs the Python version CI uses.
 
 ```bash
-make demo                              # the replay above; needs only Python 3.11+
+make demo                              # the replay above; Python 3.11+
 uv sync --locked --extra dev           # same lockfile and Python as CI
 .venv/bin/python -m pytest -q -m 'not integration'
 .venv/bin/python scripts/doctor.py
