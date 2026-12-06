@@ -5,11 +5,12 @@ continuous protection. Conditional/held/pending orders do not certify coverage.
 """
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from .models import to_money
 
 
-def reconcile_protection(positions: list, orders: list, now: datetime) -> dict:
+def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime) -> dict[str, Any]:
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     if not isinstance(positions, list) or not isinstance(orders, list):
@@ -17,9 +18,9 @@ def reconcile_protection(positions: list, orders: list, now: datetime) -> dict:
     issues = []
     if len(orders) >= 500:
         issues.append("order response may be truncated; coverage cannot be certified")
-    flat = {}
+    flat: dict[str, Any] = {}
 
-    def visit(order):
+    def visit(order: object) -> None:
         if not isinstance(order, dict):
             issues.append("malformed broker order")
             return

@@ -18,6 +18,7 @@ from decimal import ROUND_CEILING, Decimal
 from .models import (
     OrderProposal,
     PortfolioState,
+    Position,
     Reservation,
     Rule,
     Side,
@@ -275,7 +276,9 @@ def _validate_buy(
     # v2 rule 3: sector concentration cap. Counting requires every active
     # position to carry a sector; an unknown sector is refused, not skipped.
     if params.max_sector_positions is not None and opens_slot:
-        violations.extend(_validate_sector_cap(proposal, active, pending, params))
+        violations.extend(
+            _validate_sector_cap(proposal, active, pending, params, params.max_sector_positions)
+        )
 
     # v2 rule 9: sector ETFs are not active positions.
     if not params.sector_etfs_allowed and proposal.symbol in SECTOR_ETFS:
@@ -367,8 +370,8 @@ def _reserved_by(reservations: list[Reservation]) -> str:
 
 
 def _validate_sector_cap(
-    proposal: OrderProposal, active: list, pending: dict[str, list[Reservation]],
-    params: StrategyParams,
+    proposal: OrderProposal, active: list[Position], pending: dict[str, list[Reservation]],
+    params: StrategyParams, cap: int,
 ) -> list[Violation]:
     if proposal.sector is None:
         return [
@@ -393,12 +396,12 @@ def _validate_sector_cap(
         symbol: rs for symbol, rs in pending.items()
         if any(r.sector == proposal.sector for r in rs)
     }
-    if len(same) + len(same_reserved) + 1 > params.max_sector_positions:
+    if len(same) + len(same_reserved) + 1 > cap:
         return [
             Violation(
                 Rule.MAX_SECTOR_POSITIONS,
                 f"{proposal.sector} already holds {', '.join(same + sorted(same_reserved))}; "
-                f"max {params.max_sector_positions} per sector"
+                f"max {cap} per sector"
                 + _reserved_by([r for rs in same_reserved.values() for r in rs]),
             )
         ]
@@ -412,9 +415,8 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
     structural answer to the buy-then-hope-the-stop-lands flow: protection is
     part of the order's definition, not a follow-up call that might fail.
     """
-    has_stop = proposal.stop_price is not None
-    has_trail = proposal.trail_percent is not None
-    if not has_stop and not has_trail:
+    stop, trail = proposal.stop_price, proposal.trail_percent
+    if stop is None and trail is None:
         return [
             Violation(
                 Rule.STOP_REQUIRED,
@@ -424,17 +426,17 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
         ]
 
     violations: list[Violation] = []
-    if has_stop and has_trail:
+    if stop is not None and trail is not None:
         violations.append(Violation(Rule.STOP_REQUIRED, "specify exactly one protection type"))
     low, high = params.entry_stop_band
-    if has_stop:
+    if stop is not None:
         # Rule 7: never within min_stop_distance_pct of current price.
-        distance_pct = _pct(proposal.price - proposal.stop_price, proposal.price)
-        if proposal.stop_price >= proposal.price:
+        distance_pct = _pct(proposal.price - stop, proposal.price)
+        if stop >= proposal.price:
             violations.append(
                 Violation(
                     Rule.STOP_DISTANCE,
-                    f"stop {proposal.stop_price} is not below entry {proposal.price}",
+                    f"stop {stop} is not below entry {proposal.price}",
                 )
             )
         elif distance_pct < params.min_stop_distance_pct:
@@ -449,15 +451,15 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
                 Rule.STOP_DISTANCE,
                 f"entry fixed stop must be {low}–{high}% below entry, got {distance_pct:.2f}%",
             ))
-    if has_trail and proposal.trail_percent < params.min_stop_distance_pct:
+    if trail is not None and trail < params.min_stop_distance_pct:
         violations.append(
             Violation(
                 Rule.STOP_DISTANCE,
-                f"trail of {proposal.trail_percent}% is inside the "
+                f"trail of {trail}% is inside the "
                 f"{params.min_stop_distance_pct}% minimum distance",
             )
         )
-    if has_trail and proposal.trail_percent != params.base_trail_pct:
+    if trail is not None and trail != params.base_trail_pct:
         violations.append(Violation(
             Rule.STOP_DISTANCE, f"entry trail must be {params.base_trail_pct}%",
         ))

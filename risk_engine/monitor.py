@@ -74,7 +74,7 @@ def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal
 
 
 def plan_protection(
-    positions: list, orders: list, now: datetime, params: StrategyParams = V1,
+    positions: list[Any], orders: list[Any], now: datetime, params: StrategyParams = V1,
     renewal_window_days: int = RENEWAL_WINDOW_DAYS,
 ) -> Plan:
     plan = Plan(coverage=reconcile_protection(positions, orders, now))

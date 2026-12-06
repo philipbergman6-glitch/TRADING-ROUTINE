@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import Enum
+from typing import Any
 
 __all__ = [
     "Rule",
@@ -247,7 +248,7 @@ class OrderProposal:
     stop_price: Decimal | None = None
     trail_percent: Decimal | None = None
     sector: str | None = None
-    metadata: dict = field(default_factory=dict, compare=False)
+    metadata: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "symbol", _clean_symbol(self.symbol))
