@@ -243,6 +243,12 @@ Script or Judgement included, is the table in `docs/STRATEGY-SPEC.md` §2.1):
   (ADR 0015): the engine guards risk, the model owns selection. Each names
   the rules that bound a bad call (3, 10, 14; and 12). **Catalyst quality** —
   whether a catalyst is real is not checkable.
+- **The rest of the entry checklist.** "Sector in momentum?" is rule 9 asked
+  of one entry, so Judgement, bounded by the same rules. "Target (min 2:1)" is
+  a record-keeping clause: in v1 nothing exits at the target and the proposal
+  carries none, so a check would test the model's forecast, not a risk. Size
+  and stop (rules 3, 4, 7) bound the loss; v2 rule 15 makes the target
+  operative. The stop band is engine-enforced (rule 4).
 - **The minimum-deployment backstop.** A safety layer refuses orders; it never
   *compels* one. `scripts/deployment_status.py` computes the mandate and the
   routines act on it (Script class).

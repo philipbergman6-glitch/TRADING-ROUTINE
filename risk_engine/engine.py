@@ -70,6 +70,22 @@ UNMECHANISED: dict[str, str] = {
         "Entry checklist 'specific catalyst?' -- presence in RESEARCH-LOG is "
         "checkable, but whether a catalyst is real is not."
     ),
+    "checklist_sector_in_momentum": (
+        "Entry checklist 'sector in momentum?' -- rule 9 asked of one entry, "
+        "so the same Judgement class (ADR 0015): selection, not safety. The "
+        "sector itself is recorded (memory/SECTORS.json) and counted where it "
+        "bounds risk. Bounded by rules 3, 10 and 14."
+    ),
+    "checklist_target_two_to_one": (
+        "Entry checklist 'target (min 2:1 R:R)' -- Advisory, a record-keeping "
+        "clause: the routine writes the target in TRADE-LOG. In v1 nothing acts "
+        "on it (exits are the stop, the rule 6 ladder and rule 5's cut) and the "
+        "proposal carries no target, so a check could only test that the model "
+        "wrote a forecast at least twice the stop distance. That bounds no "
+        "risk: an entry's loss is bounded by its size and stop (rules 3, 4 "
+        "and 7). v2 rule 15 makes the target operative (a trim at target), and "
+        "only then does the engine check it."
+    ),
     "sector_exit_after_two_failures": (
         "Rule 10 -- Script class in v1: scripts/blotter.py --sector-streaks "
         "computes consecutive closed losers per sector from broker fills "

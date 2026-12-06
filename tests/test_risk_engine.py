@@ -408,3 +408,31 @@ def test_unmechanised_rules_are_documented_not_dropped():
     assert "sector_momentum" in UNMECHANISED
     assert "sector_exit_after_two_failures" in UNMECHANISED
     assert all(len(reason) > 20 for reason in UNMECHANISED.values())
+
+
+# Every entry-checklist item in the rulebook, with what answers for it: an engine
+# rule, or the UNMECHANISED key that says why the engine does not (rubric RE7).
+CHECKLIST = {
+    "Specific catalyst?": "documented_catalyst",
+    "Sector in momentum?": "checklist_sector_in_momentum",
+    "Stop level: 10% below entry (rule 4 band 9.5–10.5%)": Rule.STOP_DISTANCE,
+    "Target (min 2:1 R:R)": "checklist_target_two_to_one",
+}
+
+
+def test_every_checklist_item_is_enforced_or_has_a_reason():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "memory" / "TRADING-STRATEGY.md").read_text()
+    section = text.split("## Entry Checklist", 1)[1].split("\n## ", 1)[0]
+    items = [line[2:].strip() for line in section.splitlines() if line.startswith("- ")]
+    assert items == list(CHECKLIST)
+    for item, answer in CHECKLIST.items():
+        assert isinstance(answer, Rule) or answer in UNMECHANISED, item
+
+
+def test_the_checklist_reasons_say_why_and_name_the_bound():
+    target = UNMECHANISED["checklist_target_two_to_one"]
+    assert "Advisory" in target and "rule 15" in target and "rules 3, 4 and 7" in target
+    sector = UNMECHANISED["checklist_sector_in_momentum"]
+    assert "Judgement" in sector and "rules 3, 10 and 14" in sector
