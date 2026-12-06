@@ -1,5 +1,37 @@
 # Engineering handoff
 
+Updated: **2026-12-06**. Baseline: `origin/main` `bc76711` + branch
+`241-live-green` (ticket #241, map #236).
+
+## Session 2026-12-06: live bot green again (#241)
+
+- **EOD reconcile:** the 12-04 note below found the wrong cause. Alpaca stamps
+  the 11-27 early close at 22:00Z the same day, so stamp-minus-one-day dated
+  it to Thanksgiving. PR #233 (calendar) + PR #248 (session = Eastern date of
+  the stamp, ADR 0008 amendment) merged; live reconcile RECONCILED (161
+  sessions, 158 to the cent, 3 recorded exceptions). 12-04 EOD snapshot
+  backfilled (`b8d8315`); `deployment_status.py --today 2026-12-07` exit 0.
+- **Missing 11-30..12-03 EOD snapshots: left as a gap, not backfilled, no ADR
+  0008 exception.** Those sessions reconcile to the cent from broker history,
+  so there is no equity diff to except; a backfill would invent stop/hwm
+  values nobody observed. Same as the three earlier gaps (04-28/29, 05-11,
+  06-15/16), none backfilled; the 12-04 EOD entry's notes already explain this
+  one. The dashboard EQ curve steps from 11-27 to 12-04.
+- **Alert noise:** `scripts/alert_unverified.sh` keeps one rolling issue
+  ("ALERT DELIVERY UNVERIFIED: Resend key is send-only"), at most one comment
+  per day, reopened if closed while the key is still send-only (ADR 0007
+  amendment). The 39 dated issues are closed as duplicates once merged.
+- **12-04 weekly review:** correction appended (runs logged `incident` each
+  day; loud, not silent). Entry left as written.
+- **Checks:** offline suite 1025 passed; `doctor.py` ok; dashboard `--check`
+  ok; `git diff --check` clean.
+- **Waits on Monday 2026-12-07:** market-open passes STEP 2c, daily-summary
+  writes the 12-07 EOD snapshot with RECONCILED, heartbeat clean, and the
+  first unverified alert opens the rolling issue instead of a dated one.
+  Resend full-access key (#147) and dispatcher (#130) unchanged, owner-only.
+
+---
+
 Updated: **2026-12-04**. Baseline: branch `cursor/market-holidays-reconcile-79da`.
 
 ## Session 2026-12-04: NYSE calendar fixes EOD reconcile + deployment gate
