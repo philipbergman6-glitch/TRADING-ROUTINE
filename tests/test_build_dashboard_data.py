@@ -1,5 +1,7 @@
 """Golden test: build_dashboard_data.py must reproduce committed data.js exactly."""
 
+from datetime import date
+from decimal import Decimal
 import importlib.util
 import os
 import re
@@ -15,6 +17,8 @@ spec = importlib.util.spec_from_file_location(
 b = importlib.util.module_from_spec(spec)
 sys.modules["build_dashboard_data"] = b
 spec.loader.exec_module(b)
+
+from risk_engine.market_calendar import sessions_between  # noqa: E402
 
 
 def build():
@@ -418,3 +422,50 @@ def test_research_0006_figures_must_cover_its_window():
     p = performance.compute(performance.load_records(), date(2026, 9, 17))
     with pytest.raises(b.ParseError, match="must end 2026-09-18"):
         b.research_0006_result(p)
+
+
+# ---- EQ: broker records first, log only after them (#270) -----------------
+
+def eq_rows(out):
+    return re.findall(r'^\{d:"([\d-]+)",n:(\d+),v:([\d.]+),cash:[\d.]+,dp:[-\d.]+,src:"(\w+)"', out, re.M)
+
+
+def test_eq_plots_broker_equity_for_every_recorded_session():
+    from scripts import performance
+
+    records = performance.load_records()
+    _, _, out = build()
+    rows = eq_rows(out)
+    broker = [r for r in rows if r[3] == "broker"]
+    end = performance.compute(records).end
+    assert broker[0][:3] == ("2026-04-27", "0", "100000.00") and broker[-1][0] == end.isoformat()
+    assert len(broker) == performance.compute(records).sessions + 1
+    for d, _, v, _ in broker:
+        assert Decimal(v) == records.equity[date.fromisoformat(d)].quantize(Decimal("0.01"))
+    # The ticket's example: the log says 101502.18 for 11-27, the broker 101479.03.
+    assert ("2026-11-27", "101479.03") in {(d, v) for d, _, v, _ in rows}
+    assert f'const EQ_BROKER = {{through: "{end}", fetched: "{records.fetched_on}"}};' in out
+
+
+def test_log_snapshots_after_the_broker_records_are_tagged_log():
+    from scripts import performance
+
+    full = performance.load_records()
+    cut = date(2026, 11, 27)
+    records = performance.Records({d: v for d, v in full.equity.items() if d <= cut},
+                                  {d: v for d, v in full.spy.items() if d <= cut},
+                                  {d: v for d, v in full.spy_raw.items() if d <= cut},
+                                  full.fills, full.flows, date(2026, 11, 28))
+    snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
+    rows, latest = b.build_equity(snaps, records)
+    assert latest.end == cut and rows[-1]["src"] == "log"
+    later = [r for r in rows if r["src"] == "log"]
+    assert [r["d"] for r in later] == [s["d"] for s in snaps if s["d"] > "2026-11-27"]
+    assert all(r["n"] == sessions_between(date(2026, 4, 27), date.fromisoformat(r["d"])) for r in later)
+
+
+def test_dashboard_names_each_source_instead_of_one_unverified_badge():
+    html = (REPO / "docs" / "dashboard" / "index.html").read_text(encoding="utf-8")
+    assert "EQUITY: BROKER RECORDS THROUGH ${EQ_BROKER.through}" in html
+    assert "BOOK, STOPS, BENCHMARK: LOG ${LOG_ASOF}" in html and "BROKER UNVERIFIED" in html
+    assert "TRADE-LOG.md verbatim" not in html
