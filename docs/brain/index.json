@@ -2823,7 +2823,14 @@
    "research": [
     "research/2026-11-27/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261127T113319Z-064304",
+    "market-open-20261127T133338Z-855293",
+    "midday-20261127T170449Z-a33261",
+    "daily-summary-20261127T200935Z-e8e36f",
+    "weekly-review-20261127T210246Z-52aa45",
+    "protection-monitor-20261127T215057Z-81ccec"
+   ],
    "trade_log": [
     "trade/2026-11-27/market-open-trades/1",
     "trade/2026-11-27/midday-scan/1",
@@ -2837,7 +2844,12 @@
    "research": [
     "research/2026-11-30/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261130T113335Z-0cb856",
+    "market-open-20261130T133348Z-468e65",
+    "midday-20261130T170442Z-503308",
+    "daily-summary-20261130T200952Z-c85213"
+   ],
    "trade_log": [
     "trade/2026-11-30/market-open-trades/1",
     "trade/2026-11-30/midday-scan/1"
@@ -2850,7 +2862,13 @@
    "research": [
     "research/2026-12-01/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "protection-monitor-20261201T033918Z-44eedd",
+    "pre-market-20261201T113304Z-eca45f",
+    "market-open-20261201T133320Z-d6a056",
+    "midday-20261201T170436Z-5c7b65",
+    "daily-summary-20261201T201017Z-44cad2"
+   ],
    "trade_log": [
     "trade/2026-12-01/market-open-trades/1",
     "trade/2026-12-01/midday-scan/1"
@@ -2863,7 +2881,13 @@
    "research": [
     "research/2026-12-02/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261202T113256Z-1df94a",
+    "protection-monitor-20261202T113931Z-437dfb",
+    "market-open-20261202T133401Z-196507",
+    "midday-20261202T170440Z-2ea160",
+    "daily-summary-20261202T200943Z-bdcd28"
+   ],
    "trade_log": [
     "trade/2026-12-02/market-open-trades/1",
     "trade/2026-12-02/midday-scan/1"
@@ -2874,7 +2898,13 @@
    "fills": [],
    "intents": [],
    "research": [],
-   "runs": [],
+   "runs": [
+    "pre-market-20261203T113313Z-a99dbf",
+    "market-open-20261203T133333Z-c6ab78",
+    "protection-monitor-20261203T154240Z-b58f82",
+    "midday-20261203T170509Z-74ddd8",
+    "daily-summary-20261203T200953Z-fbb8a2"
+   ],
    "trade_log": [
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1"
@@ -2888,7 +2918,8 @@
    "runs": [],
    "trade_log": [
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "week": "2026-12-04"
   }
@@ -15011,6 +15042,25 @@
    "title": "Midday Scan (Day 158, Thursday)",
    "week": "2026-12-04"
   },
+  "trade/2026-12-04/eod-snapshot/1": {
+   "date": "2026-12-04",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-04/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5386,
+   "log": "trade",
+   "note": "Day 159, Friday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "EOD Snapshot (Day 159, Friday)",
+   "week": "2026-12-04"
+  },
   "trade/2026-12-04/market-open-trades/1": {
    "date": "2026-12-04",
    "file": "memory/TRADE-LOG.md",
@@ -15051,7 +15101,7 @@
   }
  },
  "generated_from": {
-  "run_cutoff": "started before 2026-11-27 (UTC)",
+  "run_cutoff": "started before 2026-12-04 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
     "excluded_symbols": [
@@ -15064,18 +15114,18 @@
     "entries": 236
    },
    "memory/TRADE-LOG.md": {
-    "entries": 346,
-    "eod_snapshots": 149
+    "entries": 347,
+    "eod_snapshots": 150
    },
    "memory/WEEKLY-REVIEW.md": {
     "weeks": 32
    },
    "state/events.jsonl": {
     "intents": 35,
-    "runs": 187
+    "runs": 212
    }
   },
-  "trade_log_asof": "2026-11-27"
+  "trade_log_asof": "2026-12-04"
  },
  "intents": {
   "cl-20261118-MRK": {
@@ -16656,6 +16706,22 @@
    "source": "run",
    "symbol": null,
    "text": "validate_order refused SO buy 95 (max_positions, max_deployment_pct) — contingent idea"
+  },
+  {
+   "at": "2026-11-27T11:34:33+00:00",
+   "routine": "pre-market",
+   "run": "pre-market-20261127T113319Z-064304",
+   "source": "run",
+   "symbol": null,
+   "text": "validate_order REFUSED buy 105 NEE (max_positions 7>6; deployment 92.86%)"
+  },
+  {
+   "at": "2026-11-27T11:34:33+00:00",
+   "routine": "pre-market",
+   "run": "pre-market-20261127T113319Z-064304",
+   "source": "run",
+   "symbol": null,
+   "text": "validate_order REFUSED buy 94 SO (max_positions 7>6; deployment 92.83%)"
   }
  ],
  "runs": {
@@ -17305,6 +17371,121 @@
    "run": "daily-summary-20261126T200942Z-f2df35",
    "started_at": "2026-11-26T20:09:42+00:00",
    "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261127T200935Z-e8e36f": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "ae53ed8c9050d965b02b89ac9a46cc18c8a9292b",
+   "ended_at": "2026-11-27T20:10:25+00:00",
+   "incidents": [
+    "EOD email delivery unverified: RESEND_API_KEY restricted (send-only), id=01a21ea1-2808-7164-bf1a-cd7ab4cf0d1c"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261127T200935Z-e8e36f",
+   "started_at": "2026-11-27T20:09:35+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261130T200952Z-c85213": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "abbb391ed0aa17781e7fbdeef0a128121d40e270",
+   "ended_at": "2026-11-30T20:10:32+00:00",
+   "incidents": [
+    "STOP: reconcile_equity.py exit 4 — no close for DUK on 2026-11-26 (Thanksgiving point in portfolio-history); RECONCILIATION MISMATCH emailed; no EOD snapshot written",
+    "alert delivery unverified: RESEND_API_KEY restricted (send-only)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261130T200952Z-c85213",
+   "started_at": "2026-11-30T20:09:52+00:00",
+   "symbols": [
+    "DUK"
+   ],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261201T201017Z-44cad2": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "aff074028b7afcad02773c0da8705c7a1776e160",
+   "ended_at": "2026-12-01T20:10:46+00:00",
+   "incidents": [
+    "STOP: reconcile_equity exit 4 - no close for DUK on 2026-11-26 (Thanksgiving, market closed); cannot price 70 held shares. EOD snapshot not written."
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261201T201017Z-44cad2",
+   "started_at": "2026-12-01T20:10:17+00:00",
+   "symbols": [
+    "DUK"
+   ],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261202T200943Z-bdcd28": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "051b2721a33ca4a99d002ce2335175329c7e8d69",
+   "ended_at": "2026-12-02T20:10:09+00:00",
+   "incidents": [
+    "STOP: reconcile_equity exit 4 — no close for DUK on 2026-11-26; cannot price 70 held shares (RECONCILIATION MISMATCH 2026-12-02; EOD snapshot not written)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261202T200943Z-bdcd28",
+   "started_at": "2026-12-02T20:09:43+00:00",
+   "symbols": [
+    "DUK"
+   ],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261203T200953Z-fbb8a2": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "2ec981647496beb63ac40179775b3b87a427c488",
+   "ended_at": "2026-12-03T20:10:26+00:00",
+   "incidents": [
+    "STOP at STEP 2: reconcile_equity.py exit 4 — no close for DUK on 2026-11-26 (Thanksgiving holiday listed as a session in portfolio-history); EOD snapshot not written",
+    "alert email delivery unverified (restricted RESEND key)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261203T200953Z-fbb8a2",
+   "started_at": "2026-12-03T20:09:53+00:00",
+   "symbols": [
+    "DUK"
+   ],
    "trigger": "cloud"
   },
   "market-open-20261015T133553Z-a47d04": {
@@ -17996,6 +18177,104 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "market-open-20261127T133338Z-855293": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "44122512a8f132119a3592fa1699c79f09aef06c",
+   "ended_at": "2026-11-27T13:34:13+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261127T133338Z-855293",
+   "started_at": "2026-11-27T13:33:38+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261130T133348Z-468e65": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "157a8c0187b96cfcc87acf450c932c97cbeb4d0a",
+   "ended_at": "2026-11-30T13:34:19+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261130T133348Z-468e65",
+   "started_at": "2026-11-30T13:33:48+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261201T133320Z-d6a056": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "b9933a327f7a74950aefa9aee71e8775702ebf17",
+   "ended_at": "2026-12-01T13:33:45+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261201T133320Z-d6a056",
+   "started_at": "2026-12-01T13:33:20+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261202T133401Z-196507": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "3297bc96e3359d58ab1b2f3f4b50653a82b963c1",
+   "ended_at": "2026-12-02T13:34:36+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261202T133401Z-196507",
+   "started_at": "2026-12-02T13:34:01+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261203T133333Z-c6ab78": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "8a87f236c29e39553ecd0f3fbe1522b390d12303",
+   "ended_at": "2026-12-03T13:34:21+00:00",
+   "incidents": [
+    "STOP: deployment_status.py exit 4 — latest EOD snapshot 2026-11-27 is 6 days old (max 5); no buys evaluated",
+    "no 2026-12-03 RESEARCH-LOG entry from pre-market"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261203T133333Z-c6ab78",
+   "started_at": "2026-12-03T13:33:33+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "midday-20261019T171051Z-67d107": {
    "actions": [],
    "code_dirty": false,
@@ -18583,6 +18862,101 @@
    "rulebook_version": "v1.3",
    "run": "midday-20261126T170502Z-c2d445",
    "started_at": "2026-11-26T17:05:02+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261127T170449Z-a33261": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "0cf53c8cc0273438d200810402c813ce6732fb35",
+   "ended_at": "2026-11-27T17:05:24+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261127T170449Z-a33261",
+   "started_at": "2026-11-27T17:04:49+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261130T170442Z-503308": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "6979f552f86ee541d8a8c2b39bfe5bb089f2a979",
+   "ended_at": "2026-11-30T17:05:21+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261130T170442Z-503308",
+   "started_at": "2026-11-30T17:04:42+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261201T170436Z-5c7b65": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "3cf016c752edb541c1933d3187edc27fdd8f61b6",
+   "ended_at": "2026-12-01T17:05:02+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261201T170436Z-5c7b65",
+   "started_at": "2026-12-01T17:04:36+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261202T170440Z-2ea160": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "f86923539ecd8a90a6ae4c568ea894035bfedbc5",
+   "ended_at": "2026-12-02T17:05:09+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261202T170440Z-2ea160",
+   "started_at": "2026-12-02T17:04:40+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261203T170509Z-74ddd8": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "e8972be34875230226118687eff3e54336ac6914",
+   "ended_at": "2026-12-03T17:05:38+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261203T170509Z-74ddd8",
+   "started_at": "2026-12-03T17:05:09+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -19253,6 +19627,106 @@
    "rulebook_version": "v1.3",
    "run": "pre-market-20261126T113301Z-49f784",
    "started_at": "2026-11-26T11:33:01+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261127T113319Z-064304": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "67e9022f0ebcd6adb381b3bc62dc217b3efcdd7f",
+   "ended_at": "2026-11-27T11:34:33+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "refused",
+   "refusals": [
+    "validate_order REFUSED buy 94 SO (max_positions 7>6; deployment 92.83%)",
+    "validate_order REFUSED buy 105 NEE (max_positions 7>6; deployment 92.86%)"
+   ],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261127T113319Z-064304",
+   "started_at": "2026-11-27T11:33:19+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261130T113335Z-0cb856": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "54aa7ae96c4e07e47768750e29ea0d57fd317099",
+   "ended_at": "2026-11-30T11:34:42+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261130T113335Z-0cb856",
+   "started_at": "2026-11-30T11:33:35+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261201T113304Z-eca45f": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "cdf8a746e6658f0f32181aba1a79424401fb6ba4",
+   "ended_at": "2026-12-01T11:34:08+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261201T113304Z-eca45f",
+   "started_at": "2026-12-01T11:33:04+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261202T113256Z-1df94a": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "ee13511ea073f73e42669c0dffef93466bf634cb",
+   "ended_at": "2026-12-02T11:34:12+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261202T113256Z-1df94a",
+   "started_at": "2026-12-02T11:32:56+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261203T113313Z-a99dbf": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "be46c9874feea43ae494d2cec08636b6bae81be3",
+   "ended_at": "2026-12-03T11:33:26+00:00",
+   "incidents": [
+    "deployment_status.py exit 4: latest EOD snapshot 2026-11-27 is 6 days old (max 5); STOP per STEP 2c"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261203T113313Z-a99dbf",
+   "started_at": "2026-12-03T11:33:13+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -20415,6 +20889,82 @@
    "symbols": [],
    "trigger": "schedule"
   },
+  "protection-monitor-20261127T215057Z-81ccec": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "5c168f397551ce50451eaac9c2d992da5918dc0e",
+   "ended_at": "2026-11-27T21:51:00+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261127T215057Z-81ccec",
+   "started_at": "2026-11-27T21:50:57+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261201T033918Z-44eedd": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "cc51fbbe02c793478c845eeaeb63bf47c31e6130",
+   "ended_at": "2026-12-01T03:39:20+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261201T033918Z-44eedd",
+   "started_at": "2026-12-01T03:39:18+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261202T113931Z-437dfb": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "d3c54a6cbca461acef9f4b8e99f5d76cd4c2ce9e",
+   "ended_at": "2026-12-02T11:39:34+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261202T113931Z-437dfb",
+   "started_at": "2026-12-02T11:39:31+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261203T154240Z-b58f82": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "baaafdf4d29fe4e3ae86b9c1fe22a77035a74545",
+   "ended_at": "2026-12-03T15:42:44+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261203T154240Z-b58f82",
+   "started_at": "2026-12-03T15:42:40+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
   "weekly-review-20261016T210306Z-6aa915": {
    "actions": [],
    "code_dirty": false,
@@ -20532,6 +21082,25 @@
    "rulebook_version": "v1.3",
    "run": "weekly-review-20261120T210248Z-362707",
    "started_at": "2026-11-20T21:02:48+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "weekly-review-20261127T210246Z-52aa45": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "d3fa5b68032f9b949aef9f6747c71660078f7d8e",
+   "ended_at": "2026-11-27T21:04:18+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "weekly-review",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "weekly-review-20261127T210246Z-52aa45",
+   "started_at": "2026-11-27T21:02:46+00:00",
    "symbols": [],
    "trigger": "cloud"
   }
@@ -20922,7 +21491,11 @@
    "round_trips": [],
    "runs": [
     "market-open-20261123T133401Z-9a568c",
-    "market-open-20261124T133405Z-478454"
+    "market-open-20261124T133405Z-478454",
+    "daily-summary-20261130T200952Z-c85213",
+    "daily-summary-20261201T201017Z-44cad2",
+    "daily-summary-20261202T200943Z-bdcd28",
+    "daily-summary-20261203T200953Z-fbb8a2"
    ],
    "sector": "Utilities",
    "trade_log": [
@@ -20948,7 +21521,8 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -21472,7 +22046,8 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-20",
@@ -21635,7 +22210,8 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -23100,7 +23676,8 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -23268,7 +23845,8 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-06",
@@ -25120,7 +25698,8 @@
     "trade/2026-12-03/market-open-trades/1",
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
-    "trade/2026-12-04/midday-scan/1"
+    "trade/2026-12-04/midday-scan/1",
+    "trade/2026-12-04/eod-snapshot/1"
    ],
    "weeks": [
     "2026-07-03",
