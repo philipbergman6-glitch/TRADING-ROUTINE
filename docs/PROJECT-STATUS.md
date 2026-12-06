@@ -18,8 +18,8 @@ Updated: **2026-12-06**. Baseline: `origin/main` `dd2304e` + branch
   Monday portfolio, Friday not Saturday quote date). No verdict changed.
   Two inputs are derived, not observed, and labelled: the LLY 10-29 ask
   (from the recorded 10.72%) and the replay clocks.
-- Checks: offline suite 1055 passed (before merging #249); replay + #249 tests
-  77 passed after the merge; `doctor.py` ok; dashboard `--check` ok; `make demo`
+- Checks: offline suite 1083 passed (branch merged with `origin/main`
+  `dd2304e`, incl. #249); `doctor.py` ok; dashboard `--check` ok; `make demo`
   from a fresh clone with an empty environment exits 0.
 - Not done: README GIF (no recorder installed; output is GIF-ready, #252).
 
