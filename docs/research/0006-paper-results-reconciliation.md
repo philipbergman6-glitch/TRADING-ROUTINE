@@ -79,7 +79,7 @@ Two regimes:
 | Jun 30 to Sep 18 | Sector ETFs (XLB, XLI, XLP, XLK, XLE) plus GOOGL to Jul 23 | −3.88% | +2.26% | 56 | 2 |
 
 Sessions and closed round trips added 2026-12-06 from `scripts/performance.py`
-(see Restated). Neither segment comes near 30 closed trades: the table
+(see Restated), which gives SPY +4.69% and +2.25% from SIP closes. Neither segment comes near 30 closed trades: the table
 describes the two books, it is not evidence that either has an edge.
 
 ## Closed trades (broker FIFO)
@@ -237,7 +237,7 @@ differ from it by up to 0.04 pp (SIP against IEX closes).
 
 **Exposure-matched SPY: +5.77%, Apr 27 close to Sep 18 close, 100 sessions.
 Configurations tried: 1.** The one configuration is the definition in
-`docs/STRATEGY-SPEC.md` §4: each session's SPY total return scaled by the
+`docs/STRATEGY-SPEC.md` §4, on SIP rather than IEX closes: each session's SPY total return scaled by the
 invested fraction at the prior close, (equity − cash) ÷ equity, with cash
 rebuilt from the activities. No other weighting, lag or target was computed.
 This research first printed a different exposure-matched figure, with no count

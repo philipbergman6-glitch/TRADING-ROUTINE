@@ -57,7 +57,7 @@ Yes for P&L, with stated gaps for the narrative.
 |---|---|---|
 | Return, Apr 27 close to Sep 18 close | +3.28% | +7.04% |
 | Exposure-matched SPY (SPY scaled by the bot's prior-close invested fraction; 1 configuration tried) | | +5.77% |
-| Max drawdown | −10.32% | −4.49% |
+| Max drawdown | −10.32% | −4.49% (0006: −4.46% from IEX closes) |
 | Sessions since last equity high (at Sep 18) | 76 (high Jun 1) | 25 (high Aug 13) |
 | Daily volatility (research 0006, IEX closes) | 0.94% | 0.77% |
 | Correlation of daily returns with SPY (research 0006) | 0.31 | |
@@ -66,7 +66,8 @@ The bot took more risk than SPY and earned less. Exposure explains about
 1.3 pp of the 3.76 pp gap (SPY +7.04% less exposure-matched SPY +5.77%). The
 remaining ~2.5 pp is selection (exposure-matched +5.77% less the bot's
 +3.28%), concentrated in the ETF phase. Exposure-matched SPY was computed once,
-with the one definition in `docs/STRATEGY-SPEC.md` §4; the command is in
+with the one definition in `docs/STRATEGY-SPEC.md` §4 (on SIP rather than IEX
+closes); the command is in
 research 0006's restatement. That restatement also withdraws 0006's earlier
 cash-drag and exposure-matched figures, which do not reproduce from the records.
 
@@ -93,8 +94,10 @@ operations):
   3.5% per round trip in re-entry price alone.
 - Entering NVDA and MSFT on Jun 3 into a falling tape; both were stopped
   within six sessions for −$3,509 combined.
-- Tightening AMD's trail to 5% at +20%: exited at +29.8%; AMD rose another 28%
-  in the next 20 sessions. The same rule protected PLTR and MU gains. Net
+- Tightening AMD's trail to 5% at +20%: exited May 6 at +29.8%; AMD rose another
+  27.9% from the $408.93 exit fill to the Jun 4 close, the next 20 sessions
+  (research 0006, IEX closes), while SPY returned +3.17% from the May 6 close
+  (`scripts/performance.py`). The same rule protected PLTR and MU gains. Net
   effect unknown on this sample; it is a v2 test candidate, not a proven flaw.
 
 **Operational failures** (results would differ with the same strategy and
@@ -114,7 +117,7 @@ correct operations):
 - Protection coverage is only checked by `scripts/doctor.py`, which no routine
   runs. "Protection at all times" is enforced at entry and observed by the
   agent reading the order book; there is no independent monitor.
-- Under-deployment for 46 of 98 sessions. Half was explicit patience
+- Under-deployment for 46 of 98 logged sessions (research 0006). Half was explicit patience
   (arguably a strategy decision); the July 23 to Aug 10 stretch, with a
   written deadline missed, was non-execution. During that window (Jul 23 to
   Aug 10 close, 12 sessions) SPY returned +4.72% on the idle 40% while the
@@ -154,7 +157,8 @@ so the scored alpha is the active sleeve's alone.
   price above $10, so a 20% position at $10,000 ($2,000) is at least 4 whole
   shares. No sector ETFs as conviction positions; SPY only as the fallback.
 - Single-name gains came from AMD, MU, PLTR: liquid large caps with a specific
-  catalyst and a sector tailwind. The May book is the template; the June book
+  catalyst and a sector tailwind. The May book (6 round trips closed by May 29, too few to show an edge) is the
+  template to test; the June book
   (chasing the same names higher after stops) is the anti-pattern. v2 adds a
   cooldown: no re-entry within 10 sessions of a stop-out in the same name.
 
