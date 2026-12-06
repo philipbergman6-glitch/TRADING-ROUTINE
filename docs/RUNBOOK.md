@@ -10,6 +10,10 @@ three things:
 `docs/DRILLS.md` proves these paths by inducing each fault on purpose. This
 page is for the day a fault happens unplanned.
 
+"Recover" here means the operator's step. **Recovery** in `CONTEXT.md` is
+narrower: the coordinator settling unfinished intents
+(`coordinator.py recover`), which is one of the steps below.
+
 ## Before you run anything
 
 - Run commands from the main checkout. Its `scripts/_env.sh` loads the broker
@@ -30,12 +34,12 @@ page is for the day a fault happens unplanned.
 | Failure mode | First signal | Recovery script |
 |---|---|---|
 | [Broker unavailable](#broker-unavailable) | helper exit 4; monitor exit 4 → `WORKFLOW FAILED: protection-monitor` email | `alpaca.sh verify-account`, then `coordinator.py recover`, `rerun_routine.py` |
-| [Missed scheduled run](#missed-scheduled-run) | `HEARTBEAT <date>: N missed expectation(s)` email | `rerun_routine.py <routine>` |
-| [Run started, never finished](#run-started-never-finished) | `rerun_routine.py` exit 3 `unfinished_run` | `run_record.py --local finish --run <id>` |
+| [Missed scheduled run](#missed-scheduled-run) | `HEARTBEAT <date>: N missed expectation(s)` email | `rerun_routine.py <routine or protection-monitor>` |
+| [Run started, never finished](#run-started-never-finished) | `rerun_routine.py` exit 3 `unfinished_run` | `run_record.py --local finish --run <id>`, then `rerun_routine.py --after <id>` |
 | [Unprotected position](#unprotected-position) | monitor or helper exit 8; `UNPROTECTED <SYM>` email | `coordinator.py recover`, `replace_stop.py`, `close_position.py` |
 | [Stale quote](#stale-quote) | exit 3 `quote must be no more than 60 seconds old` | rerun the same `submit_entry.py` command |
 | [Rulebook pin mismatch](#rulebook-pin-mismatch) | `strategy_version.py` exit 5; helpers refuse `version_binding_refused`; monitor exit 6 | fix the variable or the rulebook, then `strategy_version.py` |
-| [Ledger down](#ledger-down) | `validate_order.py` exit 6 `LEDGER FAIL: …` | `validate_order.py` with the ledger fixed or `DATABASE_URL` unset |
+| [Ledger down](#ledger-down) | `validate_order.py` exit 6 `LEDGER FAIL: …` | `validate_order.py` once the database is back |
 | [Alert delivery unverified or failed](#alert-delivery-unverified-or-failed) | issue `ALERT DELIVERY UNVERIFIED: Resend key is send-only`; exit 9; issue `ALERT PATH FAILED …` | `gh secret set RESEND_API_KEY`, then `email.sh` |
 | [State store unavailable](#state-store-unavailable) | exit 10 `store_unavailable`; `STORE UNAVAILABLE` alert | `coordinator.py status`, then rerun the refused command |
 
@@ -60,7 +64,7 @@ page is for the day a fault happens unplanned.
 - `heartbeat.py` exits **4** with `{"error": …}` when the exchange calendar is
   unreachable. In that case nothing was assessed.
 - The dangerous case is **exit 8** from a helper during the outage. The POST
-  may have landed, or a stop may be gone. Go to
+  may have landed, or a protective stop may be gone. Go to
   [Unprotected position](#unprotected-position) first.
 
 **Recover.**
@@ -72,7 +76,7 @@ page is for the day a fault happens unplanned.
    ```
 2. Settle what the outage interrupted. `status` is read-only. `recover` runs
    one recovery-only coordinated action: each unfinished intent is settled
-   from broker state, and the only mutation is re-placing a stop that a dead
+   from broker state, and the only mutation is re-placing a protective stop that a dead
    writer canceled (ADR 0010 section 4).
    ```bash
    TRADING_STATE_STORE=local python3 scripts/coordinator.py status
@@ -82,7 +86,9 @@ page is for the day a fault happens unplanned.
    That command carries `--intent`. The client order id makes it resume
    instead of acting twice.
 4. Restore the protection checks that the outage skipped, then rerun any
-   routine it stopped (see [Missed scheduled run](#missed-scheduled-run)):
+   routine it stopped (see [Missed scheduled run](#missed-scheduled-run)).
+   A routine that started and then stopped on the outage needs `--after`
+   (see [Run started, never finished](#run-started-never-finished)):
    ```bash
    python3 scripts/rerun_routine.py protection-monitor
    python3 scripts/rerun_routine.py <routine>
@@ -105,7 +111,7 @@ on a cron at 22:45 UTC on weekdays, and again whenever protection-monitor,
 dashboard-data or tests fails. It emails
 `HEARTBEAT <date>: N missed expectation(s)`, one line per miss, and exits 5:
 
-| Routine | Schedule | The heartbeat line that fires |
+| Scheduled run | Schedule | The heartbeat line that fires |
 |---|---|---|
 | pre-market | 06:30 CT, weekdays | `routine pre-market: no commit 'pre-market research <date>' on main` |
 | market-open | 08:30 CT, weekdays | `routine market-open: no commit 'market-open <trades\|no-trade> <date>' on main` |
@@ -119,27 +125,37 @@ and the protection monitor runs on GitHub Actions. A heartbeat that cannot
 reach its sources exits 4 instead, and that is not a miss: rerun the heartbeat.
 
 **Recover.** `scripts/rerun_routine.py` carries out the recovery for every
-row above:
+row above, on the same session day:
 
 ```bash
 python3 scripts/rerun_routine.py market-open                   # today's session, New York date
-python3 scripts/rerun_routine.py market-open --date 2026-11-12 # a named session
 python3 scripts/rerun_routine.py midday --dry-run              # check only; print what it would launch
 python3 scripts/rerun_routine.py protection-monitor
 ```
 
 For a Claude routine, it first fetches `origin/main` and refuses a duplicate
-run:
+run. A second market-open or midday on one day is the failure this guards
+against:
 
 - If the routine's dated commit is already on `origin/main`, the script
   launches nothing and exits 0 with `"state": "already_ran"`.
 - If a run record for that routine started that day and has no finish, the
   script launches nothing and exits 3 with `"state": "unfinished_run"`. See
   the next entry.
+- If a run record for that routine finished that day, the routine ran even
+  though its commit is missing: the twin's log commit is still unpushed, or
+  a cloud push failed. The script exits 0 with `"state": "already_ran"`. If
+  that run stopped on an incident before any broker mutation, its `next`
+  field gives the `--after <run id>` rerun.
 - Otherwise it opens the routine's local twin, `claude "/<routine>"`
   (`.claude/commands/<routine>.md`), as an interactive session. The owner
   approves each broker call. The twin records its own run with
-  `--trigger local` and commits the same dated subject.
+  `--trigger local` through the dedicated store clone.
+
+A past session can be checked with `--date`, but it is never relaunched: the
+twin stamps its run with today's date. The script exits 5 with
+`"state": "missed_past_session"`, and the gap needs an incident record
+instead. `weekly-review` is accepted only on a Friday.
 
 For `protection-monitor`, the script dispatches the live workflow on main with
 `gh workflow run protection-monitor.yml --ref main -f dry_run=false`. A manual
@@ -147,7 +163,7 @@ dispatch from the Actions page defaults to a dry run, which the heartbeat does
 not count.
 
 Whether a late run should still trade is up to the routine. Its own gates
-(market clock, strategy version, rules) refuse what the rules refuse. If the
+(strategy version, rules, coordinator) refuse what the rules refuse. If the
 script itself fails, it exits 4 when it could not tell whether the routine
 ran, and 1 when the launched command failed. Exit 4 means nothing was
 launched.
@@ -155,10 +171,14 @@ launched.
 **Verify.**
 
 ```bash
-python3 scripts/rerun_routine.py market-open --dry-run        # now "already_ran", with the commit
-python3 scripts/heartbeat.py --no-email --date <date>         # the routine's line is gone
+python3 scripts/rerun_routine.py market-open --dry-run        # now "already_ran", naming the twin's finished run
 gh run list --workflow protection-monitor.yml --limit 3       # newest: "protection-monitor live", success
 ```
+
+The heartbeat matches commits on `main`. If the twin committed its log entry
+in the checkout, push that commit; after the push,
+`python3 scripts/heartbeat.py --no-email --date <date>` no longer lists the
+routine.
 
 ---
 
@@ -169,24 +189,35 @@ stopped before it recorded an outcome. One example is
 `market-open-20261112T133336Z-668c3c`, which has no finish line in
 `state/events.jsonl` and no commit for 2026-11-12.
 
-**Detect.** `rerun_routine.py <routine> --date <date>` exits 3:
+**Detect.** `rerun_routine.py <routine>` (or `--date <date>` for a past
+session) exits 3:
 
 ```json
-{"state": "unfinished_run", "runs": ["market-open-20261112T133336Z-668c3c"], "next": "still running: wait for it. Dead: python3 scripts/run_record.py --local finish --run … --incident '<why it died>', then rerun this command"}
+{"state": "unfinished_run", "runs": ["market-open-20261112T133336Z-668c3c"], "next": "still running: wait for it. Dead: python3 scripts/run_record.py --local finish --run … --incident '<why it died>', then rerun with --after …"}
 ```
 
 **Recover.** If the run may still be going, wait for it. If it is dead,
-close its record with the reason, settle any intent it left behind, then
-rerun:
+close its record with the reason and settle any intent it left behind:
 
 ```bash
 python3 scripts/run_record.py --local finish --run <run id> --incident "<why it died>"
 TRADING_STATE_STORE=local python3 scripts/coordinator.py recover
-python3 scripts/rerun_routine.py <routine> --date <date>
 ```
 
-**Verify.** `rerun_routine.py <routine> --date <date> --dry-run` no longer
-exits 3. The run's finish line is on `origin/main` in `state/events.jsonl`.
+If that was today's session, rerun it by naming the run you just closed. The
+script accepts `--after` only for the day's latest run, and only if that run
+finished on an incident with no broker mutation:
+
+```bash
+python3 scripts/rerun_routine.py <routine> --after <run id>
+```
+
+A past session's dead run ends at the incident record. `--date` on a past day
+never launches.
+
+**Verify.** `rerun_routine.py <routine> --dry-run` (with `--date` for a past
+session) no longer exits 3. The run's finish line is on `origin/main` in
+`state/events.jsonl`.
 
 ---
 
@@ -222,15 +253,15 @@ resting as `new` for the full held quantity (`risk_engine/reconciliation.py`).
 2. **A helper exited 8 mid-replacement or mid-close.** Rerun the exact command
    it printed. The command resumes from broker state. The routines allow 3
    tries; after that a human takes over (case 3 or 4).
-3. **The stop was canceled outside a coordinated action** (the old order id
-   reads `canceled`). Restoration goes ahead even when the store is down or the
+3. **The protective stop was canceled outside a coordinated action** (the
+   old order id reads `canceled`). Restoration goes ahead even when the store is down or the
    run is not bound to the approved version, and it raises an alert:
    ```bash
    TRADING_STATE_STORE=local python3 scripts/replace_stop.py --order-id <canceled stop id> --trail-percent 10
    ```
-4. **The stop expired, or was never placed.** `replace_stop.py` exits 8 with
-   `old_stop_gone_position_unprotected`, and no script re-places a stop from
-   nothing. The scripted recovery is to exit the position. `close_position.py`
+4. **The protective stop expired, or was never placed.** `replace_stop.py`
+   exits 8 with `old_stop_gone_position_unprotected`, and no script re-places
+   a protective stop from nothing. The scripted recovery is to exit the position. `close_position.py`
    sells under one coordinated close intent:
    ```bash
    TRADING_STATE_STORE=local python3 scripts/close_position.py --symbol <SYM> --reason "unprotected: no restorable stop"
@@ -285,7 +316,8 @@ The run is not bound to the approved strategy version named by
   file is unreadable. The routines email `STRATEGY_VERSION MISMATCH <date>`.
 - Entries and closes refuse with `version_binding_refused` (exit 3).
 - `protection_monitor.py` exits **6** and always alerts. Restoration of a
-  naked stop still proceeds and raises `VERSION BINDING INCIDENT`.
+  protective stop on an uncovered position still proceeds and raises
+  `VERSION BINDING INCIDENT`.
 
 **Recover.** Fix whichever side disagrees. Never edit the pins to match the
 rulebook: a version bump is an owner-reviewed commit.
@@ -318,20 +350,20 @@ stderr. The verdict is not written, so the routine does not submit.
 `doctor.py` reports `ledger configured but psycopg unavailable` when the
 driver is missing.
 
-**Recover.** Restore the database and rerun the same `validate_order.py`
-command. If the database cannot come back in time, disable the ledger for the
-run: the verdict then stands, with a `LEDGER DISABLED` warning and
-`ledger_order_id: null`.
+**Recover.** Restore the database, then rerun the same `validate_order.py`
+command. Do not unset `DATABASE_URL` to get one order through: a configured
+ledger is mandatory on the live path (`.claude/commands/market-open.md`,
+"T4"). Turning the ledger off is a configuration decision for the owner, and
+the run that skips the ledger records it with
+`--incident "ledger disabled: <why>"`.
 
 ```bash
-python3 scripts/validate_order.py --symbol <SYM> --qty <N> --side buy --price <P> --trail-percent 10 --json
-env -u DATABASE_URL python3 scripts/validate_order.py --symbol <SYM> --qty <N> --side buy --price <P> --trail-percent 10 --json
+TRADING_STATE_STORE=local python3 scripts/validate_order.py --symbol <SYM> --qty <N> --side buy --price <P> --trail-percent 10 --json
 ```
 
 **Verify.** `validate_order.py --json` exits 0 or 3, with
-`"ledger_enabled": true` and a `ledger_order_id`, or with
-`"ledger_enabled": false` if you disabled the ledger on purpose.
-`python3 scripts/doctor.py` shows `"ledger_configured"` as you intended.
+`"ledger_enabled": true` and a `ledger_order_id`.
+`python3 scripts/doctor.py` reports no ledger issue.
 
 ---
 
