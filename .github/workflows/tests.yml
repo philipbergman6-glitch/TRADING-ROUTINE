@@ -35,6 +35,9 @@ jobs:
                 && 'not integration and not golden'
                 || 'not integration' }}
         run: pytest -v -m "$MARKERS"
+      - name: make demo (recorded proposals replayed offline)
+        # Exits 1 if any replay no longer refuses on its recorded rule.
+        run: make demo
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

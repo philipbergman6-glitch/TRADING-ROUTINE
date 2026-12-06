@@ -1,0 +1,36 @@
+# Replay cases
+
+Each file in `cases/` is one proposal the model really made, replayed through
+today's gates by `scripts/replay.py`. `make demo` prints five of them as
+receipts (`scripts/demo.py`, list `DEMO`). `tests/test_replay.py` runs every
+case, so a new file here is a new golden-replay test with no code change.
+
+## Add a case
+
+1. Find the refusal in `state/events.jsonl` (a run's `finish` record,
+   `refusals`) and the routine's log entry for that day
+   (`memory/TRADE-LOG.md`, `memory/RESEARCH-LOG.md`).
+2. Copy the closest case and name the file `<date>-<symbol>-<rule>.json`; its
+   `id` must match the file name.
+3. Write every number and timestamp a gate reads as a sourced value:
+
+   ```json
+   {"value": "1385.15", "from": "memory/TRADE-LOG.md:4259", "quote": "--price 1385.15"}
+   ```
+
+   `quote` must be on that exact line, verbatim (`from: "run:<run id>"` cites a
+   run record instead). When the log holds only the inputs, add `derived`
+   to say how the value was rebuilt. A bare number fails to load.
+4. Give each step `expect.verdict` and, for a refusal, `expect.rule`: text the
+   refusal must still contain. Cite the recorded verdict in `recorded`.
+5. Run `pytest tests/test_replay.py`. The provenance test checks every quote
+   against its source.
+
+Gates: `engine` (`validate_order`), `stop_change` (`validate_stop_change`),
+`broker` (`validate_mutation` with a fake broker `read`; every call the gate
+makes needs an answer in `broker`, and the step needs a portfolio) and
+`rulebook` (`bind()` against vendored rulebook texts in `rulebook/`). The full
+format is in the `scripts/replay.py` docstring.
+
+Line citations break if a log is rotated or rewritten. The provenance test
+then fails and names the case to re-cite.
