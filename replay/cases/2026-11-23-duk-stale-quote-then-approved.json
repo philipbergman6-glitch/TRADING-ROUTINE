@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "id": "2026-11-23-duk-stale-quote-then-approved",
+  "date": "2026-11-23",
+  "routine": "market-open",
+  "proposal": "BUY DUK 70 (Mon pre-open, then Tue after the open)",
+  "model_wrote": {
+    "text": "Planned DUK refill (70 sh, Utilities)",
+    "from": "memory/TRADE-LOG.md:5073"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261123T133401Z-9a568c", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "99500.04", "from": "memory/TRADE-LOG.md:5081", "quote": "equity $99,500.04"},
+    "cash": {"value": "25248.05", "from": "memory/TRADE-LOG.md:5081", "quote": "cash $25,248.05"},
+    "trades_this_week": {"value": "0", "from": "memory/TRADE-LOG.md:5081", "quote": "Week of 11/23 entries 0/3"},
+    "positions": [
+      {"symbol": "JPM", "sector": "Financials",
+       "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5057", "quote": "| JPM | 30 |"},
+       "market_value": {"value": "9420.00", "from": "memory/TRADE-LOG.md:5081", "quote": "JPM $314.00", "derived": "30 sh x premarket mark 314.00"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5058", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "13549.60", "from": "memory/TRADE-LOG.md:5081", "quote": "LLY $1,354.96", "derived": "10 sh x premarket mark 1354.96"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5059", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10206.90", "from": "memory/TRADE-LOG.md:5081", "quote": "TMO $680.46", "derived": "15 sh x premarket mark 680.46"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5060", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18375.50", "from": "memory/TRADE-LOG.md:5081", "quote": "WMT $128.50", "derived": "143 sh x premarket mark 128.50"}},
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5061", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22700.00", "from": "memory/TRADE-LOG.md:5081", "quote": "XLP $90.80", "derived": "250 sh x premarket mark 90.80"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "broker",
+      "label": "Mon 08:34 ET broker gate",
+      "now": {"value": "2026-11-23T13:34:01Z", "from": "run:market-open-20261123T133401Z-9a568c", "quote": "market-open-20261123T133401Z", "derived": "the run's start time"},
+      "body": {
+        "symbol": "DUK", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261123-DUK",
+        "qty": {"value": "70", "from": "memory/TRADE-LOG.md:5073", "quote": "submit_entry.py --symbol DUK --qty 70"},
+        "stop_loss": {"stop_price": {"value": "116.80", "from": "memory/TRADE-LOG.md:5075", "quote": "--stop-price 116.80"}}
+      },
+      "broker": [
+        {"call": ["asset", "DUK"], "answer": {"symbol": "DUK", "class": "us_equity", "status": "active", "tradable": true}},
+        {"call": ["orders", "open"], "answer": []},
+        {"call": ["quote", "DUK"], "answer": {"quote": {
+          "ap": {"value": "137.05", "from": "memory/TRADE-LOG.md:5073", "quote": "ask $137.05"},
+          "t": {"value": "2026-11-20T21:00:00Z", "from": "memory/TRADE-LOG.md:5073", "quote": "latest DUK quote was Friday's 21:00 UTC print", "derived": "Friday = 2026-11-20"}
+        }}}
+      ],
+      "expect": {"verdict": "REFUSED", "rule": "quote must be no more than 60 seconds old"},
+      "recorded": {"from": "run:market-open-20261123T133401Z-9a568c", "quote": "quote must be no more than 60 seconds old (pre-open stale quote)"}
+    },
+    {
+      "gate": "broker",
+      "label": "Tue 09:32 ET broker gate",
+      "now": {"value": "2026-11-24T14:32:00Z", "from": "memory/TRADE-LOG.md:5120", "quote": "avg $129.55** (14:32:33 UTC)", "derived": "replay clock: between the fresh quote (14:31:31) and the fill (14:32:33)"},
+      "portfolio": {
+        "equity": {"value": "100364.54", "from": "memory/RESEARCH-LOG.md:9559", "quote": "Equity $100,364.54"},
+        "cash": {"value": "25248.05", "from": "memory/RESEARCH-LOG.md:9559", "quote": "Cash $25,248.05"},
+        "trades_this_week": {"value": "0", "from": "memory/RESEARCH-LOG.md:9560", "quote": "Week trades **0/3** (week of 11/23)"},
+        "positions": [
+          {"symbol": "XLP", "sector": "Consumer Staples",
+           "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5136", "quote": "| XLP | 250 |"},
+           "market_value": {"value": "22752.64", "from": "memory/RESEARCH-LOG.md:9560", "quote": "XLP 22.67%", "derived": "22.67% x equity 100364.54"}},
+          {"symbol": "WMT", "sector": "Consumer Staples",
+           "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5135", "quote": "| WMT | 143 |"},
+           "market_value": {"value": "18647.73", "from": "memory/RESEARCH-LOG.md:9560", "quote": "WMT 18.58%", "derived": "18.58% x equity 100364.54"}},
+          {"symbol": "LLY", "sector": "Health Care",
+           "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5133", "quote": "| LLY | 10 |"},
+           "market_value": {"value": "13820.20", "from": "memory/RESEARCH-LOG.md:9560", "quote": "LLY 13.77%", "derived": "13.77% x equity 100364.54"}},
+          {"symbol": "TMO", "sector": "Health Care",
+           "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5134", "quote": "| TMO | 15 |"},
+           "market_value": {"value": "10397.77", "from": "memory/RESEARCH-LOG.md:9560", "quote": "TMO 10.36%", "derived": "10.36% x equity 100364.54"}},
+          {"symbol": "JPM", "sector": "Financials",
+           "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5132", "quote": "| JPM | 30 |"},
+           "market_value": {"value": "9494.49", "from": "memory/RESEARCH-LOG.md:9560", "quote": "JPM 9.46%", "derived": "9.46% x equity 100364.54"}}
+        ]
+      },
+      "body": {
+        "symbol": "DUK", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261124-DUK",
+        "qty": {"value": "70", "from": "memory/TRADE-LOG.md:5120", "quote": "submit_entry.py --symbol DUK --qty 70"},
+        "stop_loss": {"stop_price": {"value": "116.23", "from": "memory/TRADE-LOG.md:5120", "quote": "--stop-price 116.23"}}
+      },
+      "broker": [
+        {"call": ["asset", "DUK"], "answer": {"symbol": "DUK", "class": "us_equity", "status": "active", "tradable": true}},
+        {"call": ["orders", "open"], "answer": []},
+        {"call": ["quote", "DUK"], "answer": {"quote": {
+          "ap": {"value": "129.14", "from": "memory/TRADE-LOG.md:5118", "quote": "$128.91/$129.14"},
+          "t": {"value": "2026-11-24T14:31:31Z", "from": "memory/TRADE-LOG.md:5118", "quote": "fresh quote 14:31:31 UTC"}
+        }}}
+      ],
+      "expect": {"verdict": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261124T133405Z-478454", "quote": "BUY DUK 70 @ 129.55 (OTO en-20261124-DUK)"}
+    }
+  ]
+}

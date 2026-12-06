@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "2026-10-15-xlp-stop-never-lowered",
+  "date": "2026-10-15",
+  "routine": "market-open",
+  "proposal": "REPLACE XLP fixed stop 79.91 with a 10% trail at 88.05 (= 79.24)",
+  "model_wrote": {
+    "text": "at the live print $88.05 a fresh 10% trail would start at $79.24",
+    "from": "memory/TRADE-LOG.md:3766"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261015T133553Z-a47d04", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "107995.61", "from": "memory/RESEARCH-LOG.md:8500", "quote": "Equity $107,995.61"},
+    "cash": {"value": "20631.91", "from": "memory/RESEARCH-LOG.md:8500", "quote": "Cash $20,631.91"},
+    "trades_this_week": {"value": "0", "from": "memory/TRADE-LOG.md:3756", "quote": "Week of 2026-10-12 trade count: **0/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:3739", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22012.50", "from": "memory/TRADE-LOG.md:3766", "quote": "at the live print **$88.05**", "derived": "250 sh x live print 88.05"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:3737", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21145.54", "from": "memory/RESEARCH-LOG.md:8504", "quote": "XLE 19.58%", "derived": "19.58% x equity 107995.61"}},
+      {"symbol": "XLK", "sector": "Information Technology",
+       "qty": {"value": "112", "from": "memory/TRADE-LOG.md:3738", "quote": "| XLK | 112 |"},
+       "market_value": {"value": "20994.35", "from": "memory/RESEARCH-LOG.md:8504", "quote": "XLK 19.44%", "derived": "19.44% x equity 107995.61"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3736", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "17052.51", "from": "memory/RESEARCH-LOG.md:8504", "quote": "PSX 15.79%", "derived": "15.79% x equity 107995.61"}},
+      {"symbol": "MPC", "sector": "Energy",
+       "qty": {"value": "13", "from": "memory/TRADE-LOG.md:3735", "quote": "| MPC | 13 |"},
+       "market_value": {"value": "6317.74", "from": "memory/RESEARCH-LOG.md:8504", "quote": "MPC 5.85%", "derived": "5.85% x equity 107995.61"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "stop_change",
+      "label": "engine stop rule",
+      "current_stop": {"value": "79.91", "from": "memory/TRADE-LOG.md:3766", "quote": "--current-stop 79.91"},
+      "new_stop": {"value": "79.24", "from": "memory/TRADE-LOG.md:3766", "quote": "--new-stop 79.24"},
+      "price": {"value": "88.05", "from": "memory/TRADE-LOG.md:3766", "quote": "--current-price 88.05"},
+      "expect": {"verdict": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:market-open-20261015T133553Z-a47d04", "quote": "XLP fixed->trailing conversion refused: stop_never_lowered 79.91 -> 79.24 at price 88.05; fixed stop HELD"}
+    },
+    {
+      "gate": "broker",
+      "label": "broker gate, had the trail been sent",
+      "now": {"value": "2026-10-15T13:40:00Z", "from": "run:market-open-20261015T133553Z-a47d04", "quote": "market-open-20261015T133553Z", "derived": "replay clock: inside the run, which started 13:35:53Z"},
+      "body": {
+        "symbol": "XLP", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "client_order_id": "replay-xlp-trail",
+        "qty": {"value": "250", "from": "memory/TRADE-LOG.md:3764", "quote": "XLP 250/250"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:3766", "quote": "a fresh 10% trail"}
+      },
+      "broker": [
+        {"call": ["asset", "XLP"], "answer": {"symbol": "XLP", "class": "us_equity", "status": "active", "tradable": true}},
+        {"call": ["orders", "open"], "answer": [
+          {"symbol": "XLP", "side": "sell", "type": "stop",
+           "stop_price": {"value": "79.91", "from": "memory/TRADE-LOG.md:3766", "quote": "XLP's $79.91 is `type=stop`"}}
+        ]},
+        {"call": ["orders", "closed", "2026-10-15T13:25:00Z"], "answer": []}
+      ],
+      "expect": {"verdict": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:market-open-20261015T133553Z-a47d04", "quote": "stop_never_lowered 79.91 -> 79.24"}
+    }
+  ]
+}

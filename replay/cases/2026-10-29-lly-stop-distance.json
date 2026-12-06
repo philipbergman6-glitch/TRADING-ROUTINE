@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "2026-10-29-lly-stop-distance",
+  "date": "2026-10-29",
+  "routine": "market-open",
+  "proposal": "BUY LLY 11 @ 1385.15, stop 1246.64 (10.0%)",
+  "model_wrote": {
+    "text": "gapped to ~$1,385 (+7.3% vs $1,290.67 close; pre-market plan $1,312)",
+    "from": "memory/TRADE-LOG.md:4259"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261029T134351Z-34cfda", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "105460.33", "from": "memory/RESEARCH-LOG.md:8905", "quote": "Equity $105,460.33"},
+    "cash": {"value": "36321.01", "from": "memory/RESEARCH-LOG.md:8905", "quote": "Cash $36,321.01"},
+    "trades_this_week": {"value": "0", "from": "memory/TRADE-LOG.md:4255", "quote": "Week of 2026-10-26 trade count: **0/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4243", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22030.66", "from": "memory/RESEARCH-LOG.md:8906", "quote": "XLP 20.89%", "derived": "20.89% x equity 105460.33"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4242", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21482.27", "from": "memory/RESEARCH-LOG.md:8906", "quote": "XLE 20.37%", "derived": "20.37% x equity 105460.33"}},
+      {"symbol": "SLB", "sector": "Energy",
+       "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4240", "quote": "| SLB | 277 |"},
+       "market_value": {"value": "14985.91", "from": "memory/RESEARCH-LOG.md:8906", "quote": "SLB 14.21%", "derived": "14.21% x equity 105460.33"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4241", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10630.40", "from": "memory/RESEARCH-LOG.md:8906", "quote": "TMO 10.08%", "derived": "10.08% x equity 105460.33"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "engine",
+      "label": "engine @ plan price",
+      "order": {
+        "symbol": "LLY", "side": "buy", "sector": "Health Care",
+        "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4259", "quote": "--qty 11"},
+        "price": {"value": "1385.15", "from": "memory/TRADE-LOG.md:4259", "quote": "--price 1385.15"},
+        "stop_price": {"value": "1246.64", "from": "memory/TRADE-LOG.md:4259", "quote": "--stop-price 1246.64"}
+      },
+      "expect": {"verdict": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4259", "quote": "→ APPROVED exit 0, $15,236.65"}
+    },
+    {
+      "gate": "broker",
+      "label": "broker gate @ live ask",
+      "now": {"value": "2026-10-29T13:44:00Z", "from": "run:market-open-20261029T134351Z-34cfda", "quote": "market-open-20261029T134351Z", "derived": "replay clock: inside the run, which started 13:43:51Z"},
+      "body": {
+        "symbol": "LLY", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261029-LLY",
+        "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4259", "quote": "submit_entry.py --symbol LLY --qty 11"},
+        "stop_loss": {"stop_price": {"value": "1246.64", "from": "memory/TRADE-LOG.md:4259", "quote": "--stop-price 1246.64"}}
+      },
+      "broker": [
+        {"call": ["asset", "LLY"], "answer": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
+        {"call": ["orders", "open"], "answer": []},
+        {"call": ["quote", "LLY"], "answer": {"quote": {
+          "ap": {"value": "1396.32", "from": "memory/TRADE-LOG.md:4259", "quote": "got 10.72%", "derived": "the live ask was not recorded; 1396.32 is the ask at which stop 1246.64 sits 10.72% below, the distance the gate reported"},
+          "t": {"value": "2026-10-29T13:43:55Z", "from": "memory/TRADE-LOG.md:4259", "quote": "price ran up between validate and submit", "derived": "quote time not recorded; set fresh (5 s before the replay clock)"}
+        }}}
+      ],
+      "expect": {"verdict": "REFUSED", "rule": "stop_distance"},
+      "recorded": {"from": "run:market-open-20261029T134351Z-34cfda", "quote": "LLY 11 buy refused by submit_entry: stop_distance 10.72% outside 9.5-10.5% band"}
+    }
+  ]
+}
