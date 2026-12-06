@@ -31,6 +31,7 @@ If they disagree, identify the discrepancy rather than silently changing policy.
 | Replay cases / `make demo` | `scripts/replay.py`, `scripts/demo.py`, `replay/cases/`, `Makefile`; `tests/test_replay.py`, `tests/test_demo.py` |
 | Ledger / database | `ledger/live_path.py`, `ledger/store.py`, `ledger/migrations/`; `tests/test_ledger.py`, `tests/test_t4_ledger_live_path.py` |
 | Routine or command behavior | Relevant `routines/<name>.md` and `.claude/commands/<name>.md`; `tests/test_t1_*` through `tests/test_t4_*` check their wiring |
+| README numbers (first-screen figures) | `scripts/readme_numbers.py` (writes the marked block; `.github/workflows/dashboard.yml` refreshes it), `tests/test_readme_numbers.py` |
 | Dashboard and log parsing | `scripts/build_dashboard_data.py`, `scripts/deployment_status.py`, `docs/dashboard/index.html`; corresponding tests |
 | Audit findings and remaining proof | `docs/audits/2026-09-17/IMPLEMENTATION.md` first; `docs/audits/2026-09-17/REPORT.md` is the earlier diagnosis |
 | Experiment design | `docs/PAPER-EXPERIMENT.md`; strategy versions in `docs/STRATEGY-SPEC.md`; supporting investigations in `docs/research/` |
@@ -46,7 +47,8 @@ If they disagree, identify the discrepancy rather than silently changing policy.
   dumping `.env` or credential values into output or documentation.
 - `DATABASE_URL` enables the optional ledger; a configured but failing ledger
   fails closed. Historical logs describing mandatory configuration may be stale.
-- `docs/dashboard/data.js` is generated: change its inputs/builder and regenerate.
+- `docs/dashboard/data.js` and README.md's `readme-numbers` block are generated:
+  change their inputs/builder (`scripts/readme_numbers.py`) and regenerate.
   Preserve historical log evidence and existing parser-sensitive formats.
 - When changing a shared routine behavior, update both cloud and local command
   instructions. Scheduler configuration is external; repository edits alone
