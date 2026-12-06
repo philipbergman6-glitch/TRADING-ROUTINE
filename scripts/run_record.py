@@ -62,9 +62,7 @@ ROUTINES = CLAUDE_ROUTINES | {MONITOR, DRILL}
 # which) or locally as a slash command; the monitor runs on GitHub Actions.
 TRIGGERS = {**{r: frozenset({"cloud", "local"}) for r in CLAUDE_ROUTINES},
             MONITOR: frozenset({"schedule", "workflow_dispatch"}), DRILL: frozenset({"local"})}
-# "unexposed" (a model run with a null id) was accepted until 2026-12-06 (#264)
-# and never stored: every model-run start on main and drill-state is
-# self-reported. Without it, every stored model run names its model.
+# No source for a model run with a null id (ADR 0012, amended 2026-12-06).
 MODEL_SOURCES = frozenset({"self-reported", "env:ANTHROPIC_MODEL", "not-applicable"})
 OUTCOMES = ("incident", "actions", "refused", "no-trade")
 LISTS = ("actions", "refusals", "incidents")
@@ -281,8 +279,7 @@ def _rulebook(root: Path) -> tuple[str, str, bool]:
 
 def _model(routine: str, flag: str | None, environ: Mapping[str, str]) -> tuple[str | None, str]:
     """No environment we run in is known to expose the model id (ADR 0012):
-    a Claude routine reports the id from its own system prompt. A model run
-    that names no model is refused, never recorded with a null id."""
+    a Claude routine reports the id from its own system prompt."""
     if routine == MONITOR:
         if flag is not None:
             raise Usage("the protection monitor runs no model; drop --model")

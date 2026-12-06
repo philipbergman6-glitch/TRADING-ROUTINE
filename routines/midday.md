@@ -115,7 +115,7 @@ STEP 0c — STRATEGY VERSION (hard gate; after STEP 0b, before STEP 1): the
 approved version is "active" in docs/rulebook-pins.json (ADR 0011);
 STRATEGY_VERSION must be its engine (v1) or the full version named there —
 UNSET IS REFUSED — and the rulebook marker and hash must match the pin. Run:
-python3 scripts/strategy_version.py || { REASON=$(python3 scripts/strategy_version.py 2>&1); bash scripts/email.sh "STRATEGY_VERSION MISMATCH $DATE: $REASON"; python3 scripts/run_record.py finish --incident "strategy version gate: ${REASON:0:400}"; exit 1; }
+REASON=$(python3 scripts/strategy_version.py 2>&1) || { echo "$REASON"; bash scripts/email.sh "STRATEGY_VERSION MISMATCH $DATE: $REASON"; python3 scripts/run_record.py finish --incident "strategy version gate: ${REASON:0:400}" || bash scripts/email.sh "RUN RECORD FINISH FAILED midday $DATE"; exit 1; }; echo "$REASON"
 Exit 5 = env, marker or rulebook hash disagree, exit 1 = pins unreadable.
 The mutation scripts refuse the same way (version_binding_refused). Either
 way STOP — never trade under a rule set you did not intend. The command

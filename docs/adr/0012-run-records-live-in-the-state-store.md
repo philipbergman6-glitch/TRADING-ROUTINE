@@ -194,7 +194,8 @@ these runs.
 - **The start comes before every early-exit gate.** Cloud market-open and
   midday run the gate at a new STEP 0c, after STEP 0b. Its failure branch
   emails, then runs `run_record.py finish --incident "strategy version gate:
-  <reason>"`, then exits. The local copies already started first; their gate
+  <reason>"` (emailing `RUN RECORD FINISH FAILED` if that fails), then
+  exits. The local copies already started first; their gate
   now finishes the record the same way. A halted run is a start and a finish
   with `outcome: incident`, and its start carries the model and rulebook
   fields. `tests/test_run_record.py` checks the order in all ten routine
