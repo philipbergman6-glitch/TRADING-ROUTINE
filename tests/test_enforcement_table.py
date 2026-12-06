@@ -15,7 +15,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 RULEBOOK = REPO / "memory" / "TRADING-STRATEGY.md"
 SPEC = REPO / "docs" / "STRATEGY-SPEC.md"
-CLASSES = ("Engine", "Script", "Monitor", "Advisory")
+CLASSES = ("Engine", "Script", "Monitor", "Judgement", "Advisory")
 
 
 def _section(text: str, start: str, end: str) -> str:
@@ -100,3 +100,50 @@ def test_mandate_fallback_is_constrained_by_rule_14(path: Path) -> None:
     mandate = _section(path.read_text(), "Exit 5 → MANDATE DUE", "\nSTEP 3")
     assert "single name" in mandate and "Composition waiver" in mandate
     assert "never a reason to defer or skip the add" in mandate
+
+
+@pytest.mark.parametrize(
+    "key,expected",
+    (("5", "Script"), ("9", "Judgement"), ("11", "Judgement")),
+)
+def test_rules_5_9_11_are_classed_as_decided_in_247(key: str, expected: str) -> None:
+    # #247: rule 5 is a numeric threshold, so Script; rules 9 and 11 are
+    # selection and disposition, deliberately the model's, so Judgement.
+    assert table_rows(SPEC.read_text())[key][2] == expected
+
+
+def test_no_rule_is_advisory_only() -> None:
+    # Advisory is kept for record-keeping clauses nothing checks (rule 7's
+    # trade-log record, the checklist target); a whole rule left unchecked
+    # must be a named Judgement, with its reason and bound written down.
+    rows = table_rows(SPEC.read_text())
+    assert [k for k, cells in rows.items() if cells[2] == "Advisory"] == []
+
+
+def test_judgement_rows_name_their_mechanical_bound() -> None:
+    rows = table_rows(SPEC.read_text())
+    assert "rules 3, 10, 14" in rows["9"][3]
+    assert "rule 12" in rows["11"][3]
+
+
+def test_the_engine_texts_match_the_classes() -> None:
+    from risk_engine.engine import UNMECHANISED
+
+    assert "scripts/loss_cuts.py" in UNMECHANISED["cut_losers_at_7pct"]
+    for key in ("sector_momentum", "patience_over_activity"):
+        assert "Judgement" in UNMECHANISED[key], key
+
+
+MIDDAY_PATHS = (REPO / "routines" / "midday.md", REPO / ".claude" / "commands" / "midday.md")
+
+
+@pytest.mark.parametrize("path", MIDDAY_PATHS, ids=lambda p: str(p.relative_to(REPO)))
+def test_midday_computes_the_rule_5_cut_list_before_selling(path: Path) -> None:
+    # Rule 5 is Script (#249): the script computes the cut list and the
+    # routine branches on its exit code; the model never reads plpc itself.
+    step3 = _section(path.read_text(), "STEP 3 ", "\nSTEP 4 ")
+    cuts = step3.index("scripts/loss_cuts.py")
+    assert cuts < step3.index("validate_order.py --symbol SYM --qty N --side sell")
+    assert cuts < step3.index("scripts/close_position.py --symbol SYM")
+    assert "CUTS_EXIT=$?" in step3 and "never on reading the JSON" in step3
+    assert "unrealized_plpc <= -0.07" not in step3

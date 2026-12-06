@@ -151,11 +151,21 @@ _Avoid_: outage, downtime (both suggest nothing was protected)
 ### Rule enforcement
 
 **Enforcement class**:
-How a rulebook rule is held to: **Engine** (an order that breaks it is refused
-before any broker mutation), **Script** (a script computes the state and
-reports it; the routine must act), or **Advisory** (routine text only; nothing
-checks it). Every rule has exactly one class.
+How a rulebook clause is held to: **Engine** (an order that breaks it is
+refused before any broker mutation), **Script** (a script computes the state
+and reports it; the routine must act), **Monitor** (the scheduled protection
+monitor checks or acts on resting stops without the model), **Judgement**
+(deliberately left to the model, with the reason recorded and the rules that
+bound a bad call named), or **Advisory** (routine text only; nothing checks
+it). Each clause has exactly one class; a rule with several clauses can carry
+several. Judgement is a choice, Advisory is a gap: no whole rule is Advisory.
 _Avoid_: mechanised, hard rule, soft rule
+
+**Cut list**:
+The held positions at or below the rule-5 loss line at a scheduled check.
+Computed, never judged: every name on it is validated and closed, or its
+refusal is logged.
+_Avoid_: losers to watch, candidates
 
 **Broad ETF**:
 A sector or index fund on the repo's maintained list (the SPDR sector funds
