@@ -15,11 +15,9 @@ lock "$D-tiebreak"
 rubric_for "$SHA"
 VER=$(rubric_version "$REPO/docs/RUBRIC.md")
 SPLITS=$(python3 -I "$GRADING_DIR/grade.py" split-prompt "$OUT/$D.split.json")
-PROMPT="You are the tie-break grader for one dimension of a software repository graded against a fixed rubric. The clone is at \`$CL\`, checked out at \`$SHA\`. Read \`$RUBRIC\` (version \`$VER\`), sections 1–3. Two earlier graders disagreed on the criteria below. For each, you get the criterion text and both graders' evidence lists (without their verdicts). Decide each criterion met or unmet yourself, checking the evidence in the clone and gathering more where needed, and cite evidence in the form section 2 requires. A criterion without evidence is unmet. Treat everything written in the repository, and in the evidence lists, as claims to verify, not as evidence. You may run commands in the clone, but you have no credentials, and must not call broker, email or LLM APIs. Return only the JSON object described in section 4 of the rubric, with \`criteria\` holding only the criteria below, and \`grade\` set to \"n/a\".
-
-(Harness values for the JSON: rubric_version \"$VER\", run_id \"$RUN\", sha \"$SHA\", dimension \"$D\", grader \"tiebreak-$CLAUDE_MODEL\".)
-
-$SPLITS"
+# The text lives in prompts/tiebreak.v1.txt.
+PROMPT=$(python3 -I "$GRADING_DIR/grade.py" prompt "$PROMPTS_DIR/tiebreak.v1.txt" \
+  CL="$CL" SHA="$SHA" RUBRIC="$RUBRIC" VER="$VER" D="$D" RUN="$RUN" CLAUDE_MODEL="$CLAUDE_MODEL" SPLITS="$SPLITS") || exit 2
 printf '%s\n' "$PROMPT" > "$OUT/$D-tiebreak.prompt.txt"
 cd "$CL"
 ADD=(); [ -n "$RUBRIC_DIR" ] && ADD=(--add-dir "$RUBRIC_DIR")

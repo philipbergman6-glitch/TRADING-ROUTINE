@@ -1,17 +1,11 @@
 # A buy is protected by an OTO fixed leg, converted to a trailing stop after fill
 
-Every buy is submitted as a single `oto` order carrying a **fixed** `stop_price`
-leg at the rule-4 distance (9.5–10.5% below entry). Once the entry fills
-completely, a separate step cancels that leg and places the standalone 10% GTC
-`trailing_stop` the strategy actually wants. The position is therefore protected
-from the instant it exists, and converges on a trailing stop shortly after.
-
 Resolves Wayfinder ticket
 [#36](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/36).
 Rests on the empirical findings in
 [`docs/research/0001-alpaca-atomic-entry-plus-protective-stop.md`](../research/0001-alpaca-atomic-entry-plus-protective-stop.md).
 
-## The constraint
+## Context: the constraint
 
 Alpaca offers atomicity or a trailing protective leg, **not both**. A bracket or
 OTO places entry and protective leg in one request with no half-state — a
@@ -22,7 +16,15 @@ commit only to supporting it "in the future" with no date.
 Strategy rule 4 mandates a trailing stop. So the buy path had to give up one of
 the two.
 
-## Why the fixed leg wins
+## Decision
+
+Every buy is submitted as a single `oto` order carrying a **fixed** `stop_price`
+leg at the rule-4 distance (9.5–10.5% below entry). Once the entry fills
+completely, a separate step cancels that leg and places the standalone 10% GTC
+`trailing_stop` the strategy actually wants. The position is therefore protected
+from the instant it exists, and converges on a trailing stop shortly after.
+
+### Why the fixed leg wins
 
 **Rule 4 states a mechanism where it meant an intent.** "10% trailing stop on
 every position as a real GTC order", read literally, forbids this decision —
@@ -48,7 +50,7 @@ worse, and is not: a wrong stop is a **state** the ledger can be queried for,
 whereas a routine dying between two calls leaves **nothing behind to query**.
 Detectability beats a marginally better failure mode that is invisible.
 
-## What follows
+## Consequences
 
 - **Whole shares only on the buy path.** OTO hard-rejects fractional and
   notional (`422 fractional orders must be simple orders`, verified live for
@@ -92,6 +94,23 @@ Detectability beats a marginally better failure mode that is invisible.
   miscounts a broker-rejected stop as protection. This decision's entire safety
   argument rests on that query being trustworthy.
 
+### Scope boundary this fixes
+
+This map makes wrong-protection a **queryable ledger state**. It does not build
+the thing that watches it. Unprotected-position alerting and an operator
+kill-switch are both out of scope — the first by the map's existing
+monitoring-and-alerting boundary, the second because nothing in the destination
+requires an operator-facing control.
+
+### Rulebook and mechanics are kept apart
+
+Only the rule-4 rewording lands in `memory/TRADING-STRATEGY.md`. Whole-shares
+and partial-fill-hard-fail are **broker mechanics**, not strategy: they exist
+because Alpaca rejects fractional OTOs and because an unknown fill state is
+unsafe to act on. Mixing them into the rulebook would leave the next reader
+unable to tell which constraints are beliefs about markets and which are
+concessions to an API.
+
 ## Considered and rejected
 
 **Keep the two-call flow** (buy, poll for fill, place the standalone trailing
@@ -109,20 +128,3 @@ it, this ADR is superseded.
 **Treat the conversion window as a tracked exception with a deadline**, rather
 than amending rule 4. Rejected: it is the same decision plus bookkeeping, and
 the deadline needs a monitor that does not exist and is out of scope.
-
-## Scope boundary this fixes
-
-This map makes wrong-protection a **queryable ledger state**. It does not build
-the thing that watches it. Unprotected-position alerting and an operator
-kill-switch are both out of scope — the first by the map's existing
-monitoring-and-alerting boundary, the second because nothing in the destination
-requires an operator-facing control.
-
-## Rulebook and mechanics are kept apart
-
-Only the rule-4 rewording lands in `memory/TRADING-STRATEGY.md`. Whole-shares
-and partial-fill-hard-fail are **broker mechanics**, not strategy: they exist
-because Alpaca rejects fractional OTOs and because an unknown fill state is
-unsafe to act on. Mixing them into the rulebook would leave the next reader
-unable to tell which constraints are beliefs about markets and which are
-concessions to an API.

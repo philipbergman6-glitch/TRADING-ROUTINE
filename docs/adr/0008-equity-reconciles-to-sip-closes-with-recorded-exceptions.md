@@ -2,10 +2,14 @@
 
 Date: 2026-10-12. Status: accepted.
 
+## Context
+
 Research 0006 reconciled the paper account by hand once. To make that a daily
 check (`scripts/reconcile_equity.py`, pure logic in `risk_engine/accounting.py`)
 three choices had to be made, each verified against the full account history
 (122 sessions, 2026-04-17 to 2026-10-09).
+
+## Decision
 
 1. **Cash and holdings reconcile to the cent, with no tolerance.** Every
    cash-moving activity (FILL, FEE, JNLC, and the dividend/interest/transfer
@@ -31,7 +35,22 @@ three choices had to be made, each verified against the full account history
    new problem. Anything else beyond tolerance is UNEXPLAINED and the script
    exits 4, which stops `daily-summary` before it writes the EOD snapshot.
 
-Considered and rejected: widening the tolerance to cover the three misses
+## Consequences
+
+- A missing, unknown or quantity-moving activity fails the check; nothing is
+  silently skipped.
+- Today's session is proved by cash and holdings alone; its close-price check
+  runs one session later.
+- An unexplained difference halts `daily-summary` (exit 4) before it writes
+  the EOD snapshot: a reconciliation failure leaves a gap in the trade log,
+  not a wrong figure.
+- Each new explained difference needs an entry in
+  `memory/RECONCILIATION-EXCEPTIONS.json`, and an entry stops covering its
+  session once the live diff changes.
+
+## Considered and rejected
+
+Widening the tolerance to cover the three misses
 (hides real $800 gaps); reconciling only the latest session (loses the proof
 that cash flows explain the whole history); committing the daily output
 (the check is reproducible from broker data, so the verdict in the EOD email

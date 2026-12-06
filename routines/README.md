@@ -14,6 +14,22 @@ Thin prompt template:
     (on failure: email "SYNC FAILED <date>", stop).
     STEP B — Read routines/<name>.md IN FULL, then execute it exactly.
 
+## Where prompts live
+
+Every LLM-facing instruction is a file of its own; no script embeds one.
+
+| Prompt | Lives in | Read by |
+|---|---|---|
+| Scheduled routines | `routines/<name>.md` (this directory) | the cloud routine, via the thin prompt above |
+| Local slash commands | `.claude/commands/<name>.md`: a twin of each routine, plus `conviction`, `portfolio`, `trade` | a local Claude Code session |
+| Research model system message | `prompts/perplexity-system.v1.txt` | `scripts/perplexity.sh`, which exits 2 if the file is missing or empty |
+| Scorecard grader prompts | `prompts/grader.v1.txt` (`docs/RUBRIC.md` section 4, verbatim apart from the placeholders) and `prompts/tiebreak.v1.txt` | `scripts/grading/run_grader.sh` and `run_tiebreak.sh`, through `grade.py prompt`, which exits non-zero on a missing file or an unfilled placeholder |
+
+Callers still run `bash scripts/perplexity.sh "<query>"`; the script finds
+its prompt. To change a prompt, add the next version's file (for example
+`perplexity-system.v2.txt`) and point the script that reads it at the new
+file.
+
 ## Cron schedules (America/Chicago)
 
 | Routine        | Cron           | File                    |

@@ -23,7 +23,9 @@ and any sector you were recently stopped out of.
 
 STEP 2 — SCAN (idea generation, lightweight). Surface exactly 3 candidate ideas
 via a quick sweep. Run bash scripts/perplexity.sh "<query>" (fall back to
-WebSearch on exit 3, note the fallback) for market context + catalysts, e.g.:
+WebSearch on exit 3, note the fallback; on exit 2 its prompt file
+prompts/perplexity-system.v1.txt is missing or empty: STOP and report that,
+never fall back) for market context + catalysts, e.g.:
 - "Top stock market catalysts and momentum sectors today $DATE"
 - "Stocks with confirmed near-term catalysts this week $DATE"
 - sector/earnings/macro queries as needed
