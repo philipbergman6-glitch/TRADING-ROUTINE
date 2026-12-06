@@ -13,10 +13,10 @@ Branch `249-rule5-script` on `origin/main` `b068241`; decision in #247, ADR 0015
   the model no longer reads `unrealized_plpc` itself. Monitor stays stop-only.
   Rulebook unchanged (no pin bump); prompt hash changes.
 - **Judgement class** in `docs/STRATEGY-SPEC.md` §1; rows 5/9/11 reclassed;
-  §2.3 states rule 5's lateness (GS −4.14% at the 11-19 midday, cut at −9.73%
-  on 11-20). `UNMECHANISED` texts, `CONTEXT.md` "Enforcement class" (clause,
+  §2.3 states rule 5's lateness (GS −4.14% at the 11-19 midday, −9.64% at
+  the 11-20 one, cut at −9.73%). `UNMECHANISED` texts, `CONTEXT.md` "Enforcement class" (clause,
   Monitor, Judgement) + "Cut list", `ARCHITECTURE.md` UNMECHANISED list updated.
-- **Checks:** offline suite passed (see PR); `doctor.py` ok; dashboard
+- **Checks:** offline suite 1049 passed; live paper read of `loss_cuts.py` exit 0 (6 positions, no cuts); `doctor.py` ok; dashboard
   `--check` ok; `git diff --check` clean.
 - **Deploy:** the cloud midday runs `routines/midday.md` from `main`, so the
   new STEP 3 is live the first midday after merge. Not verified against a live

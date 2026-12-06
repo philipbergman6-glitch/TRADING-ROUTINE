@@ -235,8 +235,9 @@ Enforced on midday trail/stop *changes* via `scripts/validate_stop_change.py`
   [#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40)
   (OPEN — do not invent PATCH).
 
-Deliberately **not** enforced, and named in `risk_engine.UNMECHANISED` rather
-than quietly dropped:
+Deliberately **not** enforced by the engine, and named in
+`risk_engine.UNMECHANISED` rather than quietly dropped (the per-rule class,
+Script or Judgement included, is the table in `docs/STRATEGY-SPEC.md` §2.1):
 
 - **Sector momentum** and **patience over activity** — the Judgement class
   (ADR 0015): the engine guards risk, the model owns selection. Each names

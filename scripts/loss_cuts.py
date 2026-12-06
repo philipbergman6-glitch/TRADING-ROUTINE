@@ -14,12 +14,13 @@ gap between middays can pass -7% unseen (STRATEGY-SPEC section 2.3).
 
 Prints one JSON object:
     threshold, positions_checked,
-    cuts: [{symbol, qty, unrealized_plpc}]  (broker strings, unchanged)
+    cuts: [{symbol, qty, unrealized_plpc, current_price}]  (broker strings,
+          unchanged; current_price is P for the validate_order sell)
 
 Exit codes (branch on these, never on reading the JSON):
     0  no held position is at or below -7%
     5  cuts due: midday MUST validate and close each listed symbol
-    2  usage error
+    2  usage error (argparse)
     4  broker state unavailable or malformed: no cut list is printed
 """
 from __future__ import annotations
@@ -36,7 +37,6 @@ from scripts.validate_order import adapter  # noqa: E402
 
 CUT_AT_PLPC = Decimal("-0.07")  # rule 5: "Cut losers at -7%"; at the line is a cut
 EXIT_OK = 0
-EXIT_USAGE = 2
 EXIT_NO_STATE = 4
 EXIT_CUTS_DUE = 5
 
@@ -54,22 +54,32 @@ def cut_list(positions: object) -> list[dict]:
         if not isinstance(p, dict):
             raise MalformedPositions(f"position is not an object: {p!r}")
         symbol = p.get("symbol")
+        if not isinstance(symbol, str) or not symbol:
+            raise MalformedPositions(f"position has no symbol: {p!r}")
         if p.get("side") != "long":
             raise MalformedPositions(f"{symbol}: side {p.get('side')!r}; v1 holds long stock only")
-        if not isinstance(p.get("qty"), str):
-            raise MalformedPositions(f"{symbol}: qty missing or not a string: {p.get('qty')!r}")
-        raw = p.get("unrealized_plpc")
-        if not isinstance(raw, str):
-            raise MalformedPositions(f"{symbol}: unrealized_plpc missing or not a string: {raw!r}")
-        try:
-            plpc = Decimal(raw)
-        except InvalidOperation:
-            raise MalformedPositions(f"{symbol}: unrealized_plpc {raw!r} is not a number") from None
-        if not plpc.is_finite():
-            raise MalformedPositions(f"{symbol}: unrealized_plpc {raw!r} is not finite")
-        if plpc <= CUT_AT_PLPC:
-            cuts.append({"symbol": symbol, "qty": p.get("qty"), "unrealized_plpc": raw})
+        qty = _number(p, "qty")
+        if qty <= 0:
+            raise MalformedPositions(f"{symbol}: qty {p['qty']!r} is not a held quantity")
+        _number(p, "current_price")
+        if _number(p, "unrealized_plpc") <= CUT_AT_PLPC:
+            cuts.append({field: p[field] for field in ("symbol", "qty", "unrealized_plpc", "current_price")})
     return cuts
+
+
+def _number(position: dict, field: str) -> Decimal:
+    """A broker numeric string as a finite Decimal, or MalformedPositions."""
+    raw = position.get(field)
+    symbol = position.get("symbol")
+    if not isinstance(raw, str):
+        raise MalformedPositions(f"{symbol}: {field} missing or not a string: {raw!r}")
+    try:
+        value = Decimal(raw)
+    except InvalidOperation:
+        raise MalformedPositions(f"{symbol}: {field} {raw!r} is not a number") from None
+    if not value.is_finite():
+        raise MalformedPositions(f"{symbol}: {field} {raw!r} is not finite")
+    return value
 
 
 def main(argv: list[str] | None = None, *, read=adapter) -> int:

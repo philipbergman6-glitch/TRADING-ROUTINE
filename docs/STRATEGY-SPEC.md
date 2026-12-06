@@ -129,8 +129,8 @@ These are frozen with the version. They are inputs to v2, not v1 patches.
   also raises the stop is a change and keeps the 3% minimum.
 - Rule 5 is structurally late. `scripts/loss_cuts.py` computes the cut list
   and midday must act on it, but a scheduled check cannot fire at exactly −7%:
-  a position can gap through the line between middays (GS was −4.14% at the
-  11-19 midday and −9.73% at the 11-20 one). Since the engine arrived, the
+  a position can gap through the line between middays (GS read −4.14% at the
+  11-19 midday and −9.64% at the 11-20 one, and was cut at −9.73%). Since the engine arrived, the
   misses were timing, not the model ignoring the rule. The fix is v2 rule 5's
   resting −7% stop, a strategy change outside v1. The protection monitor stays
   stop-only: an unattended process gets no sell authority.

@@ -39,9 +39,9 @@ whole rule is Advisory.
 ## Consequences
 
 - Rule 5 stays structurally late in v1: a scheduled check cannot fire at
-  exactly −7%. GS was −4.14% at the 2026-11-19 midday and was cut at −9.73%
-  on 11-20. The misses since the engine arrived were timing, not the model
-  ignoring the rule. The fix is v2 rule 5's resting −7% stop, a strategy
+  exactly −7%. GS read −4.14% at the 2026-11-19 midday and −9.64% at the
+  11-20 one, and was cut at −9.73%. The misses since the engine arrived
+  were timing, not the model ignoring the rule. The fix is v2 rule 5's resting −7% stop, a strategy
   change outside v1.
 - The protection monitor stays stop-only. An unattended process gets no sell
   authority; rule 5 exits run inside a routine, through `close_position.py`.

@@ -216,7 +216,7 @@ not read: do NOT judge unrealized_plpc yourself.
 CUTS_JSON=$(python3 scripts/loss_cuts.py); CUTS_EXIT=$?
 [ "$CUTS_EXIT" -eq 5 ] && echo "CUTS DUE: $CUTS_JSON"   # branch on CUTS_EXIT, never on reading the JSON
 CUTS_EXIT: 0 no position at or below -7% → nothing to cut · 5 cuts due → for EVERY
-symbol in `cuts` (its qty; P = current mark), validate then close below; a
+symbol in `cuts` (N = its qty, P = its current_price), validate then close below; a
 listed symbol is never skipped, held or "watched" · 4 broker state unavailable
 or malformed → STOP, email "LOSS CUTS UNAVAILABLE $DATE", log · 2 usage → STOP.
 The script never sells; this step does. A refusal is logged verbatim, never

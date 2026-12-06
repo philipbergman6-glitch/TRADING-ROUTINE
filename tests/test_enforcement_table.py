@@ -117,7 +117,8 @@ def test_no_rule_is_advisory_only() -> None:
     # trade-log record, the checklist target); a whole rule left unchecked
     # must be a named Judgement, with its reason and bound written down.
     rows = table_rows(SPEC.read_text())
-    assert [k for k, cells in rows.items() if cells[2] == "Advisory"] == []
+    named = {k: {c for c in CLASSES if c in cells[2]} for k, cells in rows.items()}
+    assert [k for k, classes in named.items() if classes == {"Advisory"}] == []
 
 
 def test_judgement_rows_name_their_mechanical_bound() -> None:
