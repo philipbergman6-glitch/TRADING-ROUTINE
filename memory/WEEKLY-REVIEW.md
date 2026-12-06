@@ -2333,4 +2333,6 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 
 **-0.42% against an S&P up 0.13% (chained) — a -0.55pp relative loss, the third in four weeks.** Protection, reconcile and fail-closed gates all worked; nothing was lost to a broken rule. Not higher, because the mission metric was negative, there was no trade and no closed trade for a fifth week, and the daily-summary produced no EOD snapshot all week — stopping two market-opens and two pre-market logs. Not lower, because the outage cost no money (book full, in band) and every safety check held.
 
+**Correction (added 2026-12-06, ticket #241; the entry above is left as written):** the "silent failure" lesson is wrong on the facts. All five daily-summary runs 11/30–12/04 finished with outcome `incident` and named the STOP in their run record ("reconcile_equity.py exit 4 — no close for DUK on 2026-11-26 … EOD snapshot not written"); the 11/30 and 12/02 records also note a RECONCILIATION MISMATCH email (delivery unverified, send-only Resend key). The failure was loud but unescalated: the same incident repeated for five sessions with no fix. Root cause: the 11/27 early-close portfolio-history point (stamped 22:00Z) was dated 11/26; fixed by PR #233 + PR #248. The 11/30–12/03 EOD snapshots stay unwritten (see the 12/04 EOD note in TRADE-LOG); the grade stands.
+
 ---
