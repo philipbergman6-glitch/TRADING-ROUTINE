@@ -10,7 +10,7 @@ import pytest
 from risk_engine import PortfolioState, Position
 from scripts import refusal_inputs as ri
 from scripts import run_record as rr
-from scripts.validate_mutation import checked_mutation, validate_mutation
+from scripts.validate_mutation import checked_mutation
 
 RUN = "market-open-20261013T133000Z-a1b2c3"
 NOW = datetime(2026, 9, 17, 14, 0, tzinfo=timezone.utc)
@@ -45,22 +45,21 @@ def book(*positions):
                           positions=positions, trades_this_week=1)
 
 
-def gate(body, snap, state, command="order"):
-    return checked_mutation(command, json.dumps(body), read=lambda *args: snap[args], now=NOW, portfolio=state)
+def gate(body, snap, state, command="order", **kwargs):
+    argument = json.dumps(body) if command == "order" else body
+    return checked_mutation(command, argument, read=lambda *args: snap[args], now=NOW, portfolio=state, **kwargs)
 
 
 def replay(record):
-    """Run the real gate again on nothing but the record."""
-    with pytest.raises(ValueError) as refused:
-        validate_mutation(record["command"], json.dumps(record["body"]),
-                          read=ri.reader_from_record(record["reads"]),
-                          portfolio=ri.portfolio_from_record(record["portfolio"]),
-                          now=datetime.fromisoformat(record["now"]))
-    return str(refused.value)
+    """The real gate again, on nothing but the record (as stored: JSON round trip)."""
+    return ri.replay(json.loads(json.dumps(record)))
 
 
 def test_a_refused_buy_leaves_inputs_that_replay_to_the_same_refusal(checkout):
-    state = book(Position("MSFT", 10, "5000", "Information Technology"))
+    from risk_engine.models import Reservation
+    state = PortfolioState(equity="100000", cash="60000", is_paper=True, trades_this_week=1,
+                           positions=(Position("MSFT", 10, "5000", "Information Technology"),),
+                           reservations=(Reservation("en-20260917-XLK", "XLK", "20", "250.00", "Information Technology"),))
     with pytest.raises(ValueError, match="stop_distance") as refused:
         gate(buy(stop_loss={"stop_price": "80"}), snapshot(), state)
     (record,) = ri.take_pending(checkout, RUN)
@@ -68,8 +67,10 @@ def test_a_refused_buy_leaves_inputs_that_replay_to_the_same_refusal(checkout):
     assert record["body"] == buy(stop_loss={"stop_price": "80"})
     assert record["quote"] == {"ap": "100.00", "t": "2026-09-17T14:00:00Z"}
     assert record["rules"] == ["stop_distance"]
+    assert record["portfolio"]["reservations"] == [{"intent_id": "en-20260917-XLK", "symbol": "XLK", "qty": "20",
+                                                    "price": "250.00", "sector": "Information Technology"}]
     assert record["reason"] == str(refused.value)
-    assert replay(json.loads(json.dumps(record))) == record["reason"]
+    assert replay(record) == record["reason"]
 
 
 def test_a_stale_quote_refusal_records_the_quote_and_its_timestamp(checkout):
@@ -96,6 +97,26 @@ def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checko
                                                     ["orders", "closed", "2026-09-17T13:45:00Z"]]
     assert record["portfolio"]["positions"] == [{"symbol": "XLP", "qty": "250", "market_value": "22012.50",
                                                  "sector": "Consumer Staples"}]
+    assert replay(record) == str(refused.value)
+
+
+def test_a_buy_replays_under_the_sector_it_was_judged_with_not_todays_file(checkout):
+    from risk_engine import V2
+    energy = book(Position("XOM", 10, "1000", "Energy"), Position("CVX", 10, "1000", "Energy"))
+    body = buy(stop_loss={"stop_price": "93"})  # v2's 7% entry stop
+    with pytest.raises(ValueError, match="max_sector_positions") as refused:
+        gate(body, snapshot(), energy, params=V2, sectors={"AAPL": "Energy"})
+    (record,) = ri.take_pending(checkout, RUN)
+    assert (record["sector"], record["strategy_version"]) == ("Energy", "v2")
+    assert replay(record) == str(refused.value)  # SECTORS.json files AAPL elsewhere
+
+
+def test_a_close_refusal_has_no_clock_and_still_replays(checkout):
+    snap = {("asset", "AAPL"): snapshot()[("asset", "AAPL")]}
+    with pytest.raises(ValueError, match="no long position") as refused:
+        gate("AAPL", snap, book(), command="close")
+    (record,) = ri.take_pending(checkout, RUN)
+    assert (record["command"], record["body"], record["now"]) == ("close", "AAPL", None)
     assert replay(record) == str(refused.value)
 
 
@@ -141,8 +162,6 @@ SO = ("--symbol", "SO", "--qty", "94", "--side", "buy", "--price", "95.00", "--s
 
 
 def test_an_engine_refusal_records_the_proposal_portfolio_and_rules(checkout, monkeypatch):
-    from risk_engine import OrderProposal, params_from_env, validate_order
-    import os
     full = book(*(Position(s, 100, "14000", sec) for s, sec in (
         ("XLP", "Consumer Staples"), ("WMT", "Consumer Staples"), ("LLY", "Health Care"),
         ("TMO", "Health Care"), ("JPM", "Financials"), ("DUK", "Utilities"))))
@@ -151,11 +170,8 @@ def test_an_engine_refusal_records_the_proposal_portfolio_and_rules(checkout, mo
     assert (record["gate"], record["command"], record["quote"], record["reads"]) == ("validate_order", None, None, [])
     assert record["body"] == {"symbol": "SO", "qty": "94", "side": "buy", "price": "95.00", "stop_price": "85.50",
                               "trail_percent": None, "sector": "Utilities"}
-    assert "max_positions" in record["rules"]
-    # replays offline: the same engine, the recorded proposal and portfolio
-    replayed = validate_order(OrderProposal(**{k: v for k, v in record["body"].items() if v is not None}),
-                              ri.portfolio_from_record(record["portfolio"]), params_from_env(os.environ))
-    assert "; ".join(replayed.reasons()) == record["reason"]
+    assert "max_positions" in record["rules"] and record["strategy_version"] == "v1"
+    assert replay(record) == record["reason"]
 
 
 def test_an_engine_approval_records_nothing(checkout, monkeypatch):

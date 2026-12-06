@@ -124,11 +124,12 @@ is a lag of at least one trading day.
 `make demo` (#246) had to rebuild the gate's inputs from narrative logs. A
 finish line now also carries `refusal_inputs`: one record per gate refusal
 in the run, holding exactly what the gate judged — the proposal body, every
-broker read with its answer (the quote and its timestamp among them), the
-portfolio snapshot, the gate's clock, the waiver and strategy version, the
-engine rules named, and the refusal text. The schema is in
-`scripts/refusal_inputs.py`; the records replay offline through the same
-gate to the same refusal, and are the fixture shape for golden-replay cases.
+broker read through its `read` adapter with its answer (the quote and its timestamp among them), the
+portfolio it judged, the gate's clock, the waiver, sector and engine
+parameter set, the engine rules named, and the refusal text. The schema is in
+`scripts/refusal_inputs.py`; `replay(record)` runs the same gate on the
+record alone (no network, clock, store or SECTORS.json) to the same refusal.
+The record is the proposed fixture shape for golden-replay cases (#254).
 
 - **Who records.** The two gates: `validate_mutation.checked_mutation` (the
   path of `alpaca.sh` and of `submit_entry.py`, `replace_stop.py` and
@@ -149,8 +150,13 @@ gate to the same refusal, and are the fixture shape for golden-replay cases.
   `refusal_inputs`; readers treat it as empty. A present field is validated
   like every other run field and hard-fails when malformed.
 - `refusals[]` is unchanged, so its readers (brain index, dashboard) are too.
-  Records hold broker payloads and account figures, never credentials; a
-  record over 64 KiB keeps everything but its reads.
+  Records hold broker payloads and account figures, never credentials.
+- **Limits.** A record is not keyed to a `refusals[]` line: the routine
+  writes the text, the gate writes the record; they meet on the reason text
+  and, for orders, the `client_order_id` in the body. The coordinator's
+  `refused` intent lines are unchanged. A record over 64 KiB keeps
+  everything but its reads and cannot be replayed. Version-binding refusals
+  and the monitor's holds record nothing.
 
 ## Considered and rejected
 

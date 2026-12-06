@@ -3,9 +3,11 @@ gate judged when it refused, so a refusal replays offline unchanged.
 
 A run's `refusals[]` is free text the routine writes. This records, beside it,
 what the gate saw: the proposal body, every broker read with its answer (the
-quote and its timestamp among them), the portfolio snapshot, the gate's clock,
+quote and its timestamp among them), the portfolio it judged, the gate's clock,
 and the rules named in the refusal. Golden-replay cases (`make demo`, the CI
 replay) are built from these records without rebuilding inputs from logs.
+
+`replay(record)` runs the same gate on nothing but the record, offline.
 
 Two halves, both I/O shells around the pure engine:
 
@@ -31,14 +33,18 @@ One record (schema 1), every key always present:
                         validate_order: its CLI proposal {symbol, qty, side, price, stop_price,
                         trail_percent, sector}
     quote               {"ap", "t"} the gate read for a buy, else null
-    reads               [{"args": [...], "result": ...}] every broker read, in order; null when
+    reads               [{"args": [...], "result": ...}] every broker read through the gate's
+                        `read` adapter, in order ([] for validate_order, whose price is the
+                        caller's and whose account reads are the portfolio); null when
                         the record would exceed MAX_RECORD_BYTES with them
     portfolio           {"equity", "cash", "is_paper", "positions": [{symbol, qty, market_value,
                         sector}], "reservations": [{intent_id, symbol, qty, price, sector}],
                         "trades_this_week", "cooldown_symbols"}, or null if refused before it was read
-    now                 the gate's clock (ISO 8601), or null if refused before it read one
-    composition_waiver  the waiver the gate was given, or null
-    strategy_version    the bound strategy version's name, or null
+    now                 the gate's clock (ISO 8601), or null when the refused path read none
+                        (close, cancel, market sell, or a refusal before the quote)
+    composition_waiver  the waiver the gate judged with (given, or read from the store), or null
+    sector              the sector a buy was judged under (memory/SECTORS.json then), or null
+    strategy_version    the engine parameter set's name (StrategyParams.name), or null
     rules               engine rule names in the refusal (risk_engine.Rule values); [] when a
                         boundary check (stale quote, shape) refused before the engine
     reason              the refusal text, as the gate printed it
@@ -48,13 +54,14 @@ from __future__ import annotations
 from dataclasses import fields as dataclass_fields
 from datetime import datetime, timezone
 from decimal import Decimal
+from enum import Enum
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
 
-from risk_engine import PortfolioState, Position, Rule
+from risk_engine import OrderProposal, PortfolioState, Position, Rule, params_for, validate_order
 from risk_engine.models import Reservation
 
 SCHEMA = 1
@@ -63,7 +70,7 @@ CURRENT_RUN = "trading-routine-run.json"  # run_record.CURRENT_RUN (no import: r
 GATES = frozenset({"validate_mutation", "validate_order"})
 COMMANDS = frozenset({"order", "close", "cancel"})
 KEYS = ("schema", "run", "at", "gate", "command", "body", "quote", "reads", "portfolio", "now",
-        "composition_waiver", "strategy_version", "rules", "reason")
+        "composition_waiver", "sector", "strategy_version", "rules", "reason")
 MAX_REASON = 2000
 MAX_RECORD_BYTES = 64 * 1024
 RUN_ID = re.compile(r"[a-z-]+-\d{8}T\d{6}Z-[0-9a-f]{6}")
@@ -101,7 +108,7 @@ def _plain(value):
         return [_plain(v) for v in value]
     if isinstance(value, (set, frozenset)):
         return sorted(_plain(v) for v in value)
-    if hasattr(value, "value") and isinstance(getattr(value, "value"), str):  # enums
+    if isinstance(value, Enum):
         return value.value
     return value
 
@@ -118,7 +125,7 @@ def portfolio_record(state: PortfolioState | None) -> dict | None:
 
 
 def build(*, run: str, gate: str, command: str | None, body, reason: str, reads=None, portfolio=None,
-          now: datetime | None = None, composition_waiver: str | None = None,
+          now: datetime | None = None, composition_waiver: str | None = None, sector: str | None = None,
           strategy_version: str | None = None, at: datetime | None = None) -> dict:
     """One record, validated. `reads` is [(args tuple, result)]."""
     reads = [{"args": list(args), "result": _plain(result)} for args, result in (reads or [])]
@@ -131,7 +138,7 @@ def build(*, run: str, gate: str, command: str | None, body, reason: str, reads=
         "schema": SCHEMA, "run": run, "at": (at or datetime.now(timezone.utc)).isoformat(),
         "gate": gate, "command": command, "body": _plain(body), "quote": _plain(quote), "reads": reads,
         "portfolio": portfolio_record(portfolio), "now": now.isoformat() if now else None,
-        "composition_waiver": composition_waiver, "strategy_version": strategy_version,
+        "composition_waiver": composition_waiver, "sector": sector, "strategy_version": strategy_version,
         "rules": rules_in(reason), "reason": reason[:MAX_REASON],
     }
     if len(json.dumps(record)) > MAX_RECORD_BYTES:
@@ -176,7 +183,7 @@ def validate_record(record: object) -> dict:
             portfolio_from_record(record["portfolio"])
         except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
             bad(f"portfolio does not rebuild: {exc}")
-    for key in ("composition_waiver", "strategy_version"):
+    for key in ("composition_waiver", "sector", "strategy_version"):
         if record[key] is not None and not (isinstance(record[key], str) and record[key].strip()):
             bad(f"{key!r} must be a non-empty string or null")
     if not isinstance(record["rules"], list) or not all(r in _RULES for r in record["rules"]):
@@ -194,8 +201,8 @@ def validate_record(record: object) -> dict:
 def portfolio_from_record(data: dict) -> PortfolioState:
     return PortfolioState(
         equity=data["equity"], cash=data["cash"], is_paper=data["is_paper"],
-        reservations=tuple(Reservation(r["intent_id"], r["symbol"], Decimal(r["qty"]), Decimal(r["price"]),
-                                       r.get("sector")) for r in data["reservations"]),
+        reservations=tuple(Reservation(r["intent_id"], r["symbol"], r["qty"], r["price"], r.get("sector"))
+                           for r in data["reservations"]),
         positions=tuple(Position(p["symbol"], p["qty"], p["market_value"], p.get("sector"))
                         for p in data["positions"]),
         trades_this_week=data["trades_this_week"], cooldown_symbols=frozenset(data["cooldown_symbols"]))
@@ -212,21 +219,47 @@ def reader_from_record(reads: list[dict]):
     return read
 
 
+def replay(record: dict) -> str | None:
+    """Run the recorded gate again on the record alone: offline, no clock, no
+    store. Returns the refusal text, or None if the gate now approves. Raises
+    ValueError for a record that cannot be replayed (reads omitted, unknown
+    version)."""
+    validate_record(record)
+    params = params_for(record["strategy_version"]) if record["strategy_version"] else None
+    portfolio = portfolio_from_record(record["portfolio"]) if record["portfolio"] else None
+    if record["gate"] == "validate_order":
+        body = {k: v for k, v in record["body"].items() if v is not None}
+        result = validate_order(OrderProposal(**body), portfolio, *([params] if params else []),
+                                composition_waiver=record["composition_waiver"])
+        return None if result.approved else "; ".join(result.reasons())
+    if record["reads"] is None:
+        raise ValueError("record omitted its broker reads (over the size cap); it cannot be replayed")
+    from scripts.validate_mutation import REFUSALS, validate_mutation  # noqa: PLC0415 (imports this module)
+    argument = json.dumps(record["body"]) if record["command"] == "order" else record["body"]
+    sector = record["sector"]
+    try:
+        validate_mutation(record["command"], argument, read=reader_from_record(record["reads"]),
+                          portfolio=portfolio, params=params,
+                          now=datetime.fromisoformat(record["now"]) if record["now"] else None,
+                          reservations=(),  # judged with the recorded portfolio: no store read
+                          composition_waiver=record["composition_waiver"],
+                          sectors={record["body"].get("symbol"): sector} if sector and isinstance(record["body"], dict) else {})
+    except REFUSALS as exc:
+        return str(exc) or type(exc).__name__
+    return None
+
+
 # --- the pending file (I/O; never raises from record_refusal) -------------------
 
 def _git_dir(repo: Path) -> Path:
-    done = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True,
-                          text=True, timeout=10)
+    try:
+        done = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True,
+                              text=True, timeout=10)
+    except subprocess.TimeoutExpired as exc:
+        raise OSError(f"git rev-parse timed out: {exc}") from None
     if done.returncode != 0:
         raise OSError(f"not a git checkout: {done.stderr.strip()}")
     return Path(done.stdout.strip())
-
-
-def current_run(repo: Path) -> str | None:
-    try:
-        return json.loads((_git_dir(repo) / CURRENT_RUN).read_text(encoding="utf-8"))["run"]
-    except FileNotFoundError:
-        return None
 
 
 def record_refusal(**fields) -> bool:
@@ -235,11 +268,13 @@ def record_refusal(**fields) -> bool:
     if REPO is None:
         return False
     try:
-        run = current_run(REPO)
-        if run is None:
+        git_dir = _git_dir(REPO)
+        try:
+            run = json.loads((git_dir / CURRENT_RUN).read_text(encoding="utf-8"))["run"]
+        except FileNotFoundError:
             return False
         line = json.dumps(build(run=run, **fields), sort_keys=True)
-        with open(_git_dir(REPO) / PENDING, "a", encoding="utf-8") as fh:
+        with open(git_dir / PENDING, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
         return True
     except Exception as exc:  # noqa: BLE001 — recording must never change a verdict
@@ -262,7 +297,7 @@ def take_pending(repo: Path, run: str) -> list[dict]:
     for line in lines:
         try:
             record = validate_record(json.loads(line))
-        except ValueError:
+        except Exception:  # noqa: BLE001 — any unreadable line is skipped, never fatal to the finish
             skipped += 1
             continue
         if record["run"] == run:

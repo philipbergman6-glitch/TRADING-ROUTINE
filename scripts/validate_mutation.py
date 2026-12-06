@@ -143,16 +143,16 @@ def _store_waiver(body):
 
 
 def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=None, params=None, binding=None,
-                      reservations=None, composition_waiver=None, seen=None):
+                      reservations=None, composition_waiver=None, sectors=None, seen=None):
     """Raise on unsafe/unsupported input; injectable reads keep tests offline.
     Returns the validated OrderProposal (None for cancel). `reservations` and
     `composition_waiver` are the coordinator's; without reservations a buy reads
     both from the state store (the waiver only when rule 14 refuses it).
-    `seen`, a dict, is filled with what the gate judged (broker reads, portfolio,
+    `sectors` (symbol → sector) replaces memory/SECTORS.json. `seen`, a dict, is filled with what the gate judged (broker reads, portfolio,
     clock, version) so a refusal can be recorded (checked_mutation, #255)."""
     binding = binding or bind(os.environ)
     if seen is not None:
-        seen.update(reads=[], strategy_version=binding.approved, composition_waiver=composition_waiver)
+        seen.update(reads=[], composition_waiver=composition_waiver)
         read = _recording(read, seen["reads"])
     from_store = reservations is None
     require(command in ("order", "close", "cancel"), "bulk mutations are disabled")
@@ -183,6 +183,8 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             and asset.get("class") == "us_equity", "broker asset must be a US equity")
 
     params = params or binding.params
+    if seen is not None:
+        seen["strategy_version"] = params.name
     # Fetching account data through read_portfolio is deliberately not optional
     # on the CLI. Tests inject the snapshot to avoid network access.
     if portfolio is None:
@@ -234,7 +236,9 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             price = to_money(quote.get("ap"), "ask")
             proposal = OrderProposal(symbol=symbol, qty=body.get("qty"), side=side,
                                      price=price, stop_price=stop["stop_price"],
-                                     sector=load_sectors().get(symbol))
+                                     sector=(load_sectors() if sectors is None else sectors).get(symbol))
+            if seen is not None:
+                seen["sector"] = proposal.sector
         else:
             require(body.get("order_class", "simple") == "simple", "unsupported sell order class")
             require(body.get("type") in ("market", "stop", "trailing_stop"), "unsupported sell type")
@@ -310,7 +314,7 @@ def _record(command, argument, seen, exc):
         body = argument
     record_refusal(gate="validate_mutation", command=command, body=body, reason=str(exc) or type(exc).__name__,
                    reads=seen.get("reads"), portfolio=seen.get("portfolio"), now=seen.get("now"),
-                   composition_waiver=seen.get("composition_waiver"),
+                   composition_waiver=seen.get("composition_waiver"), sector=seen.get("sector"),
                    strategy_version=seen.get("strategy_version"))
 
 
@@ -320,7 +324,7 @@ def main():
         return 2
     try:
         checked_mutation(sys.argv[1], sys.argv[2])
-    except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
+    except REFUSALS as exc:
         print(f"REFUSED mutation: {exc}", file=sys.stderr)
         return 3
     return 0

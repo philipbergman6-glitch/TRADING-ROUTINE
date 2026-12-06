@@ -304,7 +304,7 @@ def main() -> int:
                        body={"symbol": args.symbol, "qty": args.qty, "side": args.side, "price": args.price,
                              "stop_price": args.stop_price, "trail_percent": args.trail_percent,
                              "sector": proposal.sector},
-                       portfolio=state, now=now, composition_waiver=args.composition_waiver,
+                       sector=proposal.sector, portfolio=state, now=now, composition_waiver=args.composition_waiver,
                        strategy_version=params.name)
     version_label = args.strategy_version or (
         params.name if os.environ.get("STRATEGY_VERSION") else DEFAULT_STRATEGY_VERSION

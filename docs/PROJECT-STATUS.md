@@ -12,8 +12,11 @@ Updated: **2026-12-06**. Baseline: `origin/main` `bc76711` + branch
   `trading-routine-refusals.jsonl` in the git dir; `run_record.py finish`
   carries them as optional `refusal_inputs` on the finish line. Schema in
   `scripts/refusal_inputs.py`; ADR 0012 amended. `refusals[]` unchanged.
-- **Fail-closed:** recording never raises or changes a verdict; no started
-  run = nothing recorded; bad pending lines never block a finish.
+- **Verdicts unchanged:** recording never raises or changes a verdict (a
+  failure warns `REFUSAL INPUTS NOT RECORDED`); no started run = nothing
+  recorded; bad pending lines never block a finish.
+- **Checks (branch `255-refusal-inputs`):** offline suite 1041+ passed;
+  `doctor.py` ok; dashboard `--check` ok; `git diff --check` clean.
 - **Deployment:** live from the first routine run after merge; no routine
   text or env change. First proof: a refused proposal's finish line in
   `state/events.jsonl` carries `refusal_inputs`.

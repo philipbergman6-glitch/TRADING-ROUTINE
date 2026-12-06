@@ -273,12 +273,12 @@ def test_finish_carries_the_refusal_inputs_its_gates_recorded(checkout):
 def test_bad_or_foreign_pending_lines_never_stop_the_finish(checkout, capsys):
     start_market_open(checkout)
     own = refusal_record(started_run(checkout))
-    pending(checkout, "{not json", {**own, "rules": ["no_such_rule"]},
+    pending(checkout, "{not json", {**own, "rules": ["no_such_rule"]}, {**own, "gate": ["unhashable"]},
             refusal_record("midday-20261013T170000Z-ffffff"), own)
     assert cli(checkout, "finish", "--refusal", "LLY refused") == rr.EXIT_OK
     (run,) = runs_on_origin(checkout)
     assert run.refusal_inputs == (own,)
-    assert "skipped 3" in capsys.readouterr().err
+    assert "skipped 4" in capsys.readouterr().err
 
 
 def test_a_finish_line_from_before_refusal_inputs_still_folds():
