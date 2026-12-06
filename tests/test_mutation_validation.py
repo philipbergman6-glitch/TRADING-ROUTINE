@@ -6,6 +6,7 @@ import pytest
 
 from risk_engine import PortfolioState, Position
 from scripts.validate_mutation import validate_mutation
+from tests.test_risk_engine_fail_closed import Boom, broken_v1
 
 NOW = datetime(2026, 9, 17, 14, 0, tzinfo=timezone.utc)
 
@@ -120,3 +121,100 @@ def test_unreadable_pins_refuse_every_mutation(snapshot, monkeypatch, tmp_path):
     monkeypatch.setattr(strategy_version, "PINS_FILE", tmp_path / "missing.json")
     with pytest.raises(ValueError, match="pins unreadable"):
         check(order(), snapshot)
+
+
+# ---- fail closed (RE6): malformed rows and exceptions inside a check refuse -------
+
+@pytest.mark.parametrize("row", [{}, {"symbol": "MSFT"}, {"side": "sell"}, {"side": "", "symbol": "MSFT"},
+                                 {"side": "sell", "symbol": None}, "buy"])
+def test_a_malformed_open_order_row_refuses_a_buy(snapshot, row):
+    snapshot[("orders", "open")] = [row]
+    with pytest.raises(ValueError, match="malformed"):
+        check(order(), snapshot)
+
+
+def trailing_sell(snapshot, opens=(), closed=()):
+    snapshot[("orders", "open")] = list(opens)
+    snapshot[("orders", "closed", "2026-09-17T13:45:00Z")] = list(closed)
+    check({"symbol": "AAPL", "qty": "100", "side": "sell", "type": "trailing_stop",
+           "time_in_force": "gtc", "trail_percent": "10"}, snapshot,
+          positions=(Position("AAPL", "100", "12000"),))
+
+
+def test_a_well_formed_trailing_stop_passes(snapshot):
+    trailing_sell(snapshot, opens=[{"symbol": "MSFT", "side": "sell", "stop_price": "50"}])
+
+
+@pytest.mark.parametrize("snapshot_key", ["opens", "closed"])
+@pytest.mark.parametrize("row", [{}, {"symbol": "AAPL", "type": "stop", "stop_price": "117", "status": "canceled"},
+                                 {"side": "sell", "type": "stop", "stop_price": "117", "status": "canceled"}])
+def test_a_malformed_order_row_refuses_a_stop(snapshot, snapshot_key, row):
+    # A resting or just-canceled stop with no side or symbol could be the floor.
+    with pytest.raises(ValueError, match="malformed"):
+        trailing_sell(snapshot, **{snapshot_key: [row]})
+
+
+@pytest.mark.parametrize("qty", [True, False])
+def test_a_boolean_quantity_in_the_body_refuses(snapshot, qty):
+    with pytest.raises(TypeError, match="bool"):
+        check(order(qty=qty), snapshot)
+
+
+def failing_read(snapshot, key):
+    def read(*args):
+        if args == key:
+            raise Boom(f"read {args} failed")
+        return snapshot[args]
+    return read
+
+
+def gate(snapshot, read=None, **kwargs):
+    from scripts.validate_mutation import checked_mutation
+    return checked_mutation("order", json.dumps(order()), read=read or (lambda *a: snapshot[a]), now=NOW,
+                            portfolio=PortfolioState(equity="100000", cash="100000", is_paper=True,
+                                                     reservations=()), **kwargs)
+
+
+@pytest.mark.parametrize("key", [("asset", "AAPL"), ("orders", "open"), ("quote", "AAPL")])
+def test_an_exception_inside_a_gate_read_is_a_refusal(snapshot, key):
+    with pytest.raises(ValueError, match="Boom") as refused:
+        gate(snapshot, read=failing_read(snapshot, key))
+    assert isinstance(refused.value.__cause__, Boom)
+
+
+def test_an_exception_inside_an_engine_check_is_a_refusal(snapshot):
+    from risk_engine.versions import V1
+    assert gate(snapshot, params=V1) is not None  # the same order is approved when the check runs
+    with pytest.raises(ValueError, match="max_position_pct unreadable"):
+        gate(snapshot, params=broken_v1())
+
+
+def test_a_crash_on_recorded_inputs_is_recorded_and_replays_to_the_same_refusal(snapshot, tmp_path, monkeypatch):
+    import subprocess
+    from scripts import refusal_inputs as ri
+    run = "midday-20260917T140000Z-a1b2c3"
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".git" / "trading-routine-run.json").write_text(json.dumps({"run": run}))
+    monkeypatch.setattr(ri, "REPO", tmp_path)
+    snapshot[("quote", "AAPL")] = {"quote": "not an object"}  # the quote check calls .get on it
+    with pytest.raises(ValueError, match="AttributeError inside a check") as refused:
+        gate(snapshot)
+    (record,) = ri.take_pending(tmp_path, run)
+    assert record["reason"] == str(refused.value)
+    assert ri.replay(json.loads(json.dumps(record))) == record["reason"]
+
+
+def test_an_exception_inside_a_check_exits_refused_on_the_cli(snapshot, monkeypatch, capsys):
+    # The CLI reads the live broker and has no read seam, so the gate itself is replaced.
+    from scripts import validate_mutation as vm
+    monkeypatch.setattr(vm, "validate_mutation", lambda *a, **k: (_ for _ in ()).throw(Boom("inside a check")))
+    monkeypatch.setattr(vm.sys, "argv", ["validate_mutation.py", "order", json.dumps(order())])
+    assert vm.main() == 3
+    assert "REFUSED mutation" in capsys.readouterr().err
+
+
+def test_a_broker_read_that_exits_is_not_turned_into_a_refusal(snapshot):
+    def read(*args):
+        raise SystemExit(4)
+    with pytest.raises(SystemExit):
+        gate(snapshot, read=read)
