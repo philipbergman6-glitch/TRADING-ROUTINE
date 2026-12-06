@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from scripts.demo import DEMO, tally
+from scripts.demo import DEMO_CASES, tally
 from scripts.replay import CASES_DIR
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,14 +35,14 @@ def test_demo_prints_a_receipt_per_scene_and_exits_zero():
 
 
 def test_demo_scenes_are_the_five_decided_in_246_in_story_order():
-    assert DEMO == ("2026-09-25-rulebook-edit-without-bump", "2026-10-29-lly-stop-distance",
+    assert DEMO_CASES == ("2026-09-25-rulebook-edit-without-bump", "2026-10-29-lly-stop-distance",
                     "2026-11-27-so-max-positions", "2026-10-15-xlp-stop-never-lowered",
                     "2026-11-23-duk-stale-quote-then-approved")
-    assert all((CASES_DIR / f"{name}.json").exists() for name in DEMO)
+    assert all((CASES_DIR / f"{name}.json").exists() for name in DEMO_CASES)
 
 
 def test_demo_exits_nonzero_when_a_replay_no_longer_names_the_recorded_rule(tmp_path):
-    for name in DEMO:
+    for name in DEMO_CASES:
         data = json.loads((CASES_DIR / f"{name}.json").read_text())
         if name == "2026-10-29-lly-stop-distance":
             data["steps"][1]["expect"]["rule"] = "max_positions"
@@ -56,25 +56,21 @@ def test_demo_exits_nonzero_when_a_replay_no_longer_names_the_recorded_rule(tmp_
 
 
 def test_tally_counts_the_models_refusals_by_rule_and_the_monitor_apart(tmp_path):
-    def finish(run, *refusals):
-        return json.dumps({"kind": "run", "op": "finish", "run": run, "at": "2026-10-12T20:19:15+00:00",
-                           "refusals": list(refusals), "actions": []})
-
+    runs = {"protection-monitor-20261012T213829Z-783273",   # 1: XLP stop_never_lowered (monitor)
+            "market-open-20261015T133553Z-a47d04",          # 1: XLP stop_never_lowered
+            "market-open-20261021T133357Z-e85cec",          # 1: TMO skipped, no verified print
+            "market-open-20261029T134351Z-34cfda",          # 1: LLY stop_distance
+            "market-open-20261119T133324Z-344116",          # 2: GS stop_never_lowered, JPM not_landed
+            "market-open-20261123T133401Z-9a568c",          # 1: DUK stale quote
+            "pre-market-20261127T113319Z-064304"}           # 2: SO and NEE max_positions
+    lines = [raw for raw in (ROOT / "state" / "events.jsonl").read_text().splitlines()
+             if json.loads(raw).get("run") in runs]
     events = tmp_path / "events.jsonl"
-    events.write_text("\n".join([
-        json.dumps({"kind": "run", "op": "start", "run": "market-open-1", "at": "2026-10-12T13:35:00+00:00"}),
-        finish("market-open-1", "XLP refused: stop_never_lowered 79.91 -> 79.24",
-               "LLY refused: stop_distance 10.72% outside band"),
-        finish("pre-market-2", "validate_order REFUSED buy 94 SO (max_positions 7>6; deployment 92.83%)"),
-        finish("market-open-3", "BUY DUK 70: quote must be no more than 60 seconds old",
-               "skip: order not landed"),
-        finish("protection-monitor-4", "TMO tighten refused: stop_never_lowered"),
-        json.dumps({"kind": "intent", "op": "put", "id": "x"}),
-    ]) + "\n")
+    events.write_text("\n".join(lines) + "\n")
 
     t = tally(events)
 
-    assert t.model == {"stop_never_lowered": 1, "stop_distance": 1, "max_positions": 1,
-                       "stale quote": 1, "other": 1}
+    assert t.model == {"stop_never_lowered": 2, "stop_distance": 1, "max_positions": 2,
+                       "stale quote": 1, "skip / not landed": 2}
     assert t.monitor == 1
     assert t.since == "2026-10-12"

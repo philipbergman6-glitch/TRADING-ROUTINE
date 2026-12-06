@@ -2,13 +2,14 @@
 """Replay recorded LLM proposals through the real gates, offline.
 
 A **replay case** is one recorded proposal, kept as one JSON file in
-replay/cases/. Each case lists the gates the proposal went through, the verdict
-each gave on the day and, for a refusal, the rule it named. Replaying runs the
+replay/cases/. Each case lists the gates the proposal went through, the
+**ruling** each gave on the day (APPROVED or REFUSED) and, for a refusal, the
+rule it named. Replaying runs the
 same inputs through today's code: `risk_engine.validate_order` and
 `validate_stop_change` (the engine), `scripts.validate_mutation.validate_mutation`
 (the broker-boundary gate, with a fake broker `read` serving the recorded
 answers) and `scripts.strategy_version.bind` (the rulebook pin). A case
-**holds** when every gate gives its recorded verdict and every refusal still
+**holds** when every gate gives its recorded ruling and every refusal still
 names its recorded rule.
 
 `make demo` prints the cases as receipts (scripts/demo.py); the CI golden replay
@@ -22,12 +23,15 @@ Case format (schema 1). Every number or timestamp a gate consumes is a
   in state/events.jsonl); `quote` is text found there, verbatim.
 - `derived` says how the value was rebuilt when the log holds only its inputs.
 
-A bare number anywhere in a gate's inputs is refused at load time.
+A value must be a decimal number, an ISO timestamp or a version (v1.3). A bare
+number anywhere in a gate's inputs is refused at load time. A broker `call` is
+the question the gate asks, not an input, so it is matched as written.
 Top-level keys: `schema`, `id`, `date`, `routine`, `proposal` (one line),
 `model_wrote` (`{"text", "from"}`), `counterfactual` (optional label),
 `binding` (`{"approved"}`, or `{"rulebook": {...}}`), `portfolio` and `steps`.
-A step is `{"gate", "label", "expect": {"verdict", "rule"?}, "recorded"?}` plus
-the gate's inputs; `recorded` is the source of the recorded verdict.
+A step is `{"gate", "label", "expect": {"ruling", "rule"?}, "recorded"?}` plus
+the gate's inputs; `rule` is text (or a list of texts) a refusal must contain;
+`recorded` cites where the recorded ruling was written.
 """
 from __future__ import annotations
 
@@ -45,29 +49,36 @@ sys.path.insert(0, str(ROOT))
 from risk_engine import (OrderProposal, PortfolioState, Position, validate_order,  # noqa: E402
                          validate_stop_change)
 from risk_engine.versions import VERSIONS  # noqa: E402
-from scripts.strategy_version import Binding, bind, engine_version, rulebook_sha256  # noqa: E402
+from scripts.run_record import Run, fold  # noqa: E402
+from scripts.state_store import encode, replay  # noqa: E402
+from scripts.strategy_version import VERSION, Binding, bind, engine_version, rulebook_sha256  # noqa: E402
 from scripts.validate_mutation import validate_mutation  # noqa: E402
 
 CASES_DIR = ROOT / "replay" / "cases"
+EVENTS_FILE = ROOT / "state" / "events.jsonl"
 SCHEMA = 1
-VERDICTS = ("APPROVED", "REFUSED")
+APPROVED, REFUSED = "APPROVED", "REFUSED"
+RULINGS = (APPROVED, REFUSED)
 GATES = ("engine", "stop_change", "broker", "rulebook")
 _SOURCED_KEYS = {"value", "from", "quote", "derived"}
 _FROM = re.compile(r"(?:run:[\w.-]+|[\w./-]+:\d+)")
-_NUMBERISH = re.compile(r"-?\d+(?:\.\d+)?|\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})")
-# Narrative keys: text for people, never a gate input, so never sourced.
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})")
+# Keys never sourced: text for people, the expectation, and the broker
+# question (`call`), which the gate asks rather than consumes.
 _NARRATIVE = {"schema", "id", "date", "routine", "proposal", "model_wrote", "counterfactual",
               "label", "gate", "expect", "recorded", "call"}
 
 
-class CaseError(ValueError):
-    """The case file is malformed or carries an unsourced number."""
+class CaseError(Exception):
+    """The case file is malformed or carries an unsourced number. Not a
+    ValueError: gates refuse by raising ValueError, and a broken case must
+    never pass for a refusal."""
 
 
 class ReplayError(RuntimeError):
     """The replay could not run as recorded (e.g. a gate asked the broker
-    something the case has no answer for). Never a ValueError, so it can
-    never pass for a gate's refusal."""
+    something the case has no answer for). Never a ValueError either."""
 
 
 @dataclass(frozen=True)
@@ -75,6 +86,11 @@ class Source:
     where: str      # JSON path inside the case, for error messages
     origin: str     # "memory/TRADE-LOG.md:4259" or "run:<run id>"
     quote: str
+
+    @property
+    def run(self) -> str | None:
+        """The run id when the source is a run record."""
+        return self.origin[len("run:"):] if self.origin.startswith("run:") else None
 
 
 @dataclass(frozen=True)
@@ -97,15 +113,15 @@ class Case:
 class StepResult:
     label: str
     gate: str
-    verdict: str
+    ruling: str
     reason: str
-    expected: str
-    rules: tuple[str, ...]  # every rule the recorded refusal named
-    recorded: str | None    # where the recorded verdict came from
+    expected: str               # the recorded ruling
+    rules: tuple[str, ...]      # every rule the recorded refusal named
+    recorded: Source | None     # where the recorded ruling was written
 
     @property
     def holds(self) -> bool:
-        return self.verdict == self.expected and all(r in self.reason for r in self.rules)
+        return self.ruling == self.expected and all(r in self.reason for r in self.rules)
 
 
 @dataclass(frozen=True)
@@ -153,27 +169,56 @@ def load_case(path: Path) -> Case:
             raise CaseError(f"{path.name}: {at}gate must be one of {GATES}")
         need("label", where=step, at=at)
         expect = need("expect", dict, where=step, at=at)
-        if expect.get("verdict") not in VERDICTS:
-            raise CaseError(f"{path.name}: {at}expect.verdict must be one of {VERDICTS}")
-        rule = expect.get("rule")
+        if expect.get("ruling") not in RULINGS:
+            raise CaseError(f"{path.name}: {at}expect.ruling must be one of {RULINGS}")
+        rule = expect.get("rule", [])
         rules = [rule] if isinstance(rule, str) else rule
-        if expect["verdict"] == "REFUSED" and not (isinstance(rules, list) and rules
-                                                   and all(isinstance(r, str) and r for r in rules)):
-            raise CaseError(f"{path.name}: {at}a refusal must name its recorded rule (expect.rule: a string or list)")
+        if not (isinstance(rules, list) and all(isinstance(r, str) and r for r in rules)):
+            raise CaseError(f"{path.name}: {at}expect.rule must be a string or a list of strings")
+        if expect["ruling"] == REFUSED and not rules:
+            raise CaseError(f"{path.name}: {at}a refusal must name its recorded rule (expect.rule)")
+        if step["gate"] in ("engine", "broker") and "portfolio" not in step and "portfolio" not in raw:
+            # Without one, validate_mutation would read the live account.
+            raise CaseError(f"{path.name}: {at}an {step['gate']} step needs a portfolio")
     counterfactual = raw.get("counterfactual")
     if counterfactual is not None and not isinstance(counterfactual, str):
         raise CaseError(f"{path.name}: counterfactual must be a string label")
 
     sources: list[Source] = []
     data = _unwrap(raw, "", sources, path.name)
-    for i, step in enumerate(steps):
+    for i, (step, unwrapped) in enumerate(zip(steps, data["steps"])):
+        rule = step["expect"].get("rule", [])
+        unwrapped["rules"] = (rule,) if isinstance(rule, str) else tuple(rule)
         if "recorded" in step:
-            sources.append(_source(step["recorded"], f"steps[{i}].recorded", path.name))
+            unwrapped["recorded"] = _source(step["recorded"], f"steps[{i}].recorded", path.name)
+            sources.append(unwrapped["recorded"])
+    for where, spec in [("portfolio", data.get("portfolio"))] + [
+            (f"steps[{i}].portfolio", st["portfolio"]) for i, st in enumerate(data["steps"]) if "portfolio" in st]:
+        for key in ("equity", "cash", "trades_this_week"):
+            if not isinstance(spec, dict) or key not in spec:
+                raise CaseError(f"{path.name}: {where}: a portfolio needs {key}")
+    _check_binding(data["binding"], path.name)
     sources.append(Source("model_wrote", need("from", where=model, at="model_wrote."), need("text", where=model)))
     return Case(path=path, id=raw["id"], date=need("date"), routine=need("routine"),
                 proposal=need("proposal"), model_wrote=model["text"], model_wrote_from=model["from"],
                 counterfactual=counterfactual, binding=data["binding"], portfolio=data.get("portfolio"),
                 steps=tuple(data["steps"]), sources=tuple(sources))
+
+
+def _check_binding(spec: dict, name: str) -> None:
+    rulebook = spec.get("rulebook")
+    if rulebook is not None:
+        approved = rulebook.get("approved") if isinstance(rulebook, dict) else None
+        for key in ("pinned", "edited"):
+            if not (isinstance(rulebook, dict) and isinstance(rulebook.get(key), str)
+                    and (ROOT / rulebook[key]).is_file()):
+                raise CaseError(f"{name}: binding.rulebook.{key} must name a vendored rulebook file")
+    else:
+        approved = spec.get("approved")
+    if not (isinstance(approved, str) and VERSION.fullmatch(approved)):
+        raise CaseError(f"{name}: binding must name the approved version, got {approved!r}")
+    if engine_version(approved) not in VERSIONS:
+        raise CaseError(f"{name}: binding names {approved}, an unknown engine; known: {sorted(VERSIONS)}")
 
 
 def _source(node: Any, where: str, name: str) -> Source:
@@ -191,6 +236,7 @@ def _unwrap(node: Any, where: str, sources: list[Source], name: str) -> Any:
         if "value" in node:
             if set(node) - _SOURCED_KEYS or not isinstance(node["value"], str):
                 raise CaseError(f"{name}: {where} sourced value must be {{value (string), from, quote, derived?}}")
+            _check_value(node["value"], where, name)
             sources.append(_source(node, where, name))
             return node["value"]
         return {k: (v if k in _NARRATIVE else _unwrap(v, f"{where}.{k}" if where else k, sources, name))
@@ -199,32 +245,48 @@ def _unwrap(node: Any, where: str, sources: list[Source], name: str) -> Any:
         return [_unwrap(v, f"{where}[{i}]", sources, name) for i, v in enumerate(node)]
     if isinstance(node, bool) or node is None:
         return node
-    if isinstance(node, (int, float)) or (isinstance(node, str) and _NUMBERISH.fullmatch(node)):
+    if isinstance(node, (int, float)) or (isinstance(node, str) and (_NUMBER.fullmatch(node)
+                                                                   or _TIMESTAMP.fullmatch(node))):
         raise CaseError(f"{name}: {where} = {node!r} is a number without a source; "
                         "write it as {\"value\", \"from\", \"quote\"}")
     return node
 
 
-# --------------------------------------------------------------------------- provenance
+def _check_value(value: str, where: str, name: str) -> None:
+    """A sourced value is a decimal, a real ISO timestamp or a version, so a
+    typo fails here rather than inside a gate, where it could pass for a refusal."""
+    if _NUMBER.fullmatch(value) or VERSION.fullmatch(value):
+        return
+    if _TIMESTAMP.fullmatch(value):
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return
+        except ValueError:
+            pass
+    raise CaseError(f"{name}: {where} = {value!r} is not a valid number, timestamp or version")
 
-EVENTS_FILE = ROOT / "state" / "events.jsonl"
+
+# --------------------------------------------------------------------------- provenance
 
 
 def check_sources(case: Case, root: Path = ROOT, events: Path | None = None) -> list[str]:
     """Every citation in the case that its source does not bear out, as messages.
 
     A `<path>:<line>` quote must appear verbatim on that line; a `run:<id>`
-    quote in one of that run's records (raw JSON or any decoded string)."""
-    events = events or root / "state" / "events.jsonl"
-    runs: dict[str, list[str]] = {}
+    quote in that run's record: its start event as stored, or one of the
+    actions, refusals or incidents it finished with."""
+    events = events or EVENTS_FILE
+    shown = events.relative_to(root) if events.is_relative_to(root) else events
+    runs: dict[str, Run] | None = None
     problems = []
     for src in case.sources:
-        if src.origin.startswith("run:"):
-            run = src.origin[4:]
-            if not runs:
-                runs = _run_texts(events)
-            if not any(src.quote in text for text in runs.get(run, ())):
-                problems.append(f"{src.where}: {src.quote!r} not found in run {run} ({events.relative_to(root)})")
+        if src.run is not None:
+            if runs is None:
+                runs = {r.run: r for r in read_runs(events)}
+            run = runs.get(src.run)
+            texts = [encode(run.start), *run.actions, *run.refusals, *run.incidents] if run else []
+            if not any(src.quote in text for text in texts):
+                problems.append(f"{src.where}: {src.quote!r} not found in run {src.run} ({shown})")
             continue
         file, _, line = src.origin.rpartition(":")
         try:
@@ -238,23 +300,10 @@ def check_sources(case: Case, root: Path = ROOT, events: Path | None = None) -> 
     return problems
 
 
-def _run_texts(events: Path) -> dict[str, list[str]]:
-    runs: dict[str, list[str]] = {}
-    for raw in events.read_text(encoding="utf-8").splitlines():
-        record = json.loads(raw)
-        if record.get("kind") == "run":
-            runs.setdefault(record["run"], []).extend([raw, *_strings(record)])
-    return runs
-
-
-def _strings(node: Any) -> list[str]:
-    if isinstance(node, str):
-        return [node]
-    if isinstance(node, dict):
-        return [s for v in node.values() for s in _strings(v)]
-    if isinstance(node, list):
-        return [s for v in node for s in _strings(v)]
-    return []
+def read_runs(events: Path = EVENTS_FILE) -> list[Run]:
+    """The run records in the committed state file, through the store's own
+    validator and fold (ADR 0012); a malformed record raises."""
+    return fold(replay(events.read_text(encoding="utf-8")))
 
 
 # --------------------------------------------------------------------------- replaying
@@ -264,13 +313,10 @@ def replay_case(case: Case) -> CaseResult:
     binding = _binding(case.binding)
     results = []
     for step in case.steps:
-        verdict, reason = _GATE[step["gate"]](step, case, binding)
-        expect = step["expect"]
-        rule = expect.get("rule") or ()
-        recorded = step.get("recorded")
-        results.append(StepResult(label=step["label"], gate=step["gate"], verdict=verdict, reason=reason,
-                                  expected=expect["verdict"], rules=(rule,) if isinstance(rule, str) else tuple(rule),
-                                  recorded=recorded["from"] if recorded else None))
+        ruling, reason = _GATE[step["gate"]](step, case, binding)
+        results.append(StepResult(label=step["label"], gate=step["gate"], ruling=ruling, reason=reason,
+                                  expected=step["expect"]["ruling"], rules=step["rules"],
+                                  recorded=step.get("recorded")))
     return CaseResult(case, tuple(results))
 
 
@@ -289,19 +335,18 @@ def _binding(spec: dict) -> Binding:
         edited = (ROOT / rb["edited"]).read_text(encoding="utf-8")
         pins = {"active": approved, approved: {"sha256": rulebook_sha256(pinned)}}
         return bind({"STRATEGY_VERSION": engine_version(approved)}, pins=pins, text=edited)
-    approved = spec.get("approved")
-    if not isinstance(approved, str):
-        raise CaseError("binding must name the approved version or a rulebook edit")
-    # The run record says the run was bound to this version (rulebook pinned).
+    # The run record says the run was bound to this version (rulebook pinned),
+    # and the rulebook text of that day is not vendored, so the binding is
+    # rebuilt from the record rather than recomputed by bind().
+    approved = spec["approved"]
     return Binding(approved, VERSIONS[engine_version(approved)], None)
 
 
-def _portfolio(spec: dict | None) -> PortfolioState | None:
-    if spec is None:
-        return None
+def _portfolio(step: dict, case: Case) -> PortfolioState:
+    spec = step.get("portfolio", case.portfolio)   # load_case guarantees one for engine and broker steps
     return PortfolioState(
         equity=spec["equity"], cash=spec["cash"], is_paper=True, reservations=(),
-        trades_this_week=int(spec.get("trades_this_week", "0")),
+        trades_this_week=int(spec["trades_this_week"]),
         positions=tuple(Position(p["symbol"], p["qty"], p["market_value"], p.get("sector"))
                         for p in spec.get("positions", ())))
 
@@ -321,34 +366,30 @@ def _engine(step, case, binding):
     proposal = OrderProposal(symbol=o["symbol"], qty=o["qty"], side=o["side"], price=o["price"],
                              stop_price=o.get("stop_price"), trail_percent=o.get("trail_percent"),
                              sector=o.get("sector"))
-    state = _portfolio(step.get("portfolio", case.portfolio))
-    if state is None:
-        raise CaseError(f"{case.id}: an engine step needs a portfolio")
-    result = validate_order(proposal, state, binding.params)
-    return ("APPROVED", "every engine rule cleared") if result.approved else ("REFUSED", "; ".join(result.reasons()))
+    return _engine_ruling(validate_order(proposal, _portfolio(step, case), binding.params), "every engine rule cleared")
 
 
 def _stop_change(step, case, binding):
     result = validate_stop_change(step["current_stop"], step["new_stop"], step["price"], binding.params)
-    return ("APPROVED", "stop change allowed") if result.approved else ("REFUSED", "; ".join(result.reasons()))
+    return _engine_ruling(result, "stop change allowed")
+
+
+def _engine_ruling(result, cleared: str) -> tuple[str, str]:
+    return (APPROVED, cleared) if result.approved else (REFUSED, "; ".join(result.reasons()))
 
 
 def _broker(step, case, binding):
     now = datetime.fromisoformat(step["now"].replace("Z", "+00:00"))
-    state = _portfolio(step.get("portfolio", case.portfolio))
-    if state is None:   # without one, validate_mutation would read the live account
-        raise CaseError(f"{case.id}: a broker step needs a portfolio")
     try:
         validate_mutation("order", json.dumps(step["body"]), read=_fake_broker(step.get("broker", [])),
-                          portfolio=state, now=now,
-                          binding=binding, reservations=())
-    except ValueError as exc:
-        return "REFUSED", str(exc)
-    return "APPROVED", "every gate cleared"
+                          portfolio=_portfolio(step, case), now=now, binding=binding, reservations=())
+    except ValueError as exc:   # the gate's refusal; case and replay errors are not ValueErrors
+        return REFUSED, str(exc)
+    return APPROVED, "every gate cleared"
 
 
 def _rulebook(step, case, binding):
-    return ("REFUSED", binding.error) if binding.error else ("APPROVED", f"bound to {binding.approved}")
+    return (REFUSED, binding.error) if binding.error else (APPROVED, f"bound to {binding.approved}")
 
 
 _GATE = {"engine": _engine, "stop_change": _stop_change, "broker": _broker, "rulebook": _rulebook}

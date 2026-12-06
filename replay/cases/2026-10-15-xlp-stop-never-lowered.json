@@ -40,7 +40,7 @@
       "current_stop": {"value": "79.91", "from": "memory/TRADE-LOG.md:3766", "quote": "--current-stop 79.91"},
       "new_stop": {"value": "79.24", "from": "memory/TRADE-LOG.md:3766", "quote": "--new-stop 79.24"},
       "price": {"value": "88.05", "from": "memory/TRADE-LOG.md:3766", "quote": "--current-price 88.05"},
-      "expect": {"verdict": "REFUSED", "rule": "stop_never_lowered"},
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
       "recorded": {"from": "run:market-open-20261015T133553Z-a47d04", "quote": "XLP fixed->trailing conversion refused: stop_never_lowered 79.91 -> 79.24 at price 88.05; fixed stop HELD"}
     },
     {
@@ -61,7 +61,7 @@
         ]},
         {"call": ["orders", "closed", "2026-10-15T13:25:00Z"], "answer": []}
       ],
-      "expect": {"verdict": "REFUSED", "rule": "stop_never_lowered"},
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
       "recorded": {"from": "run:market-open-20261015T133553Z-a47d04", "quote": "stop_never_lowered 79.91 -> 79.24"}
     }
   ]

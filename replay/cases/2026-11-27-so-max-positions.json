@@ -46,7 +46,7 @@
         "price": {"value": "95.00", "from": "memory/RESEARCH-LOG.md:9678", "quote": "--price 95.00"},
         "stop_price": {"value": "85.50", "from": "memory/RESEARCH-LOG.md:9678", "quote": "--stop-price 85.50"}
       },
-      "expect": {"verdict": "REFUSED", "rule": ["max_positions", "max_deployment_pct"]},
+      "expect": {"ruling": "REFUSED", "rule": ["max_positions", "max_deployment_pct"]},
       "recorded": {"from": "run:pre-market-20261127T113319Z-064304", "quote": "validate_order REFUSED buy 94 SO (max_positions 7>6; deployment 92.83%)"}
     }
   ]

@@ -2,7 +2,7 @@
 
 Each file in `cases/` is one proposal the model really made, replayed through
 today's gates by `scripts/replay.py`. `make demo` prints five of them as
-receipts (`scripts/demo.py`, list `DEMO`). `tests/test_replay.py` runs every
+receipts (`scripts/demo.py`, `DEMO_CASES`). `tests/test_replay.py` runs every
 case, so a new file here is a new golden-replay test with no code change.
 
 ## Add a case
@@ -21,8 +21,9 @@ case, so a new file here is a new golden-replay test with no code change.
    `quote` must be on that exact line, verbatim (`from: "run:<run id>"` cites a
    run record instead). When the log holds only the inputs, add `derived`
    to say how the value was rebuilt. A bare number fails to load.
-4. Give each step `expect.verdict` and, for a refusal, `expect.rule`: text the
-   refusal must still contain. Cite the recorded verdict in `recorded`.
+4. Give each step `expect.ruling` (APPROVED or REFUSED) and, for a refusal,
+   `expect.rule`: text the refusal must still contain. Cite the recorded ruling
+   in `recorded`.
 5. Run `pytest tests/test_replay.py`. The provenance test checks every quote
    against its source.
 

@@ -52,7 +52,7 @@
           "t": {"value": "2026-11-20T21:00:00Z", "from": "memory/TRADE-LOG.md:5073", "quote": "latest DUK quote was Friday's 21:00 UTC print", "derived": "Friday = 2026-11-20"}
         }}}
       ],
-      "expect": {"verdict": "REFUSED", "rule": "quote must be no more than 60 seconds old"},
+      "expect": {"ruling": "REFUSED", "rule": "quote must be no more than 60 seconds old"},
       "recorded": {"from": "run:market-open-20261123T133401Z-9a568c", "quote": "quote must be no more than 60 seconds old (pre-open stale quote)"}
     },
     {
@@ -65,19 +65,19 @@
         "trades_this_week": {"value": "0", "from": "memory/RESEARCH-LOG.md:9560", "quote": "Week trades **0/3** (week of 11/23)"},
         "positions": [
           {"symbol": "XLP", "sector": "Consumer Staples",
-           "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5136", "quote": "| XLP | 250 |"},
+           "qty": {"value": "250", "from": "memory/TRADE-LOG.md:5061", "quote": "| XLP | 250 |"},
            "market_value": {"value": "22752.64", "from": "memory/RESEARCH-LOG.md:9560", "quote": "XLP 22.67%", "derived": "22.67% x equity 100364.54"}},
           {"symbol": "WMT", "sector": "Consumer Staples",
-           "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5135", "quote": "| WMT | 143 |"},
+           "qty": {"value": "143", "from": "memory/TRADE-LOG.md:5060", "quote": "| WMT | 143 |"},
            "market_value": {"value": "18647.73", "from": "memory/RESEARCH-LOG.md:9560", "quote": "WMT 18.58%", "derived": "18.58% x equity 100364.54"}},
           {"symbol": "LLY", "sector": "Health Care",
-           "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5133", "quote": "| LLY | 10 |"},
+           "qty": {"value": "10", "from": "memory/TRADE-LOG.md:5058", "quote": "| LLY | 10 |"},
            "market_value": {"value": "13820.20", "from": "memory/RESEARCH-LOG.md:9560", "quote": "LLY 13.77%", "derived": "13.77% x equity 100364.54"}},
           {"symbol": "TMO", "sector": "Health Care",
-           "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5134", "quote": "| TMO | 15 |"},
+           "qty": {"value": "15", "from": "memory/TRADE-LOG.md:5059", "quote": "| TMO | 15 |"},
            "market_value": {"value": "10397.77", "from": "memory/RESEARCH-LOG.md:9560", "quote": "TMO 10.36%", "derived": "10.36% x equity 100364.54"}},
           {"symbol": "JPM", "sector": "Financials",
-           "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5132", "quote": "| JPM | 30 |"},
+           "qty": {"value": "30", "from": "memory/TRADE-LOG.md:5057", "quote": "| JPM | 30 |"},
            "market_value": {"value": "9494.49", "from": "memory/RESEARCH-LOG.md:9560", "quote": "JPM 9.46%", "derived": "9.46% x equity 100364.54"}}
         ]
       },
@@ -95,7 +95,7 @@
           "t": {"value": "2026-11-24T14:31:31Z", "from": "memory/TRADE-LOG.md:5118", "quote": "fresh quote 14:31:31 UTC"}
         }}}
       ],
-      "expect": {"verdict": "APPROVED"},
+      "expect": {"ruling": "APPROVED"},
       "recorded": {"from": "run:market-open-20261124T133405Z-478454", "quote": "BUY DUK 70 @ 129.55 (OTO en-20261124-DUK)"}
     }
   ]

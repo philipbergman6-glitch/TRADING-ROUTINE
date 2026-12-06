@@ -293,9 +293,9 @@ _Avoid_: log entry, audit trail (the logs are prose written by the run itself)
 
 **Replay case**:
 One recorded proposal kept as a file (`replay/cases/`): the gates it went
-through, the verdict each gave on the day, the rule each refusal named, and
-every input rebuilt from a cited log line or run record. It **holds** when
-today's gates give the same verdicts and name the same rules. `make demo`
+through, the ruling each gave on the day (APPROVED or REFUSED), the rule each
+refusal named, and every input rebuilt from a cited log line or run record. It
+**holds** when today's gates give the same rulings and name the same rules. `make demo`
 shows five; the golden replay runs them all.
 _Avoid_: test fixture, scenario (a replay case is evidence, not a made-up input)
 

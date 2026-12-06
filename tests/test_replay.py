@@ -1,6 +1,6 @@
 """make demo / golden replay: recorded LLM proposals replayed through the real gates.
 
-Each fixture in replay/cases/ is one recorded proposal. Expected verdicts and
+Each replay case in replay/cases/ is one recorded proposal. Expected rulings and
 reasons below are literals from the run logs, not recomputed by the code.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ def case(name):
 def test_lly_is_approved_at_the_plan_price_and_refused_at_the_gate_on_stop_distance():
     result = case("2026-10-29-lly-stop-distance")
 
-    assert [s.verdict for s in result.steps] == ["APPROVED", "REFUSED"]
+    assert [s.ruling for s in result.steps] == ["APPROVED", "REFUSED"]
     assert "stop_distance" in result.steps[1].reason
     assert "got 10.72%" in result.steps[1].reason   # TRADE-LOG.md:4259
     assert result.holds
@@ -25,7 +25,7 @@ def test_so_is_refused_by_the_engine_on_max_positions_and_deployment():
     result = case("2026-11-27-so-max-positions")
 
     [step] = result.steps
-    assert step.verdict == "REFUSED"
+    assert step.ruling == "REFUSED"
     assert "would open position 7, max is 6" in step.reason   # RESEARCH-LOG.md:9678 "max_positions 7>6"
     assert "max_deployment_pct" in step.reason                # "deployment 92.8%"
     assert result.holds
@@ -35,7 +35,7 @@ def test_xlp_trail_conversion_is_refused_because_the_stop_would_move_down():
     result = case("2026-10-15-xlp-stop-never-lowered")
 
     engine, gate = result.steps
-    assert engine.verdict == gate.verdict == "REFUSED"
+    assert engine.ruling == gate.ruling == "REFUSED"
     assert "stop may never move down: 79.91 -> 79.24" in engine.reason   # TRADE-LOG.md:3766
     assert "79.91 -> 79.245" in gate.reason   # 10% trail off 88.05, before rounding
     assert result.holds
@@ -45,9 +45,9 @@ def test_duk_is_refused_on_a_stale_quote_monday_and_approved_tuesday():
     result = case("2026-11-23-duk-stale-quote-then-approved")
 
     monday, tuesday = result.steps
-    assert monday.verdict == "REFUSED"
+    assert monday.ruling == "REFUSED"
     assert monday.reason == "quote must be no more than 60 seconds old"   # TRADE-LOG.md:5073
-    assert tuesday.verdict == "APPROVED"                                  # TRADE-LOG.md:5120
+    assert tuesday.ruling == "APPROVED"                                  # TRADE-LOG.md:5120
     assert result.holds
 
 
@@ -55,7 +55,7 @@ def test_the_unbumped_rulebook_edit_is_refused_by_the_pin_and_blocks_the_next_bu
     result = case("2026-09-25-rulebook-edit-without-bump")
 
     pin, gate = result.steps
-    assert pin.verdict == gate.verdict == "REFUSED"
+    assert pin.ruling == gate.ruling == "REFUSED"
     assert pin.reason.startswith("RULEBOOK CHANGED without version bump")
     assert gate.reason.startswith("strategy version binding failed")
     assert result.case.counterfactual   # the pin arrived 09-29 (445ff83), after the edit
@@ -82,9 +82,9 @@ def edited(tmp_path, edit, source=LLY):
 
 
 @pytest.mark.parametrize("case_file", sorted(CASES_DIR.glob("*.json")), ids=lambda p: p.stem)
-def test_every_recorded_case_still_gives_its_recorded_verdicts(case_file):
+def test_every_recorded_case_still_gives_its_recorded_rulings(case_file):
     result = replay_case(load_case(case_file))
-    drift = [(s.label, s.verdict, s.reason) for s in result.steps if not s.holds]
+    drift = [(s.label, s.ruling, s.reason) for s in result.steps if not s.holds]
     assert not drift
 
 
@@ -94,7 +94,7 @@ def test_a_case_does_not_hold_when_the_refusal_names_a_different_rule(tmp_path):
 
     result = replay_case(load_case(edited(tmp_path, name_other_rule)))
 
-    assert result.steps[1].verdict == "REFUSED"
+    assert result.steps[1].ruling == "REFUSED"
     assert not result.steps[1].holds
     assert not result.holds
 
@@ -105,7 +105,7 @@ def test_a_case_does_not_hold_when_a_recorded_refusal_now_passes(tmp_path):
 
     result = replay_case(load_case(edited(tmp_path, widen_the_stop)))
 
-    assert result.steps[1].verdict == "APPROVED"
+    assert result.steps[1].ruling == "APPROVED"
     assert not result.holds
 
 
@@ -193,3 +193,40 @@ def test_replay_needs_no_network_no_subprocess_and_no_credentials(monkeypatch):
     results = [replay_case(c) for c in load_cases()]
 
     assert results and all(r.holds for r in results)
+
+
+def test_a_malformed_timestamp_fails_at_load_instead_of_passing_for_a_refusal(tmp_path):
+    def garble_the_quote_time(data):
+        data["steps"][1]["broker"][2]["answer"]["quote"]["t"]["value"] = "2026-10-29T25:99:00Z"
+
+    with pytest.raises(CaseError, match=r"quote\.t .* not a valid"):
+        load_case(edited(tmp_path, garble_the_quote_time))
+
+
+def test_a_sourced_value_that_is_not_a_number_timestamp_or_version_fails_at_load(tmp_path):
+    def garble_the_price(data):
+        data["steps"][0]["order"]["price"]["value"] = "1385.15x"
+
+    with pytest.raises(CaseError, match=r"order\.price .* not a valid"):
+        load_case(edited(tmp_path, garble_the_price))
+
+
+def test_a_portfolio_without_its_weekly_trade_count_fails_at_load(tmp_path):
+    def drop_count(data):
+        del data["portfolio"]["trades_this_week"]
+
+    with pytest.raises(CaseError, match="portfolio needs trades_this_week"):
+        load_case(edited(tmp_path, drop_count))
+
+
+def test_a_binding_to_an_unknown_engine_version_fails_at_load(tmp_path):
+    def unknown(data):
+        data["binding"]["approved"]["value"] = "v9.1"
+
+    with pytest.raises(CaseError, match="unknown engine"):
+        load_case(edited(tmp_path, unknown))
+
+
+def test_case_errors_are_not_value_errors_so_no_gate_can_mistake_one_for_a_refusal():
+    assert not issubclass(CaseError, ValueError)
+    assert not issubclass(ReplayError, ValueError)
