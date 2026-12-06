@@ -13,6 +13,11 @@ and remembers the run id in the checkout's git directory so `finish` (or a
 rerun of it) names the same run. A start without a finish is an unfinished
 run: the run died or stopped before recording its outcome.
 
+A run that drives a model must name it: `start` refuses a Claude routine or
+drill with neither --model nor ANTHROPIC_MODEL, so no stored model run has a
+null model id (ADR 0012, amended 2026-12-06). Only the protection monitor,
+which runs no model, records `not-applicable`.
+
 Runs before the first run record are unprovenanced. Nothing here backfills
 them: there is no record of which model or commit they used, and inventing
 one would be worse than the gap.
@@ -57,7 +62,10 @@ ROUTINES = CLAUDE_ROUTINES | {MONITOR, DRILL}
 # which) or locally as a slash command; the monitor runs on GitHub Actions.
 TRIGGERS = {**{r: frozenset({"cloud", "local"}) for r in CLAUDE_ROUTINES},
             MONITOR: frozenset({"schedule", "workflow_dispatch"}), DRILL: frozenset({"local"})}
-MODEL_SOURCES = frozenset({"self-reported", "env:ANTHROPIC_MODEL", "unexposed", "not-applicable"})
+# "unexposed" (a model run with a null id) was accepted until 2026-12-06 (#264)
+# and never stored: every model-run start on main and drill-state is
+# self-reported. Without it, every stored model run names its model.
+MODEL_SOURCES = frozenset({"self-reported", "env:ANTHROPIC_MODEL", "not-applicable"})
 OUTCOMES = ("incident", "actions", "refused", "no-trade")
 LISTS = ("actions", "refusals", "incidents")
 ENVELOPE = ("id", "kind", "at", "writer", "schema")
@@ -73,6 +81,9 @@ RUN_ID = re.compile(r"([a-z-]+)-(\d{8}T\d{6}Z)-([0-9a-f]{6})")
 SHA1 = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"v\d+(?:\.\d+)?")
+# A model id as a system prompt states it (claude-opus-5-5). No spaces or angle
+# brackets, so an unfilled "<your model id>" placeholder is refused.
+MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/-]{0,99}")
 # Repo-relative instruction file: no leading slash, no parent hops.
 COMMAND_FILE = re.compile(r"(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]{1,200}")
 # ADR 0005 intent ids (en-/cl-) and ADR 0002 stop replace/restore ids (rs-/rr-).
@@ -192,10 +203,10 @@ def validate_line(event: dict) -> dict:
         if not ok(event[field]):
             _bad(event, f"invalid {field!r}: {event[field]!r}")
     model, source = event["model_id"], event["model_source"]
-    has_model = isinstance(model, str) and bool(model.strip()) and len(model) <= 100
+    has_model = isinstance(model, str) and MODEL_ID.fullmatch(model) is not None
     if source in ("self-reported", "env:ANTHROPIC_MODEL") and not has_model:
-        _bad(event, f"model_source {source!r} needs a model_id, got {model!r}")
-    if source in ("unexposed", "not-applicable") and model is not None:
+        _bad(event, f"model_source {source!r} needs a model_id like claude-opus-5-5, got {model!r}")
+    if source == "not-applicable" and model is not None:
         _bad(event, f"model_source {source!r} must carry model_id null, got {model!r}")
     if (routine == MONITOR) != (source == "not-applicable"):
         _bad(event, f"model_source {source!r} is wrong for {routine}: only the monitor runs no model")
@@ -270,7 +281,8 @@ def _rulebook(root: Path) -> tuple[str, str, bool]:
 
 def _model(routine: str, flag: str | None, environ: Mapping[str, str]) -> tuple[str | None, str]:
     """No environment we run in is known to expose the model id (ADR 0012):
-    a Claude routine reports the id from its own system prompt."""
+    a Claude routine reports the id from its own system prompt. A model run
+    that names no model is refused, never recorded with a null id."""
     if routine == MONITOR:
         if flag is not None:
             raise Usage("the protection monitor runs no model; drop --model")
@@ -279,7 +291,7 @@ def _model(routine: str, flag: str | None, environ: Mapping[str, str]) -> tuple[
         return flag, "self-reported"
     if environ.get("ANTHROPIC_MODEL"):
         return environ["ANTHROPIC_MODEL"], "env:ANTHROPIC_MODEL"
-    return None, "unexposed"
+    raise Usage(f"{routine} runs a model: pass --model <the model id your system prompt states>")
 
 
 def _host_ref(environ: Mapping[str, str]) -> str | None:
@@ -405,7 +417,8 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     s.add_argument("--routine", required=True)
     s.add_argument("--trigger", required=True)
     s.add_argument("--command-file", required=True, help="repo-relative instruction file the run follows")
-    s.add_argument("--model", help="model id, as the agent's own system prompt states it")
+    s.add_argument("--model", help="model id, as the agent's own system prompt states it; "
+                   "required for every routine but the protection monitor (or ANTHROPIC_MODEL)")
     f = sub.add_parser("finish", help="record what the run did; outcome is derived")
     f.add_argument("--run", help="run id (default: the one start remembered in this checkout)")
     f.add_argument("--action", action="append", default=[], help="broker mutation done (repeatable)")

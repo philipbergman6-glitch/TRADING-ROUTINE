@@ -65,9 +65,10 @@ false "no-trade". Field rules worth stating:
   `.claude/commands/<r>.md` or the monitor workflow), hashed per run. This
   replaces the spec's concatenated "prompt hash" for per-run provenance.
 - `model_source` is one of `self-reported` (the agent passes the ID its system
-  prompt states), `env:ANTHROPIC_MODEL`, `unexposed` (`model_id` null) or
-  `not-applicable` (the monitor runs no model). A self-reported ID is the
-  best evidence available, and labelled as exactly that.
+  prompt states), `env:ANTHROPIC_MODEL` or `not-applicable` (the monitor runs
+  no model). A self-reported ID is the best evidence available, and labelled
+  as exactly that. (`unexposed`, a model run with a null ID, was removed
+  2026-12-06: see the amendment below.)
 - `trigger` is `cloud` or `local` for a Claude routine (a cloud run cannot
   tell its cron from "run now") and `schedule` or `workflow_dispatch` for the
   monitor. `host_ref` is `github-actions:<run id>/<attempt>` or
@@ -157,6 +158,63 @@ The record is the proposed fixture shape for golden-replay cases (#254).
   `refused` intent lines are unchanged. A record over 64 KiB keeps
   everything but its reads and cannot be replayed. Version-binding refusals
   and the monitor's holds record nothing.
+
+### Every model run names its model, and no gate runs before the start (amended 2026-12-06, #264)
+
+Section 3 says a Claude routine starts its record "right after the sync" and
+finishes with an incident "before any early STOP". The cloud copies of
+market-open and midday did not do that: their strategy-version gate (ADR
+0011) sat in the preamble, ahead of STEP 0b, and exited without a record.
+Separately, the writer accepted a model run with no model, as `unexposed`.
+Either way a model-driven run could leave no record of its model or
+rulebook version.
+
+**Incident: runs the gate stopped before their record (2026-10-13, 2026-10-16).**
+`STRATEGY_VERSION` was unset in the cloud environment, so
+`scripts/strategy_version.py` exited 5 and the runs stopped. Each one made no
+broker call and logged its stop, and none has a start event:
+
+| Run | Commit | Log |
+|---|---|---|
+| market-open 2026-10-13 | `049ad4e` 13:37Z | `memory/TRADE-LOG.md:3701`: "the routine's pre-STEP-0b gate fired and the run stopped before the run record" |
+| market-open 2026-10-16 | `1f4bcbf` 13:37Z | `memory/TRADE-LOG.md:3813`: "No run record was started (the gate precedes STEP 0b)" |
+| midday 2026-10-16 | `7981ec6` 17:11Z | `memory/TRADE-LOG.md:3826`: same text |
+
+Other market-open and midday slots between the first run record (2026-10-12)
+and 2026-10-19 also have no start event and no commit: midday 10-12 to 10-15
+and market-open 10-14. The routine then committed only when a memory file
+changed. So the repository cannot tell a run the gate stopped from a run that
+never fired. They are reported here as gaps, not as runs. The market-open run
+of 2026-10-12 (`5a9dfc0`, 13:39Z) came before run records merged (`df39494`,
+15:17Z), so it is unprovenanced (section 4). Nothing is backfilled for any of
+these runs.
+
+**Decision.**
+
+- **The start comes before every early-exit gate.** Cloud market-open and
+  midday run the gate at a new STEP 0c, after STEP 0b. Its failure branch
+  emails, then runs `run_record.py finish --incident "strategy version gate:
+  <reason>"`, then exits. The local copies already started first; their gate
+  now finishes the record the same way. A halted run is a start and a finish
+  with `outcome: incident`, and its start carries the model and rulebook
+  fields. `tests/test_run_record.py` checks the order in all ten routine
+  copies and the finish in all four gated ones.
+- **A model run must name its model.** `start` refuses (exit 2, nothing
+  written) a Claude routine or drill that has neither `--model` nor
+  `ANTHROPIC_MODEL`. The protection monitor still records `not-applicable`.
+  `unexposed` is no longer a valid `model_source`. A `model_id` must look like
+  an ID (`[A-Za-z0-9][A-Za-z0-9._:@/-]{0,99}`), so an unfilled
+  `"<your model id>"` placeholder is refused too. Before this change every
+  start line passed `--model` (all ten routine copies and `docs/DRILLS.md`),
+  and no stored line used `unexposed`. On 2026-12-06 there were 160
+  model-run starts on `main`, all `self-reported`, plus 61 monitor starts. On
+  `drill-state` there were 4, all `self-reported`. So the stricter validator
+  rejects no stored line.
+- **Remaining gap.** A run whose start itself fails (store unavailable, or a
+  rulebook with an unreadable version marker) still records nothing. It emails
+  `RUN RECORD FAILED` and STOPs before any broker call, as section 3 requires.
+  Recording a run needs the store. The sync failure in STEP 0 is the same
+  case.
 
 ## Considered and rejected
 

@@ -70,7 +70,10 @@ def test_fold_hard_fails_on_an_impossible_sequence(events, reason):
     lambda: start(code_sha="abc"),
     lambda: start(rulebook_pinned="yes"),
     lambda: start(model_source="self-reported", model_id=None),
-    lambda: start(model_source="unexposed", model_id="claude-opus-5"),
+    lambda: start(model_source="self-reported", model_id="<your model id>"),  # unfilled placeholder
+    lambda: start(model_source="self-reported", model_id=""),
+    lambda: start(model_source="unexposed", model_id=None),  # a model run with no model (#264)
+    lambda: start(model_source="not-applicable", model_id=None),  # only the monitor runs no model
     lambda: start(command_file="/etc/passwd"),
     lambda: finish(outcome="profit"),
     lambda: finish(outcome="no-trade", actions=["buy XLK 10"]),  # outcome contradicts lists
@@ -179,10 +182,35 @@ def test_an_unpinned_rulebook_is_recorded_as_unpinned_not_hidden(checkout):
     assert run.start["rulebook_pinned"] is False and run.start["code_dirty"] is True
 
 
-def test_model_is_unexposed_when_neither_flag_nor_environment_names_it(checkout):
-    start_market_open(checkout)
+def test_a_run_the_strategy_gate_stops_keeps_its_model_and_rulebook(checkout):
+    """PL8 (#264): the routine starts the record, the gate refuses, the gate's
+    failure branch finishes with the reason. The finished run still names its
+    model and rulebook version."""
+    assert start_market_open(checkout, "--model", "claude-opus-5-5") == rr.EXIT_OK
+    reason = "strategy version gate: STRATEGY_VERSION is unset; the approved version is v1.1"
+    assert cli(checkout, "finish", "--incident", reason) == rr.EXIT_OK
     (run,) = runs_on_origin(checkout)
-    assert (run.start["model_id"], run.start["model_source"]) == (None, "unexposed")
+    assert (run.outcome, run.incidents) == ("incident", (reason,))
+    assert (run.start["model_id"], run.start["model_source"]) == ("claude-opus-5-5", "self-reported")
+    assert (run.start["rulebook_version"], run.start["rulebook_pinned"]) == ("v1.1", True)
+
+
+@pytest.mark.parametrize("routine", sorted(rr.CLAUDE_ROUTINES))
+def test_a_model_run_that_names_no_model_is_refused_and_never_stored(checkout, routine, capsys):
+    """#264: a Claude routine with neither --model nor ANTHROPIC_MODEL writes
+    no start at all, rather than a start whose model id is null."""
+    (checkout / "routines" / f"{routine}.md").write_text("STEP 1\n")
+    assert cli(checkout, "start", "--routine", routine, "--trigger", "cloud",
+               "--command-file", f"routines/{routine}.md") == rr.EXIT_USAGE
+    assert "--model" in json.loads(capsys.readouterr().err)["reason"]
+    assert runs_on_origin(checkout) == []
+    assert cli(checkout, "finish") == rr.EXIT_USAGE  # and remembers no run
+
+
+@pytest.mark.parametrize("model", ["<your model id>", "", " "])
+def test_a_placeholder_or_blank_model_id_is_refused(checkout, model):
+    assert start_market_open(checkout, "--model", model) == rr.EXIT_USAGE
+    assert runs_on_origin(checkout) == []
 
 
 def test_model_from_the_environment_is_labelled_as_such(checkout):
@@ -216,7 +244,7 @@ def test_a_start_that_would_be_malformed_never_reaches_the_store(checkout, args)
 
 
 def test_a_finish_that_would_be_malformed_never_reaches_the_store(checkout):
-    start_market_open(checkout)
+    start_market_open(checkout, "--model", "claude-opus-5")
     assert cli(checkout, "finish", "--intent", "buy XLK") == rr.EXIT_USAGE
     (run,) = runs_on_origin(checkout)
     assert run.ended_at is None
@@ -224,7 +252,7 @@ def test_a_finish_that_would_be_malformed_never_reaches_the_store(checkout):
 
 def test_unreachable_store_fails_closed_and_remembers_no_run(checkout):
     git("remote", "set-url", "origin", str(checkout.parent / "gone.git"), cwd=checkout)
-    assert start_market_open(checkout) == rr.EXIT_STORE_UNAVAILABLE
+    assert start_market_open(checkout, "--model", "claude-opus-5") == rr.EXIT_STORE_UNAVAILABLE
     git("remote", "set-url", "origin", str(checkout.parent / "origin.git"), cwd=checkout)
     assert cli(checkout, "finish") == rr.EXIT_USAGE
 
@@ -235,7 +263,7 @@ def test_a_corrupt_store_is_a_store_failure(checkout):
     git("add", ".", cwd=checkout)
     git("commit", "-q", "-m", "corrupt", cwd=checkout)
     git("push", "-q", "origin", "HEAD:main", cwd=checkout)
-    assert start_market_open(checkout) == rr.EXIT_STORE_UNAVAILABLE
+    assert start_market_open(checkout, "--model", "claude-opus-5") == rr.EXIT_STORE_UNAVAILABLE
 
 
 # --- refusal inputs on the finish line (#255) -----------------------------------
@@ -271,7 +299,7 @@ def test_finish_carries_the_refusal_inputs_its_gates_recorded(checkout):
 
 
 def test_bad_or_foreign_pending_lines_never_stop_the_finish(checkout, capsys):
-    start_market_open(checkout)
+    start_market_open(checkout, "--model", "claude-opus-5")
     own = refusal_record(started_run(checkout))
     pending(checkout, "{not json", {**own, "rules": ["no_such_rule"]}, {**own, "gate": ["unhashable"]},
             refusal_record("midday-20261013T170000Z-ffffff"), own)
@@ -348,14 +376,42 @@ COPIES = [(r, trigger, path) for r in sorted(rr.CLAUDE_ROUTINES)
           for trigger, path in (("cloud", f"routines/{r}.md"), ("local", f".claude/commands/{r}.md"))]
 
 
+def flat(path: str) -> str:
+    """The instruction file with line continuations joined and whitespace collapsed."""
+    return " ".join((REPO / path).read_text(encoding="utf-8").replace("\\\n", " ").split())
+
+
 @pytest.mark.parametrize("routine, trigger, path", COPIES)
 def test_every_routine_copy_starts_and_finishes_its_own_run_record(routine, trigger, path):
-    text = " ".join((REPO / path).read_text(encoding="utf-8").replace("\\\n", " ").split())
+    text = flat(path)
     start_cmd = (f"python3 scripts/run_record.py {'--local ' if trigger == 'local' else ''}start "
                  f"--routine {routine} --trigger {trigger} --command-file {path} --model")
     assert start_cmd in text
     assert f"python3 scripts/run_record.py {'--local ' if trigger == 'local' else ''}finish" in text
     assert text.index(start_cmd) < text.rindex("scripts/run_record.py")
+
+
+@pytest.mark.parametrize("routine, trigger, path", COPIES)
+def test_no_routine_copy_runs_the_strategy_gate_before_its_run_record_starts(routine, trigger, path):
+    """PL8 (#264): a run that stops at an early gate must already have
+    recorded its model and rulebook version, so the start comes first."""
+    text = flat(path)
+    start_cmd = f"python3 scripts/run_record.py {'--local ' if trigger == 'local' else ''}start"
+    if "scripts/strategy_version.py" in text:
+        assert text.index(start_cmd) < text.index("scripts/strategy_version.py"), path
+
+
+@pytest.mark.parametrize("routine, trigger, path", [c for c in COPIES if c[0] in ("market-open", "midday")])
+def test_a_run_the_strategy_gate_stops_finishes_its_run_record(routine, trigger, path):
+    """2026-10-16: market-open and midday stopped at the gate and left no
+    record. The gate's failure branch now finishes the started run."""
+    text = flat(path)
+    gate = "python3 scripts/strategy_version.py || {"
+    assert text.count(gate) == 1, f"{path}: expected exactly one strategy gate"
+    branch = text[text.index(gate):].split("exit 1; }")[0]
+    finish_cmd = (f"python3 scripts/run_record.py {'--local ' if trigger == 'local' else ''}finish "
+                  '--incident "strategy version gate:')
+    assert finish_cmd in branch, f"{path}: the gate stops without finishing the run record"
 
 
 def test_the_monitor_workflow_starts_and_finishes_a_run_record():
@@ -374,7 +430,7 @@ READ_ONLY = ("pre-market", "daily-summary", "weekly-review")
 def test_read_only_routines_report_unfinished_intents_in_their_run_record(routine, trigger, path):
     """ADR 0010 section 5: read-only routines never take the lease or recover;
     they pass non-terminal intents, stale leases and takeovers to finish."""
-    text = " ".join((REPO / path).read_text(encoding="utf-8").replace("\\\n", " ").split())
+    text = flat(path)
     prefix = "TRADING_STATE_STORE=local " if trigger == "local" else ""
     status = f"STATUS_JSON=$({prefix}python3 scripts/coordinator.py status); STATUS_EXIT=$?"
     assert status in text

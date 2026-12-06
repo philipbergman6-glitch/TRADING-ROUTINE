@@ -21,14 +21,16 @@ be recorded makes no broker mutation (ADR 0004 section 1).
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
-## Strategy version gate (run first)
+## Strategy version gate (right after the run record starts)
 
-The approved version is "active" in docs/rulebook-pins.json (ADR 0011).
+The run record starts first, so a run this gate stops still records its model
+and rulebook. The approved version is "active" in docs/rulebook-pins.json (ADR 0011).
 STRATEGY_VERSION must be set to its engine (v1) or the full version named there;
 UNSET IS REFUSED, and the rulebook marker and hash must match the pin. Run:
-    python3 scripts/strategy_version.py || exit 1
+    python3 scripts/strategy_version.py || { REASON=$(python3 scripts/strategy_version.py 2>&1); python3 scripts/run_record.py --local finish --incident "strategy version gate: ${REASON:0:400}"; exit 1; }
 Exit 5 = env, marker or rulebook hash disagree, exit 1 = pins unreadable. STOP
-on either — never trade under a rule set you did not intend. The mutation
+on either — never trade under a rule set you did not intend. The command
+above has already finished the run record with the gate's reason as its incident. The mutation
 scripts enforce the same binding and refuse (state version_binding_refused). Quote the printed
 "STRATEGY_VERSION: vN" line in the TRADE-LOG entry.
 
