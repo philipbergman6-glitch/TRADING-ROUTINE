@@ -43,11 +43,11 @@ def test_the_committed_spec_puts_12_of_14_rules_in_code():
 
 
 def test_run_counts_split_the_models_refusals_from_the_monitors():
-    runs, first, last, refusals, model = rn.run_counts(ROOT / "state" / "events.jsonl")
+    c = rn.run_counts(ROOT / "state" / "events.jsonl")
 
-    assert first == "2026-10-12" and last >= "2026-12-06"
-    assert runs >= 220 and refusals >= 56 and model >= 27
-    assert refusals - model >= 29
+    assert c.runs_from == "2026-10-12" and c.runs_through >= "2026-12-06"
+    assert c.runs >= 220 and c.refusals >= 56 and c.refusals_model >= 27
+    assert c.refusals - c.refusals_model >= 29
 
 
 def numbers(**kw) -> rn.Numbers:
@@ -115,3 +115,12 @@ def test_test_count_reads_pytests_summary_line(monkeypatch):
     monkeypatch.setattr(rn.subprocess, "run", lambda *a, **k: rn.subprocess.CompletedProcess(a, 0, out, ""))
 
     assert rn.collected_tests() == (1137, 21)
+
+
+def test_test_count_turns_a_hung_collection_into_a_source_error(monkeypatch):
+    def hang(*a, **k):
+        raise rn.subprocess.TimeoutExpired(a, 300)
+    monkeypatch.setattr(rn.subprocess, "run", hang)
+
+    with pytest.raises(rn.SourceError, match="did not run"):
+        rn.collected_tests()

@@ -47,7 +47,8 @@ If they disagree, identify the discrepancy rather than silently changing policy.
   dumping `.env` or credential values into output or documentation.
 - `DATABASE_URL` enables the optional ledger; a configured but failing ledger
   fails closed. Historical logs describing mandatory configuration may be stale.
-- `docs/dashboard/data.js` is generated: change its inputs/builder and regenerate.
+- `docs/dashboard/data.js` and README.md's `readme-numbers` block are generated:
+  change their inputs/builder (`scripts/readme_numbers.py`) and regenerate.
   Preserve historical log evidence and existing parser-sensitive formats.
 - When changing a shared routine behavior, update both cloud and local command
   instructions. Scheduler configuration is external; repository edits alone

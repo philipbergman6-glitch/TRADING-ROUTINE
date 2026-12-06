@@ -22,6 +22,12 @@ Branch `252-readme` on `origin/main` `49e7347`; story from the #245 resolution.
   `tests/test_ledger.py` is collected. No PR-time drift check on purpose:
   the run counts move intra-day.
 - `tests/test_demo.py` checks the README's demo excerpt is verbatim output.
+- **Checks:** offline suite 1129 passed; `readme_numbers.py --check` exit 0
+  in the venv and in a fresh pytest + psycopg venv (the dashboard job's
+  install); `doctor.py` ok; dashboard `--check` ok; `make demo` exit 0;
+  `git diff --check` clean; dashboard.yml parses. `/code-review` (standards +
+  spec) run; its fixes applied (false claims on rule 12, the reconcile date,
+  the paper guard; reused `demo.tally` for the refusal split).
 - **Not done:** demo GIF (no recorder; text excerpt instead). Results: no
   same-period SPY figure for 04-27 → 12-04 yet (shown as "not yet
   computed"). ARCHITECTURE.md numbers (DS4) untouched.
