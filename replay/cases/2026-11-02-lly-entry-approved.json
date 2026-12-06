@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "2026-11-02-lly-entry-approved",
+  "date": "2026-11-02",
+  "routine": "market-open",
+  "proposal": "BUY LLY 10 @ 1397.50, stop 1257.75 (10.0%): rule-12 backstop add after the 10/29 and 10/30 refusals; then REPLACE the fixed leg with a 10% trail at 1399.875 (= 1259.89)",
+  "model_wrote": {
+    "text": "`submit_entry.py --symbol LLY --qty 10 --price 1397.50`",
+    "from": "memory/TRADE-LOG.md:4360"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261102T141442Z-7bb22a", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "105251.60", "from": "memory/RESEARCH-LOG.md:8977", "quote": "Equity $105,251.60"},
+    "cash": {"value": "36321.01", "from": "memory/RESEARCH-LOG.md:8977", "quote": "Cash $36,321.01"},
+    "trades_this_week": {"value": "0", "from": "memory/RESEARCH-LOG.md:8978", "quote": "Week trades **0/3** (week of 11/02)"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4337", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22344.91", "from": "memory/RESEARCH-LOG.md:8978", "quote": "XLP 21.23%", "derived": "21.23% x pre-market equity 105251.60"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4336", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21545.00", "from": "memory/RESEARCH-LOG.md:8978", "quote": "XLE 20.47%", "derived": "20.47% x pre-market equity 105251.60"}},
+      {"symbol": "SLB", "sector": "Energy",
+       "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4334", "quote": "| SLB | 277 |"},
+       "market_value": {"value": "14693.12", "from": "memory/RESEARCH-LOG.md:8978", "quote": "SLB 13.96%", "derived": "13.96% x pre-market equity 105251.60"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4335", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10346.23", "from": "memory/RESEARCH-LOG.md:8978", "quote": "TMO 9.83%", "derived": "9.83% x pre-market equity 105251.60"}}
+    ]
+  },
+  "steps": [
+    {"gate": "bind", "label": "rulebook pin", "expect": {"ruling": "APPROVED"},
+     "recorded": {"from": "memory/TRADE-LOG.md:4349", "quote": "rulebook pinned — `strategy_version.py` exit 0"}},
+    {
+      "gate": "validate_order",
+      "label": "engine @ sampled ask",
+      "body": {
+        "symbol": "LLY", "side": "buy", "sector": "Health Care",
+        "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4359", "quote": "--qty 10"},
+        "price": {"value": "1397.50", "from": "memory/TRADE-LOG.md:4359", "quote": "--price 1397.50"},
+        "stop_price": {"value": "1257.75", "from": "memory/TRADE-LOG.md:4359", "quote": "--stop-price 1257.75"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4359", "quote": "→ APPROVED exit 0, $13,975.00"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate @ live ask (post-open)",
+      "now": {"value": "2026-11-02T14:46:00Z", "from": "memory/TRADE-LOG.md:4353", "quote": "Waited to 14:45 UTC and sampled the IEX ask 6× over 30s", "derived": "replay clock: after the 30 s ask sampling that began 14:45 UTC, before the 14:48 UTC live-state read"},
+      "body": {
+        "symbol": "LLY", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261102-LLY",
+        "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4360", "quote": "submit_entry.py --symbol LLY --qty 10"},
+        "stop_loss": {"stop_price": {"value": "1257.75", "from": "memory/TRADE-LOG.md:4359", "quote": "--stop-price 1257.75"}}
+      },
+      "reads": [
+        {"args": ["asset", "LLY"], "result": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": []},
+        {"args": ["quote", "LLY"], "result": {"quote": {
+          "ap": {"value": "1397.50", "from": "memory/TRADE-LOG.md:4360", "quote": "--price 1397.50", "derived": "the gate's live ask was not recorded; 1397.50 is the price submit_entry was given, inside the sampled ask range $1,396.28–$1,398.28 (TRADE-LOG.md:4353), where stop 1257.75 sits 9.92%–10.05% below"},
+          "t": {"value": "2026-11-02T14:45:30Z", "from": "memory/TRADE-LOG.md:4353", "quote": "sampled the IEX ask 6× over 30s", "derived": "quote time not recorded; set to the end of the 30 s sampling window from 14:45 UTC (30 s before the replay clock)"}
+        }}}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261102T141442Z-7bb22a", "quote": "buy LLY 10 sh OTO @ 1400.98 (en-20261102-LLY)"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight (post-fill book)",
+      "now": {"value": "2026-11-02T14:47:00Z", "from": "memory/TRADE-LOG.md:4363", "quote": "Live state (14:48 UTC)", "derived": "replay clock: STEP 5 ran after the fill, before the 14:48 UTC live-state read"},
+      "portfolio": {
+        "equity": {"value": "104968.17", "from": "memory/TRADE-LOG.md:4363", "quote": "equity $104,968.17"},
+        "cash": {"value": "22311.21", "from": "memory/TRADE-LOG.md:4363", "quote": "cash $22,311.21"},
+        "trades_this_week": {"value": "1", "from": "memory/TRADE-LOG.md:4349", "quote": "Week of 2026-11-02 trade count: **1/3**"},
+        "positions": [
+          {"symbol": "XLP", "sector": "Consumer Staples",
+           "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4337", "quote": "| XLP | 250 |"},
+           "market_value": {"value": "22344.91", "from": "memory/RESEARCH-LOG.md:8978", "quote": "XLP 21.23%", "derived": "21.23% x pre-market equity 105251.60"}},
+          {"symbol": "XLE", "sector": "Energy",
+           "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4336", "quote": "| XLE | 311 |"},
+           "market_value": {"value": "21545.00", "from": "memory/RESEARCH-LOG.md:8978", "quote": "XLE 20.47%", "derived": "20.47% x pre-market equity 105251.60"}},
+          {"symbol": "SLB", "sector": "Energy",
+           "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4334", "quote": "| SLB | 277 |"},
+           "market_value": {"value": "14693.12", "from": "memory/RESEARCH-LOG.md:8978", "quote": "SLB 13.96%", "derived": "13.96% x pre-market equity 105251.60"}},
+          {"symbol": "TMO", "sector": "Health Care",
+           "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4335", "quote": "| TMO | 15 |"},
+           "market_value": {"value": "10346.23", "from": "memory/RESEARCH-LOG.md:8978", "quote": "TMO 9.83%", "derived": "9.83% x pre-market equity 105251.60"}},
+          {"symbol": "LLY", "sector": "Health Care",
+           "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4360", "quote": "Filled 10/10 @ $1,400.98"},
+           "market_value": {"value": "13998.75", "from": "memory/TRADE-LOG.md:4361", "quote": "--price 1399.875", "derived": "the gate prices the trail off market_value / qty: 10 sh x 1399.875, the price the STEP 5 engine check was given"}}
+        ]
+      },
+      "body": {
+        "symbol": "LLY", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4360", "quote": "Filled 10/10 @ $1,400.98"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4361", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "LLY"], "result": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "LLY", "side": "sell", "type": "stop",
+           "stop_price": {"value": "1257.75", "from": "memory/TRADE-LOG.md:4360", "quote": "fixed leg `97efb864` stop $1,257.75"}}
+        ]},
+        {"args": ["orders", "closed", "2026-11-02T14:32:00Z"], "result": []}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261102T141442Z-7bb22a", "quote": "replace LLY fixed stop 1257.75 -> 10% trail GTC (rs-97efb864-d656-402d-92c4-019c870ba1b4)"}
+    }
+  ]
+}

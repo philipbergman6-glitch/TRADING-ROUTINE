@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "2026-11-18-mrk-cut-approved",
+  "date": "2026-11-18",
+  "routine": "midday",
+  "proposal": "SELL MRK 110 at market (cut at -7%: mark 139.8967 vs avg 151.2469)",
+  "model_wrote": {
+    "text": "`close_position.py --symbol MRK --reason \"cut at -7% per rule\"`",
+    "from": "memory/TRADE-LOG.md:4925"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:midday-20261118T170438Z-4de08e", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "101388.23", "from": "memory/TRADE-LOG.md:4915", "quote": "equity $101,388.23"},
+    "cash": {"value": "20619.85", "from": "memory/TRADE-LOG.md:4915", "quote": "cash $20,619.85"},
+    "trades_this_week": {"value": "0", "from": "memory/TRADE-LOG.md:4921", "quote": "Week of 2026-11-16 trade count: **0/3** entries"},
+    "positions": [
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4895", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "14039.50", "from": "memory/TRADE-LOG.md:4895", "quote": "$1,403.95", "derived": "10 sh x 11/17 close mark 1403.95"}},
+      {"symbol": "MRK", "sector": "Health Care",
+       "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4896", "quote": "| MRK | 110 |"},
+       "market_value": {"value": "15388.637", "from": "memory/TRADE-LOG.md:4925", "quote": "mark $139.8967", "derived": "110 sh x midday mark 139.8967 (the price STEP 3 judged at)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4897", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10303.95", "from": "memory/TRADE-LOG.md:4897", "quote": "$686.93", "derived": "15 sh x 11/17 close mark 686.93"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:4898", "quote": "| WMT | 143 |"},
+       "market_value": {"value": "18249.66", "from": "memory/TRADE-LOG.md:4898", "quote": "$127.62", "derived": "143 sh x 11/17 close mark 127.62"}},
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4899", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22908.75", "from": "memory/TRADE-LOG.md:4899", "quote": "$91.635", "derived": "250 sh x 11/17 close mark 91.635"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "bind",
+      "label": "rulebook pin",
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4921", "quote": "rulebook pinned — `strategy_version.py` exit 0"}
+    },
+    {
+      "gate": "validate_order",
+      "label": "engine, the cut",
+      "body": {
+        "symbol": "MRK", "side": "sell",
+        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4925", "quote": "--qty 110"},
+        "price": {"value": "139.8967", "from": "memory/TRADE-LOG.md:4925", "quote": "--price 139.8967"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4925", "quote": "→ **APPROVED, exit 0**"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, close_position preflight (market sell)",
+      "now": {"value": "2026-11-18T17:05:04Z", "from": "state/events.jsonl:405", "quote": "\"at\":\"2026-11-18T17:05:04+00:00\"", "derived": "the close intent cl-20261118-MRK was recorded at the preflight's pass"},
+      "body": {
+        "symbol": "MRK", "side": "sell", "type": "market", "time_in_force": "gtc",
+        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4925", "quote": "Filled: 110 @ $139.68"}
+      },
+      "reads": [
+        {"args": ["asset", "MRK"], "result": {"symbol": "MRK", "class": "us_equity", "status": "active", "tradable": true}}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:midday-20261118T170438Z-4de08e", "quote": "sell MRK 110 @ 139.68 (cut at -7%, cl-20261118-MRK)"}
+    }
+  ]
+}

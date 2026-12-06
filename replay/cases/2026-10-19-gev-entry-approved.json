@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "2026-10-19-gev-entry-approved",
+  "date": "2026-10-19",
+  "routine": "market-open",
+  "proposal": "BUY GEV 21 (market OTO, fixed stop 838.79, Industrials) at the tight-state ask 931.99",
+  "model_wrote": {
+    "text": "`validate_order.py --symbol GEV --qty 21 --side buy --price 931.99 --stop-price 838.79 --sector Industrials`",
+    "from": "memory/TRADE-LOG.md:3874"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261019T133552Z-91d245", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "106764.30", "from": "memory/RESEARCH-LOG.md:8594", "quote": "**Equity $106,764.30**"},
+    "cash": {"value": "41116.27", "from": "memory/RESEARCH-LOG.md:8594", "quote": "**Cash $41,116.27**"},
+    "trades_this_week": {"value": "0", "from": "memory/RESEARCH-LOG.md:8595", "quote": "Week trades **0/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:3845", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "21822.62", "from": "memory/RESEARCH-LOG.md:8595", "quote": "XLP 20.44%", "derived": "20.44% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:3844", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21085.95", "from": "memory/RESEARCH-LOG.md:8595", "quote": "XLE 19.75%", "derived": "19.75% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3843", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16580.50", "from": "memory/RESEARCH-LOG.md:8595", "quote": "PSX 15.53%", "derived": "15.53% x pre-market equity 106764.30 (that morning's marks)"}},
+      {"symbol": "MPC", "sector": "Energy",
+       "qty": {"value": "13", "from": "memory/TRADE-LOG.md:3842", "quote": "| MPC | 13 |"},
+       "market_value": {"value": "6149.62", "from": "memory/RESEARCH-LOG.md:8595", "quote": "MPC 5.76%", "derived": "5.76% x pre-market equity 106764.30 (that morning's marks)"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "bind",
+      "label": "rulebook pin",
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:3870", "quote": "rulebook pinned — `strategy_version.py` exit 0"}
+    },
+    {
+      "gate": "validate_order",
+      "label": "engine, pre-submit check",
+      "body": {
+        "symbol": "GEV", "side": "buy", "sector": "Industrials",
+        "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3874", "quote": "--qty 21"},
+        "price": {"value": "931.99", "from": "memory/TRADE-LOG.md:3874", "quote": "--price 931.99"},
+        "stop_price": {"value": "838.79", "from": "memory/TRADE-LOG.md:3874", "quote": "--stop-price 838.79"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:3874", "quote": "--stop-price 838.79 --sector Industrials` → **exit 0**"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, submit_entry",
+      "now": {"value": "2026-10-19T13:38:06Z", "from": "state/events.jsonl:59", "quote": "\"at\":\"2026-10-19T13:38:06+00:00\"", "derived": "replay clock: the en-20261019-GEV intent was recorded at 13:38:06, just before the gated POST (acknowledged 13:38:11)"},
+      "body": {
+        "symbol": "GEV", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261019-GEV",
+        "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3874", "quote": "--qty 21"},
+        "stop_loss": {"stop_price": {"value": "838.79", "from": "memory/TRADE-LOG.md:3874", "quote": "--stop-price 838.79"}}
+      },
+      "reads": [
+        {"args": ["asset", "GEV"], "result": {"symbol": "GEV", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "MPC", "side": "sell", "type": "trailing_stop"},
+          {"symbol": "PSX", "side": "sell", "type": "trailing_stop"},
+          {"symbol": "XLE", "side": "sell", "type": "trailing_stop"},
+          {"symbol": "XLP", "side": "sell", "type": "stop"}
+        ]},
+        {"args": ["quote", "GEV"], "result": {"quote": {
+          "ap": {"value": "931.99", "from": "memory/TRADE-LOG.md:3874", "quote": "bid $928.53 / ask $931.99"},
+          "t": {"value": "2026-10-19T13:38:06Z", "from": "memory/TRADE-LOG.md:3874", "quote": "acted only in the tight state (bid $928.53 / ask $931.99)", "derived": "the quote's stamp is not logged; the live gate passed (submit_entry exit 0), so the quote it read was at most 60 s old: set to the replay clock"}
+        }}}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261019T133552Z-91d245", "quote": "BUY GEV 21 @ 930.12 OTO en-20261019-GEV, fixed stop 838.79"}
+    }
+  ]
+}

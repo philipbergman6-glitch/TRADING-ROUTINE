@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "2026-10-22-xlp-trail-approved",
+  "date": "2026-10-22",
+  "routine": "midday",
+  "proposal": "REPLACE XLP fixed stop 79.91 with a 10% trail at mark 89.415 (= 80.47, not lowered)",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id 1fed8260 --trail-percent 10`",
+    "from": "memory/TRADE-LOG.md:4039"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:midday-20261022T170445Z-f666d3", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "104259.76", "from": "memory/TRADE-LOG.md:4047", "quote": "equity $104,259.76"},
+    "cash": {"value": "34850.63", "from": "memory/TRADE-LOG.md:4047", "quote": "cash $34,850.63"},
+    "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:4035", "quote": "Week of 2026-10-19 trade count: **2/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4058", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22353.75", "from": "memory/TRADE-LOG.md:4039", "quote": "--price 89.415 --trail-percent 10", "derived": "the gate prices the trail off market_value / qty; its own mark is not logged, so the price validate_order was given just before replace_stop: 250 sh x 89.415"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4057", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "20937.28", "from": "memory/TRADE-LOG.md:4045", "quote": "XLE +5.32%", "derived": "entry 63.9218 x 1.0532 = 67.3224 x 311 sh"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:4055", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "15959.95", "from": "memory/TRADE-LOG.md:4045", "quote": "PSX +5.98%", "derived": "entry 264.20 x 1.0598 = 279.9992 x 57 sh"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4056", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10163.30", "from": "memory/TRADE-LOG.md:4045", "quote": "TMO -2.73%", "derived": "entry 696.57 x (1 - 0.0273) = 677.5536 x 15 sh"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "bind",
+      "label": "rulebook pin",
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4035", "quote": "rulebook pinned — `strategy_version.py` exit 0"}
+    },
+    {
+      "gate": "validate_stop_change",
+      "label": "engine, STEP 2b stop-change check",
+      "current_stop": {"value": "79.91", "from": "memory/TRADE-LOG.md:4039", "quote": "--current-stop 79.91"},
+      "new_stop": {"value": "80.49", "from": "memory/TRADE-LOG.md:4039", "quote": "--new-stop 80.49"},
+      "price": {"value": "89.435", "from": "memory/TRADE-LOG.md:4039", "quote": "--current-price 89.435"},
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4039", "quote": "--current-price 89.435` exit 0"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-10-22T17:05:36Z", "from": "state/events.jsonl:117", "quote": "\"at\":\"2026-10-22T17:05:36+00:00\"", "derived": "replay clock: the rs-1fed8260 replace intent was recorded at 17:05:36, before the cancel and the new order"},
+      "body": {
+        "symbol": "XLP", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4039", "quote": "--qty 250"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4039", "quote": "replace_stop.py --order-id 1fed8260 --trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "XLP"], "result": {"symbol": "XLP", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "XLP", "side": "sell", "type": "stop",
+           "stop_price": {"value": "79.91", "from": "memory/TRADE-LOG.md:4039", "quote": "stop $80.46 ≥ old $79.91"}},
+          {"symbol": "TMO", "side": "sell", "type": "stop"},
+          {"symbol": "PSX", "side": "sell", "type": "trailing_stop"},
+          {"symbol": "XLE", "side": "sell", "type": "trailing_stop"}
+        ]},
+        {"args": ["orders", "closed", "2026-10-22T16:50:36Z"], "result": []}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:midday-20261022T170445Z-f666d3", "quote": "XLP stop replace: fixed 79.91 -> 10% trail stop 80.46 (order 852ae37d)"}
+    }
+  ]
+}
