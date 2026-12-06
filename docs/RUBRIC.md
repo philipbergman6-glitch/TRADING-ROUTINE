@@ -53,7 +53,7 @@ how it chose, and lists every item it checked.
 |---|---|---|
 | RE1 | C | Hard trading rules exist as executable code, not only as prose, in a module that imports and runs without network or credentials. |
 | RE2 | C | Every rule the engine enforces has at least one named test that exercises its refusal. |
-| RE3 | B | A rule inventory maps every rule in the strategy spec to an enforcement class (engine, script, advisory). For a sample of 3 rules classed as engine-enforced, the cited code symbol exists and does what the inventory says. |
+| RE3 | B | A rule inventory maps every rule in the strategy spec to a named enforcement class (for example engine-enforced, script-computed, or left to the model), and the classes are defined. For a sample of 3 rules classed as engine-enforced, the cited code symbol exists and does what the inventory says. |
 | RE4 | B | Every broker-mutating call site (order submit, stop change, cancel) passes through the engine or a gate that calls it. The grader lists every mutation call site it found and the gate each passes through; one bypass makes this unmet. |
 | RE5 | B | A refusal records the rule that refused and a readable reason (code path plus a test or a committed record showing it). |
 | RE6 | A | The engine fails closed: missing or malformed input, unavailable data, or an exception inside a check yields a refusal, never an approval. Shown by tests. |
