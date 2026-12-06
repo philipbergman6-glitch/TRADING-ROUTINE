@@ -74,3 +74,13 @@ def test_tally_counts_the_models_refusals_by_rule_and_the_monitor_apart(tmp_path
                        "stale quote": 1, "skip / not landed": 2}
     assert t.monitor == 1
     assert t.since == "2026-10-12"
+
+
+def test_the_readme_excerpt_is_verbatim_demo_output():
+    # README.md's first screen quotes one receipt; it must still be what `make demo` prints.
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    excerpt = readme.split("```console\n", 1)[1].split("```", 1)[0].splitlines()
+    assert excerpt[0].startswith("$ make demo")
+    out = run_demo().stdout.splitlines()
+    for line in excerpt[1:]:
+        assert line in out, line

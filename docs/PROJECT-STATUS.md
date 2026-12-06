@@ -1,7 +1,32 @@
 # Engineering handoff
 
-Updated: **2026-12-06**. Baseline: `origin/main` `dd2304e` + branch
-`254-make-demo` (ticket #254, map #236).
+Updated: **2026-12-06**. Baseline: `origin/main` `49e7347` + branch
+`252-readme` (ticket #252, map #236).
+
+## Session 2026-12-06: README rewrite (#252)
+
+Branch `252-readme` on `origin/main` `49e7347`; story from the #245 resolution.
+
+- **README.md** follows the #245 beats: pitch → prose failed (incidents A, B,
+  C with commit/issue links) → gate outside the model → proof (run records +
+  `make demo`) → cost (incident D) → 14-rule table → results → limitations →
+  authorship. Incident C uses the checked wording (83 times; absent when
+  checked 08-11). No talk-track link. "bracket" corrected to OTO; stale
+  roadmap (#69, v2 segment) dropped.
+- **First-screen numbers are generated:** `scripts/readme_numbers.py` writes
+  the block between the `readme-numbers` markers (rules from STRATEGY-SPEC
+  §2.1, refusals/runs from `state/events.jsonl`, tests from pytest
+  collection; hard-fails on a collection-time skip). `dashboard.yml` runs it
+  after each EOD push and on merges touching `tests/**`, the spec or the
+  script, and commits README.md with data.js. It now installs psycopg so
+  `tests/test_ledger.py` is collected. No PR-time drift check on purpose:
+  the run counts move intra-day.
+- `tests/test_demo.py` checks the README's demo excerpt is verbatim output.
+- **Not done:** demo GIF (no recorder; text excerpt instead). Results: no
+  same-period SPY figure for 04-27 → 12-04 yet (shown as "not yet
+  computed"). ARCHITECTURE.md numbers (DS4) untouched.
+- **Deploy:** the dashboard job change is unverified until its first run
+  after merge.
 
 ## Session 2026-12-06: make demo, recorded proposals replayed (#254)
 
