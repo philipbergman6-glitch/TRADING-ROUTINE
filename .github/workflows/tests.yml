@@ -10,6 +10,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only token: no job here writes to the repository, issues or packages.
+permissions:
+  contents: read
+
 jobs:
   risk-engine:
     # The safety tests are pure -- no services, no network, no database. They
@@ -17,10 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Install from the committed uv.lock, not pip's resolution of the ranges
+      # in pyproject.toml: --locked fails the job if the lock is stale. Python
+      # comes from .python-version (uv downloads that exact build), and the
+      # activated .venv puts pytest and python3 on PATH for the steps below.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.12"
-      - run: pip install -e ".[dev]"
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev
       - name: Risk engine + dashboard tests
         # The golden test is a *staleness* detector for docs/dashboard/data.js.
         # On a push to main it races dashboard.yml, which rebuilds data.js and
@@ -68,10 +77,11 @@ jobs:
       DATABASE_URL: postgresql://trading:trading@localhost:5432/trading
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.12"
-      - run: pip install -e ".[dev,ledger]"
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev --extra ledger
       - name: Ledger integration tests
         run: pytest -v -m integration --junitxml=ledger-results.xml
 
