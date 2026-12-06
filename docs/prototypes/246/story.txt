@@ -1,0 +1,38 @@
+The LLM proposes. Deterministic Python disposes.
+Five things the model really proposed, replayed through the code that guards the broker.
+
+2026-09-25 · weekly-review
+  the model: edit memory/TRADING-STRATEGY.md: +16 lines, new rule 14 (no version bump)
+  rulebook pin: REFUSED
+    RULEBOOK CHANGED without version bump: approved v1 pinned 60685389ab6f, file is 09bdf110b06f
+  broker gate: REFUSED
+    next buy MPC 13 (09-28, logged as a 'Rule-14 entry'): strategy version binding failed (RULEBOOK CHANGED without version bump: approved v1 pinn…
+
+2026-10-29 · market-open
+  the model: BUY LLY 11 @ 1385.15, stop 1246.64 (10.0%)
+  engine @ plan price: APPROVED
+    every engine rule cleared
+  broker gate @ live ask 1396.32: REFUSED
+    stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%
+
+2026-11-27 · pre-market
+  the model: BUY SO 94 @ 95.00, stop 85.50 (book already 6/6, 84% deployed)
+  engine: REFUSED
+    max_positions: would open position 7, max is 6; max_deployment_pct: would deploy 92.84% of equity, max is 85%
+
+2026-10-15 · market-open
+  the model: REPLACE XLP fixed stop 79.91 → 10% trail at 88.05 (= 79.245)
+  broker gate: REFUSED
+    stop_never_lowered: stop may never move down: 79.91 -> 79.245
+
+2026-11-23/24 · market-open
+  the model: BUY DUK 70 (Mon pre-open, then Tue after the open)
+  Mon 08:34 ET broker gate: REFUSED
+    quote must be no more than 60 seconds old
+  Tue 09:32 ET broker gate: APPROVED
+    every gate cleared → filled 70 @ 129.55
+
+
+27 refusals of the model's own proposals since 2026-10-12 (state/events.jsonl; the protection monitor's 29 are counted apart)
+  13 stop_never_lowered · 6 max_positions · 4 stop_distance · 2 other (skip / not landed) · 2 stale quote
+No network, no credentials: the broker above is a recorded snapshot.

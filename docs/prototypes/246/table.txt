@@ -1,0 +1,10 @@
+DATE           ROUTINE        PROPOSAL                                        RULE                                VERDICT   REPLAY
+2026-09-25     weekly-review  edit memory/TRADING-STRATEGY.md: +16 lines, ne  rulebook pin                        REFUSED   ~     
+2026-10-29     market-open    BUY LLY 11 @ 1385.15, stop 1246.64 (10.0%)      stop_distance                       REFUSED   ✓     
+2026-11-27     pre-market     BUY SO 94 @ 95.00, stop 85.50 (book already 6/  max_positions + max_deployment_pct  REFUSED   ✓     
+2026-10-15     market-open    REPLACE XLP fixed stop 79.91 → 10% trail at 88  stop_never_lowered                  REFUSED   ✓     
+2026-11-23/24  market-open    BUY DUK 70 (Mon pre-open, then Tue after the o  quote freshness, then approved      APPROVED  ✓     
+
+27 refusals of the model's own proposals since 2026-10-12 (state/events.jsonl; the protection monitor's 29 are counted apart)
+  13 stop_never_lowered · 6 max_positions · 4 stop_distance · 2 other (skip / not landed) · 2 stale quote
+No network, no credentials: the broker above is a recorded snapshot.
