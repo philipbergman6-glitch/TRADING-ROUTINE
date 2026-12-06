@@ -71,7 +71,12 @@ Enforcement classes used below:
 - **Script**: computed by a script and reported; the routine must act on it.
 - **Monitor**: the scheduled protection monitor (`scripts/protection_monitor.py`,
   ADR 0009) checks or acts on resting state without Claude.
+- **Judgement**: deliberately left to the model, with the reason recorded and
+  the mechanical bound named: the rules that bound the harm a bad call can do
+  (ADR 0015: the engine guards risk; the model owns selection).
 - **Advisory**: text the routine is expected to follow; nothing checks it.
+  Kept for record-keeping clauses (rule 7's trade-log record, the checklist's
+  2:1 target, rule 14's waiver reason). No whole rule is Advisory.
 
 ## 2. Strategy v1 (frozen baseline)
 
@@ -94,13 +99,13 @@ every `alpaca.sh` mutation, `scripts/validate_mutation.py`.
 | 2 | 75–85% deployed | Engine (upper bound); Script (lower bound) | `risk_engine/engine.py` `MAX_DEPLOYMENT_PCT` = 85; `scripts/deployment_status.py` (lower bound, acted on through rule 12) | Below band 46 of 98 sessions |
 | 3 | 5–6 positions, max 20% each | Engine | `risk_engine/engine.py` `MAX_POSITIONS`, `MAX_POSITION_PCT` | Held; four 20% sector ETFs was within the rule and was the main loss |
 | 4 | Live GTC protective stop always; placed at 10% at entry (ADR 0002), converted to a 10% trail once that would not lower it; a held fixed stop is permitted protection (ADR 0013) | Engine (placement at entry); Monitor (coverage, conversion, held stop reported as a hold); routine executes conversion | `risk_engine/engine.py` `STOP_REQUIRED`, `STOP_DISTANCE` band 9.5–10.5%; `risk_engine/reconciliation.py` coverage and `risk_engine/monitor.py` conversion plan, run by `scripts/protection_monitor.py`; conversion in `routines/midday.md` STEP 2b via `scripts/replace_stop.py` | Every position covered; worst single loss −9.2% |
-| 5 | Cut losers at −7% manually | Advisory | `routines/midday.md` STEP 3 (scheduled check, exit via `scripts/close_position.py`) | Fired at −8.1% (MSFT); preempted by the trail at −7.46% (XLI) |
+| 5 | Cut losers at −7% manually | Script | `scripts/loss_cuts.py` computes the cut list from broker positions (`unrealized_plpc` ≤ −0.07; exit 5 = cuts due), run by `routines/midday.md` STEP 3, which validates and closes each listed symbol via `scripts/validate_order.py` and `scripts/close_position.py` or logs the engine refusal verbatim. "Manually" means the routine executes the exit, not a resting order; structurally late (2.3) | Fired at −8.1% (MSFT); preempted by the trail at −7.46% (XLI) |
 | 6 | Tighten trail: 7% at +15%, 5% at +20% | Engine (validates the change); Monitor (triggers it) | `risk_engine/engine.py` `required_trail_percent`; `risk_engine/monitor.py` plans the tighten and `scripts/protection_monitor.py` places it; also `routines/midday.md` STEP 4 | Helped PLTR, MU; cut AMD's run short; XOM never reached +15% |
 | 7 | Never place or move a stop within 3% of price; never lower; drift is a recorded hold; renewal at the same or higher level is never a violation | Engine (on every placement, change and renewal); Monitor (reports `standing` fixed stops); Advisory (trade-log record) | `risk_engine/engine.py` `validate_stop_change` (`STOP_NEVER_LOWERED`, `STOP_DISTANCE`) for a change, `validate_stop_placement` (3% minimum) for a stop with no floor, `validate_stop_renewal` for a renewal: a fixed stop at the floor rounded up to the cent passes inside 3% (only "below price" is checked); any higher level is a change and keeps the 3% minimum. Via `scripts/validate_stop_change.py` (`--renewal` on the price path) and `scripts/validate_mutation.py` (a fixed stop at the level of every resting or just-canceled floor is a renewal; #137); `risk_engine/monitor.py` `standing`; drift record and renewal gate in `routines/midday.md` STEP 2b/2c | XLB's renewed fixed stop sits 2.4% below the Sep 18 close |
 | 8 | Max 3 new trades per week | Engine | `risk_engine/engine.py` `MAX_TRADES_PER_WEEK` | Bound in weeks 1–2 only |
-| 9 | Follow sector momentum | Advisory | `routines/pre-market.md` research; `risk_engine/engine.py` `UNMECHANISED["sector_momentum"]` | As a filter (May): +7.5% vs SPY +4.7%. As the holding (ETFs): −3.9% vs +2.3% |
+| 9 | Follow sector momentum | Judgement | Selection, not safety: the engine guards risk; the model owns selection. v1 never defines "momentum", and defining it is a strategy change (ADR 0015). Exercised in `routines/pre-market.md` research; bounded by rules 3, 10, 14 (caps, sector ban, composition mandate); `risk_engine/engine.py` `UNMECHANISED["sector_momentum"]` | As a filter (May): +7.5% vs SPY +4.7%. As the holding (ETFs): −3.9% vs +2.3% |
 | 10 | Exit a sector after 2 consecutive failed trades (FIFO round trip at a loss); no new entry in it, its ETF included, for 20 sessions after the second loss; nothing force-sold | Script | `scripts/blotter.py --sector-streaks` with `memory/SECTORS.json`, run before buys by `routines/market-open.md` STEP 3 and `.claude/commands/trade.md`; it prints `streak`, `banned` and `lifts_on` per recorded sector (`risk_engine/blotter.py` `sector_bans`) | Three tech losers in June; rule not invoked |
-| 11 | Patience > activity | Advisory | `routines/pre-market.md` (HOLD by default); bounded by rule 12 | Used to justify 0–60% deployment for weeks |
+| 11 | Patience > activity | Judgement | A disposition, not a predicate (ADR 0015). Exercised in `routines/pre-market.md` (HOLD by default); bounded by rule 12 (Script: a forced add after 3 under-band sessions, `scripts/deployment_status.py`) | Used to justify 0–60% deployment for weeks |
 | 12 | Deployment backstop: forced add after 3 under-band sessions, one deferral max; rule 14 constrains its instrument, never excuses it | Script | `scripts/deployment_status.py`, acted on in `routines/pre-market.md` and `routines/market-open.md` STEP 2c (fallback: the single name, else a broad ETF with a composition waiver) | Fired twice (XLK Aug 10, XLE Sep 17); both low-conviction ETF adds |
 | 13 | Cash only, never margin | Engine | `risk_engine/engine.py` `SUFFICIENT_CASH` on `cash` | Held |
 | 14 | Composition mandate: next new position is a single name while the book holds none (empty book included); a broad ETF needs a recorded composition waiver; constrains WHAT, never WHETHER | Engine (refusal); Advisory (the waiver's reason is true and in RESEARCH-LOG) | `risk_engine/engine.py` `COMPOSITION_MANDATE` (`StrategyParams.composition_mandate`, broad-ETF list `BROAD_ETFS` in `risk_engine/versions.py`), via `scripts/validate_order.py --composition-waiver` and `scripts/validate_mutation.py`; `scripts/submit_entry.py --composition-waiver` records the waiver on the entry intent, where the `alpaca.sh` gate reads it; waiver written by `routines/pre-market.md` STEP 2c/4, `routines/market-open.md` STEP 2c/3, `.claude/commands/trade.md` | XLE (Sep 17) went to a sixth correlated ETF before the rule existed; MPC (Sep 28) was the first rule-14 entry |
@@ -122,7 +127,13 @@ These are frozen with the version. They are inputs to v2, not v1 patches.
   renewal at the same or higher level is never a rule-7 violation. The
   mutation gate allows a same-level renewal inside 3% (#137); a renewal that
   also raises the stop is a change and keeps the 3% minimum.
-- Rule 5 cannot fire at −7% because it is a scheduled check, not a resting order.
+- Rule 5 is structurally late. `scripts/loss_cuts.py` computes the cut list
+  and midday must act on it, but a scheduled check cannot fire at exactly −7%:
+  a position can gap through the line between middays (GS read −4.14% at the
+  11-19 midday and −9.64% at the 11-20 one, and was cut at −9.73%). Since the engine arrived, the
+  misses were timing, not the model ignoring the rule. The fix is v2 rule 5's
+  resting −7% stop, a strategy change outside v1. The protection monitor stays
+  stop-only: an unattended process gets no sell authority.
 - Rule 6 tightening is triggered by the protection monitor (`risk_engine/monitor.py`
   plans it, `scripts/protection_monitor.py` places it) as well as midday STEP 4;
   its effective delay is the monitor's (ADR 0007, 90 minutes while open).
