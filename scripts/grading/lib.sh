@@ -1,6 +1,7 @@
 # Shared settings for the grading harness. Sourced, not run.
 # Every path is derived or overridable; nothing is machine-specific.
 GRADING_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PROMPTS_DIR=$(cd "$GRADING_DIR/../.." && pwd)/prompts   # grader prompt templates (routines/README.md)
 REPO=${GRADING_REPO:-$(git -C "$GRADING_DIR" rev-parse --show-toplevel)}
 WORK=${GRADING_WORK:-${TMPDIR:-/tmp}/trading-grading}
 CLAUDE_MODEL=${GRADING_CLAUDE_MODEL:-claude-opus-5-5}

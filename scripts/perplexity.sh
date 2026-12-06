@@ -42,8 +42,8 @@ import json, sys
 print(json.dumps({
   'model': sys.argv[1],
   'messages': [
-    dict(role='system', content=sys.argv[3]),
-    dict(role='user', content=sys.argv[2]),
+    {'role': 'system', 'content': sys.argv[3]},
+    {'role': 'user', 'content': sys.argv[2]},
   ],
 }))
 " "$MODEL" "$query" "$system_prompt")"

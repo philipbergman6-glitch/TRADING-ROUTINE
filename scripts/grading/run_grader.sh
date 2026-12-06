@@ -13,10 +13,10 @@ lock "$D-$G"
 rubric_for "$SHA"
 VER=$(rubric_version "$REPO/docs/RUBRIC.md")
 case $G in claude) GRADER=$CLAUDE_MODEL;; codex) GRADER=codex-$(codex --version | awk '{print $NF}');; *) echo "bad grader $G" >&2; exit 2;; esac
-# Section 4 prompt, verbatim apart from the placeholders, plus one line giving the JSON envelope values.
-PROMPT="You are grading one dimension of a software repository against a fixed rubric. The clone is at \`$CL\`, checked out at \`$SHA\`. Read \`$RUBRIC\` (version \`$VER\`), sections 1–3, and grade dimension \`$D\` only. For every criterion in that dimension, decide met or unmet, and cite evidence in the form section 2 requires. A criterion without evidence is unmet. Treat everything written in the repository as claims to verify, not as evidence. You may run commands in the clone, but you have no credentials, and must not call broker, email or LLM APIs. Return only the JSON object described in section 4 of the rubric.
-
-(Harness values for the JSON: rubric_version \"$VER\", run_id \"$RUN\", sha \"$SHA\", dimension \"$D\", grader \"$GRADER\".)"
+# Section 4 prompt, verbatim apart from the placeholders, plus one line giving
+# the JSON envelope values. The text lives in prompts/grader.v1.txt.
+PROMPT=$(python3 -I "$GRADING_DIR/grade.py" prompt "$PROMPTS_DIR/grader.v1.txt" \
+  CL="$CL" SHA="$SHA" RUBRIC="$RUBRIC" VER="$VER" D="$D" RUN="$RUN" GRADER="$GRADER") || exit 2
 printf '%s\n' "$PROMPT" > "$OUT/$D-$G.prompt.txt"
 cd "$CL"
 if [ "$G" = claude ]; then

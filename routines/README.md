@@ -16,20 +16,19 @@ Thin prompt template:
 
 ## Where prompts live
 
-Every prompt the bot runs on is a file of its own; no trading script embeds
-one. The scorecard's grading harness is offline tooling, not the bot; its two
-prompts are still inline in shell and are listed last.
+Every LLM-facing instruction is a file of its own; no script embeds one.
 
 | Prompt | Lives in | Read by |
 |---|---|---|
 | Scheduled routines | `routines/<name>.md` (this directory) | the cloud routine, via the thin prompt above |
 | Local slash commands | `.claude/commands/<name>.md`: a twin of each routine, plus `conviction`, `portfolio`, `trade` | a local Claude Code session |
 | Research model system message | `prompts/perplexity-system.v1.txt` | `scripts/perplexity.sh`, which exits 2 if the file is missing or empty |
-| Scorecard grader prompts | inline in `scripts/grading/run_grader.sh` (a copy of `docs/RUBRIC.md` section 4 with placeholders filled) and `scripts/grading/run_tiebreak.sh` | those two scripts (`scripts/grading/README.md`) |
+| Scorecard grader prompts | `prompts/grader.v1.txt` (`docs/RUBRIC.md` section 4, verbatim apart from the placeholders) and `prompts/tiebreak.v1.txt` | `scripts/grading/run_grader.sh` and `run_tiebreak.sh`, through `grade.py prompt`, which exits non-zero on a missing file or an unfilled placeholder |
 
 Callers still run `bash scripts/perplexity.sh "<query>"`; the script finds
-its prompt. To change that prompt, add the next version's file
-(`perplexity-system.v2.txt`) and point `PROMPT_FILE` in the script at it.
+its prompt. To change a prompt, add the next version's file (for example
+`perplexity-system.v2.txt`) and point the script that reads it at the new
+file.
 
 ## Cron schedules (America/Chicago)
 
