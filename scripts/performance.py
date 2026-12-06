@@ -23,9 +23,10 @@ through the end session (both closes are the broker's 1D equity points):
 - SPY total return: the same two closes from the dividend-adjusted bars. The
   price return from raw SIP closes (ADR 0008) is reported beside it.
 - max drawdown, bot and SPY: worst close-to-close fall from a running peak.
-- worst trade, closed trades: FIFO round trips from the fills
+- worst round trip, closed round trips: FIFO round trips from the fills
   (risk_engine.blotter), test symbols excluded, exited in the window. A
-  partial exit of a position still open is not a closed trade.
+  partial exit of a position still open is not a closed round trip. (These
+  are the rubric's "worst trade" and "closed trades".)
 - average exposure: mean over the window's sessions of (equity - cash) /
   equity, cash rebuilt from the activities (risk_engine.accounting).
 - sessions: NYSE sessions in the window; each must carry a broker equity
@@ -53,7 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from risk_engine.accounting import (  # noqa: E402
-    EASTERN, CashFlow, fill_cash, parse_activities, session_equity, session_of,
+    CASH_ACTIVITY_TYPES, EASTERN, CashFlow, fill_cash, parse_activities, session_equity, session_of,
 )
 from risk_engine.blotter import Fill, RoundTrip, build_blotter  # noqa: E402
 from risk_engine.market_calendar import is_trading_session  # noqa: E402
@@ -70,9 +71,10 @@ BENCHMARK = "SPY"
 TEST_SYMBOLS = frozenset({"F"})
 # Money moved into or out of the account. Fees and dividends are performance; these are not.
 EXTERNAL_FLOWS = frozenset({"JNLC", "CSD", "CSW"})
+assert EXTERNAL_FLOWS <= CASH_ACTIVITY_TYPES, "external flows must be cash activities accounting knows"
 MAX_PAGES = 200
 EXIT_OK, EXIT_RECORDS, EXIT_BROKER = 0, 2, 4
-CENT, BP = Decimal("0.01"), Decimal("0.0001")
+CENT, BASIS_POINT = Decimal("0.01"), Decimal("0.0001")
 
 
 class RecordError(Exception):
@@ -176,8 +178,8 @@ class Performance:
     spy_price_return: Decimal
     drawdown: Drawdown
     spy_drawdown: Drawdown
-    worst_trade: RoundTrip | None
-    closed_trades: int
+    worst_round_trip: RoundTrip | None
+    closed_round_trips: int
     avg_exposure: Decimal
     sessions: int
 
@@ -199,7 +201,7 @@ def closed_trips(fills: list[Fill], end: date) -> list[RoundTrip]:
     """Round trips closed by the end session, test symbols excluded.
 
     build_blotter also reports the sold part of a position still open as a
-    trip; that is a partial exit, not a closed trade, so it is dropped."""
+    trip; that is a partial exit, not a closed round trip, so it is dropped."""
     blotter = build_blotter([f for f in fills if session_of(f.at) <= end], TEST_SYMBOLS)
     still_open = {lot.symbol: lot.entered for lot in blotter.open_lots}
     return [t for t in blotter.round_trips
@@ -221,6 +223,9 @@ def cash_by_session(fills: list[Fill], flows: list[CashFlow], sessions: list[dat
 
 def compute(records: Records, through: date | None = None, start: date = PHASE_START) -> Performance:
     end = through or max(records.spy)
+    for label, day in (("start", start), ("end", end)):
+        if not is_trading_session(day):
+            raise RecordError(f"{label} {day} is not an NYSE session")
     if end <= start:
         raise RecordError(f"end session {end} is not after the phase start {start}")
     if end > max(records.spy):
@@ -257,7 +262,7 @@ def compute(records: Records, through: date | None = None, start: date = PHASE_S
         spy_start=spy[start], spy_end=spy[end], spy_return=spy[end] / spy[start] - 1,
         spy_price_return=records.spy_raw[end] / records.spy_raw[start] - 1,
         drawdown=max_drawdown(equity), spy_drawdown=max_drawdown(spy),
-        worst_trade=worst, closed_trades=len(trips), avg_exposure=exposure, sessions=len(window),
+        worst_round_trip=worst, closed_round_trips=len(trips), avg_exposure=exposure, sessions=len(window),
     )
 
 
@@ -265,41 +270,53 @@ def compute(records: Records, through: date | None = None, start: date = PHASE_S
 # Formatting (shared by README numbers and the dashboard)
 # --------------------------------------------------------------------------
 
+def _sign(v: Decimal, plus: str = "+") -> str:
+    """U+2212 minus, as the docs and dashboard print it."""
+    return "−" if v < 0 else plus
+
+
 def pct(fraction: Decimal, places: str = "0.01") -> str:
-    """+3.28% / −10.32% (U+2212 minus, as the docs and dashboard print it)."""
+    """+3.28% / −10.32%."""
     v = (fraction * 100).quantize(Decimal(places), rounding=ROUND_HALF_UP)
-    return f"{'−' if v < 0 else '+'}{abs(v)}%"
+    return f"{_sign(v)}{abs(v)}%"
+
+
+def share(fraction: Decimal) -> str:
+    """An unsigned share of equity to one decimal: 61.8%."""
+    return pct(fraction, "0.1").lstrip("+")
 
 
 def money(v: Decimal, signed: bool = False) -> str:
     v = v.quantize(CENT, rounding=ROUND_HALF_UP)
-    sign = ("−" if v < 0 else "+") if signed else ("−" if v < 0 else "")
-    return f"{sign}${abs(v):,.2f}"
+    return f"{_sign(v, '+' if signed else '')}${abs(v):,.2f}"
 
 
-def pp(fraction: Decimal) -> str:
+def points(fraction: Decimal) -> str:
+    """A difference of two returns in percentage points: −3.76 pp."""
     v = (fraction * 100).quantize(CENT, rounding=ROUND_HALF_UP)
-    return f"{'−' if v < 0 else '+'}{abs(v)} pp"
+    return f"{_sign(v)}{abs(v)} pp"
 
 
-def trade_label(t: RoundTrip | None) -> str:
+def round_trip_label(t: RoundTrip | None) -> str:
     if t is None:
         return "none closed"
     return f"{t.symbol} {money(t.pnl, signed=True)} ({pct(t.pnl_pct / 100)})"
 
 
 def render(p: Performance) -> str:
-    dd, sdd, t = p.drawdown, p.spy_drawdown, p.worst_trade
+    dd, spy_dd, worst = p.drawdown, p.spy_drawdown, p.worst_round_trip
     rows = [
         ("Bot (broker equity)", pct(p.bot_return), f"{money(p.equity_start)} → {money(p.equity_end)}"),
         ("SPY total return", pct(p.spy_return), f"adjusted SIP close {p.spy_start} → {p.spy_end}; "
                                                 f"price return {pct(p.spy_price_return)}"),
-        ("Relative", pp(p.bot_return - p.spy_return), ""),
+        ("Relative", points(p.bot_return - p.spy_return), ""),
         ("Max drawdown", pct(dd.pct), f"{dd.peak_on} {money(dd.peak)} → {dd.trough_on} {money(dd.trough)}"),
-        ("SPY max drawdown", pct(sdd.pct), f"{sdd.peak_on} → {sdd.trough_on}"),
-        ("Worst trade", trade_label(t), f"{session_of(t.entered)} → {session_of(t.exited)}" if t else ""),
-        ("Average exposure", pct(p.avg_exposure, "0.1").lstrip("+"), "(equity − cash) ÷ equity at each close"),
-        ("Closed trades", str(p.closed_trades), f"test symbols excluded: {', '.join(sorted(TEST_SYMBOLS))}"),
+        ("SPY max drawdown", pct(spy_dd.pct), f"{spy_dd.peak_on} → {spy_dd.trough_on}"),
+        ("Worst round trip", round_trip_label(worst),
+         f"{session_of(worst.entered)} → {session_of(worst.exited)}" if worst else ""),
+        ("Average exposure", share(p.avg_exposure), "(equity − cash) ÷ equity at each close"),
+        ("Closed round trips", str(p.closed_round_trips),
+         f"test symbols excluded: {', '.join(sorted(TEST_SYMBOLS))}"),
         ("Sessions", str(p.sessions), f"NYSE sessions after the {p.start} close"),
     ]
     width = max(len(r[0]) for r in rows)
@@ -311,20 +328,20 @@ def render(p: Performance) -> str:
 
 def to_json(p: Performance) -> dict:
     def dd(d: Drawdown) -> dict:
-        return {"pct": str(d.pct.quantize(BP)), "peak_on": d.peak_on.isoformat(), "peak": str(d.peak),
+        return {"pct": str(d.pct.quantize(BASIS_POINT)), "peak_on": d.peak_on.isoformat(), "peak": str(d.peak),
                 "trough_on": d.trough_on.isoformat(), "trough": str(d.trough)}
-    t = p.worst_trade
+    t = p.worst_round_trip
     return {
         "start": p.start.isoformat(), "end": p.end.isoformat(), "fetched_on": p.fetched_on.isoformat(),
         "equity_start": str(p.equity_start), "equity_end": str(p.equity_end),
-        "bot_return": str(p.bot_return.quantize(BP)),
+        "bot_return": str(p.bot_return.quantize(BASIS_POINT)),
         "spy_start": str(p.spy_start), "spy_end": str(p.spy_end),
-        "spy_return": str(p.spy_return.quantize(BP)), "spy_price_return": str(p.spy_price_return.quantize(BP)),
+        "spy_return": str(p.spy_return.quantize(BASIS_POINT)), "spy_price_return": str(p.spy_price_return.quantize(BASIS_POINT)),
         "max_drawdown": dd(p.drawdown), "spy_max_drawdown": dd(p.spy_drawdown),
-        "worst_trade": None if t is None else {
+        "worst_round_trip": None if t is None else {
             "symbol": t.symbol, "entered": session_of(t.entered).isoformat(),
             "exited": session_of(t.exited).isoformat(), "pnl": str(t.pnl), "pnl_pct": str(t.pnl_pct)},
-        "closed_trades": p.closed_trades, "avg_exposure": str(p.avg_exposure.quantize(BP)),
+        "closed_round_trips": p.closed_round_trips, "avg_exposure": str(p.avg_exposure.quantize(BASIS_POINT)),
         "sessions": p.sessions, "test_symbols_excluded": sorted(TEST_SYMBOLS),
     }
 
@@ -348,7 +365,9 @@ def _bars(read: Callable[..., Any], cmd: str, end: date) -> list[dict]:
         page = read(cmd, BENCHMARK, PHASE_START.isoformat(), end.isoformat(), *([cursor] if cursor else []))
         if not isinstance(page, dict) or not isinstance(page.get("bars"), dict):
             raise RecordError(f"{cmd} response has no 'bars' object")
-        rows.extend(page["bars"].get(BENCHMARK, []))
+        if not isinstance(page["bars"].get(BENCHMARK), list):
+            raise RecordError(f"{cmd} page has no {BENCHMARK} bars")
+        rows.extend(page["bars"][BENCHMARK])
         cursor = page.get("next_page_token")
         if not cursor:
             return rows
@@ -385,18 +404,18 @@ def fetch(read: Callable[..., Any], now: datetime, data: Path | None = None) -> 
                    "response": {"raw": raw, "adjusted": adjusted}},
     }
     data.mkdir(parents=True, exist_ok=True)
-    staged = []
-    for name, doc in docs.items():     # write all three or none
-        fd, tmp = tempfile.mkstemp(dir=data, prefix=f".{name}.")
-        os.chmod(tmp, 0o644)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(doc, fh, indent=1, ensure_ascii=False)
-            fh.write("\n")
-        staged.append((tmp, data / name))
-    for tmp, final in staged:
-        os.replace(tmp, final)
-    load_records(data)                   # the fresh records must parse, or fail loudly now
-    return {"equity points": len(history.get("equity", [])), "activities": len(activities), "SPY bars": len(raw)}
+    # Stage all three beside the committed ones and prove they load and
+    # compute before any committed record is replaced.
+    with tempfile.TemporaryDirectory(dir=data, prefix=".fetch-") as staging:
+        stage = Path(staging)
+        for name, doc in docs.items():
+            (stage / name).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            (stage / name).chmod(0o644)
+        fresh = load_records(stage)
+        compute(fresh)
+        for name in docs:
+            os.replace(stage / name, data / name)
+    return {"equity points": len(fresh.equity), "activities": len(activities), "SPY bars": len(raw)}
 
 
 # --------------------------------------------------------------------------

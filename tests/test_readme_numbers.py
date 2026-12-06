@@ -160,8 +160,8 @@ def test_returns_block_states_the_gap_and_refuses_an_edge_claim_under_30_trades(
 
     assert "| From the 2026-04-27 close to | 2026-04-29 close | 2026-04-30 close |" in block
     assert "The bot beat SPY by 4.00 pp to 2026-04-29 and trailed SPY by 1.00 pp to 2026-04-30." in block
-    assert "With 0 closed trades, fewer than 30, neither figure supports a claim of edge either way." in block
-    assert "| Worst closed trade | none closed | none closed |" in block
+    assert "With 0 closed round trips, fewer than 30, neither figure supports a claim of edge either way." in block
+    assert "| Worst closed round trip | none closed | none closed |" in block
 
 
 def test_returns_block_turns_a_record_problem_into_a_source_error(monkeypatch):

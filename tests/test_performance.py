@@ -31,7 +31,7 @@ def test_committed_records_reproduce_research_0006(committed):
     assert perf.pct(p.bot_return) == "+3.28%" and perf.pct(p.spy_return) == "+7.04%"
     assert perf.pct(p.drawdown.pct) == "−10.32%" and p.drawdown.peak_on == date(2026, 6, 1)
     assert p.drawdown.peak == Decimal("114645.67")
-    assert (p.worst_trade.symbol, p.worst_trade.pnl, p.closed_trades) == ("NVDA", Decimal("-1823.96"), 15)
+    assert (p.worst_round_trip.symbol, p.worst_round_trip.pnl, p.closed_round_trips) == ("NVDA", Decimal("-1823.96"), 15)
     assert perf.pct(p.avg_exposure, "1") == "+62%"   # research 0006: 62% from the EOD log
 
 
@@ -44,7 +44,7 @@ def test_the_sep_18_broker_point_equals_the_rebuild_from_activities(committed):
 def test_committed_records_cover_every_session_from_the_phase_start(committed):
     p = perf.compute(committed)
     assert p.start == perf.PHASE_START and p.end == max(committed.spy)
-    assert p.sessions > 100 and p.closed_trades >= 15
+    assert p.sessions > 100 and p.closed_round_trips >= 15
 
 
 def test_cli_prints_the_headline_offline_with_no_credentials():
@@ -53,7 +53,7 @@ def test_cli_prints_the_headline_offline_with_no_credentials():
                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     out = json.loads(done.stdout)
-    assert (out["bot_return"], out["spy_return"], out["closed_trades"]) == ("0.0328", "0.0704", 15)
+    assert (out["bot_return"], out["spy_return"], out["closed_round_trips"]) == ("0.0328", "0.0704", 15)
 
 
 # ---- synthetic records ----------------------------------------------------
@@ -79,7 +79,7 @@ def test_return_drawdown_and_sessions_from_a_small_series():
     p = perf.compute(records())
     assert p.bot_return == Decimal("0.078") and p.spy_return == Decimal("0.03")
     assert (p.drawdown.peak_on, p.drawdown.trough_on, p.drawdown.pct) == (D[1], D[2], Decimal("-0.1"))
-    assert p.sessions == 4 and p.closed_trades == 0 and p.worst_trade is None
+    assert p.sessions == 4 and p.closed_round_trips == 0 and p.worst_round_trip is None
 
 
 def test_max_drawdown_is_zero_on_a_rising_series():
@@ -96,12 +96,12 @@ def test_exposure_is_equity_minus_rebuilt_cash_over_equity():
     assert p.avg_exposure == expected
 
 
-def test_worst_trade_excludes_test_symbols_and_partial_exits():
+def test_worst_round_trip_excludes_test_symbols_and_partial_exits():
     fills = [fill(1, D[1], "AAA", "buy", 10, 10), fill(2, D[2], "AAA", "sell", 10, 9),     # -10, closed
              fill(3, D[1], "F", "buy", 1, 100), fill(4, D[2], "F", "sell", 1, 1),          # test symbol
              fill(5, D[1], "BBB", "buy", 10, 10), fill(6, D[3], "BBB", "sell", 5, 5)]      # partial, still open
     p = perf.compute(records(fills=fills))
-    assert p.closed_trades == 1 and p.worst_trade.symbol == "AAA" and p.worst_trade.pnl == Decimal("-10")
+    assert p.closed_round_trips == 1 and p.worst_round_trip.symbol == "AAA" and p.worst_round_trip.pnl == Decimal("-10")
 
 
 def test_a_deposit_inside_the_window_is_an_error_not_a_return():
@@ -130,6 +130,12 @@ def test_spy_bars_that_stop_before_the_equity_history_are_an_error():
     assert perf.compute(records(spy=spy, fetched_on=D[4])).end == D[3]
 
 
+def test_an_end_that_is_not_a_session_is_an_error_not_a_crash():
+    with pytest.raises(perf.RecordError, match="end 2026-05-02 is not an NYSE session"):
+        perf.compute(records(), date(2026, 5, 2))   # a Saturday
+    assert perf.main(["--through", "2026-09-19"]) == perf.EXIT_RECORDS
+
+
 def test_an_end_outside_the_records_is_an_error():
     with pytest.raises(perf.RecordError, match="not after the phase start"):
         perf.compute(records(), D[0])
@@ -140,7 +146,7 @@ def test_an_end_outside_the_records_is_an_error():
 def test_formatting_uses_the_docs_minus_sign():
     assert perf.pct(Decimal("-0.10324")) == "−10.32%" and perf.pct(Decimal("0.0328")) == "+3.28%"
     assert perf.money(Decimal("-1823.96"), signed=True) == "−$1,823.96"
-    assert perf.pp(Decimal("-0.0376")) == "−3.76 pp"
+    assert perf.points(Decimal("-0.0376")) == "−3.76 pp"
 
 
 # ---- loading and fetching -------------------------------------------------
@@ -172,6 +178,19 @@ def test_fetch_writes_three_verbatim_records_that_load_back(tmp_path):
         doc = json.loads((tmp_path / name).read_text())
         assert doc["fetched_at"] == "2026-05-04T15:00:00Z" and "GET " in doc["source"]
     assert perf.compute(perf.load_records(tmp_path)).bot_return == Decimal("0.078")
+
+
+def test_a_fetch_that_does_not_load_leaves_the_committed_records_untouched(tmp_path):
+    perf.fetch(broker_reads([]), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path)
+    before = {f.name: f.read_bytes() for f in tmp_path.iterdir()}
+    good = broker_reads([])
+
+    def bad(*args):
+        out = good(*args)
+        return [{"id": "x", "activity_type": "JNLS"}] if args[0] == "activities-all" else out
+    with pytest.raises(perf.RecordError, match="unsupported activity type .JNLS."):
+        perf.fetch(bad, datetime(2026, 5, 5, 15, tzinfo=timezone.utc), tmp_path)
+    assert {f.name: f.read_bytes() for f in tmp_path.iterdir()} == before   # no staging dir left either
 
 
 def test_records_fetched_on_different_days_are_rejected(tmp_path):
