@@ -1,0 +1,40 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "OP",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "scripts/run_record.py:312@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (def start: writes a kind=run op=start event with run id, routine, trigger, code_sha, rulebook and command hashes and model_id to the state store via store.commit, intent=\"run-start\")",
+    "scripts/run_record.py:338@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (def finish: writes op=finish with outcome, actions, refusals, incidents, intents; store.commit intent=\"run-finish\")",
+    ".github/workflows/protection-monitor.yml:82@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (run_record.py start --routine protection-monitor), :103 (finish runs under if: always() && steps.run_start.outcome == 'success'), and a later step fails the job with exit 10 if start failed",
+    "$ python3 -I -c \"...fold(replay(Path('state/events.jsonl').read_text()))...\" -> 221 220 ['market-open-20261112T133336Z-668c3c']; Counter({'protection-monitor': 61, 'daily-summary': 41, 'pre-market': 40, 'market-open': 36, 'midday': 35, 'weekly-review': 8}); outcomes Counter({'no-trade': 142, 'refused': 34, 'incident': 28, 'actions': 16, None: 1})",
+    "state/events.jsonl:346@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (op=start for market-open-20261112T133336Z-668c3c with no matching finish; a fold of the store flags it, so the gap can be detected by machine)",
+    "4003c5e state: market-open-20261204T133316Z-6db8ca run-start [skip ci] / fa0f1a0 state: market-open-20261204T133316Z-6db8ca run-finish [skip ci]",
+    "$ grep -rln run_record routines .claude -> routines/{pre-market,market-open,midday,daily-summary,weekly-review}.md and .claude/commands/* all call run_record.py"
+   ],
+   "note": "All six scheduled routines and the protection monitor write start and finish events to the committed state store (state/events.jsonl), and a fold parses these records. 220 of 221 runs have both start and finish. The one start-only run (11-12 market-open) is visible as unfinished through the same parse, which is what makes the record machine-checkable. The records begin on 2026-10-12, when run_record.py was added in df39494. Earlier runs have no records, but the criterion asks whether the mechanism leaves a record for each run, and the current mechanism does."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "911d092a78286bb11480ad82219b13650ba05a64 fix(heartbeat): assess the session day when the cron fires past UTC midnight (#92). Body: \"The 22:45Z cron fired at 2026-09-30T01:34Z (run 36655781159). heartbeat.py took \\\"today\\\" from the UTC date, assessed 09-30 before anything had run, and emailed four false misses.\" Regression test at tests/test_heartbeat.py:94@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (test_cron_delayed_past_utc_midnight_still_assesses_the_session_day)",
+    "46265184aec25bf203499d171e35b2301f22f3ca dashboard: rebuild on main's tip and retry the publish push (#165). Body: \"...the workflow's push built on the triggering commit was rejected as non-fast-forward on the last two routine pushes and data.js stayed at 2026-10-12.\" Fix present at .github/workflows/dashboard.yml:50@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (fetch/reset to origin/main, rebuild, up to 5 attempts)",
+    "621c92a76600bd86b2241cfea6254d847b983dbb Reconcile: date each history point by its Eastern session, not stamp minus one day. Body: \"The 2026-11-27 early close (22:00Z same day) was shifted to 11-26, which SIP cannot price, so daily-summary stopped 11-30..12-06.\" Fix at risk_engine/accounting.py:126@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, test at tests/test_accounting.py:106@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "memory/WEEKLY-REVIEW.md:2336@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (incident write-up: \"Root cause: the 11/27 early-close portfolio-history point (stamped 22:00Z) was dated 11/26; fixed by PR #233 + PR #248\"). $ git log --oneline --grep='#233\\|#248' -> d482561 Merge pull request #248 ... fix/session-equity-eastern-date; fac240d Merge pull request #233",
+    "docs/PROJECT-STATUS.md:79@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (further write-up of a production incident with cause and fix: the 10-15 EOD bold value broke the PORTFOLIO regex and failed runs 38800828297/38800828500; this one names the failing commit f7bde99 but not the fixing commit)"
+   ],
+   "note": "This verdict counts a fix commit's message as an incident write-up. Each of the three commits names a live production failure, with a dated run or session, gives its root cause, and is itself the commit that fixed it. I checked that each fix exists at the graded SHA, and two of them (heartbeat, accounting) have regression tests. The third incident also has a separate write-up in memory/WEEKLY-REVIEW.md that states its root cause and names the fixing PRs (#233, #248), which resolve to merge commits fac240d and d482561. The verdict depends on that reading. If OP4 requires write-ups outside commit messages that name each fixing commit, only one qualifies and OP4 would be unmet. No dedicated incident-record directory exists."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "OP4 depends on counting commit messages as incident write-ups: only one write-up outside a commit message (WEEKLY-REVIEW.md:2336) both gives a root cause and names its fixing PRs, and there is no incident-record directory",
+  "OP2: run records start 2026-10-12, so earlier scheduled runs have none, and one 11-12 market-open run has a start but no finish"
+ ]
+}

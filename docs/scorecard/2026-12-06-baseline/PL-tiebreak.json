@@ -1,0 +1,44 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "PL",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "PL7",
+   "met": true,
+   "evidence": [
+    "$ shasum -a 256 memory/TRADING-STRATEGY.md -> 025e0702cb412f7066a806ac5175157d38e6129e3b66efa1d5d57a65e680b39c (matches the \"v1.3\" sha256 in docs/rulebook-pins.json, where \"active\": \"v1.3\")",
+    "scripts/strategy_version.py:121-124@8d548a53cd20ce6a3aa08e2deae1350e0db675ff if rulebook_sha256(text) != pinned sha -> 'RULEBOOK CHANGED without version bump'",
+    "scripts/strategy_version.py:159-161@8d548a53cd20ce6a3aa08e2deae1350e0db675ff main() returns 5 when binding.error",
+    "$ STRATEGY_VERSION=v1 python3 scripts/strategy_version.py; echo exit=$? -> 'STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned)' exit=0; then after `echo \"15. slipped\" >> memory/TRADING-STRATEGY.md` -> 'RULEBOOK CHANGED without version bump: approved v1.3 pinned 025e0702cb41, file is a8a67f281a63. ...' exit=5 (file restored afterwards with git checkout)",
+    "routines/market-open.md:24@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'python3 scripts/strategy_version.py || { bash scripts/email.sh ...; exit 1; }' (same at routines/midday.md:24)",
+    "scripts/submit_entry.py:100@8d548a53cd20ce6a3aa08e2deae1350e0db675ff binding = binding or bind(os.environ); scripts/submit_entry.py:158-159 if binding.error: refuse(\"version_binding_refused\", ...)",
+    "tests/test_strategy_version.py:56-58@8d548a53cd20ce6a3aa08e2deae1350e0db675ff test_edited_rulebook_without_bump_is_an_error asserts 'RULEBOOK CHANGED' in b.error",
+    "tests/test_submit_entry.py:233-238@8d548a53cd20ce6a3aa08e2deae1350e0db675ff test_unbound_runner_never_submits_an_entry asserts version_binding_refused and broker.submitted == []",
+    "$ uv run --frozen pytest -q tests/test_strategy_version.py tests/test_submit_entry.py -> '57 passed in 28.52s'"
+   ],
+   "note": "The rulebook is pinned by sha256 in docs/rulebook-pins.json. Any edit without a new pin makes the routine gate exit 5, which halts the market-open and midday routines, and bind() makes the mutation scripts refuse. I reproduced the mismatch and the halt by hand, and named tests cover the hash mismatch (test_strategy_version) and show that a binding error means nothing is submitted (test_submit_entry). One caveat: the pins file lives in the same repo as the rulebook, so the hash catches any edit to the rulebook alone, but not one that also rewrites the pin."
+  },
+  {
+   "id": "PL8",
+   "met": false,
+   "evidence": [
+    "scripts/run_record.py:63-65@8d548a53cd20ce6a3aa08e2deae1350e0db675ff START_FIELDS include rulebook_version, rulebook_sha256, rulebook_pinned, command_file, command_sha256, model_id, model_source",
+    "$ jq -s '[.[]|select(.op==\"start\" and .routine!=\"protection-monitor\")|{m:.model_id,s:.model_source,v:.rulebook_version,c:(.command_file!=null)}]|group_by(.)|map({k:.[0],n:length})' state/events.jsonl -> claude-opus-5/self-reported/v1.3: 11; claude-opus-5-5/self-reported/v1.3: 149",
+    "routines/market-open.md:24@8d548a53cd20ce6a3aa08e2deae1350e0db675ff strategy-version gate runs and exits before routines/market-open.md:111 'run_record.py start' (STEP 0b); same order in routines/midday.md:24 vs :110",
+    "1f4bcbf894032b537005f6ec508263f1ac8cd89e 'market-open no-trade 2026-10-16'; 7981ec632e00b65f2fe9671f68ee234abb670762 'midday scan 2026-10-16'",
+    "memory/TRADE-LOG.md:3813@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'No run record was started (the gate precedes STEP 0b).' (market-open 2026-10-16); memory/TRADE-LOG.md:3826 same text for midday 2026-10-16",
+    "$ jq -sr '[.[] | select(.op==\"start\" and .at[:10]==\"2026-10-16\") | \"\\(.routine) \\(.trigger) \\(.model_id)\"] | join(\"\\n\")' state/events.jsonl -> pre-market cloud claude-opus-5 / protection-monitor schedule null (x3) / daily-summary cloud claude-opus-5 / weekly-review cloud claude-opus-5 (no market-open or midday start)",
+    "tests/test_run_record.py:182-185@8d548a53cd20ce6a3aa08e2deae1350e0db675ff test_model_is_unexposed_when_neither_flag_nor_environment_names_it: a start is accepted with model_id None, source 'unexposed'"
+   ],
+   "note": "Every run_record start in the store does carry the model and the rulebook version. But at the graded SHA, the market-open and midday routines check the strategy version before they write a run record. So a model run that stops at that check leaves no structured record of its model or rulebook version. That happened on 2026-10-16: the market-open and midday runs happened (commits and TRADE-LOG entries exist) and have no start events. The recorder also accepts a run with no model named (model_source 'unexposed'). The criterion says each run, and the record shows runs that are missing, so it is unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "PL8: market-open and midday check the strategy version before writing a run record, so a run that stops there records no model or rulebook version (both 2026-10-16 runs are missing).",
+  "PL8: run_record.py accepts a start with model_id None (model_source 'unexposed'), so a run can be recorded without its model."
+ ]
+}

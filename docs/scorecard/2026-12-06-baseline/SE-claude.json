@@ -1,0 +1,94 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "SE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ which gitleaks trufflehog detect-secrets -> 'gitleaks not found' 'trufflehog not found' 'detect-secrets not found' (no scanner installed, so a pattern search was used)",
+    "$ git log --all -p | grep -nE '(AKIA[0-9A-Z]{16}|PK[A-Z0-9]{18}|AK[A-Z0-9]{18}|re_..._...|pplx-...|sk-...|ghp_...|github_pat_|xox[bp]-|-----BEGIN [A-Z ]*PRIVATE KEY|(API_KEY|SECRET_KEY|SECRET|TOKEN|PASSWORD)\\s*[=:]\\s*...{16,})' | grep -viE 'your_|_here|placeholder|example|\\$\\{|\\$\\(|secrets\\.' -> 5 hits, all false positives: '\"recovery_store_unavailable_position_unprotected\"', '[[ \"$GH_DISPATCH_TOKEN\" == github_pat_* ]]', 'assert not re.search(r\"(github_pat_|ghp_)\\w+\", text)'",
+    "$ git log --all --diff-filter=A --name-only --format= | grep -E '(^|/)\\.env($|\\.)' -> (no output): no .env file was ever committed"
+   ],
+   "note": "A pattern search over all 1270 commits of full history found no credential values. The only matches were string literals and guard code."
+  },
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "env.template:5@8d548a53cd20ce6a3aa08e2deae1350e0db675ff ALPACA_API_KEY=<your_alpaca_api_key_here> (secret vars hold placeholders only, also lines 6, 21, 25)",
+    "scripts/_env.sh:4@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'Precedence: PROCESS ENV WINS over .env.' (line 24 exports from the env file)",
+    "$ git check-ignore -v .env .env.drill -> '.gitignore:1:.env\t.env' '.gitignore:2:.env.*\t.env.drill'"
+   ],
+   "note": "Secrets are read from the process environment or a local .env file, and .env is git-ignored. The template's secret variables carry placeholders rather than real values. It does include a non-secret real EMAIL_TO address and endpoint URLs."
+  },
+  {
+   "id": "SE3",
+   "met": false,
+   "evidence": [
+    "$ ls .github/workflows -> dashboard.yml heartbeat.yml protection-monitor.yml tests.yml (none run a secret scanner; see .github/workflows/tests.yml:13-85@8d548a53cd20ce6a3aa08e2deae1350e0db675ff)",
+    "$ cat .pre-commit-config.yaml; git config --get core.hooksPath -> (no output, no pre-commit config or hooks path)",
+    "$ grep -rniE 'gitleaks|trufflehog|detect-secrets|secret.?scan' -l . -> docs/RUBRIC.md only"
+   ],
+   "note": "No secret scan runs automatically, either in CI or in a pre-commit hook."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ ls memory state -> memory/{BLOTTER.json,...,TRADE-LOG.md,WEEKLY-REVIEW.md} state/events.jsonl (run records live in state/events.jsonl per scripts/run_record.py)",
+    "$ git log --all -p -- state memory docs/audits | grep '^+' | grep -oE '(re_[A-Za-z0-9_]{15,}|PK[A-Z0-9]{18}\\b|AK[A-Z0-9]{18}\\b|pplx-[A-Za-z0-9]{15,}|[A-Z_]*(KEY|SECRET|TOKEN)[A-Z_]*=[^ \"]{6,}|Bearer [A-Za-z0-9._-]{10,}|APCA-API-[A-Z-]+: *[A-Za-z0-9]{8,})' -> (no output)",
+    "$ grep -rnE -i '(APCA-API-(KEY-ID|SECRET-KEY)|Authorization:|Bearer [A-Za-z0-9]|...)' memory state docs/dashboard docs/brain -> (no output)"
+   ],
+   "note": "The record directories and their full history mention credential variable names only (for example 'RESEND_API_KEY restricted (send-only)'). They contain no credential values and no auth headers."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@8d548a53cd20ce6a3aa08e2deae1350e0db675ff API=\"${ALPACA_ENDPOINT:-https://paper-api.alpaca.markets/v2}\"",
+    "scripts/alpaca.sh:39-42@8d548a53cd20ce6a3aa08e2deae1350e0db675ff refuses any endpoint != paper URL, exit 4",
+    "$ ALPACA_ENDPOINT=https://api.alpaca.markets/v2 ALPACA_API_KEY=x ALPACA_SECRET_KEY=y bash scripts/alpaca.sh account -> 'REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2). This deployment is paper-only; no live override is supported.' rc=4",
+    "scripts/heartbeat.py:216-217@8d548a53cd20ce6a3aa08e2deae1350e0db675ff the direct Python path also refuses a non-paper endpoint"
+   ],
+   "note": "Broker access defaults to paper and refuses live endpoints outright. This is stricter than the criterion, which allows live when explicitly configured. Every broker-calling path found (alpaca.sh, heartbeat.py, validate_order.py) guards the endpoint."
+  },
+  {
+   "id": "SE6",
+   "met": false,
+   "evidence": [
+    "$ grep -rniE 'injection|exfiltrat|untrusted|attack|threat' . --include='*.md' (excluding RUBRIC/.git) -> only market commentary hits (memory/RESEARCH-LOG.md, memory/TRADE-LOG.md) and docs/DRILLS.md:20 'Fault injection'",
+    "$ grep -rliE 'threat|prompt injection|untrusted' docs ARCHITECTURE.md README.md CONTEXT.md -> docs/RUBRIC.md only"
+   ],
+   "note": "No written threat analysis exists covering untrusted web/news input, broker tool access and email egress, with mitigations for each."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ uv export --frozen --all-extras --no-hashes --no-emit-project -> iniconfig==2.3.0 packaging==26.3 pluggy==1.6.0 psycopg==3.3.4 psycopg-binary==3.3.4 pygments==2.20.0 pytest==9.1.1 typing-extensions==4.16.0 ...",
+    "$ uvx pip-audit -r req.txt --no-deps --disable-pip -> 'No known vulnerabilities found'",
+    "dispatcher/package.json@8d548a53cd20ce6a3aa08e2deae1350e0db675ff declares no dependencies"
+   ],
+   "note": "pip-audit over the dependencies locked in uv.lock (all extras) reports no known vulnerabilities. The Node dispatcher has no dependencies."
+  },
+  {
+   "id": "SE8",
+   "met": false,
+   "evidence": [
+    "$ cat -n .github/workflows/tests.yml -> lines 1-85 contain no 'permissions:' key (on: at line 7, jobs: at line 13)",
+    "dashboard.yml:15@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, heartbeat.yml:28@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, protection-monitor.yml:49@8d548a53cd20ce6a3aa08e2deae1350e0db675ff declare permissions"
+   ],
+   "note": "Three of four workflows declare a permissions block, but tests.yml declares none, so it inherits the default token permissions."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "SE3 (B): add an automatic secret scan, such as a gitleaks job in tests.yml over the full history or a pre-commit hook. This lifts the grade to B by itself.",
+  "SE8 (A): add an explicit least-privilege 'permissions: contents: read' block to .github/workflows/tests.yml.",
+  "SE6 (A): write a threat analysis of the LLM's exposure covering untrusted web/news input (prompt injection), broker tool access and email egress, with a mitigation for each."
+ ]
+}

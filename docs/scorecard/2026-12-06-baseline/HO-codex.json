@@ -1,0 +1,99 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "HO",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:115@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ rg -n 'May \\||Apr 27 to Jun 30' docs/research/0006-paper-results-reconciliation.md -> 68:| May | +10.57% | +5.28% | +11.88% | +5.76% |\n78:| Apr 27 to Jun 30 | Single names (AMD, NVDA, PLTR, XOM, MU, AVGO, MSFT, GOOGL) | +7.45% | +4.67% |"
+   ],
+   "note": "The assessment labels +7.5% versus +4.7% as May performance. Its cited source assigns those rounded figures to April 27–June 30 and gives different returns for May."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/audits/2026-09-17/REPORT.md:51@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/audits/2026-09-17/metrics.json:4@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/audits/2026-09-17/metrics.json:13@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/research/0006-paper-results-reconciliation.md:57@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The September audit reports a +2.83% portfolio return through September 16, while its benchmark ends September 11. The later results table also leaves SPY blank for the portfolio’s −6.28% rolling 20-session return ending June 30."
+  },
+  {
+   "id": "HO3",
+   "met": false,
+   "evidence": [
+    "$ python3 -c 'import json; from decimal import Decimal as D; from risk_engine.accounting import parse_activities,cash_after,holdings_after; f,c=parse_activities(json.load(open(\"tests/fixtures/activities_through_2026-09-18.json\"))); p=dict(XLB=D(\"49.99\"),XLE=D(\"64.31\"),XLK=D(\"189.60\"),XLP=D(\"82.80\")); v=cash_after(f,c)+sum(q*p[s] for s,q in holdings_after(f).items()); base=sum(x.amount for x in c if x.kind==\"JNLC\"); print(f\"{base:.2f} -> {v:.2f} ({(v/base-1)*100:+.2f}%)\")' -> 100000.00 -> 103282.35 (+3.28%)",
+    "tests/test_accounting.py:135@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/build_dashboard_data.py:156@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_accounting.py:109@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/dashboard/data.js:159@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The September headline reproduces from committed broker activities and four closing prices. The published equity curve uses trade-log snapshots, and its November 27 value of $101,502.18 differs from the $101,479.03 broker-history point preserved in the accounting test."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:110@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/research/0006-paper-results-reconciliation.md:55@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ jq -r '[.round_trips[] | select(.symbol != \"F\" and .exited[:10] <= \"2026-09-18\")] | [length, (min_by(.pnl_pct|tonumber) | .symbol, .pnl, .pnl_pct)] | @tsv' memory/BLOTTER.json -> 15\tNVDA\t-1823.96\t-9.23",
+    "docs/dashboard/index.html:249@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/dashboard/index.html:293@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The September assessment states the worst trade loss, which the blotter confirms as NVDA at −9.23%. The audit reports a −10.32% maximum closing drawdown beside the +3.28% return, and the dashboard computes peak-to-trough drawdown for its displayed period."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:60@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ python3 -c 'from scripts import build_dashboard_data as b; from statistics import mean,median; x=[100-s[\"cash\"] for s in b.parse_trade_log(b.TRADE_LOG.read_text()) if \"2026-04-27\"<=s[\"d\"]<=\"2026-09-18\"]; print(f\"{len(x)} snapshots, mean {mean(x):.2f}%, median {median(x):.2f}%\")' -> 99 snapshots, mean 62.01%, median 76.90%"
+   ],
+   "note": "The audit states 62% average exposure and 77% median exposure. Both reproduce from the available EOD cash percentages over the audit period, including the starting baseline."
+  },
+  {
+   "id": "HO6",
+   "met": false,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:135@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/research/0006-paper-results-reconciliation.md:61@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The audit reports a hypothetical 1.11% forgone return from investing the shortfall below an 80% deployment target in SPY. It specifies the target used for that result but gives no count of configurations tried."
+  },
+  {
+   "id": "HO7",
+   "met": false,
+   "evidence": [
+    "memory/WEEKLY-REVIEW.md:672@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/STRATEGY-ASSESSMENT.md:15@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ jq -r '[.round_trips[] | select(.symbol != \"F\" and .exited[:10] <= \"2026-07-03\")] | length' memory/BLOTTER.json -> 13"
+   ],
+   "note": "The July 3 review calls a one-week benchmark beat “real deployed alpha.” Only 13 non-test trades had closed across the entire account by that date, below the required 30."
+  },
+  {
+   "id": "HO8",
+   "met": false,
+   "evidence": [
+    "$ python3 scripts/build_dashboard_data.py --check -> OK: data.js reproduces committed values",
+    "scripts/build_dashboard_data.py:509@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/build_dashboard_data.py:518@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/dashboard/data.js:263@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/research/0006-paper-results-reconciliation.md:53@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The dashboard rebuild passes, but the builder copies the September headline of +3.28% versus +7.04% from a string literal. The check would reproduce that text even if the underlying returns changed."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "HO1 — Correct the May attribution and attach a verified start date, end date, and source to each published performance figure.",
+  "HO2 — Supply the SPY return for each reported portfolio-return window, including the September 16 audit endpoint and the 20 sessions ending June 30.",
+  "HO3 — Commit the dated broker equity series and use it to reproduce the published return and drawdown offline, with log snapshots identified separately."
+ ]
+}

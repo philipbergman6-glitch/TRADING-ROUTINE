@@ -1,0 +1,40 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "HO",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO3",
+   "met": false,
+   "evidence": [
+    "$ python3 -I -c '...parse_activities/cash_after/holdings_after on tests/fixtures/activities_through_2026-09-18.json, closes XLB 49.99 XLE 64.31 XLK 189.60 XLP 82.80...' -> 100000.00 -> 103282.35 (+3.28%)",
+    "$ python3 -I -c '...Counter(activity_type)...' -> 129 Counter({'FILL': 104, 'FEE': 24, 'JNLC': 1}); keys ['id', 'activity_type', 'date', 'net_amount']",
+    "tests/test_accounting.py:135-138@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (the Sep 18 closes and the broker equity 103282.35 are literals typed into the test, not committed broker records)",
+    "scripts/build_dashboard_data.py:3-8@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (dashboard EQ series parsed from memory/TRADE-LOG.md EOD snapshots)",
+    "docs/dashboard/index.html:278@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (dashboard badge reads 'BROKER UNVERIFIED')",
+    "docs/dashboard/index.html:289-291@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (headline KPIs equity/phase P&L computed from the log-derived EQ series)",
+    "docs/dashboard/data.js:159@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (latest figure 2026-12-04 v:101078.12, from the trade log)",
+    "$ git ls-files | grep -iE 'equity|history|bars|closes' -> no committed broker portfolio-history or price-bar records (only reconcile_equity.py, its test and ADR 0008)"
+   ],
+   "note": "The Sep 18 +3.28% figure does rebuild from committed broker activity records, but the closing prices and the broker equity it's checked against are literals typed into a test, and no broker equity or portfolio-history records are committed. The live headline figures (dashboard equity and phase P&L to 2026-12-04) come from the agent-written TRADE-LOG and are labelled BROKER UNVERIFIED, so a grader can't recompute them from broker records."
+  },
+  {
+   "id": "HO6",
+   "met": false,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:135-137@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (counterfactual: 'Applying the shortfall from an 80% target to SPY's daily return, the forgone return is 1.11% of equity'; no count of configurations tried)",
+    "docs/research/0006-paper-results-reconciliation.md:61@8d548a53cd20ce6a3aa08e2deae1350e0db675ff ('Exposure-matched SPY (SPY × prior-day invested fraction) | | +4.56%', a simulated portfolio figure with no count of configurations tried)",
+    "docs/STRATEGY-ASSESSMENT.md:44@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (same +4.56% simulated figure, again with no count of configurations tried)",
+    "$ grep -rn \"1\\.11\\|cash drag\\|configuration\" docs/STRATEGY-ASSESSMENT.md docs/research/0006-paper-results-reconciliation.md docs/PAPER-EXPERIMENT.md -> no line states a number of configurations tried"
+   ],
+   "note": "Simulated figures do appear: the 1.11% cash-drag counterfactual and the +4.56% exposure-matched SPY. Each names the setting it used (an 80% target; prior-day invested fraction) but never says how many configurations were tried. Naming the one setting used is not the same as stating how many were tried."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "HO3: commit broker portfolio-history (equity) and the closing-price records, and make the dashboard headline rebuild from them with one command, not from TRADE-LOG.md",
+  "HO6: next to the 1.11% cash-drag and +4.56% exposure-matched figures, state how many configurations or targets were tried (for example 'one configuration, chosen in advance')"
+ ]
+}

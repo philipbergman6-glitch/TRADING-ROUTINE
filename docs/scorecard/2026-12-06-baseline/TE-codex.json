@@ -1,0 +1,97 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "TE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PWD/.venv/bin:$PATH\" HOME=\"$HOME\" TMPDIR=/private/tmp LC_ALL=C .venv/bin/python -m pytest -q -m 'not integration' → 1026 passed, 21 deselected in 176.65s (0:02:56)"
+   ],
+   "note": "After installing the locked dependencies in the clean checkout, the documented offline command passed without credentials."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/coverage json --include='*/risk_engine/*' -o /private/tmp/te-8d548a5.p6JamD/risk.json → Wrote JSON report to /private/tmp/te-8d548a5.p6JamD/risk.json",
+    "$ jq -c '[.totals.percent_statements_covered, .totals.percent_branches_covered]' /private/tmp/te-8d548a5.p6JamD/risk.json → [93.5226264418811,83.91304347826087]"
+   ],
+   "note": "The tests covered 1,054 of 1,127 executable lines across all ten risk_engine modules, exceeding 70%."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:125@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — inverted the paper-account check. $ python -B -m pytest -q --tb=no tests/test_risk_engine.py::test_live_account_is_refused → FAILED tests/test_risk_engine.py::test_live_account_is_refused - assert not V...",
+    "risk_engine/engine.py:198@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — changed the sell-quantity comparison from > to <=. $ python -B -m pytest -q --tb=no tests/test_risk_engine.py::test_selling_more_than_held_is_refused → FAILED tests/test_risk_engine.py::test_selling_more_than_held_is_refused - As...",
+    "risk_engine/engine.py:298@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — changed the available-cash comparison from > to <=. $ python -B -m pytest -q --tb=no tests/test_risk_engine.py::test_order_exceeding_cash_is_refused → FAILED tests/test_risk_engine.py::test_order_exceeding_cash_is_refused - asse..."
+   ],
+   "note": "I chose one account check, one sell check, and one buy check. Each inversion independently failed the suite in a disposable checkout, and I restored the original check before applying the next."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "621c92a76600bd86b2241cfea6254d847b983dbb — “day) was shifted to 11-26, which SIP cannot price, so daily-summary stopped”. The added test feeds the early-close timestamp to session_equity and asserts November 27. tests/test_accounting.py:108@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "da3cb052b734982db2186df5d7f2847633a526a9 — “regex rejected: dashboard-data and tests failed on f7bde99, the heartbeat”. The added test parses the bolded portfolio values from the October 15 snapshot and asserts the resulting values. tests/test_build_dashboard_data.py:48@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "4a66583980ea929ea95b74e1c60c2251b9b9815b — “(#103) the heartbeat saw zero protection-monitor runs every day. Runs are now”. The added test replays the recorded October 12 workflow response and asserts the exact live check timestamp. tests/test_heartbeat.py:184@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ .venv/bin/python -m pytest -q tests/test_accounting.py::test_session_equity_dates_the_black_friday_early_close_point_to_its_own_session tests/test_build_dashboard_data.py::test_portfolio_line_tolerates_bold_wrapped_values tests/test_heartbeat.py::test_recorded_2026_10_12_counts_the_one_live_run_after_the_close → 3 passed in 0.07s"
+   ],
+   "note": "The first two regression tests reproduced the reported failures against their respective parent commits. On the third incident’s recorded input, the parent heartbeat counted zero checks and the fixed revision counted the 21:38:36 UTC check."
+  },
+  {
+   "id": "TE5",
+   "met": false,
+   "evidence": [
+    "$ jq -c '.totals | {covered_lines,num_statements,covered_branches,num_branches}' /private/tmp/te-8d548a5.p6JamD/risk.json → {\"covered_lines\":1054,\"num_statements\":1127,\"covered_branches\":386,\"num_branches\":460}",
+    "$ jq -c '.totals | {covered_lines,num_statements,covered_branches,num_branches}' /private/tmp/te-8d548a5.p6JamD/python.json → {\"covered_lines\":4518,\"num_statements\":5134,\"covered_branches\":1476,\"num_branches\":1810}"
+   ],
+   "note": "Risk-engine branch coverage was 83.91%, below the required 90%. Python line coverage across risk_engine, ledger, and scripts was 88.00%. That measurement excludes other languages."
+  },
+  {
+   "id": "TE6",
+   "met": false,
+   "evidence": [
+    "$ .venv/bin/python -m pytest --collect-only -q -m golden → tests/test_build_brain_index.py::test_golden_reproduces_committed_index_json\ntests/test_build_brain_index.py::test_golden_reproduces_committed_index_md\ntests/test_build_dashboard_data.py::test_golden_reproduces_committed_data_js",
+    "$ git ls-files tests/fixtures → tests/fixtures/actions_runs_2026-10-07_and_12.json\ntests/fixtures/activities_through_2026-09-18.json",
+    "tests/test_risk_engine.py:41@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The golden tests compare generated dashboard and index files. I found synthetic engine proposals and recorded operational fixtures, but no offline replay of 20 recorded LLM proposals with verdict and rule assertions."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m pytest -q -rs --basetemp=/private/tmp/te-8d548a5.p6JamD/withdb1 --junitxml=/private/tmp/te-8d548a5.p6JamD/withdb1.xml → 1047 passed in 228.60s (0:03:48)",
+    "$ .venv/bin/python -m pytest -q -rs --basetemp=/private/tmp/te-8d548a5.p6JamD/withdb2 --junitxml=/private/tmp/te-8d548a5.p6JamD/withdb2.xml → 1047 passed in 186.00s (0:03:06)",
+    "$ node --test dispatcher/worker.test.js → # pass 19\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0",
+    "tests/test_ledger.py:25@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_ledger.py:31@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_t4_ledger_live_path.py:626@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "Two consecutive full runs against an isolated PGlite PostgreSQL instance had identical outcomes for every Python and Node test ID. All three Python skip declarations give explicit reasons, and I found no xfail declarations."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "risk_engine/versions.py:154@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/engine.py:426@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_versions.py:90@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "After widening only the v2 fixed-stop lower limit from 6.50% to 6.49% in a disposable checkout: $ python -B -m pytest -q -m 'not integration' --basetemp=/private/tmp/te-8d548a5.p6JamD/boundtests → 1026 passed, 21 deselected in 240.50s (0:04:00)"
+   ],
+   "note": "The v2 entry-stop tests accept the 6.50% endpoint, but the suite still passed when the engine also accepted 6.49%. That one-basis-point change demonstrates a missing just-outside assertion."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "TE5 blocks a B. Cover at least 28 additional risk-engine branch outcomes to reach 414 of 460, and verify the 70% whole-codebase line floor.",
+  "TE6 needs an offline replay of at least 20 recorded LLM proposals through the real engine, asserting approval or refusal and the expected rule for each refusal.",
+  "TE8 needs at-limit, just-inside, and just-outside assertions for every numeric threshold. For the v2 lower fixed-stop limit, assert refusal at 6.49% and acceptance at 6.50% and 6.51%."
+ ]
+}

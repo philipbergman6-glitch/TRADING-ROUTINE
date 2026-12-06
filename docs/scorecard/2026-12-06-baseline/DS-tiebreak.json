@@ -1,0 +1,37 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "DS",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS7",
+   "met": false,
+   "evidence": [
+    "$ ls scripts | grep -iE 'demo|replay' -> no output (scripts/ has no demo or replay entry point)",
+    "$ grep -rniE 'demo|replay' README.md ARCHITECTURE.md docs/*.md -> no demo described; hits are state-store replay (ARCHITECTURE.md:69, :87), drills, and the rubric itself",
+    "docs/brain/README.md:28@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" python3 -I scripts/build_brain_index.py --refusals 2026-10 -> '2026-10-12T21:38:31+00:00  protection-monitor  XLP  XLP: HOLD fixed 79.91: stop_never_lowered: stop may never move down: 79.91 -> 75.92238' ... '2026-10-13T20:16:13+00:00  daily-summary  MPC  STRATEGY_VERSION is unset; the approved version is v1.3: set STRATEGY_VERSION=v1' ... '2026-10-21T13:45:46+00:00  market-open  TMO  BUY TMO 15 skipped: no verified live print (IEX quote 1.9-5.5% wide 13:34-13:45 UTC)'"
+   ],
+   "note": "The only candidate, `build_brain_index.py --refusals`, does run offline in one command with no credentials, but it is a query over the refusal log, not a demo. It prints only refusals and never shows an allowed proposal. Many of its rows are monitor holds, a missing env var, or skipped buys rather than model proposals, and many name no rule. No doc presents it as a demo or says what a demo's output should be."
+  },
+  {
+   "id": "DS9",
+   "met": false,
+   "evidence": [
+    "$ grep -rniE 'prompt to code|prose to code|from prose|graduat|history of|how we got|timeline|was prose' README.md ARCHITECTURE.md CONTEXT.md docs (excluding RUBRIC) -> only ARCHITECTURE.md:249 ('Add the field and this rule graduates into the engine.', future tense) plus unrelated hits",
+    "ARCHITECTURE.md:247@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/STRATEGY-SPEC.md:106@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "295d3f027a74832b314ebad42500b8fca0f032b8 — 'there too. Spec row 14 moves from Advisory to Engine.'",
+    "$ grep -rniE 'mechanis|advisory to engine|was advisory|moved? from (advisory|prompt)' README.md ARCHITECTURE.md docs/PROJECT-STATUS.md docs/STRATEGY-ASSESSMENT.md docs/adr -> no narrative of rule migration (hits are ARCHITECTURE.md:238/247 on unenforced rules, ADR 0002:27 on stop mechanism)"
+   ],
+   "note": "Single commits record individual moves (e.g. 295d3f0 moves rule 14 from Advisory to Engine), and STRATEGY-SPEC gives each rule's current class. But no doc tells the history of how and why rules moved from prompt to code with each step linked to a commit or incident. ARCHITECTURE.md:247-249 still describes the sector-exit rule as not computable, while STRATEGY-SPEC row 10 classes it as Script. The criterion asks for a story told in the docs, and commit messages scattered through git log do not meet that."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "DS7: add one offline demo command (e.g. scripts/demo.py) that replays recorded model proposals through the real engine and prints allowed/refused with the rule id and reason, and document its expected output in the README",
+  "DS9: write a decision-history doc tracing each rule's move from prompt to engine/script (e.g. rule 14 via 295d3f0, rule 12 via 026421a, midday trail via 8d7ea1e), each step linked to its commit or incident, and link it from the README"
+ ]
+}

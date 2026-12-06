@@ -1,0 +1,105 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "PL",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "PL1",
+   "met": true,
+   "evidence": [
+    "$ git ls-files routines .claude -> routines/{pre-market,market-open,midday,daily-summary,weekly-review}.md, .claude/commands/*.md (tracked)",
+    "routines/README.md:15@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'STEP B — Read routines/<name>.md IN FULL, then execute it exactly.'",
+    "routines/README.md:21@8d548a53cd20ce6a3aa08e2deae1350e0db675ff cron table maps each schedule to a named file",
+    "$ python3 -I -c '<count run starts in state/events.jsonl by (routine, command_file)>' -> ('pre-market','routines/pre-market.md'): 40, ('daily-summary','routines/daily-summary.md'): 39, ('market-open','routines/market-open.md'): 36, ('midday','routines/midday.md'): 35, ('weekly-review','routines/weekly-review.md'): 8, ('protection-monitor','.github/workflows/protection-monitor.yml'): 61"
+   ],
+   "note": "The prompts are version-controlled markdown files. The cloud schedules sit outside the repo, but the committed run records show every scheduled run recording the named prompt file it ran."
+  },
+  {
+   "id": "PL2",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:4@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'set -euo pipefail'",
+    "scripts/alpaca.sh:115-134@8d548a53cd20ce6a3aa08e2deae1350e0db675ff mutating subcommands (order|close|close-all|cancel|cancel-all) refuse without ALPACA_RISK_OK=1 and then run validate_mutation.py on the exact body before transport",
+    "routines/market-open.md:267@8d548a53cd20ce6a3aa08e2deae1350e0db675ff buys via scripts/submit_entry.py ('the ONLY sanctioned buy path'); routines/midday.md:235 closes via close_position.py; routines/midday.md:157,203,286 stop changes via replace_stop.py",
+    "$ uv run --frozen pytest -q tests/test_broker_boundary.py tests/test_mutation_validation.py -> 33 passed in 7.22s (incl. test_changed_quantity_never_reaches_post, test_naked_buy_never_reaches_post)",
+    "$ grep -rn alpaca.markets scripts | grep -v alpaca.sh -> only a read-only GET /calendar in heartbeat.py and endpoint checks; no other broker mutation path"
+   ],
+   "note": "Every mutation in the prompts goes through the gate scripts. The ledger template's raw `ALPACA_RISK_OK=1 bash scripts/alpaca.sh order` call (routines/market-open.md:60) is still validated against its exact payload by the wrapper's own gate."
+  },
+  {
+   "id": "PL3",
+   "met": true,
+   "evidence": [
+    "scripts/validate_order.py:288-297@8d548a53cd20ce6a3aa08e2deae1350e0db675ff CLI args parsed into OrderProposal before validate_order()",
+    "risk_engine/models.py:247-258@8d548a53cd20ce6a3aa08e2deae1350e0db675ff OrderProposal.__post_init__ rejects non-positive, fractional and float values and empty symbols",
+    "tests/test_risk_engine.py:342-363@8d548a53cd20ce6a3aa08e2deae1350e0db675ff test_float_money_is_refused_outright, test_zero/negative_quantity_is_refused, test_fractional_shares_are_refused, test_empty_symbol_is_refused",
+    "tests/test_broker_boundary.py:97@8d548a53cd20ce6a3aa08e2deae1350e0db675ff test_naked_buy_never_reaches_post (malformed, non-OTO body refused, exit 3)"
+   ],
+   "note": "The model's proposal reaches the engine only as a validated, typed OrderProposal or an exact broker body checked by validate_mutation. Tests show malformed proposals are refused."
+  },
+  {
+   "id": "PL4",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:126-136@8d548a53cd20ce6a3aa08e2deae1350e0db675ff V1: max_positions=6, max_position_pct=20, max_trades_per_week=3, max_deployment_pct=85, min_stop_distance_pct=3, trail_ladder ((20,5),(15,7))",
+    "docs/rulebook-pins.json active v1.3 -> engine v1 (strategy_version.engine_version)",
+    "routines/market-open.md:214-215@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'max 20% size, max 3 trades/week, sufficient cash, 85% deployment ceiling'",
+    "routines/midday.md:192@8d548a53cd20ce6a3aa08e2deae1350e0db675ff '9.5–10.5% band, 3% minimum'; routines/midday.md:257-259 ladder deferred to engine",
+    "memory/TRADING-STRATEGY.md:25-45@8d548a53cd20ce6a3aa08e2deae1350e0db675ff '75-85% deployed', '5-6 positions, max 20% each', '7% at +15%, 5% at +20%', 'within 3%', 'Max 3 new trades per week'; .claude/commands/conviction.md:48-49 same values",
+    "$ uv run --frozen python -c '<required_trail_percent(g, V1)>' -> 14.99:10, 15:7, 19.99:7, 20:5, 25:5"
+   ],
+   "note": "Sample, chosen as the engine-enforced numeric rules in STRATEGY-SPEC 2.1: rule 2 upper bound (85%), rule 3 (6 positions, 20%), rule 6 ladder, rule 7 (3%), rule 8 (3 per week). A grep over every file in routines/, .claude/commands/ and the rulebook found no contradicting threshold."
+  },
+  {
+   "id": "PL5",
+   "met": true,
+   "evidence": [
+    "memory/RESEARCH-LOG.md:8722@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 2026-10-22 pre-market proposal: TMO 15 sh, stop $624.64, validate_order APPROVED",
+    "memory/TRADE-LOG.md:4022@8d548a53cd20ce6a3aa08e2deae1350e0db675ff market-open validate_order TMO 15 @697.61 stop 627.85 -> exit 0; submit_entry exit 0, filled 15 @ $696.57",
+    "state/events.jsonl:107,108,111@8d548a53cd20ce6a3aa08e2deae1350e0db675ff intent en-20261022-TMO recorded -> acknowledged -> filled filled_qty 15",
+    "state/events.jsonl:112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff trail conversion refused 'stop_never_lowered: 627.85 -> 624.654'",
+    "state/events.jsonl:114@8d548a53cd20ce6a3aa08e2deae1350e0db675ff run finish actions ['BUY TMO 15 @ 696.57 OTO (fixed stop 627.85)'], refusals ['replace_stop TMO trail conversion: stop_never_lowered']"
+   ],
+   "note": "Sampled day 2026-10-22, the first entry day in the state store that had both an approval and a refusal. The proposal, the engine verdicts and the broker outcome all trace through committed records."
+  },
+  {
+   "id": "PL6",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -i -E 'golden|replay|proposal' -> (no output)",
+    "$ grep -rn -i golden tests scripts docs | grep -v RUBRIC -> only tests/test_build_brain_index.py and tests/test_build_dashboard_data.py (index/data.js reproduction, not LLM proposals)",
+    "$ ls tests/fixtures -> actions_runs_2026-10-07_and_12.json, activities_through_2026-09-18.json"
+   ],
+   "note": "There is no golden set of recorded LLM proposals replayed through the engine (TE6), so no case can cite the run it was recorded from."
+  },
+  {
+   "id": "PL7",
+   "met": true,
+   "evidence": [
+    "$ shasum -a 256 memory/TRADING-STRATEGY.md -> 025e0702cb412f7066a806ac5175157d38e6129e3b66efa1d5d57a65e680b39c (equals docs/rulebook-pins.json v1.3 sha256)",
+    "scripts/strategy_version.py:114-125@8d548a53cd20ce6a3aa08e2deae1350e0db675ff hash mismatch -> 'RULEBOOK CHANGED without version bump'; main() exits 5",
+    "routines/market-open.md:24@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'python3 scripts/strategy_version.py || { ...email...; exit 1; }'",
+    "scripts/submit_entry.py:88, replace_stop.py:76, close_position.py:87, validate_mutation.py:39, protection_monitor.py:68 import bind()",
+    "tests/test_strategy_version.py:56@8d548a53cd20ce6a3aa08e2deae1350e0db675ff test_edited_rulebook_without_bump_is_an_error; tests/test_submit_entry.py:233 test_unbound_runner_never_submits_an_entry (broker.submitted == [])",
+    "$ uv run --frozen pytest -q tests/test_strategy_version.py -> 28 passed"
+   ],
+   "note": "The rulebook is pinned by sha256. On a mismatch the routine gate halts the run and every mutation path refuses; only stop restoration is allowed through."
+  },
+  {
+   "id": "PL8",
+   "met": true,
+   "evidence": [
+    "scripts/run_record.py:60-62@8d548a53cd20ce6a3aa08e2deae1350e0db675ff START_FIELDS include rulebook_version, rulebook_sha256, command_file, command_sha256, model_id, model_source",
+    "routines/market-open.md:111-112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff 'run_record.py start --routine market-open --trigger cloud --command-file routines/market-open.md --model ...' (likewise pre-market:34, midday:110, daily-summary:32, weekly-review:32)",
+    "$ python3 -I -c '<count run starts by model and rulebook>' -> models {('claude-opus-5-5','self-reported'):149, ('claude-opus-5','self-reported'):11, (None,'not-applicable'):61 [protection-monitor, no LLM]}; rulebook {('v1.3', True): 221}"
+   ],
+   "note": "Every run start since run records began (2026-10-12) records the model and the rulebook version and hash. Runs before 2026-10-12 are unprovenanced, as run_record.py itself states."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "PL6: build a golden set of at least 20 real model proposals, taken from the committed RESEARCH-LOG, TRADE-LOG and run records, and replay it offline through the engine. Each case should cite the dated run id or incident it came from."
+ ]
+}
