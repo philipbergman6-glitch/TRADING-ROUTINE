@@ -5380,3 +5380,21 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Stops:** DUK 10% trail $119.592 (9.41% cushion; hwm $132.88) · JPM 10% trail $296.919 (6.99%) · LLY 10% trail $1,327.725 (7.31%) · TMO 10% trail $654.804 (6.54%) · WMT 10% trail $119.871 (5.85%) · XLP 10% trail $84.375 (9.05%; hwm $93.75).
 
 **Live state (17:05 UTC):** equity $101,227.99, cash $16,179.54, LMV $85,048.45 → deployed **84.02%** (in band); 6 positions. EOD snapshot still stale (last 2026-11-27) — open issue from market-open.
+
+---
+
+### Dec 04 — EOD Snapshot (Day 159, Friday)
+**Portfolio:** $101,078.12 | **Cash:** $16,179.54 (16.01%) | **Day P&L:** +$800.91 (+0.80%) | **Phase P&L:** +$1,078.12 (+1.08%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $132.17 | +0.62% | +$183.40 (+2.02%) | $119.592 (10% trail GTC, hwm $132.88) |
+| JPM | 30 | $326.3133 | $317.85 | -0.95% | -$253.90 (-2.59%) | $296.919 (10% trail GTC, hwm $329.91) |
+| LLY | 10 | $1,400.98 | $1,424.07 | +2.38% | +$230.90 (+1.65%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | 15 | $696.57 | $705.92 | +1.64% | +$140.25 (+1.34%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | 143 | $127.2073 | $126.76 | +0.57% | -$63.96 (-0.35%) | $119.871 (10% trail GTC, hwm $133.19) |
+| XLP | 250 | $83.76 | $92.62 | +1.00% | +$2,215.00 (+10.58%) | $84.375 (10% trail GTC, hwm $93.75) |
+
+**Trades today:** none. **Week trades: 0/3** entries (week of 11/30). Blotter and TRADE-LOG agree.
+
+**Notes:** Backfill written Sun 2026-12-06 by a local daily-summary run: no session has traded since the 12/04 close, so broker equity, positions and SIP closes are the 12/04 close values. The 11/30–12/03 EOD snapshots were never written — every daily-summary run from 11/30 stopped at STEP 2 on `reconcile_equity.py` exit 4, because the 11/27 early-close portfolio-history point (stamped 22:00Z the same day) was dated 11/26 by the stamp-minus-one-day rule; fixed in PR #248 (session = Eastern date of the stamp, ADR 0008 amendment) on top of PR #233. Day P&L is vs the broker's 12/03 close $100,277.21, not the stale 11/27 snapshot. Deployed 83.99% (LMV $84,898.58), in band; 6 positions. Protection 6/6 one-for-one, all 10% trails. Cushions: WMT 5.43% (nearest), JPM 6.59%, LLY 6.77%, TMO 7.24%, XLP 8.90%, DUK 9.52%. No position near -7% (worst JPM -2.59%). blotter --check exit 0, reconcile RECONCILED exit 0 (161 sessions, 158 to the cent, 3 recorded exceptions; last 12/04 diff 0.00), coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261206T093002Z-bc3f79.
