@@ -81,6 +81,15 @@ def edited(tmp_path, edit, source=LLY):
     return path
 
 
+MIN_CASES = 20  # rubric TE6: a golden set of at least 20 recorded proposals
+
+
+def test_the_golden_set_holds_at_least_twenty_cases():
+    # Deleting cases must not quietly shrink the set CI's golden-replay job runs.
+    cases = load_cases(CASES_DIR)
+    assert len(cases) >= MIN_CASES, f"{len(cases)} replay cases; the golden set needs {MIN_CASES}"
+
+
 @pytest.mark.parametrize("case_file", sorted(CASES_DIR.glob("*.json")), ids=lambda p: p.stem)
 def test_every_recorded_case_still_gives_its_recorded_rulings(case_file):
     result = replay_case(load_case(case_file))

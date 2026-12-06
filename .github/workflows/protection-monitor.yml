@@ -29,8 +29,10 @@ run-name: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.d
 
 on:
   schedule:
-    # Every 30 minutes, 09:00-16:30 ET on weekdays (13:00-20:30 UTC in EDT;
-    # one hour later in EST — the extra pre-open runs are harmless reads).
+    # Every 30 minutes, 13:00-20:30 UTC on weekdays: 09:00-16:30 ET in EDT,
+    # an hour earlier, 08:00-15:30 ET, in EST (cron is UTC). In winter the
+    # pre-open runs are harmless reads, and the last run is 15:30, so the final
+    # half hour before the 16:00 close goes unchecked.
     - cron: "0,30 13-20 * * 1-5"
   workflow_dispatch:
     inputs:
