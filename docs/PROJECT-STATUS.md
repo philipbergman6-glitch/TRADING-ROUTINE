@@ -18,8 +18,11 @@ Updated: **2026-12-06**. Baseline: `origin/main` `dd2304e` + branch
   Monday portfolio, Friday not Saturday quote date). No verdict changed.
   Two inputs are derived, not observed, and labelled: the LLY 10-29 ask
   (from the recorded 10.72%) and the replay clocks.
-- Checks: offline suite 1083 passed (branch merged with `origin/main`
-  `dd2304e`, incl. #249); `doctor.py` ok; dashboard `--check` ok; `make demo`
+- A `recorded` step replays a refusal the live gate recorded (#255
+  `refusal_inputs`) straight from its run record: the path to the ≥20-case
+  golden replay once live refusals accumulate (none recorded yet).
+- Checks: offline suite 1103 passed (branch merged with `origin/main`
+  incl. #249, #257, #258); `doctor.py` ok; dashboard `--check` ok; `make demo`
   from a fresh clone with an empty environment exits 0.
 - Not done: README GIF (no recorder installed; output is GIF-ready, #252).
 
