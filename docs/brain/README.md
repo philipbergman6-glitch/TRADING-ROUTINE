@@ -26,8 +26,9 @@ piece; the map is tracker issue
   network, no LLM. `--check` reproduces both files or fails, and runs in the
   dashboard workflow after every EOD push. `--symbol PSX` and
   `--refusals 2026-10` answer the two reference questions from the shell.
-- Join key today is (symbol, UTC date); the trade id is ADR 0014, ticket
-  [#172](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/172).
+- Join key today is (symbol, UTC date); the trade id was ticket
+  [#172](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/172)
+  (closed not-planned, no ADR).
   Run and intent records are included only when started before the latest
   EOD snapshot, the same cutoff the dashboard uses, so the committed index is
   reproducible between EOD pushes.
