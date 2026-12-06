@@ -74,7 +74,7 @@ from scripts import coordinator  # noqa: E402
 from scripts.coordinator import Outcome, live_coverage  # noqa: E402,F401  (re-exported for the helpers)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import VersionBindingError, bind  # noqa: E402
-from scripts.validate_mutation import REPLACE_PREFIX, RESTORE_PREFIX, validate_mutation  # noqa: E402
+from scripts.validate_mutation import REPLACE_PREFIX, RESTORE_PREFIX, checked_mutation  # noqa: E402
 from scripts.validate_order import adapter  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -196,7 +196,7 @@ def _record(session, progress, order_id, symbol, rid, held, coverage, *, restora
     return intent
 
 
-def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, read=adapter, check=validate_mutation,
+def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, read=adapter, check=checked_mutation,
                   sleep=time.sleep, polls=20, now=None):
     run = session.run
     now = now or datetime.now(timezone.utc)

@@ -67,6 +67,8 @@ from risk_engine import (  # noqa: E402
     validate_order,
 )
 
+from scripts.refusal_inputs import record_refusal  # noqa: E402
+
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
 SECTORS_FILE = Path(__file__).resolve().parent.parent / "memory" / "SECTORS.json"
 EXIT_REFUSED = 3
@@ -296,6 +298,14 @@ def main() -> int:
         sector=args.sector or load_sectors().get(args.symbol.upper()),
     )
     result = validate_order(proposal, state, params, composition_waiver=args.composition_waiver)
+    if not result.approved:
+        # The inputs this refusal judged, for the run's finish (#255); never raises.
+        record_refusal(gate="validate_order", command=None, reason="; ".join(result.reasons()),
+                       body={"symbol": args.symbol, "qty": args.qty, "side": args.side, "price": args.price,
+                             "stop_price": args.stop_price, "trail_percent": args.trail_percent,
+                             "sector": proposal.sector},
+                       sector=proposal.sector, portfolio=state, now=now, composition_waiver=args.composition_waiver,
+                       strategy_version=params.name)
     version_label = args.strategy_version or (
         params.name if os.environ.get("STRATEGY_VERSION") else DEFAULT_STRATEGY_VERSION
     )

@@ -24,3 +24,11 @@ def no_real_state_store(monkeypatch):
     monkeypatch.setenv("TRADING_STATE_REPO", "/nonexistent/trading-routine-state")
     monkeypatch.delenv("TRADING_STATE_STORE", raising=False)
     monkeypatch.delenv("COORDINATOR_FAULT", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_refusal_inputs_in_the_real_checkout(monkeypatch):
+    """No test may append refusal inputs to the developer's checkout (#255);
+    tests that exercise recording point it at a temporary checkout."""
+    from scripts import refusal_inputs
+    monkeypatch.setattr(refusal_inputs, "REPO", None)
