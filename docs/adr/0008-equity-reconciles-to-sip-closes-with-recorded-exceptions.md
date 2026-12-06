@@ -37,17 +37,20 @@ that cash flows explain the whole history); committing the daily output
 (the check is reproducible from broker data, so the verdict in the EOD email
 and the trade-log notes is enough).
 
-## Amendment 2026-12-06: broker points on closed sessions
+## Amendment 2026-12-06: a history point's session is its Eastern date
 
-Alpaca portfolio-history can stamp a point on a day the NYSE was closed
-(2026-11-26, Thanksgiving), and SIP has no bar for it. Such a point is priced
-at the **prior trading session's SIP close** (`close_for_session` in
-`risk_engine/accounting.py`, calendar in `risk_engine/market_calendar.py`). This
-is a pricing rule, not an exception: the rebuilt equity is still compared to the
-broker's point within the $1 tolerance, so a closed-day point that does not
-match the prior close is UNEXPLAINED and exits 4 as before. A missing SIP bar on
-an open session still raises. Considered and rejected: one
-`RECONCILIATION-EXCEPTIONS.json` entry per holiday (records a known, recurring
-calendar fact as a surprise, and needs an edit every holiday). Before this
-amendment the 2026-11-26 point stopped `daily-summary` from 2026-11-30 to
-2026-12-04 (PR #233).
+Alpaca stamps each 1D portfolio-history point at the end of extended hours,
+Eastern time, on the session it describes: 20:00 ET (01:00Z or 00:00Z next
+day) on a regular session, 17:00 ET (22:00Z same day) on an early close. The
+rule "shift every point back one UTC day" held for every regular session but
+dated the 2026-11-27 early close to 2026-11-26 (Thanksgiving), which SIP cannot
+price; `daily-summary` stopped from 2026-11-30 to 2026-12-06. `session_equity`
+now takes the Eastern date of the stamp and hard-fails on a point that lands on
+a closed day or on a second point for one session. A missing SIP close is
+always an error; no other day's close is borrowed. Verified live on 2026-12-06:
+161 sessions, 158 to the cent, the three recorded exceptions unchanged.
+
+Considered and rejected: pricing a closed-day point at the prior close (PR #233
+as first written; it treated a mis-dated point as a holiday and would still
+have failed by $416.87 against the real Black Friday equity), and an exception
+entry for 2026-11-26 (records a parser bug as a broker artefact).
