@@ -2,9 +2,15 @@
 """Regenerate docs/dashboard/data.js from memory/ logs. Deterministic, no LLM.
 
 Parses:
-  - memory/TRADE-LOG.md   -> EQ  (every "EOD Snapshot" header + its
-                                  **Portfolio:** line — daily closes ONLY;
-                                  midday entries are prose-only audit trail)
+  - data/broker/          -> EQ  (broker 1D equity for every session from the
+                                  phase start through the last fetched one;
+                                  cash % rebuilt from broker activities;
+                                  scripts/performance.py loads and checks them)
+                          -> the figures in FEED's research 0006 line
+  - memory/TRADE-LOG.md   -> EQ tail (EOD snapshots dated after the broker
+                                  records, src "log": broker unverified until
+                                  the next `performance.py --fetch`; daily
+                                  closes ONLY, midday entries are prose)
                           -> BOOK (positions table of the latest EOD snapshot)
   - memory/WEEKLY-REVIEW.md -> WEEKS (Stats table of each "## Week ending" section)
   - state/events.jsonl     -> RUNS (run records, ADR 0012: machine-written by
@@ -27,12 +33,15 @@ import re
 import json
 import sys
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 from scripts.run_record import MalformedRunRecord, fold  # noqa: E402
 from scripts.state_store import STATE_FILE, CorruptState, replay  # noqa: E402
+from scripts import performance  # noqa: E402
+from risk_engine.market_calendar import sessions_between  # noqa: E402
 
 STATE = REPO / STATE_FILE
 TRADE_LOG = REPO / "memory" / "TRADE-LOG.md"
@@ -43,7 +52,7 @@ OUT = REPO / "docs" / "dashboard" / "data.js"
 
 # Engineering test fills (research 0006 excludes them from every figure).
 # Excluded here by symbol, and the exclusion is printed in the blotter label.
-TEST_SYMBOLS = frozenset({"F"})
+TEST_SYMBOLS = performance.TEST_SYMBOLS
 
 YEAR = 2026
 DAY0_DATE = "2026-04-27"  # "Day 0" baseline header carries no calendar date
@@ -481,14 +490,13 @@ EQ_NOTES = {
     "2026-06-12": "First weekly review written",
     "2026-06-17": "100% cash — FOMC hold",
     "2026-06-18": "100% cash",
-    "2026-06-19": "100% cash",
     "2026-06-22": "/conviction run: DELL ✓ GNRC ✓ MU refused",
     "2026-06-23": "100% cash",
     "2026-06-24": "100% cash — 6th straight idle session",
     "2026-06-25": "Idle streak broken: GOOGL + XLF bought",
     "2026-06-29": "XLF→XLI/XLB sector rotation",
     "2026-06-30": "XLP added — INSIDE 75–85% band for the first time",
-    "2026-07-03": "Best week: +2.24%, beat S&P",
+    "2026-07-02": "Best week: +2.24%, beat S&P",   # week ending Jul 3, a market holiday
     "2026-07-06": "Post-reset high",
     "2026-07-15": "GOOGL +10.55% intraweek high",
     "2026-07-22": "GOOGL 0.7% above its stop into Q2 print",
@@ -515,7 +523,7 @@ const FEED = [
 {d:"10/02", b:"trade",x:"PSX 57 @ $264.20 — second refiner. <b>validate_order exit 0</b>, bracket entry, protective leg converted to a 10% trail."},
 {d:"09/30", b:"cut",  x:"XLB fixed stop fires at $48.77: <b>−$947.79 (−4.50%)</b> after 93 days. Book is now energy-led."},
 {d:"09/28", b:"trade",x:"MPC 13 @ $396.33 — <b>first single name since GOOGL</b>, under rule 14's composition mandate."},
-{d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. Bot +3.28% vs SPY +7.04% to Sep 18; the ETF segment is the drag."},
+{d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. __RESEARCH_0006_RESULT__; the ETF segment is the drag."},
 {d:"09/17", b:"trade",x:"XLE 311 @ $63.92 — energy sleeve opened."},
 {d:"09/14", b:"cut",  x:"XLI trailing stop fires at $168.58: <b>−$1,575.36 (−7.46%)</b>."},
 {d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). Chart now plots the re-chained series — <b>which is worse for the bot</b>. Build hard-fails on any new break."},
@@ -553,24 +561,78 @@ def js_num(v, nd):
     return fmt(v, nd)
 
 
-def emit(snaps, weeks, events, blotter=None):
+def load_broker_records():
+    try:
+        return performance.load_records()
+    except performance.RecordError as exc:
+        fail(f"broker records (data/broker/): {exc}")
+
+
+def research_0006_result(perf):
+    """The 09/19 feed line's figures, computed from the committed broker records
+    (scripts/performance.py) for research 0006's window, never typed."""
+    if perf.end != performance.RESEARCH_0006_END:
+        fail(f"research 0006 figures must end {performance.RESEARCH_0006_END}, got {perf.end}")
+    label = perf.end.strftime("%b %d").replace(" 0", " ")
+    return f"Bot {performance.pct(perf.bot_return)} vs SPY {performance.pct(perf.spy_return)} to {label}"
+
+
+def _q(v, places):
+    return v.quantize(Decimal(places), rounding=ROUND_HALF_UP)
+
+
+def build_equity(snaps, records):
+    """EQ rows. Broker sessions first: equity as the broker recorded it, cash %
+    rebuilt from the activities, day P&L between broker closes. Then the log's
+    EOD snapshots dated after the records, tagged src "log". `n` counts NYSE
+    sessions since the phase-start close for both, so the two never disagree."""
+    try:
+        latest = performance.compute(records)   # proves every session through `end` is recorded
+    except performance.RecordError as exc:
+        fail(f"broker records (data/broker/): {exc}")
+    start = performance.PHASE_START
+    sessions = [d for d in sorted(records.equity) if start <= d <= latest.end]
+    cash = performance.cash_by_session(records.fills, records.flows, sessions)
+    rows, prev = [], None
+    for d in sessions:
+        v = records.equity[d]
+        rows.append({"d": d.isoformat(), "n": sessions_between(start, d), "v": _q(v, "0.01"),
+                     "cash": _q(cash[d] / v * 100, "0.1"),
+                     "dp": Decimal(0) if prev is None else _q((v / prev - 1) * 100, "0.01"),
+                     "src": "broker"})
+        prev = v
+    for s in snaps:
+        if s["d"] > latest.end.isoformat():
+            rows.append({"d": s["d"], "n": sessions_between(start, date.fromisoformat(s["d"])),
+                         "v": s["v"], "cash": s["cash"], "dp": s["dp"], "src": "log"})
+    return rows, latest
+
+
+def emit(snaps, weeks, events, blotter=None, records=None):
     book = build_book(snaps[-1])
     runs = summarize_runs(events, snaps[-1]["d"])
     trades = build_trades(blotter if blotter is not None else read_blotter(), book, snaps[-1]["d"])
 
-    # a note keyed to a date that carries no EOD snapshot is a silent typo —
+    records = records if records is not None else load_broker_records()
+    equity, latest = build_equity(snaps, records)
+    try:
+        perf_0006 = performance.compute(records, performance.RESEARCH_0006_END)
+    except performance.RecordError as exc:
+        fail(f"broker records (data/broker/): {exc}")
+
+    # a note keyed to a date with no EQ point is a silent typo —
     # it would never render, so refuse to publish rather than drop it quietly
-    orphans = sorted(set(EQ_NOTES) - {s["d"] for s in snaps})
+    orphans = sorted(set(EQ_NOTES) - {r["d"] for r in equity})
     if orphans:
-        fail(f"EQ_NOTES entries match no EOD snapshot date: {orphans}")
+        fail(f"EQ_NOTES entries match no EQ point date: {orphans}")
 
     eq_rows = []
-    for s in snaps:
-        dp = "0" if s["dp"] == 0 else fmt(s["dp"], 2)
-        note = EQ_NOTES.get(s["d"], "")
+    for r in equity:
+        dp = "0" if r["dp"] == 0 else fmt(r["dp"], 2)
+        note = EQ_NOTES.get(r["d"], "")
         eq_rows.append(
-            f'{{d:{js_str(s["d"])},n:{s["n"]},v:{fmt(s["v"], 2)},'
-            f'cash:{fmt(s["cash"], 1)},dp:{dp},note:{js_str(note)}}}')
+            f'{{d:{js_str(r["d"])},n:{r["n"]},v:{fmt(r["v"], 2)},'
+            f'cash:{fmt(r["cash"], 1)},dp:{dp},src:{js_str(r["src"])},note:{js_str(note)}}}')
 
     week_rows = [
         f'{{w:{js_str(w["w"])}, bot:{fmt(w["bot"], 2)}, spx:{fmt(w["spx"], 2)}, '
@@ -596,6 +658,7 @@ def emit(snaps, weeks, events, blotter=None):
     ]
     static_tail = STATIC_TAIL.replace("__RULES_JSON__", json.dumps(rules, ensure_ascii=False))
     static_tail = static_tail.replace("__ANALYSIS_ASOF__", ANALYSIS_ASOF)
+    static_tail = static_tail.replace("__RESEARCH_0006_RESULT__", research_0006_result(perf_0006))
 
     return (
         f"// ============ DATA — origin/main, latest log {snaps[-1]['d']} ============\n"
@@ -606,7 +669,12 @@ def emit(snaps, weeks, events, blotter=None):
         f"const LOG_ASOF = {js_str(snaps[-1]['d'])};\n"
         f"const ANALYSIS_ASOF = {js_str(ANALYSIS_ASOF)};\n"
         "\n"
-        "// {d, n: phase day, v: portfolio $, cash: cash %, dp: day P&L %}\n"
+        "// Equity at each session close. src \"broker\": data/broker/ (broker 1D equity, cash %\n"
+        "// rebuilt from broker activities; scripts/performance.py). src \"log\": a TRADE-LOG\n"
+        "// EOD snapshot after the last broker fetch, broker unverified.\n"
+        "// {d, n: sessions since the phase-start close, v: equity $, cash: cash %, dp: day P&L %, src}\n"
+        f"const EQ_BROKER = {{through: {js_str(latest.end.isoformat())}, "
+        f"fetched: {js_str(latest.fetched_on.isoformat())}}};\n"
         "const EQ = [\n" + ",\n".join(eq_rows) + "\n];\n"
         "\n"
         "// weekly reviews. spx = as logged that week (contemporaneous record);\n"
@@ -655,7 +723,8 @@ def main():
         return
     OUT.write_text(out, encoding="utf-8")
     trade_rows = out.count('\n{"d"')
-    print(f"wrote {OUT} — EQ {len(snaps)} · WEEKS {len(weeks)} · "
+    eq_broker, eq_log = out.count('src:"broker"'), out.count('src:"log"')
+    print(f"wrote {OUT} — EQ {eq_broker} broker + {eq_log} log · WEEKS {len(weeks)} · "
           f"BOOK {len(build_book(snaps[-1]))} (latest EOD {snaps[-1]['d']}) · "
           f"TRADES {trade_rows} from BLOTTER.json")
 

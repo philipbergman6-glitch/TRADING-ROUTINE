@@ -1,10 +1,13 @@
 """README numbers: computed from committed files, never typed (#252)."""
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
+from scripts import performance
 from scripts import readme_numbers as rn
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,14 +79,16 @@ def test_splice_replaces_only_the_block_and_hard_fails_without_markers():
 
 def test_check_flags_a_stale_block_and_write_fixes_it(tmp_path, monkeypatch, capsys):
     readme = tmp_path / "README.md"
-    readme.write_text(f"top\n{rn.START}\n| hand-typed | 979 |\n{rn.END}\n", encoding="utf-8")
+    readme.write_text(f"top\n{rn.START}\n| hand-typed | 979 |\n{rn.END}\n\n## Results\n"
+                      f"{rn.RETURNS_START}\n| Bot | +9.99% |\n{rn.RETURNS_END}\n", encoding="utf-8")
     monkeypatch.setattr(rn, "README", readme)
     monkeypatch.setattr(rn, "compute", lambda root=rn.ROOT: numbers())
 
     assert rn.main(["--check"]) == rn.EXIT_STALE
     assert rn.main(["--write"]) == rn.EXIT_OK
     assert rn.main(["--check"]) == rn.EXIT_OK
-    assert "979" not in readme.read_text(encoding="utf-8")
+    text = readme.read_text(encoding="utf-8")
+    assert "979" not in text and "+9.99%" not in text and "| Bot, broker equity |" in text
 
 
 def test_a_source_failure_exits_2(tmp_path, monkeypatch, capsys):
@@ -124,3 +129,42 @@ def test_test_count_turns_a_hung_collection_into_a_source_error(monkeypatch):
 
     with pytest.raises(rn.SourceError, match="did not run"):
         rn.collected_tests()
+
+
+# ---- returns table (scripts/performance.py over data/broker/) -------------
+
+@pytest.mark.golden
+def test_readme_returns_block_is_the_scripts_output_from_the_committed_records():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    block = rn.returns_block(performance.load_records())
+
+    assert text.count(rn.RETURNS_START) == 1 and block in text, (
+        "README returns table is stale: run python3 scripts/readme_numbers.py --write")
+    assert "| Bot, broker equity | +3.28% |" in block and "| SPY, total return | +7.04% |" in block
+
+
+DAYS = [date(2026, 4, 27), date(2026, 4, 28), date(2026, 4, 29), date(2026, 4, 30)]
+
+
+def synthetic(equity: list[str], spy: list[str]) -> performance.Records:
+    fills, flows = performance.parse_activities(
+        [{"id": "j", "activity_type": "JNLC", "date": "2026-04-17", "net_amount": equity[0]}])
+    closes = dict(zip(DAYS, map(Decimal, spy)))
+    return performance.Records(dict(zip(DAYS, map(Decimal, equity))), closes, dict(closes), fills, flows,
+                               date(2026, 5, 1))
+
+
+def test_returns_block_states_the_gap_and_refuses_an_edge_claim_under_30_trades(monkeypatch):
+    monkeypatch.setattr(performance, "RESEARCH_0006_END", DAYS[2])
+    block = rn.returns_block(synthetic(["1000", "1010", "1050", "1020"], ["100", "100", "101", "103"]))
+
+    assert "| From the 2026-04-27 close to | 2026-04-29 close | 2026-04-30 close |" in block
+    assert "The bot beat SPY by 4.00 pp to 2026-04-29 and trailed SPY by 1.00 pp to 2026-04-30." in block
+    assert "With 0 closed round trips, fewer than 30, neither figure supports a claim of edge either way." in block
+    assert "| Worst closed round trip | none closed | none closed |" in block
+
+
+def test_returns_block_turns_a_record_problem_into_a_source_error(monkeypatch):
+    monkeypatch.setattr(performance, "RESEARCH_0006_END", date(2026, 9, 18))
+    with pytest.raises(rn.SourceError, match="performance records: .*past the records"):
+        rn.returns_block(synthetic(["1000", "1010", "1050", "1020"], ["100", "100", "101", "103"]))

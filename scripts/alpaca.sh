@@ -206,18 +206,23 @@ case "$cmd" in
     [[ "$period" =~ ^[0-9]{1,3}[DWMA]$ ]] || { echo "portfolio-history: PERIOD must look like 3M or 1A" >&2; exit 2; }
     _curl -H "$H_KEY" -H "$H_SEC" "$API/account/portfolio/history?period=$period&timeframe=1D"
     ;;
-  bars)
+  bars|bars-adjusted)
     # Daily SIP closes for pricing held lots at each session close. Alpaca
     # refuses SIP data newer than 15 minutes, so END must be a past session.
-    syms="${1:?usage: bars SYMBOLS START END [PAGE_TOKEN]}"
-    start="${2:?usage: bars SYMBOLS START END [PAGE_TOKEN]}"
-    end="${3:?usage: bars SYMBOLS START END [PAGE_TOKEN]}"
+    # bars-adjusted: the same closes adjusted for splits and dividends
+    # (adjustment=all), so a close-to-close ratio is a total return; used for
+    # the SPY benchmark (scripts/performance.py). Never for pricing lots.
+    syms="${1:?usage: $cmd SYMBOLS START END [PAGE_TOKEN]}"
+    start="${2:?usage: $cmd SYMBOLS START END [PAGE_TOKEN]}"
+    end="${3:?usage: $cmd SYMBOLS START END [PAGE_TOKEN]}"
     token="${4:-}"
-    [[ "$syms" =~ ^[A-Z.]{1,10}(,[A-Z.]{1,10})*$ ]] || { echo "bars: SYMBOLS must be comma-separated upper-case tickers" >&2; exit 2; }
-    [[ "$start" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bars: START and END must be YYYY-MM-DD" >&2; exit 2; }
-    url="$DATA/stocks/bars?symbols=$syms&timeframe=1Day&start=$start&end=$end&feed=sip&adjustment=raw&limit=10000"
+    adjustment=raw
+    [[ "$cmd" == "bars-adjusted" ]] && adjustment=all
+    [[ "$syms" =~ ^[A-Z.]{1,10}(,[A-Z.]{1,10})*$ ]] || { echo "$cmd: SYMBOLS must be comma-separated upper-case tickers" >&2; exit 2; }
+    [[ "$start" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "$cmd: START and END must be YYYY-MM-DD" >&2; exit 2; }
+    url="$DATA/stocks/bars?symbols=$syms&timeframe=1Day&start=$start&end=$end&feed=sip&adjustment=$adjustment&limit=10000"
     if [[ -n "$token" ]]; then
-      [[ "$token" =~ ^[A-Za-z0-9|:_=-]{1,120}$ ]] || { echo "bars: invalid PAGE_TOKEN" >&2; exit 2; }
+      [[ "$token" =~ ^[A-Za-z0-9|:_=-]{1,120}$ ]] || { echo "$cmd: invalid PAGE_TOKEN" >&2; exit 2; }
       url="$url&page_token=$token"
     fi
     _curl -H "$H_KEY" -H "$H_SEC" "$url"

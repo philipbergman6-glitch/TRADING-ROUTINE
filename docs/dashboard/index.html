@@ -141,7 +141,7 @@
 
     <!-- equity -->
     <div class="panel c8" style="--pc: var(--green)">
-      <div class="panel-h"><span class="t">Equity curve</span><span class="sub" id="subEq">TRADE-LOG.md verbatim · hover any point</span></div>
+      <div class="panel-h"><span class="t">Equity curve</span><span class="sub" id="subEq">broker records · hover any point</span></div>
       <div class="panel-b"><svg id="eqSvg" width="100%" height="295"></svg></div>
     </div>
 
@@ -214,7 +214,7 @@
 
   </div>
 
-  <p class="fine"><b>Provenance.</b> All figures verbatim from <b>origin/main</b> of the TRADING-ROUTINE repo, latest log <b id="provDate"></b> — always read the remote; the cloud crons push straight to main and local clones go stale within days. Equity, cash %, day P&amp;L, positions, stops: <b>memory/TRADE-LOG.md</b>. Weekly stats: <b>memory/WEEKLY-REVIEW.md</b>. Decisions: <b>memory/RESEARCH-LOG.md</b>. Rules: <b>CLAUDE.md</b>. Everything above is regenerated from those files by <b>scripts/build_dashboard_data.py</b>, which hard-fails rather than publish partial or stale data; the panels marked <i>editorial</i> are hand-written and dated.
+  <p class="fine"><b>Provenance.</b> All figures verbatim from <b>origin/main</b> of the TRADING-ROUTINE repo, latest log <b id="provDate"></b> — always read the remote; the cloud crons push straight to main and local clones go stale within days. Equity, cash % and day P&amp;L: the broker's own daily records committed in <b>data/broker/</b> (portfolio-history equity; cash rebuilt from account activities; <b>scripts/performance.py</b>); points after the last fetch come from the log and are drawn amber, broker unverified. Positions, stops: <b>memory/TRADE-LOG.md</b>. Weekly stats: <b>memory/WEEKLY-REVIEW.md</b>. Decisions: <b>memory/RESEARCH-LOG.md</b>. Rules: <b>CLAUDE.md</b>. Everything above is regenerated from those files by <b>scripts/build_dashboard_data.py</b>, which hard-fails rather than publish partial or stale data; the panels marked <i>editorial</i> are hand-written and dated.
   <br><br><b>Known data limits — stated, not hidden.</b> (1) <b>Benchmark:</b> the logged S&amp;P series re-fetched its starting level in 3 weeks instead of chaining from the prior close, so it was discontinuous. The chart plots the re-chained series (<code>spxc</code>), marked <b>*</b>; weeks marked <b>†</b> logged no index levels and are carried as-is. The correction makes the S&amp;P <i>stronger</i> (+5.12% vs +3.26% as logged) and the bot's relative record <i>worse</i>. Full detail in the Benchmark Data Errata section of WEEKLY-REVIEW.md. (2) <b>Blotter:</b> Apr–May exits (AMD, PLTR, MU, AVGO) predate the weekly-review era and were never logged; those rows say so rather than guess — which is why logged realized P&amp;L is negative while the account is up. (3) <b>Positions and stops</b> were reconciled 1:1 against the live Alpaca API on 2026-08-11: share counts, entries and stop levels matched the log exactly. Paper Alpaca account — no real capital at risk.</p>
 </div>
 
@@ -231,7 +231,7 @@ const day = d => (new Date(d+'T12:00:00') - new Date('2026-04-27T12:00:00'))/864
 
 // ================= DERIVED =================
 // Every date and figure below comes from data.js, which the EOD cron regenerates
-// from memory/. Do not hardcode either here — that is what went stale before.
+// from memory/ and data/broker/. Do not hardcode either here — that is what went stale before.
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dLbl = d => { const [,m,dd] = d.split('-'); return `${MON[+m-1]} ${dd}`; };
 const FIRST = EQ[0], LAST = EQ.at(-1);
@@ -245,7 +245,7 @@ const usdR = v => (v<0?'−$':'+$') + Math.abs(Math.round(v)).toLocaleString('en
 const band = deployed < 75 ? 'below band' : deployed > 85 ? 'above band' : 'in band';
 const bandC = band === 'in band' ? 'up' : 'warn';
 
-// worst peak-to-trough on the logged curve
+// worst peak-to-trough on the plotted curve (broker closes, then any later log points)
 const DD = (()=>{ let rp = FIRST, w = {dd:0, pk:FIRST, tr:FIRST};
   for (const p of EQ) { if (p.v > rp.v) rp = p;
     const dd = (p.v - rp.v)/rp.v*100;
@@ -275,20 +275,25 @@ const MTICKS = (()=>{ const out = [], end = LAST.d.slice(0,7);
   // Degrade, never throw: a browser holding a cached pre-2026-08-11 data.js
   // has no ANALYSIS_ASOF, and a blank dashboard is far worse than a plain badge.
   const ageDays = Math.max(0, Math.floor((Date.now() - Date.parse(LOG_ASOF + 'T00:00:00Z')) / 86400000));
-  lamp.innerHTML = `<i></i> PAPER · LOG ${LOG_ASOF} · ${ageDays} CALENDAR DAYS OLD · BROKER UNVERIFIED`;
+  // Name the source of each part: only what the log alone supplies is unverified.
+  const logPts = EQ.filter(p => p.src === 'log').length;
+  lamp.innerHTML = `<i></i> PAPER · EQUITY: BROKER RECORDS THROUGH ${EQ_BROKER.through}`
+    + (logPts ? ` + ${logPts} LOG POINT${logPts>1?'S':''} UNVERIFIED` : '')
+    + ` · BOOK, STOPS, BENCHMARK: LOG ${LOG_ASOF}, ${ageDays} CALENDAR DAYS OLD, BROKER UNVERIFIED`;
 })();
-$('asof').innerHTML = `day ${LAST.n} · ${dLbl(FIRST.d).toUpperCase()} – ${dLbl(LAST.d).toUpperCase()} ${LAST.d.slice(0,4)}<br>log-derived figures · reconstructed history and estimated benchmark weeks · <b>editorial text is curated, dated separately</b>`;
+$('asof').innerHTML = `session ${LAST.n} · ${dLbl(FIRST.d).toUpperCase()} – ${dLbl(LAST.d).toUpperCase()} ${LAST.d.slice(0,4)}<br>equity &amp; cash from broker records (fetched ${EQ_BROKER.fetched}) · book, stops &amp; benchmark weeks from the agent's logs · <b>editorial text is curated, dated separately</b>`;
 $('provDate').textContent = LAST.d;
-$('subEq').textContent = `${EQ.length} logged snapshots, TRADE-LOG.md verbatim · hover any point`;
+$('subEq').textContent = `${EQ.filter(p=>p.src==='broker').length} broker session closes (data/broker/, fetched ${EQ_BROKER.fetched})`
+  + (EQ.some(p=>p.src==='log') ? ` · ${EQ.filter(p=>p.src==='log').length} later log snapshots, amber, unverified` : '') + ' · hover any point';
 $('subBook').textContent = `${dLbl(LAST.d)} EOD · ${BOOK.every(p=>p.pl>=0) ? 'all green' : `${BOOK.filter(p=>p.pl>=0).length}/${BOOK.length} green`}`;
 $('subWk').textContent = `${WEEKS.length} reviews · ${WEEKS.filter(w=>w.est).length} estimated benchmark weeks · through ${WEEKS.at(-1).w}`;
 $('subDep').textContent = `75–85% band · ${deployed}% now, ${band}`;
-$('subPnl').textContent = `${EQ.length-1} EOD prints · flat stretch = the 100%-cash idle week Jun 17–24`;
+$('subPnl').textContent = `${EQ.length-1} session closes · flat stretch = the 100%-cash idle week Jun 17–24`;
 
 // ---- KPIs ----
 $('kpis').innerHTML = [
   {l:`equity · ${dLbl(LAST.d).toLowerCase()} eod`, v:usd0(last), s:`${BOOK.length} positions · $${(cashUsd/1000).toFixed(1)}k cash`, c:"var(--txt)", kc:"var(--cyan)"},
-  {l:`phase p&l · day ${LAST.n}`, v:pct(phasePL), s:usd(last-FIRST.v)+` on $${(FIRST.v/1000).toFixed(0)}k paper`, c:phasePL>=0?"var(--green)":"var(--red)", kc:phasePL>=0?"var(--green)":"var(--red)"},
+  {l:`phase p&l · session ${LAST.n}`, v:pct(phasePL), s:usd(last-FIRST.v)+` on $${(FIRST.v/1000).toFixed(0)}k paper`, c:phasePL>=0?"var(--green)":"var(--red)", kc:phasePL>=0?"var(--green)":"var(--red)"},
   {l:"peak", v:pct((peak/FIRST.v-1)*100), s:usd0(peak)+" · "+dLbl(peakP.d).toLowerCase(), c:"var(--green)", kc:"var(--green)"},
   {l:"max drawdown", v:pct(DD.dd), s:`${usdR(DD.tr.v-DD.pk.v)} · ${dLbl(DD.pk.d).toLowerCase()} → ${dLbl(DD.tr.d).toLowerCase()}`, c:"var(--red)", kc:"var(--red)"},
   {l:"deployment", v:deployed+"%", s:`mandate 75–85% · ${band}`, c:bandC==='up'?"var(--green)":"var(--amber)", kc:bandC==='up'?"var(--green)":"var(--amber)"},
@@ -317,7 +322,8 @@ $('kpis').innerHTML = [
   g+=`<rect x="${x('2026-06-15')}" y="${T}" width="${x('2026-06-25')-x('2026-06-15')}" height="${H-T-B}" fill="#38C8E8" opacity="0.05"/>`;
   g+=`<polyline points="${pts}" fill="none" stroke="#2BD576" stroke-width="2" style="filter:drop-shadow(0 0 6px rgba(43,213,118,.4))"/>`;
   EQ.forEach((p,i)=>{
-    g+=`<circle data-e="${i}" cx="${x(p.d)}" cy="${y(p.v)}" r="${p.note?4.5:3}" fill="#0B0E14" stroke="${p.note?'#2BD576':'#1E5B3C'}" stroke-width="${p.note?2:1.5}" style="cursor:pointer"/>`;
+    const ring = p.src === 'log' ? '#FFB020' : p.note ? '#2BD576' : '#1E5B3C';
+    g+=`<circle data-e="${i}" cx="${x(p.d)}" cy="${y(p.v)}" r="${p.note?4.5:3}" fill="#0B0E14" stroke="${ring}" stroke-width="${p.note||p.src==='log'?2:1.5}" style="cursor:pointer"/>`;
   });
   // month ticks
   MTICKS.forEach(([d,l])=>{
@@ -330,7 +336,8 @@ $('kpis').innerHTML = [
   svg.innerHTML=g;
   svg.onmousemove = e=>{ const t=e.target.closest('circle[data-e]'); if(!t) return hideTT();
     const p=EQ[+t.dataset.e];
-    showTT(`<span class="td">${p.d}</span> · <b>${usd0(p.v)}</b> · day ${p.dp>0?'+':''}${p.dp}% · cash ${p.cash}%${p.note?'<br>'+p.note:''}`, e.clientX, e.clientY); };
+    const src = p.src === 'log' ? '<br><span class="warn">TRADE-LOG snapshot, broker unverified</span>' : '';
+    showTT(`<span class="td">${p.d}</span> · <b>${usd0(p.v)}</b> · day ${p.dp>0?'+':''}${p.dp}% · cash ${p.cash}%${p.note?'<br>'+p.note:''}${src}`, e.clientX, e.clientY); };
   svg.onmouseleave = hideTT;
 })();
 
