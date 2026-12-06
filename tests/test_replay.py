@@ -111,9 +111,9 @@ def test_a_case_does_not_hold_when_a_recorded_refusal_now_passes(tmp_path):
 
 def test_a_bare_number_in_a_gate_input_is_refused(tmp_path):
     def unsource_the_price(data):
-        data["steps"][0]["order"]["price"] = "1385.15"
+        data["steps"][0]["body"]["price"] = "1385.15"
 
-    with pytest.raises(CaseError, match=r"steps\[0\]\.order\.price .* without a source"):
+    with pytest.raises(CaseError, match=r"steps\[0\]\.body\.price .* without a source"):
         load_case(edited(tmp_path, unsource_the_price))
 
 
@@ -127,7 +127,7 @@ def test_a_refusal_without_a_recorded_rule_is_refused(tmp_path):
 
 def test_a_broker_question_the_case_cannot_answer_is_an_error_not_a_refusal(tmp_path):
     def forget_the_quote(data):
-        data["steps"][1]["broker"] = [b for b in data["steps"][1]["broker"] if b["call"][0] != "quote"]
+        data["steps"][1]["reads"] = [r for r in data["steps"][1]["reads"] if r["args"][0] != "quote"]
 
     with pytest.raises(ReplayError, match="no recorded broker answer"):
         replay_case(load_case(edited(tmp_path, forget_the_quote)))
@@ -197,7 +197,7 @@ def test_replay_needs_no_network_no_subprocess_and_no_credentials(monkeypatch):
 
 def test_a_malformed_timestamp_fails_at_load_instead_of_passing_for_a_refusal(tmp_path):
     def garble_the_quote_time(data):
-        data["steps"][1]["broker"][2]["answer"]["quote"]["t"]["value"] = "2026-10-29T25:99:00Z"
+        data["steps"][1]["reads"][2]["result"]["quote"]["t"]["value"] = "2026-10-29T25:99:00Z"
 
     with pytest.raises(CaseError, match=r"quote\.t .* not a valid"):
         load_case(edited(tmp_path, garble_the_quote_time))
@@ -205,9 +205,9 @@ def test_a_malformed_timestamp_fails_at_load_instead_of_passing_for_a_refusal(tm
 
 def test_a_sourced_value_that_is_not_a_number_timestamp_or_version_fails_at_load(tmp_path):
     def garble_the_price(data):
-        data["steps"][0]["order"]["price"]["value"] = "1385.15x"
+        data["steps"][0]["body"]["price"]["value"] = "1385.15x"
 
-    with pytest.raises(CaseError, match=r"order\.price .* not a valid"):
+    with pytest.raises(CaseError, match=r"body\.price .* not a valid"):
         load_case(edited(tmp_path, garble_the_price))
 
 

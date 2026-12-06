@@ -37,12 +37,12 @@
   },
   "steps": [
     {
-      "gate": "rulebook",
+      "gate": "bind",
       "label": "rulebook pin",
       "expect": {"ruling": "REFUSED", "rule": "RULEBOOK CHANGED without version bump"}
     },
     {
-      "gate": "broker",
+      "gate": "validate_mutation",
       "label": "next buy: MPC 13 (09-28)",
       "now": {"value": "2026-09-28T13:45:00Z", "from": "memory/TRADE-LOG.md:3105", "quote": "2026-09-28 — Market-Open Trades", "derived": "replay clock: 09:45 ET in the 09-28 market-open session (time not recorded); the gate refuses before reading the clock"},
       "body": {
@@ -51,7 +51,7 @@
         "qty": {"value": "13", "from": "memory/TRADE-LOG.md:3117", "quote": "--qty 13"},
         "stop_loss": {"stop_price": {"value": "357.13", "from": "memory/TRADE-LOG.md:3117", "quote": "--stop-price 357.13"}}
       },
-      "broker": [],
+      "reads": [],
       "expect": {"ruling": "REFUSED", "rule": "strategy version binding failed"}
     }
   ]

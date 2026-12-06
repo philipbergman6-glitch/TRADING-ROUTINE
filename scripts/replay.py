@@ -24,8 +24,16 @@ Case format (schema 1). Every number or timestamp a gate consumes is a
 - `derived` says how the value was rebuilt when the log holds only its inputs.
 
 A value must be a decimal number, an ISO timestamp or a version (v1.3). A bare
-number anywhere in a gate's inputs is refused at load time. A broker `call` is
-the question the gate asks, not an input, so it is matched as written.
+number anywhere in a gate's inputs is refused at load time. A broker read's
+`args` is the question the gate asks, not an input, so it is matched as written.
+
+Gates and their inputs, keyed as in #255's refusal records (scripts/refusal_inputs.py):
+`validate_order` (`body`: symbol, qty, side, price, stop_price?, trail_percent?,
+sector?), `validate_mutation` (`body`: the order body; `now`; `reads`:
+[{"args", "result"}] answering every broker read), `validate_stop_change`
+(`current_stop`, `new_stop`, `price`) and `bind` (the case's rulebook binding).
+`validate_order` and `validate_mutation` judge `portfolio`: the case's, or the
+step's own.
 Top-level keys: `schema`, `id`, `date`, `routine`, `proposal` (one line),
 `model_wrote` (`{"text", "from"}`), `counterfactual` (optional label),
 `binding` (`{"approved"}`, or `{"rulebook": {...}}`), `portfolio` and `steps`.
@@ -59,15 +67,16 @@ EVENTS_FILE = ROOT / "state" / "events.jsonl"
 SCHEMA = 1
 APPROVED, REFUSED = "APPROVED", "REFUSED"
 RULINGS = (APPROVED, REFUSED)
-GATES = ("engine", "stop_change", "broker", "rulebook")
+# Named for the function each runs; the same names #255's refusal records use.
+GATES = ("validate_order", "validate_stop_change", "validate_mutation", "bind")
 _SOURCED_KEYS = {"value", "from", "quote", "derived"}
 _FROM = re.compile(r"(?:run:[\w.-]+|[\w./-]+:\d+)")
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})")
 # Keys never sourced: text for people, the expectation, and the broker
-# question (`call`), which the gate asks rather than consumes.
+# question (`args`), which the gate asks rather than consumes.
 _NARRATIVE = {"schema", "id", "date", "routine", "proposal", "model_wrote", "counterfactual",
-              "label", "gate", "expect", "recorded", "call"}
+              "label", "gate", "expect", "recorded", "args"}
 
 
 class CaseError(Exception):
@@ -177,7 +186,7 @@ def load_case(path: Path) -> Case:
             raise CaseError(f"{path.name}: {at}expect.rule must be a string or a list of strings")
         if expect["ruling"] == REFUSED and not rules:
             raise CaseError(f"{path.name}: {at}a refusal must name its recorded rule (expect.rule)")
-        if step["gate"] in ("engine", "broker") and "portfolio" not in step and "portfolio" not in raw:
+        if step["gate"] in ("validate_order", "validate_mutation") and "portfolio" not in step and "portfolio" not in raw:
             # Without one, validate_mutation would read the live account.
             raise CaseError(f"{path.name}: {at}an {step['gate']} step needs a portfolio")
     counterfactual = raw.get("counterfactual")
@@ -351,8 +360,8 @@ def _portfolio(step: dict, case: Case) -> PortfolioState:
                         for p in spec.get("positions", ())))
 
 
-def _fake_broker(answers: list[dict]) -> Callable[..., Any]:
-    table = {tuple(a["call"]): a["answer"] for a in answers}
+def _fake_broker(reads: list[dict]) -> Callable[..., Any]:
+    table = {tuple(r["args"]): r["result"] for r in reads}
 
     def read(*args):
         if args not in table:
@@ -362,7 +371,7 @@ def _fake_broker(answers: list[dict]) -> Callable[..., Any]:
 
 
 def _engine(step, case, binding):
-    o = step["order"]
+    o = step["body"]
     proposal = OrderProposal(symbol=o["symbol"], qty=o["qty"], side=o["side"], price=o["price"],
                              stop_price=o.get("stop_price"), trail_percent=o.get("trail_percent"),
                              sector=o.get("sector"))
@@ -381,7 +390,7 @@ def _engine_ruling(result, cleared: str) -> tuple[str, str]:
 def _broker(step, case, binding):
     now = datetime.fromisoformat(step["now"].replace("Z", "+00:00"))
     try:
-        validate_mutation("order", json.dumps(step["body"]), read=_fake_broker(step.get("broker", [])),
+        validate_mutation("order", json.dumps(step["body"]), read=_fake_broker(step.get("reads", [])),
                           portfolio=_portfolio(step, case), now=now, binding=binding, reservations=())
     except ValueError as exc:   # the gate's refusal; case and replay errors are not ValueErrors
         return REFUSED, str(exc)
@@ -392,4 +401,5 @@ def _rulebook(step, case, binding):
     return (REFUSED, binding.error) if binding.error else (APPROVED, f"bound to {binding.approved}")
 
 
-_GATE = {"engine": _engine, "stop_change": _stop_change, "broker": _broker, "rulebook": _rulebook}
+_GATE = {"validate_order": _engine, "validate_stop_change": _stop_change, "validate_mutation": _broker,
+         "bind": _rulebook}

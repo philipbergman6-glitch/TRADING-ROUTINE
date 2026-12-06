@@ -27,11 +27,13 @@ case, so a new file here is a new golden-replay test with no code change.
 5. Run `pytest tests/test_replay.py`. The provenance test checks every quote
    against its source.
 
-Gates: `engine` (`validate_order`), `stop_change` (`validate_stop_change`),
-`broker` (`validate_mutation` with a fake broker `read`; every call the gate
-makes needs an answer in `broker`, and the step needs a portfolio) and
-`rulebook` (`bind()` against vendored rulebook texts in `rulebook/`). The full
-format is in the `scripts/replay.py` docstring.
+Gates, named for the function each runs: `validate_order`,
+`validate_stop_change`, `validate_mutation` (a fake broker `read` answers from
+`reads: [{"args", "result"}]`; every read the gate makes needs an answer, and
+the step needs a portfolio) and `bind` (vendored rulebook texts in
+`rulebook/`). Inputs are keyed as in #255's refusal records, so a recorded
+refusal maps onto a step field for field. The full format is in the
+`scripts/replay.py` docstring.
 
 Line citations break if a log is rotated or rewritten. The provenance test
 then fails and names the case to re-cite.

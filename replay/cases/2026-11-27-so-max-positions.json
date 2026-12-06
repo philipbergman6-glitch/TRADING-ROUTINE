@@ -38,9 +38,9 @@
   },
   "steps": [
     {
-      "gate": "engine",
+      "gate": "validate_order",
       "label": "engine",
-      "order": {
+      "body": {
         "symbol": "SO", "side": "buy", "sector": "Utilities",
         "qty": {"value": "94", "from": "memory/RESEARCH-LOG.md:9678", "quote": "--qty 94"},
         "price": {"value": "95.00", "from": "memory/RESEARCH-LOG.md:9678", "quote": "--price 95.00"},

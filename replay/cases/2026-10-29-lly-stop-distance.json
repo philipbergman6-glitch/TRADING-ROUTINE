@@ -32,9 +32,9 @@
   },
   "steps": [
     {
-      "gate": "engine",
+      "gate": "validate_order",
       "label": "engine @ plan price",
-      "order": {
+      "body": {
         "symbol": "LLY", "side": "buy", "sector": "Health Care",
         "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4259", "quote": "--qty 11"},
         "price": {"value": "1385.15", "from": "memory/TRADE-LOG.md:4259", "quote": "--price 1385.15"},
@@ -44,7 +44,7 @@
       "recorded": {"from": "memory/TRADE-LOG.md:4259", "quote": "→ APPROVED exit 0, $15,236.65"}
     },
     {
-      "gate": "broker",
+      "gate": "validate_mutation",
       "label": "broker gate @ live ask",
       "now": {"value": "2026-10-29T13:44:00Z", "from": "run:market-open-20261029T134351Z-34cfda", "quote": "market-open-20261029T134351Z", "derived": "replay clock: inside the run, which started 13:43:51Z"},
       "body": {
@@ -53,10 +53,10 @@
         "qty": {"value": "11", "from": "memory/TRADE-LOG.md:4259", "quote": "submit_entry.py --symbol LLY --qty 11"},
         "stop_loss": {"stop_price": {"value": "1246.64", "from": "memory/TRADE-LOG.md:4259", "quote": "--stop-price 1246.64"}}
       },
-      "broker": [
-        {"call": ["asset", "LLY"], "answer": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
-        {"call": ["orders", "open"], "answer": []},
-        {"call": ["quote", "LLY"], "answer": {"quote": {
+      "reads": [
+        {"args": ["asset", "LLY"], "result": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": []},
+        {"args": ["quote", "LLY"], "result": {"quote": {
           "ap": {"value": "1396.32", "from": "memory/TRADE-LOG.md:4259", "quote": "got 10.72%", "derived": "the live ask was not recorded; 1396.32 is the ask at which stop 1246.64 sits 10.72% below, the distance the gate reported"},
           "t": {"value": "2026-10-29T13:43:55Z", "from": "memory/TRADE-LOG.md:4259", "quote": "price ran up between validate and submit", "derived": "quote time not recorded; set fresh (5 s before the replay clock)"}
         }}}
