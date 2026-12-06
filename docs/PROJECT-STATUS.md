@@ -1,7 +1,30 @@
 # Engineering handoff
 
-Updated: **2026-12-06**. Baseline: `origin/main` `b068241` + branch
-`249-rule5-script` (ticket #249, map #236).
+Updated: **2026-12-06**. Baseline: `origin/main` `dd2304e` + branch
+`254-make-demo` (ticket #254, map #236).
+
+## Session 2026-12-06: make demo, recorded proposals replayed (#254)
+
+- `make demo` replays five recorded proposals (#246 decision) through the
+  real `bind()`, `validate_order`, `validate_stop_change` and
+  `validate_mutation` (fake broker `read`). Offline: no network, no
+  credentials, no git, no state store. Exits 1 if a replay drifts.
+- One **replay case** per proposal in `replay/cases/` (format: `replay/README.md`,
+  `scripts/replay.py` docstring). Every gate input is a sourced value
+  (`<log>:<line>` or `run:<id>` + verbatim quote); `check_sources()` verifies
+  each quote. `tests/test_replay.py` runs every case, so the ≥20-case golden
+  replay (TE6/CI6/PL6) only needs more case files.
+- Rebuilding corrected three prototype inputs (share counts on 10-29, DUK
+  Monday portfolio, Friday not Saturday quote date). No verdict changed.
+  Two inputs are derived, not observed, and labelled: the LLY 10-29 ask
+  (from the recorded 10.72%) and the replay clocks.
+- A `recorded` step replays a refusal the live gate recorded (#255
+  `refusal_inputs`) straight from its run record: the path to the ≥20-case
+  golden replay once live refusals accumulate (none recorded yet).
+- Checks: offline suite 1103 passed (branch merged with `origin/main`
+  incl. #249, #257, #258); `doctor.py` ok; dashboard `--check` ok; `make demo`
+  from a fresh clone with an empty environment exits 0.
+- Not done: README GIF (no recorder installed; output is GIF-ready, #252).
 
 ## Session 2026-12-06: rule 5 → Script, rules 9/11 → Judgement (#249)
 

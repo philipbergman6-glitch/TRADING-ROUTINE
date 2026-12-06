@@ -298,6 +298,14 @@ outcome (actions taken, refusals, incidents, or no trade) with the intents it
 created. It is reconciled evidence; the trade and research logs are narrative.
 _Avoid_: log entry, audit trail (the logs are prose written by the run itself)
 
+**Replay case**:
+One recorded proposal kept as a file (`replay/cases/`): the gates it went
+through, the ruling each gave on the day (APPROVED or REFUSED), the rule each
+refusal named, and every input rebuilt from a cited log line or run record. It
+**holds** when today's gates give the same rulings and name the same rules. `make demo`
+shows five; the golden replay runs them all.
+_Avoid_: test fixture, scenario (a replay case is evidence, not a made-up input)
+
 **Unprovenanced**:
 Said of a run with no run record, which is every run before run records
 began. What code or model it used is unknown and is never reconstructed after
