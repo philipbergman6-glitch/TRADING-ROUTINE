@@ -64,6 +64,9 @@ def to_money(value: object, field_name: str) -> Decimal:
         raise TypeError(
             f"{field_name}: float is not accepted for money; pass str/int/Decimal"
         )
+    if isinstance(value, bool):
+        # bool subclasses int: without this, True is one share.
+        raise TypeError(f"{field_name}: bool is not a number")
     if isinstance(value, Decimal):
         candidate = value
     elif isinstance(value, (int, str)):
@@ -198,6 +201,8 @@ class PortfolioState:
             raise TypeError("PortfolioState.is_paper must be an explicit bool")
         if self.equity <= 0:
             raise ValueError(f"PortfolioState.equity must be positive, got {self.equity}")
+        if isinstance(self.trades_this_week, bool):
+            raise TypeError("PortfolioState.trades_this_week: bool is not a number")
         if not isinstance(self.trades_this_week, int) or self.trades_this_week < 0:
             raise ValueError("PortfolioState.trades_this_week must be a non-negative int")
         object.__setattr__(self, "positions", tuple(self.positions))
