@@ -17,14 +17,8 @@ IMPORTANT — ENVIRONMENT VARIABLES:
              RESEND_API_KEY EMAIL_TO EMAIL_FROM; do
       [[ -n "${!v:-}" ]] && echo "$v: set" || echo "$v: MISSING"
     done
-- STRATEGY VERSION (hard gate, right after the loop above): the approved
-  version is "active" in docs/rulebook-pins.json (ADR 0011); STRATEGY_VERSION
-  must be its engine (v1) or the full version named there — UNSET IS REFUSED — and the
-  rulebook marker and hash must match the pin. Run:
-    python3 scripts/strategy_version.py || { bash scripts/email.sh "STRATEGY_VERSION MISMATCH $DATE: $(python3 scripts/strategy_version.py 2>&1)"; exit 1; }
-  Exit 5 = env, marker or rulebook hash disagree, exit 1 = pins unreadable.
-  The mutation scripts refuse the same way (version_binding_refused). Either way STOP — never trade under a rule set you did not intend. Quote
-  the printed "STRATEGY_VERSION: vN" line in today's TRADE-LOG entry.
+- STRATEGY VERSION: a hard gate, run at STEP 0c, after the run record
+  starts, so a run the gate stops still records its model and rulebook.
 
 IMPORTANT — PERSISTENCE:
 - Fresh clone. File changes VANISH unless committed and pushed.
@@ -116,6 +110,18 @@ unavailable, 2 = usage), email
 be recorded makes no broker mutation (ADR 0004 section 1).
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
+
+STEP 0c — STRATEGY VERSION (hard gate; after STEP 0b, before STEP 1): the
+approved version is "active" in docs/rulebook-pins.json (ADR 0011);
+STRATEGY_VERSION must be its engine (v1) or the full version named there —
+UNSET IS REFUSED — and the rulebook marker and hash must match the pin. Run:
+REASON=$(python3 scripts/strategy_version.py 2>&1) || { echo "$REASON"; bash scripts/email.sh "STRATEGY_VERSION MISMATCH $DATE: $REASON"; python3 scripts/run_record.py finish --incident "strategy version gate: ${REASON:0:400}" || bash scripts/email.sh "RUN RECORD FINISH FAILED midday $DATE"; exit 1; }; echo "$REASON"
+Exit 5 = env, marker or rulebook hash disagree, exit 1 = pins unreadable.
+The mutation scripts refuse the same way (version_binding_refused). Either
+way STOP — never trade under a rule set you did not intend. The command
+above has already finished the run record with the gate's reason as its
+incident. Quote the printed "STRATEGY_VERSION: vN" line in today's
+TRADE-LOG entry.
 
 STEP 1 — Read memory so you know what's open and why:
 - memory/TRADING-STRATEGY.md (exit rules)
