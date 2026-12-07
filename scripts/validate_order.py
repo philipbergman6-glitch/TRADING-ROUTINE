@@ -65,8 +65,8 @@ from risk_engine import (  # noqa: E402
     max_affordable_shares,
     params_from_env,
     validate_order,
+    weekly,
 )
-from risk_engine.weekly import buys_this_week, week_start  # noqa: E402
 from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -148,16 +148,16 @@ def trades_this_week(now: datetime) -> int:
     the authority on what actually executed, and the log can drift. A buy that
     partly filled and was then canceled or expired counts, matching the
     coordinator's `filled` state (ADR 0010 section 3). The count itself is
-    risk_engine.weekly.buys_this_week; a history it cannot read exits 4.
+    risk_engine.weekly.trades_this_week; a history it cannot read exits 4.
     """
     # Alpaca's `after` filters on submission time. Start a week earlier so a
     # buy submitted before Monday but filled after it is still counted; the
     # engine windows on the time each order ended. Unbounded history would
     # eventually hit the 500-row page cap and refuse every buy forever.
-    window_start = (week_start(now) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    window_start = (weekly.week_start(now) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     orders = adapter("orders", "closed", window_start)
     try:
-        return buys_this_week(orders, now)
+        return weekly.trades_this_week(orders, now)
     except (ValueError, TypeError) as exc:
         print(f"weekly trade count unavailable: {exc}", file=sys.stderr)
         sys.exit(EXIT_NO_STATE)

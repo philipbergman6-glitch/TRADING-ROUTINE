@@ -12,13 +12,20 @@ from decimal import Decimal
 import pytest
 
 from risk_engine import OrderProposal, PortfolioState, Position, Rule, validate_order
-from risk_engine.accounting import parse_activities, session_equity
+from risk_engine.accounting import (
+    cash_after,
+    holdings_after,
+    parse_activities,
+    session_equity,
+    unexplained,
+)
 from risk_engine.blotter import build_blotter, parse_fills
 from risk_engine.models import Reservation
 from risk_engine.monitor import plan_protection
 from risk_engine.protection import expiring_protective_stops
 from risk_engine.versions import V1, V2, StrategyParams
-from risk_engine.weekly import MAX_ORDER_ROWS, buys_this_week
+from risk_engine.weekly import MAX_ORDER_ROWS
+from risk_engine.weekly import trades_this_week as weekly_count
 
 
 def book(**overrides) -> PortfolioState:
@@ -207,42 +214,42 @@ def three_buys() -> list[dict]:
 
 
 def test_three_filled_buys_refuse_a_fourth():
-    count = buys_this_week(three_buys(), WEDNESDAY)
+    count = weekly_count(three_buys(), WEDNESDAY)
     assert count == 3
     assert validate_order(buy(), book(trades_this_week=count)).broke(Rule.MAX_TRADES_PER_WEEK)
 
 
-@pytest.mark.parametrize("side", [None, "", "BUY", "short"])
+@pytest.mark.parametrize("side", [None, "", "short", 1])
 def test_a_closed_order_without_a_buy_or_sell_side_is_refused(side):
     rows = three_buys()
     rows[2]["side"] = side
     with pytest.raises(ValueError, match="'b3' has no buy/sell side"):
-        buys_this_week(rows, WEDNESDAY)
+        weekly_count(rows, WEDNESDAY)
 
 
 def test_a_closed_order_missing_its_side_key_is_refused():
     rows = three_buys()
     del rows[2]["side"]
     with pytest.raises(ValueError, match="no buy/sell side"):
-        buys_this_week(rows, WEDNESDAY)
+        weekly_count(rows, WEDNESDAY)
 
 
 @pytest.mark.parametrize("orders", [{}, "", {"b1": filled_buy("b1")}, None, 3])
 def test_a_history_that_is_not_a_list_of_orders_is_refused(orders):
     with pytest.raises(TypeError, match="closed-order history must be a collection"):
-        buys_this_week(orders, WEDNESDAY)
+        weekly_count(orders, WEDNESDAY)
 
 
 @pytest.mark.parametrize("row", ["buy", ["buy"], None])
 def test_a_closed_order_row_that_is_not_an_object_is_refused(row):
     with pytest.raises(TypeError, match="closed-order row must be an object"):
-        buys_this_week([*three_buys(), row], WEDNESDAY)
+        weekly_count([*three_buys(), row], WEDNESDAY)
 
 
 def test_a_history_at_the_page_cap_is_refused():
     rows = [{"id": f"s{i}", "side": "sell"} for i in range(MAX_ORDER_ROWS)]
     with pytest.raises(ValueError, match="may be truncated"):
-        buys_this_week(rows, WEDNESDAY)
+        weekly_count(rows, WEDNESDAY)
 
 
 @pytest.mark.parametrize(
@@ -258,12 +265,30 @@ def test_a_history_at_the_page_cap_is_refused():
 def test_an_unreadable_fill_is_refused_not_skipped(changes, error):
     rows = [*three_buys()[:2], filled_buy("b3", **changes)]
     with pytest.raises(error):
-        buys_this_week(rows, WEDNESDAY)
+        weekly_count(rows, WEDNESDAY)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"filled_qty": None}, {"filled_qty": ""}, {"filled_qty": "-1"}],
+    ids=["none", "empty", "negative"],
+)
+def test_a_buy_without_a_readable_filled_qty_is_refused(changes):
+    # Read as 0, the third buy would drop out of the count (spec review, #292).
+    rows = [*three_buys()[:2], filled_buy("b3", filled_at=None, **changes)]
+    with pytest.raises(ValueError, match="filled_qty"):
+        weekly_count(rows, WEDNESDAY)
+
+
+def test_a_buy_missing_its_fill_keys_is_refused():
+    rows = [*three_buys()[:2], {"id": "b3", "side": "buy"}]
+    with pytest.raises(ValueError, match="no filled_qty"):
+        weekly_count(rows, WEDNESDAY)
 
 
 def test_a_naive_clock_is_refused():
     with pytest.raises(ValueError, match="timezone-aware"):
-        buys_this_week([], WEDNESDAY.replace(tzinfo=None))
+        weekly_count([], WEDNESDAY.replace(tzinfo=None))
 
 
 def test_what_the_weekly_count_counts():
@@ -272,7 +297,7 @@ def test_what_the_weekly_count_counts():
         filled_buy("last-week", at="2026-12-04T15:00:00Z"),
         {"id": "sold", "side": "sell", "filled_at": "2026-12-08T15:00:00Z", "filled_qty": "10"},
         {"id": "unfilled", "side": "buy", "filled_at": None, "filled_qty": "0"},
-        {"id": "no-qty", "side": "buy", "filled_at": None},
+        filled_buy("upper-case", side="BUY", at="2026-12-04T15:00:00Z"),  # last week
         # Partly filled then canceled: windowed by the time it ended.
         {
             "id": "partial",
@@ -284,7 +309,7 @@ def test_what_the_weekly_count_counts():
         # Filled but no end time: counted, since that refuses more, never less.
         {"id": "undated", "side": "buy", "filled_at": None, "filled_qty": "4"},
     ]
-    assert buys_this_week(rows, WEDNESDAY) == 3
+    assert weekly_count(rows, WEDNESDAY) == 3
 
 
 def test_the_order_gate_exits_with_no_state_on_a_sideless_row(monkeypatch):
@@ -361,10 +386,43 @@ def test_an_open_order_that_is_not_an_object_is_refused():
         expiring_protective_stops(["s1"], WEDNESDAY)
 
 
-@pytest.mark.parametrize("side", [None, ""])
-def test_a_stop_without_a_side_is_refused_not_left_to_expire(side):
-    with pytest.raises(ValueError, match="no buy/sell side"):
-        expiring_protective_stops([stop_order(side=side)], WEDNESDAY)
+@pytest.mark.parametrize("key", ["side", "type", "status"])
+@pytest.mark.parametrize("value", [None, ""])
+def test_a_stop_missing_a_key_is_refused_not_left_to_expire(key, value):
+    with pytest.raises(ValueError, match=f"missing \\['{key}'\\]"):
+        expiring_protective_stops([stop_order(**{key: value})], WEDNESDAY)
     position = {"symbol": "AAPL", "qty": "10", "avg_entry_price": "100", "current_price": "100"}
-    with pytest.raises(ValueError, match="no buy/sell side"):
-        plan_protection([position], [stop_order(side=side)], WEDNESDAY)
+    with pytest.raises(ValueError, match="missing"):
+        plan_protection([position], [stop_order(**{key: value})], WEDNESDAY)
+
+
+def test_an_order_with_an_unknown_side_is_refused():
+    with pytest.raises(ValueError, match="no buy/sell side: 'short'"):
+        expiring_protective_stops([stop_order(side="short")], WEDNESDAY)
+
+
+@pytest.mark.parametrize("value", NOT_RECORDS)
+def test_accounting_inputs_that_are_not_collections_are_refused(value):
+    for call in (
+        lambda: holdings_after(value),
+        lambda: cash_after(value, []),
+        lambda: cash_after([], value),
+        lambda: unexplained(value),
+    ):
+        with pytest.raises(TypeError, match="must be a collection"):
+            call()
+
+
+# ---- a version's trail ladder is a collection of rungs ---------------------------
+# An empty ladder ({} or "") left every trail at the base: never tightened.
+
+
+@pytest.mark.parametrize("ladder", [{}, "", (), None])
+def test_a_ladder_that_is_not_a_collection_of_rungs_is_refused(ladder):
+    with pytest.raises((TypeError, ValueError), match="trail_ladder"):
+        replace(V1, trail_ladder=ladder)
+
+
+def test_a_ladder_given_as_a_list_is_kept_as_a_tuple():
+    ladder = [(Decimal("15"), Decimal("7"))]
+    assert replace(V1, trail_ladder=ladder).trail_ladder == tuple(ladder)

@@ -1,4 +1,4 @@
-"""Rule 8's input: buys that filled anything this week, counted from broker orders.
+"""Rule 8's input: the weekly trade count, from the broker's closed orders.
 
 Pure, so the count the engine judges is provable offline. A row this cannot
 read is an error, never skipped: a buy left out of the count lowers it, and a
@@ -7,13 +7,12 @@ lower count turns a refused fourth buy into an approval.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import datetime, timedelta
-from decimal import Decimal
+from typing import Mapping
 
-from .models import records, to_money
+from .models import require_collection, to_money
 
-__all__ = ["MAX_ORDER_ROWS", "buys_this_week", "week_start"]
+__all__ = ["MAX_ORDER_ROWS", "trades_this_week", "week_start"]
 
 # The broker's page cap. A response this long may be cut short, and a cut-short
 # history undercounts.
@@ -27,7 +26,7 @@ def week_start(now: datetime) -> datetime:
     return (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def buys_this_week(orders: object, now: datetime) -> int:
+def trades_this_week(orders: object, now: datetime) -> int:
     """Count closed buy orders that filled anything since Monday 00:00.
 
     `orders` is the broker's closed-order history from before Monday (a buy
@@ -36,11 +35,12 @@ def buys_this_week(orders: object, now: datetime) -> int:
     and windowed by the time it ended. A buy whose end time is missing is
     counted: that refuses more, never less.
 
-    Raises on a history that is not a list of order objects, may be truncated,
-    or holds a row with no buy/sell side or an unreadable fill or timestamp.
+    Raises on a history that is not a list of order objects or may be
+    truncated, and on a row with no buy/sell side, a buy with no readable
+    non-negative `filled_qty`, or an unreadable timestamp.
     """
     monday = week_start(now)
-    rows = records(orders, "closed-order history")
+    rows = require_collection(orders, "closed-order history")
     if len(rows) >= MAX_ORDER_ROWS:
         raise ValueError(
             f"closed-order history has {len(rows)} rows, the page cap; it may be truncated"
@@ -49,17 +49,22 @@ def buys_this_week(orders: object, now: datetime) -> int:
     for row in rows:
         if not isinstance(row, Mapping):
             raise TypeError(f"closed-order row must be an object, got {type(row).__name__}")
+        oid = row.get("id")
         side = row.get("side")
+        side = side.lower() if isinstance(side, str) else side
         if side not in ("buy", "sell"):
-            raise ValueError(f"closed order {row.get('id')!r} has no buy/sell side: {side!r}")
+            raise ValueError(f"closed order {oid!r} has no buy/sell side: {side!r}")
         if side == "sell":
             continue
-        raw_qty = row.get("filled_qty")
-        filled = Decimal(0) if raw_qty in (None, "") else to_money(raw_qty, "filled_qty")
-        if not row.get("filled_at") and filled <= 0:
+        if row.get("filled_qty") in (None, ""):
+            raise ValueError(f"closed buy {oid!r} has no filled_qty")
+        filled = to_money(row["filled_qty"], f"closed buy {oid!r} filled_qty")
+        if filled < 0:
+            raise ValueError(f"closed buy {oid!r} has a negative filled_qty: {filled}")
+        if not row.get("filled_at") and filled == 0:
             continue
         ended = next((row[k] for k in _ENDED if row.get(k)), None)
-        if ended is None or _timestamp(ended, row.get("id")) >= monday:
+        if ended is None or _timestamp(ended, oid) >= monday:
             count += 1
     return count
 

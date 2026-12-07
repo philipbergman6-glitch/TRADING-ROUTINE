@@ -18,7 +18,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Mapping
 
 from .engine import BASE_TRAIL_PCT
-from .models import records, to_money
+from .models import require_collection, to_money
 
 __all__ = [
     "FixedStop",
@@ -252,18 +252,22 @@ def expiring_protective_stops(
         raise ValueError("now must be timezone-aware")
     cutoff = now + timedelta(days=window_days)
     due: list[dict[str, str]] = []
-    for order in records(orders, "orders"):
+    for order in require_collection(orders, "orders"):
         if not isinstance(order, Mapping):
             raise TypeError(f"order must be an object, got {type(order).__name__}")
-        # Without a side a resting stop is not recognised as protective and
+        # Without these a resting stop is not recognised as protective and
         # would go unrenewed until it expired.
-        if str(order.get("side", "")).lower() not in ("buy", "sell"):
-            raise ValueError(f"order {order.get('id')!r} has no buy/sell side")
-        if str(order.get("side")).lower() != "sell":
+        missing = [k for k in ("side", "type", "status") if not order.get(k)]
+        if missing:
+            raise ValueError(f"order {order.get('id')!r} missing {missing}")
+        side = str(order["side"]).lower()
+        if side not in ("buy", "sell"):
+            raise ValueError(f"order {order.get('id')!r} has no buy/sell side: {side!r}")
+        if side != "sell":
             continue
-        if str(order.get("type", "")).lower() not in ("stop", "trailing_stop"):
+        if str(order["type"]).lower() not in ("stop", "trailing_stop"):
             continue
-        if str(order.get("status", "")).lower() not in _OPEN_STATUSES:
+        if str(order["status"]).lower() not in _OPEN_STATUSES:
             continue
         missing = [
             k for k in ("id", "symbol", "qty", "stop_price", "expires_at") if not order.get(k)

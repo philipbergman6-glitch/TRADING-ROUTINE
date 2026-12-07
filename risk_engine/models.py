@@ -21,7 +21,7 @@ __all__ = [
     "Reservation",
     "PortfolioState",
     "OrderProposal",
-    "records",
+    "require_collection",
     "to_money",
 ]
 
@@ -81,7 +81,7 @@ def to_money(value: object, field_name: str) -> Decimal:
     return candidate
 
 
-def records(value: object, name: str) -> tuple[Any, ...]:
+def require_collection(value: object, name: str) -> tuple[Any, ...]:
     """A collection of records, as a tuple, or a TypeError.
 
     A string iterates as its characters and a mapping as its keys, so either
@@ -218,7 +218,7 @@ class PortfolioState:
             raise TypeError("PortfolioState.trades_this_week: bool is not a number")
         if not isinstance(self.trades_this_week, int) or self.trades_this_week < 0:
             raise ValueError("PortfolioState.trades_this_week must be a non-negative int")
-        positions = records(self.positions, "PortfolioState.positions")
+        positions = require_collection(self.positions, "PortfolioState.positions")
         for p in positions:
             if not isinstance(p, Position):
                 raise TypeError(
@@ -230,7 +230,7 @@ class PortfolioState:
             # position_for() would see only the first row and understate the holding.
             raise ValueError(f"PortfolioState.positions: {', '.join(twice)} held more than once")
         object.__setattr__(self, "positions", positions)
-        reservations = records(self.reservations, "PortfolioState.reservations")
+        reservations = require_collection(self.reservations, "PortfolioState.reservations")
         for r in reservations:
             if not isinstance(r, Reservation):
                 raise TypeError(
@@ -244,7 +244,7 @@ class PortfolioState:
             )
         object.__setattr__(self, "reservations", reservations)
         # A bare "AAPL" would otherwise become {"A", "P", "L"} and lose the refusal.
-        cooldown = records(self.cooldown_symbols, "PortfolioState.cooldown_symbols")
+        cooldown = require_collection(self.cooldown_symbols, "PortfolioState.cooldown_symbols")
         object.__setattr__(self, "cooldown_symbols", frozenset(_clean_symbol(s) for s in cooldown))
 
     def position_for(self, symbol: str) -> Position | None:
