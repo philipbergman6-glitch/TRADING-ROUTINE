@@ -3,7 +3,9 @@ history included (rubric section 4, step 2), while the pinned SHA, older SHAs,
 every other file and every commit message stay as they are."""
 
 import os
+import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -11,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 MAKE_CLONE = ROOT / "scripts" / "grading" / "make_clone.sh"
 HIDDEN = ("docs/SCORECARD.md", "docs/scorecard/")
+HIDDEN_PATH = re.compile(r"^(docs/SCORECARD\.md|docs/scorecard)(/|$)")
 MARKER = "EARLIER-GRADE-MARKER"
 
 
@@ -49,65 +52,81 @@ class Repo:
         self.tick += 1
         date = f"2026-12-01T10:{self.tick:02d}:00+00:00"
         self.env.update(GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
-        self.git("add", "--", *names) if names else None
+        if names:
+            self.git("add", "-A", "--", *names)
         self.git("commit", "-q", "--allow-empty", "-m", msg)
         return self.git("rev-parse", "HEAD")
 
 
+@dataclass
+class History:
+    env: dict
+    source: Repo
+    commits: dict  # step name -> SHA in the source repo
+    hidden_blobs: list  # objects that hold a hidden path's content
+
+    def clone(self, step, name):
+        dest = self.source.path.parent / name
+        subprocess.run(
+            ["bash", str(MAKE_CLONE), self.commits[step], str(dest)],
+            env=self.env,
+            check=True,
+            capture_output=True,
+        )
+        return Repo(dest, self.env)
+
+
+def grades(repo, run, letter):
+    repo.write("docs/SCORECARD.md", f"| RE | {letter} | {MARKER}-{run} |\n")
+    repo.write(f"docs/scorecard/{run}/RE.json", f'{{"grade": "{letter}", "m": "{MARKER}"}}\n')
+
+
 @pytest.fixture(scope="module")
-def built(tmp_path_factory):
-    """A history shaped like this repo's: a side branch merged after the
-    baseline scorecard, a format commit in .git-blame-ignore-revs, then a
-    second scorecard run, then the pinned commit."""
+def history(tmp_path_factory):
+    """Shaped like this repo's: a side branch merged after the baseline grades,
+    a format commit in .git-blame-ignore-revs, a second grading run, then the
+    grades deleted and added back before the pinned commit."""
     tmp = tmp_path_factory.mktemp("clone")
     env = git_env(tmp)
-    src = tmp / "src"
-    src.mkdir()
-    r = Repo(src, env)
-    r.git("init", "-q", "-b", "main")
-    r.write("a.py", "x=1\n")
-    r.write("README.md", "readme\n")
-    c = {"root": r.commit("Root", "a.py", "README.md")}
-    r.git("checkout", "-q", "-b", "side")
-    r.write("b.py", "y = 2\n")
-    c["side"] = r.commit("Side work", "b.py")
-    r.git("checkout", "-q", "main")
-    c["before"] = r.commit("Before the baseline")
-    r.write("docs/SCORECARD.md", f"| RE | B | {MARKER}-baseline |\n")
-    r.write("docs/scorecard/2026-12-06-baseline/RE.json", f'{{"grade": "B", "m": "{MARKER}"}}\n')
-    c["baseline"] = r.commit("Baseline grades", "docs")
-    r.git("merge", "-q", "--no-ff", "-m", "Merge side", "side")
-    c["merge"] = r.git("rev-parse", "HEAD")
-    r.write("a.py", "x = 1\n")
-    c["format"] = r.commit("Format", "a.py")
-    r.write(".git-blame-ignore-revs", f"# format\n{c['format']}\n")
-    c["ignore"] = r.commit("Ignore the format commit in blame", ".git-blame-ignore-revs")
-    r.write("docs/SCORECARD.md", f"| RE | A- | {MARKER}-final |\n")
-    r.write("docs/scorecard/2026-12-07-final/RE.json", f'{{"grade": "A-", "m": "{MARKER}"}}\n')
-    c["final"] = r.commit("Final grades", "docs")
-    r.write("c.py", "z = 3\n")
-    c["pinned"] = r.commit("Pinned commit", "c.py")
+    (tmp / "src").mkdir()
+    src = Repo(tmp / "src", env)
+    src.git("init", "-q", "-b", "main")
+    src.write("a.py", "x=1\n")
+    src.write("README.md", "readme\n")
+    sha = {"root": src.commit("Root", "a.py", "README.md")}
+    src.git("checkout", "-q", "-b", "side")
+    src.write("b.py", "y = 2\n")
+    sha["side"] = src.commit("Side work", "b.py")
+    src.git("checkout", "-q", "main")
+    sha["before"] = src.commit("Before the baseline")
+    grades(src, "2026-12-06-baseline", "B")
+    sha["baseline"] = src.commit("Baseline grades", "docs")
+    src.git("merge", "-q", "--no-ff", "-m", "Merge side", "side")
+    sha["merge"] = src.git("rev-parse", "HEAD")
+    src.write("a.py", "x = 1\n")
+    sha["format"] = src.commit("Format", "a.py")
+    src.write(".git-blame-ignore-revs", f"# format\n{sha['format']}\n")
+    sha["ignore"] = src.commit("Ignore the format commit in blame", ".git-blame-ignore-revs")
+    grades(src, "2026-12-07-final", "A-")
+    sha["final"] = src.commit("Final grades", "docs")
+    src.git("rm", "-r", "-q", "docs")
+    sha["dropped"] = src.commit("Grades dropped")
+    grades(src, "2026-12-08-regrade", "A")
+    sha["readded"] = src.commit("Grades added back", "docs")
+    src.write("c.py", "z = 3\n")
+    sha["pinned"] = src.commit("Pinned commit", "c.py")
     hidden_blobs = [
-        line.split()[0]
-        for line in r.git("rev-list", "--objects", "--all").splitlines()
-        if line.split(" ", 1)[-1].startswith(("docs/SCORECARD.md", "docs/scorecard"))
+        line.split(" ", 1)[0]
+        for line in src.git("rev-list", "--objects", "--all").splitlines()
+        if HIDDEN_PATH.match(line.split(" ", 1)[-1])
     ]
-    env["GRADING_REPO"] = str(src)
-    return env, r, c, hidden_blobs
-
-
-def make_clone(built, sha, name):
-    env, r, _, _ = built
-    dest = r.path.parent / name
-    subprocess.run(
-        ["bash", str(MAKE_CLONE), sha, str(dest)], env=env, check=True, capture_output=True
-    )
-    return Repo(dest, env)
+    env["GRADING_REPO"] = str(src.path)
+    return History(env, src, sha, hidden_blobs)
 
 
 @pytest.fixture(scope="module")
-def clone(built):
-    return make_clone(built, built[2]["pinned"], "graded")
+def clone(history):
+    return history.clone("pinned", "graded")
 
 
 def test_no_hidden_path_in_git_log_or_git_status(clone):
@@ -120,56 +139,55 @@ def test_no_hidden_path_in_git_log_or_git_status(clone):
     assert clone.git("status", "--porcelain") == ""
 
 
-def test_no_hidden_object_left_in_the_clone(built, clone):
-    blobs = built[3]
-    assert blobs
+def test_no_hidden_object_left_in_the_clone(history, clone):
+    assert history.hidden_blobs
     stored = clone.git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)").split()
-    assert not set(blobs) & set(stored)
+    assert not set(history.hidden_blobs) & set(stored)
     raw = clone.git("--no-replace-objects", "log", "--all", "-p")
     assert MARKER not in raw
     assert not any(p in raw for p in HIDDEN)
     assert clone.git("log", "--all", "-G", MARKER, "--format=%H") == ""
 
 
-def test_the_real_pinned_sha_resolves_to_head(built, clone):
+def test_the_real_pinned_sha_resolves_to_head(history, clone):
     """The prompt names the real SHA, the one CI ran on. HEAD is its rewrite."""
-    pinned = built[2]["pinned"]
+    pinned = history.commits["pinned"]
     assert clone.git("rev-parse", "HEAD") != pinned
     assert clone.git("rev-parse", "--verify", pinned + "^{commit}") == pinned
     assert clone.git("rev-parse", pinned + "^{tree}") == clone.git("rev-parse", "HEAD^{tree}")
     assert clone.git("log", "-1", "--format=%s", pinned) == "Pinned commit"
 
 
-def test_older_shas_resolve_and_untouched_commits_keep_their_ids(built, clone):
-    c = built[2]
-    for name in ("format", "baseline", "merge", "final"):
-        assert clone.git("rev-parse", "--verify", c[name] + "^{commit}") == c[name]
+def test_older_shas_resolve_and_untouched_commits_keep_their_ids(history, clone):
+    sha = history.commits
+    for step in ("baseline", "merge", "format", "final", "dropped", "readded"):
+        assert clone.git("rev-parse", "--verify", sha[step] + "^{commit}") == sha[step]
     shown = set(clone.git("log", "--format=%H").split())
-    assert {c["root"], c["side"], c["before"]} <= shown
+    assert {sha["root"], sha["side"], sha["before"]} <= shown
 
 
-def test_every_other_file_and_every_commit_message_kept(built, clone):
-    src = built[1]
+def test_every_other_file_and_every_commit_message_kept(history, clone):
+    src = history.source
     files = [
-        f
-        for f in src.git("ls-tree", "-r", "HEAD").splitlines()
-        if not any(p.rstrip("/") in f for p in HIDDEN)
+        line
+        for line in src.git("ls-tree", "-r", "HEAD").splitlines()
+        if not HIDDEN_PATH.match(line.split("\t", 1)[1])
     ]
     assert clone.git("ls-tree", "-r", "HEAD").splitlines() == files
     assert clone.git("log", "--format=%B%x00") == src.git("log", "--format=%B%x00")
 
 
-def test_blame_still_skips_the_ignored_format_commit(built, clone):
-    blame = clone.git("blame", "--porcelain", "a.py").split()[0]
-    assert blame == built[2]["root"]
+def test_blame_still_skips_the_ignored_format_commit(history, clone):
+    root = history.commits["root"]
+    assert clone.git("blame", "--porcelain", "a.py").split()[0] == root
     blame = clone.git(
         "blame", "--porcelain", "--ignore-revs-file", ".git-blame-ignore-revs", "a.py"
     )
-    assert blame.split()[0] == built[2]["root"]
+    assert blame.split()[0] == root
 
 
-def test_commit_before_any_grades_is_cloned_unchanged(built):
-    before = make_clone(built, built[2]["before"], "calibration")
-    assert before.git("rev-parse", "HEAD") == built[2]["before"]
+def test_commit_before_any_grades_is_cloned_unchanged(history):
+    before = history.clone("before", "calibration")
+    assert before.git("rev-parse", "HEAD") == history.commits["before"]
     assert before.git("replace", "-l") == ""
     assert before.git("status", "--porcelain") == ""

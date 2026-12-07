@@ -17,7 +17,8 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 SHA=$(full_sha "$1"); DIR=$2
 HIDE=(docs/SCORECARD.md docs/scorecard)
-HIDE_RE='^(docs/SCORECARD\.md|docs/scorecard)(/|$)'
+# A path is hidden when it is one of HIDE or under one (ERE, built from HIDE).
+export HIDE_RE="^($(printf '%s\n' "${HIDE[@]}" | sed 's/\./\\./g' | paste -sd'|' -))(/|\$)"
 rm -rf "$DIR"
 git clone -q --no-local --no-checkout "$REPO" "$DIR"
 cd "$DIR"
@@ -25,18 +26,18 @@ git remote remove origin
 git for-each-ref --format='%(refname)' | while read -r r; do git update-ref -d "$r"; done
 GITDIR=$(git rev-parse --absolute-git-dir)
 
-has_hidden() { local p; for p in "${HIDE[@]}"; do git cat-file -e "$1:$p" 2>/dev/null && return 0; done; return 1; }
-
 TOUCH=$(git rev-list --full-history "$SHA" -- "${HIDE[@]}")
 if [ -z "$TOUCH" ]; then
   git checkout -q --detach "$SHA"
 else
-  # Rewrite only what can hold a hidden path: stop at every clean parent of a
-  # commit that touches one. The checks at the end prove the bound held.
+  # Rewrite only what can hold a hidden path: stop at every parent of a
+  # commit that touches one whose own history never touched one.
   BOTTOM=()
   for c in $TOUCH; do
-    for p in $(git rev-list --no-walk --parents "$c" | cut -s -d' ' -f2-); do
-      has_hidden "$p" || BOTTOM+=("^$p")
+    PARENTS=$(git rev-list --no-walk --parents "$c")
+    for p in $(printf '%s\n' "$PARENTS" | cut -s -d' ' -f2-); do
+      PT=$(git rev-list --full-history -n1 "$p" -- "${HIDE[@]}")
+      [ -z "$PT" ] && BOTTOM+=("^$p")
     done
   done
   export GRADING_MAP=$GITDIR/grading-map
@@ -63,9 +64,11 @@ else
   # blame walks the rewritten parents, so it needs the new IDs of the commits
   # .git-blame-ignore-revs names. The config adds to any --ignore-revs-file.
   if git cat-file -e "$NEW:.git-blame-ignore-revs" 2>/dev/null; then
-    git show "$NEW:.git-blame-ignore-revs" | sed -n 's/^\([0-9a-f]\{40\}\).*/\1/p' \
-      | while read -r rev; do awk -v r="$rev" '$1 == r { print $2 }' "$GRADING_MAP"; done \
-      > "$GITDIR/grading-blame-ignore-revs"
+    # Every listed rev, under its new ID where it was rewritten.
+    LISTED=$(git show "$NEW:.git-blame-ignore-revs")
+    printf '%s\n' "$LISTED" | sed -n 's/^\([0-9a-f]\{40\}\).*/\1/p' | while read -r rev; do
+      awk -v r="$rev" '$1 == r { n = $2 } END { print (n ? n : r) }' "$GRADING_MAP"
+    done > "$GITDIR/grading-blame-ignore-revs"
     git config blame.ignoreRevsFile "$GITDIR/grading-blame-ignore-revs"
   fi
   rm -f "$GRADING_MAP"
@@ -74,17 +77,24 @@ git reflog expire --expire=now --all
 git gc -q --prune=now
 
 fail() { echo "make_clone: $*" >&2; exit 1; }
+# Each check captures its git output first, so a failing git command fails
+# the clone instead of reading as "nothing found".
 # HEAD is <sha> minus the hidden paths, file for file.
-[ "$(git ls-tree -r HEAD)" = "$(git -C "$REPO" ls-tree -r "$SHA" | awk -F'\t' -v re="$HIDE_RE" '$2 !~ re')" ] \
-  || fail "HEAD's files differ from $SHA's"
+HAVE=$(git ls-tree -r HEAD) || fail "git ls-tree failed"
+WANT=$(git -C "$REPO" ls-tree -r "$SHA") || fail "git ls-tree failed in $REPO"
+WANT=$(printf '%s\n' "$WANT" | awk -F'\t' '$2 !~ ENVIRON["HIDE_RE"]')
+[ "$HAVE" = "$WANT" ] || fail "HEAD's files differ from $SHA's"
 [ "$(git rev-parse --verify "$SHA^{commit}")" = "$SHA" ] || fail "$SHA does not resolve"
 # No hidden path reachable from any ref, replace refs honoured or not, and no
 # unreachable object left behind, so nothing hidden is stored at all.
 for mode in "" --no-replace-objects; do
-  if git $mode rev-list --objects --all | cut -s -d' ' -f2- | grep -E "$HIDE_RE" > /dev/null; then
+  OBJS=$(git $mode rev-list --objects --all) || fail "git rev-list failed ($mode)"
+  [ -n "$OBJS" ] || fail "git rev-list listed no objects ($mode)"
+  if printf '%s\n' "$OBJS" | cut -s -d' ' -f2- | grep -E "$HIDE_RE" > /dev/null; then
     fail "a hidden path is still in the clone's history ($mode)"
   fi
 done
 FSCK=$(git fsck --no-progress --unreachable --no-reflogs 2>&1) || fail "git fsck failed: $FSCK"
 [ -z "$FSCK" ] || fail "git fsck: $FSCK"
-[ -z "$(git status --porcelain)" ] || fail "clone working tree is not clean"
+STATUS=$(git status --porcelain) || fail "git status failed"
+[ -z "$STATUS" ] || fail "clone working tree is not clean"

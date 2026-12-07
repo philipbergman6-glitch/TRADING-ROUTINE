@@ -73,7 +73,9 @@ What the rewrite keeps and changes:
   `refs/replace/<old>` ref, so a full old SHA still resolves in the clone:
   `git show <SHA>`, `git log <SHA>`, `git checkout <SHA>`. The prompt
   names the real `<SHA>`, which is what `gh run list --commit` and
-  `gh run view` know.
+  `gh run view` know. HEAD is not detached at `<SHA>` itself: with the
+  original objects pruned, `git clone`, `git gc` and `git fsck` of such a
+  clone fail on a missing HEAD object.
 - **Blame:** `.git-blame-ignore-revs` lists old IDs, so the clone's
   `blame.ignoreRevsFile` points at a copy translated to the new IDs.
 - **Not resolved:** an abbreviated old SHA of a rewritten commit (the old
