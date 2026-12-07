@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo
 
 from .blotter import Fill, parse_fills
 from .market_calendar import is_trading_session
-from .models import to_money
+from .models import require_collection, to_money
 
 EASTERN = ZoneInfo("America/New_York")
 
@@ -86,7 +86,7 @@ def parse_activities(rows: Iterable[Mapping[str, Any]]) -> tuple[list[Fill], lis
     """Split raw activity rows into fills and cash flows. Anything else is an error."""
     fill_rows: list[Mapping[str, Any]] = []
     flows: list[CashFlow] = []
-    for row in rows:
+    for row in require_collection(rows, "activity rows"):
         if not isinstance(row, Mapping):
             raise ValueError("activity row must be an object")
         kind = row.get("activity_type")
@@ -118,14 +118,14 @@ def fill_cash(fill: Fill) -> Decimal:
 
 
 def cash_after(fills: Iterable[Fill], flows: Iterable[CashFlow]) -> Decimal:
-    return sum((fill_cash(f) for f in fills), Decimal(0)) + sum(
-        (c.amount for c in flows), Decimal(0)
+    return sum((fill_cash(f) for f in require_collection(fills, "fills")), Decimal(0)) + sum(
+        (c.amount for c in require_collection(flows, "cash flows")), Decimal(0)
     )
 
 
 def holdings_after(fills: Iterable[Fill]) -> dict[str, Decimal]:
     held: dict[str, Decimal] = {}
-    for f in fills:
+    for f in require_collection(fills, "fills"):
         held[f.symbol] = held.get(f.symbol, Decimal(0)) + (f.qty if f.side == "buy" else -f.qty)
     return {s: q for s, q in held.items() if q != 0}
 
@@ -142,7 +142,8 @@ def close_for_session(
 
 def session_equity(timestamps: Iterable[int], equity: Iterable[Any]) -> dict[date, Decimal]:
     """Portfolio-history arrays -> {session: equity}. Zero points (pre-funding) are dropped."""
-    ts, eq = list(timestamps), list(equity)
+    ts = require_collection(timestamps, "portfolio history timestamps")
+    eq = require_collection(equity, "portfolio history equity")
     if len(ts) != len(eq):
         raise ValueError(
             f"portfolio history length mismatch: {len(ts)} timestamps, {len(eq)} equity"
@@ -224,6 +225,6 @@ def rebuild_days(
 def unexplained(rows: Iterable[DayRow]) -> list[str]:
     return [
         f"{r.session.isoformat()}: rebuilt {r.rebuilt:.2f} vs broker {r.broker:.2f} (diff {r.diff:.2f})"
-        for r in rows
+        for r in require_collection(rows, "day rows")
         if r.status == "UNEXPLAINED"
     ]

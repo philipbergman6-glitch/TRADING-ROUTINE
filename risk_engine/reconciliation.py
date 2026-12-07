@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 from .models import to_money
+from .weekly import MAX_ORDER_ROWS
 
 
 def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime) -> dict[str, Any]:
@@ -17,7 +18,7 @@ def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime)
     if not isinstance(positions, list) or not isinstance(orders, list):
         raise ValueError("positions and orders must be arrays")
     issues = []
-    if len(orders) >= 500:
+    if len(orders) >= MAX_ORDER_ROWS:
         issues.append("order response may be truncated; coverage cannot be certified")
     flat: dict[str, Any] = {}
 

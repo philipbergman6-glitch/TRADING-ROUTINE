@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -48,6 +49,8 @@ if "-X" in a:
     data = {"id": "paper-order", "status": "accepted"}
 elif url.endswith("/account"):
     data = {"account_number": "PATEST000001", "equity": "100000", "cash": "100000"}
+elif "/orders?status=closed" in url and os.environ.get("FAKE_CLOSED_ORDERS"):
+    data = json.loads(os.environ["FAKE_CLOSED_ORDERS"])
 elif url.endswith("/positions") or "/orders?" in url:
     data = []
 elif "/assets/" in url:
@@ -120,6 +123,33 @@ def test_changed_quantity_never_reaches_post(broker):
     assert "max_position_pct" in result.stderr
     assert not (path / "posts").exists()
     assert (path / "status").read_text() == "000"
+
+
+def week_of_buys(*, third_side="buy"):
+    filled = datetime.now(timezone.utc).isoformat()
+    rows = [
+        {"id": f"b{i}", "side": "buy", "filled_at": filled, "filled_qty": "1"} for i in (1, 2, 3)
+    ]
+    rows[2]["side"] = third_side
+    return json.dumps(rows)
+
+
+def test_a_fourth_buy_in_a_week_never_reaches_post(broker):
+    run, path = broker
+    result = run("order", payload("1"), FAKE_CLOSED_ORDERS=week_of_buys())
+    assert result.returncode == 3, result.stderr
+    assert "max_trades_per_week" in result.stderr
+    assert not (path / "posts").exists()
+
+
+@pytest.mark.parametrize("side", [None, ""])
+def test_a_sideless_closed_order_never_turns_a_refusal_into_a_post(broker, side):
+    # Before #292 the sideless row was skipped: the count fell to 2 and this buy was sent.
+    run, path = broker
+    result = run("order", payload("1"), FAKE_CLOSED_ORDERS=week_of_buys(third_side=side))
+    assert result.returncode == 4, result.stderr
+    assert "no buy/sell side" in result.stderr
+    assert not (path / "posts").exists()
 
 
 def test_naked_buy_never_reaches_post(broker):
