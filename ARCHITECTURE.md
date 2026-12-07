@@ -59,11 +59,15 @@ from the agent or make cancel→place atomic.
 
 ### The coordinator (ADR 0010)
 
-Every broker mutation is one **coordinated action** behind
-`scripts/coordinator.py: coordinate(body, ...)`. The three mutation helpers
+Every broker mutation the three mutation helpers make is one **coordinated
+action** behind `scripts/coordinator.py: coordinate(body, ...)`. The helpers
 (`submit_entry.py`, `close_position.py`, `replace_stop.py`; the monitor acts
 only through `replace_stop.py`) call it with their own logic as the body, so
-the routines' one-line call sites are unchanged.
+the routines' one-line call sites are unchanged. The lease is the helpers'
+discipline, not the adapter's: a direct `ALPACA_RISK_OK=1 alpaca.sh order`
+(still in the routines' ledger-recording snippet) takes no lease and records no
+intent. `validate_mutation.py` still judges such a buy against the store's
+reservations and refuses it when the store is unreachable.
 
 ```
 fetch + replay state/events.jsonl (ADR 0004)
@@ -318,7 +322,7 @@ than one described aspirationally.
   **exit 5** unless `ALPACA_RISK_OK=1`. Midday trail/stop *changes* also go
   through `scripts/validate_stop_change.py` (`required_trail_percent` +
   `validate_stop_change`, issue #32 / T2) before cancel→replace. The wrapper additionally revalidates the exact mutation.
-  The coordinator (ADR 0010) serializes the mutating writers and reserves capacity; validate↔submit token binding stays #19 / #26. Read-only subcommands stay ungated.
+  The coordinator (ADR 0010) serializes the three mutation helpers and reserves capacity; validate↔submit token binding stays #19 / #26. Read-only subcommands stay ungated.
   Pre-market, daily-summary, and weekly-review are read-only.
 - **Single user, paper only.** No multi-tenancy, no RBAC, no credential
   encryption, no live trading. There is one user and two paper accounts,

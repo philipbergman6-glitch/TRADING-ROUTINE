@@ -39,7 +39,7 @@ For its first 114 days the trading path was markdown and shell: a rulebook in
 it. That runs from the first commit
 ([`f45a763`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/commit/f45a763), 04-19)
 to the engine's arrival on 08-11. The only Python before the engine was a
-dashboard builder, added 07-28
+dashboard builder and its test, added 07-28
 ([`2d52cda`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/commit/2d52cda)),
 which charts the logs and never touches an order.
 
@@ -108,9 +108,11 @@ route around it.
   every order, cancel and close is refused but one: putting back a protective stop
   that an interrupted replacement already canceled (an `rs-`/`rr-` sell stop,
   `scripts/validate_mutation.py`), so a held position is never left bare.
-- **Through one coordinator.** Every broker action holds an account-wide lease
-  and records its intent on `main` before the broker sees it (ADR 0010).
-  Recovery may only restore a stop, never open exposure.
+- **Through one coordinator.** The entry, close and stop-replacement helpers
+  hold an account-wide lease and record their intent on `main` before the
+  broker sees it (ADR 0010). A direct `alpaca.sh` order takes no lease, but
+  its payload gate still counts the helpers' reservations. Recovery may only
+  restore a stop, never open exposure.
 - **With a monitor that has no model.** The protection monitor, a scheduled
   GitHub Actions job, checks that every position has a live protective stop,
   and renews or tightens stops itself.

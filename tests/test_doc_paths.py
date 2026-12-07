@@ -2,12 +2,14 @@
 
 The 2026-12-07 graders found ARCHITECTURE.md citing research notes that were
 never merged. This walks both documents (prose, links and the fenced control-flow
-diagram) for paths under the repo's top-level directories and fails on any that
-is missing. A path cited without an extension (`docs/research/0008`) must
+diagram) for paths under any top-level directory of the checkout (read from
+disk, so a new directory is covered without editing this file) and fails on any
+that is missing. A path cited without an extension (`docs/research/0008`) must
 match exactly one file by prefix; a glob must match at least one file; a `path:N` or `path:N-M`
 citation must point inside the file. Templates such as `routines/<name>.md` are
-skipped. Dotted module references (`risk_engine.reconciliation`,
-`ledger.live_path`) must name a module file or a name the package exports.
+skipped. A dotted reference (`risk_engine.reconciliation`, `ledger.live_path`)
+must name a module file; for `risk_engine` a name the package exports also
+counts (`ledger` is not imported, since it needs the optional Postgres driver).
 """
 
 from __future__ import annotations
@@ -20,24 +22,27 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ("README.md", "ARCHITECTURE.md")
-TOP = (
-    r"\.github|scripts|risk_engine|ledger|docs|memory|routines|replay|state|tests"
-    r"|dispatcher|data|prompts"
+TOP_DIRS = "|".join(
+    re.escape(p.name)
+    for p in sorted(ROOT.iterdir())
+    if p.is_dir() and (not p.name.startswith(".") or p.name == ".github")
 )
-EXT = r"py|sh|md|json|jsonl|yml|yaml|js|toml|txt"
-PATH = re.compile(
-    rf"(?<![\w./-])((?:{TOP})/[\w./*<>-]*?(?:\.(?:{EXT})\b|/(?=[\s`)\]:,;]|$)))"
+FILE_EXTENSIONS = r"py|sh|md|json|jsonl|yml|yaml|js|toml|txt"
+# A path anywhere in the text (prose, links, fences) that ends in a known
+# extension or a slash, with an optional `:N` or `:N-M` line citation.
+INLINE_PATH = re.compile(
+    rf"(?<![\w./-])((?:{TOP_DIRS})/[\w./*<>-]*?(?:\.(?:{FILE_EXTENSIONS})\b|/(?=[\s`)\]:,;]|$)))"
     r"(?::(\d+)(?:-(\d+))?)?"
 )
 # A whole backticked span naming a path, extension or not: `docs/research/0008`.
-SPAN = re.compile(rf"`((?:{TOP})/[\w./*<>-]*)(?::(\d+)(?:-(\d+))?)?`")
+BACKTICKED_PATH = re.compile(rf"`((?:{TOP_DIRS})/[\w./*<>-]*)(?::(\d+)(?:-(\d+))?)?`")
 MODULE = re.compile(r"`(risk_engine|ledger)\.([A-Za-z_]\w*)")
 
 
 def _paths(doc: str) -> list[tuple[str, int | None]]:
     text = (ROOT / doc).read_text(encoding="utf-8")
     found = set()
-    for m in [*PATH.finditer(text), *SPAN.finditer(text)]:
+    for m in [*INLINE_PATH.finditer(text), *BACKTICKED_PATH.finditer(text)]:
         path, start, end = m.group(1), m.group(2), m.group(3)
         if "<" in path:
             continue
@@ -75,7 +80,7 @@ def test_the_scan_sees_the_citations_that_once_drifted():
 
 @pytest.mark.parametrize("doc", DOCS)
 def test_every_named_path_exists(doc):
-    problems = [f"{p}: {why}" for p, n in _paths(doc) if (why := _problem(p, n))]
+    problems = [f"{path}: {why}" for path, line in _paths(doc) if (why := _problem(path, line))]
     assert not problems, f"{doc} names paths that do not resolve: {problems}"
 
 
