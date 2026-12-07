@@ -85,6 +85,8 @@ every push from Aug 24 to Sep 7, so `docs/dashboard/data.js` froze at the
 08/21 log. The two rows are grandfathered here, unedited, per the rule above;
 the 09/04 review is the first to chain correctly on its own.
 
+**2026-12-07 addendum (#294):** every `S&P 500 week` row in this file is the S&P 500 price index as fetched that Friday, not SPY's total return, and every `Week return` is the logged equity, not the broker's close. The dashboard no longer plots the chained series: it compares the bot and SPY's total return between the same two broker closes for every review week, from `data/broker/` through `scripts/performance.py`, and keeps the logged figures in its tooltips. Over the window above (Jun 5 close to Aug 7 close, 43 sessions), broker records give bot −1.76% against SPY +5.11% total return, −6.87 pp, with 14 closed round trips by Aug 7. Source: `python3 scripts/performance.py --through 2026-06-05 --json` and `--through 2026-08-07 --json` (ratio of `equity_end` and of `spy_end`).
+
 ---
 
 ## Week ending 2026-05-01
@@ -141,6 +143,8 @@ the 09/04 review is the first to chain correctly on its own.
 
 ### Overall Grade: B+
 First week outperformed S&P by +1.58%. AMD was the standout. Discipline held. Demerits for under-deployment and NVDA drag. Binary events next week (PLTR Mon, AMD Tue) are the primary risk.
+
+> **Correction (2026-12-07, #294):** "outperformed S&P by +1.58%" above is one 4-session week against the logged S&P 500 index, with no round trip closed yet (0 closed in 4 sessions); it is not evidence of edge. Broker records for the same week (Apr 27 close to May 1 close, 4 sessions): bot +2.16% against SPY +0.77% total return, +1.39 pp. Source: `python3 scripts/performance.py --through 2026-05-01 --json` over `data/broker/` (`equity_end` and `spy_end` against the Apr 27 baseline).
 
 ---
 
@@ -618,6 +622,8 @@ No strategy rule changes. Risk discipline (XOM thesis-break cut, FOMC patience) 
 
 A step up from the prior two C- weeks: capital was finally deployed, risk rules were clean (stops on entry, no bad-R:R chases, patience through two binaries), and the book beat the S&P. But the relative win was mostly cash-drag luck in a down tape, not deployed alpha, and chronic under-deployment plus late execution persist. No strategy rule changes — the deficit is execution/deployment cadence, not rule design. The standing Jun 24 deployment flag was technically hit (0% through Wed) but corrected Thu Jun 25; keep the routine firing and close the deployment gap next week.
 
+> **Correction (2026-12-07, #294):** "the book beat the S&P" above is one 5-session week against the logged S&P 500 index, and by Jun 26 the account had 12 closed round trips in 42 sessions, below the 30 closed trades an outperformance claim needs; it is not evidence of edge. Broker records for the same week (Jun 18 close to Jun 26 close; Jun 19 was a market holiday): bot −0.09% against SPY −2.38% total return, +2.29 pp. Source: `python3 scripts/performance.py --through 2026-06-18 --json` and `--through 2026-06-26 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
+
 ---
 
 ## Week ending 2026-07-03
@@ -796,6 +802,8 @@ A disciplined but flat-to-down holding week: risk rules were spotless (stops act
 ### Overall Grade: B-
 
 A disciplined week that actually beat the S&P (+0.07%, up to +0.77% on the alt print) — the first benchmark-beating week in three — on a spotless risk book: stops active/ratcheting, deployment in-band, no forced trades. But the outperformance was again the defensive-cushion mechanism working in a down tape, not repeatable deployed alpha, and GOOGL round-tripped a +10% intraweek run back to +2.85%. Above a C because it beat the benchmark with clean execution and XLP's defensive diversifier proved its worth; short of a B+ because it was a second straight zero-trade week with a static, correlated book and no independent alpha engine. No strategy rule changes: the rules performed exactly as designed, and this week the defensive tilt was an asset, not a liability — legislating it away would remove the cushion that just helped. The sole remaining deficit is discretionary (source a low-correlation leader), thrice-flagged now; act on it before the GOOGL Q2 print reshapes the book.
+
+> **Correction (2026-12-07, #294):** "actually beat the S&P" and "Above a C because it beat the benchmark" above rest on one 5-session week against the logged S&P 500 index, and by Jul 17 the account had 13 closed round trips in 56 sessions, below the 30 closed trades an outperformance claim needs; it is not evidence of edge. Broker records for the same week (Jul 10 close to Jul 17 close): bot −0.76% against SPY −1.54% total return, +0.78 pp. Source: `python3 scripts/performance.py --through 2026-07-10 --json` and `--through 2026-07-17 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
@@ -1713,6 +1721,8 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 
 **The week the composition held in reverse.** The S&P fell **1.71% chained (-1.95% as-actual, -152.10 points)** on hot CPI, an October-hike repricing and an AI/high-debt unwind; the book rose **+1.37% to a phase high of $107,225.88 (+7.23%)** for a **+3.08pp relative win — double the previous phase record, the third in a row, and the first one earned against a falling index**, which was the open question the last two weeks could not answer. It was earned by weighting, not by action: **zero entries, 0/3 of the budget, no hand on any stop**, with XLP +4.61% vs fill and all three energy legs closing green on Friday. **The system's single most load-bearing design choice was tested under the worst available conditions and passed: XLK's trail fired on its own at the broker for -$554.40 (-2.64%) — 38% of the -7% floor — on a day when both cash-hours routines were gated shut and no routine could have acted.** Rule 6's +20% rung had already tightened MPC to a 5% trail overnight Tuesday, leaving its stop **$64.54 above its fill, locking ~$839**, and three legs ratcheted themselves to new highs unassisted. Fifteenth straight week with the risk machinery clean: no stop lowered or hand-moved, 4/4 coverage, `blotter --check` exit 0 and a reconciled FIFO book every session including the one with an exit, coordinator clean all week. Not an A, because **the only trade that closed was a loss — 0% win rate, 0.00 profit factor, the third consecutive week realized P&L went backwards and still no realized winner in the phase** — and because the week contained **the worst operational failure of the phase: `STRATEGY_VERSION` unset for a sixth, seventh and eighth session, costing two entire supervision sessions on Friday, which escaped without cost only because the one event that mattered lived at the broker.** The book also ends the week **out of its own rule-3 range at 4 positions and below its rule-2 band at 61.65%**, with `target_notional` $19,671, the deferral spent, and a mandate two sessions away. Not lower than A-, because every rule was followed in every session, the loss was a floor the system imposed rather than a mistake it made (and the third in a straight line of progressively cheaper exits: -7.46%, -4.50%, **-2.64%**), and the one structural gap is the same one this review proposes for a third week — **rule 15, a 35% entry-only sector cap**, which this week showed binds on a third mechanism (a stop-out elsewhere, now at **41.22%** energy) and whose unwritten substitute gets its first real test on Monday with $25,032.83 of headroom and a clock running.
 
+> **Correction (2026-12-07, #294):** "the largest relative win of the phase", "third in a row" as a record, "this week shows the same composition logic works in reverse" (Key Lessons) and "The week the composition held in reverse" (grade) are withdrawn as edge claims: they rest on one 5-session week, and by Oct 16 the account had 17 closed round trips in 120 sessions, below the 30 closed trades an outperformance claim needs. Broker records for the same week (Oct 9 close to Oct 16 close, 5 sessions): bot +1.33% against SPY −1.97% total return, +3.30 pp; the May 22 to May 29 week was wider (+3.50 pp), so it was not the largest of the phase. "A phase high of +7.23%" is also wrong: the broker's Oct 16 close was $107,169.51, +7.17% from the Apr 27 close against SPY +7.26% (−0.09 pp), below the phase high close of $114,645.67 on Jun 1. Source: `python3 scripts/performance.py --through 2026-10-09 --json` and `--through 2026-10-16 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`); phase figures from `--through 2026-10-16`.
+
 ---
 
 ## Week ending 2026-10-23
@@ -1893,6 +1903,8 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 ### Overall Grade: B-
 
 **+0.27% against an S&P down 0.57% — a +0.84pp relative win, back on the right side after last week's loss.** It was earned by weighting, not action: XLE and XLP carried the book, PSX's trail locked a +$283.86 winner before its print and cut energy from 49.64% to 34.64% on its own, and TMO converted to a trail the first legal session. Every validator was respected and protection stayed one-for-one with nothing lowered. Not higher, because **the rule-12 mandate came due and was not filled** — LLY and MRK were approved by `validate_order.py` and refused by `submit_entry.py` on a stop-distance check computed against a different (moving or spurious) price, so the book ends four sessions below band and below the rule-3 range with $36K idle, and missed LLY's ~11% post-print run. Not lower, because the refusals were the gate working on bad inputs rather than a rule being broken by choice, the fix is mechanical and named, and the relative result was positive.
+
+> **Correction (2026-12-07, #294):** the "+0.84pp relative win" above is one 5-session week against the logged S&P 500 index, and by Oct 30 the account had 20 closed round trips in 130 sessions, below the 30 closed trades an outperformance claim needs; it is not evidence of edge. Broker records for the same week (Oct 23 close to Oct 30 close, 5 sessions): bot +0.23% against SPY −0.56% total return, +0.79 pp. From the Apr 27 close to the Oct 30 close: bot +5.79% against SPY +6.20%. Source: `python3 scripts/performance.py --through 2026-10-23 --json` and `--through 2026-10-30 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
@@ -2169,6 +2181,8 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 
 **-3.64% against an S&P down 6.37% — a +2.73pp relative gain, the first outperformance in three weeks, in a correction week.** Every validator, reconcile and protection check passed, both rule-5 cuts executed cleanly, nothing was lowered, and the MRK stop-out was refilled the next session. Not higher, because realized P&L was -$2,219.02 (0/2, PF 0.00), phase P&L went negative, both Financials entries were bought the same morning and GS was cut a day later at -9.73% (overshooting -7%) into a sector ban, and the JPM entry was retried against the routine's exit-3 handling. Not lower, because no rule was broken, the relative result is the mission metric, and the book ends with 5 positions, 5/5 trailing protection and 25% cash just under band.
 
+> **Correction (2026-12-07, #294):** the "+2.73pp relative gain" above is one 5-session week against the logged S&P 500 index, and by Nov 20 the account had 24 closed round trips in 145 sessions, below the 30 closed trades an outperformance claim needs; it is not evidence of edge. Broker records for the same week (Nov 13 close to Nov 20 close, 5 sessions): bot −4.09% against SPY −8.56% total return, +4.46 pp. From the Apr 27 close to the Nov 20 close: bot −1.01% against SPY −3.06%. Source: `python3 scripts/performance.py --through 2026-11-13 --json` and `--through 2026-11-20 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
+
 ---
 
 ## Week ending 2026-11-27
@@ -2350,5 +2364,7 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 **-0.42% against an S&P up 0.13% (chained) — a -0.55pp relative loss, the third in four weeks.** Protection, reconcile and fail-closed gates all worked; nothing was lost to a broken rule. Not higher, because the mission metric was negative, there was no trade and no closed trade for a fifth week, and the daily-summary produced no EOD snapshot all week — stopping two market-opens and two pre-market logs. Not lower, because the outage cost no money (book full, in band) and every safety check held.
 
 **Correction (added 2026-12-06, ticket #241; the entry above is left as written):** the "silent failure" lesson is wrong on the facts. All five daily-summary runs 11/30–12/04 finished with outcome `incident` and named the STOP in their run record ("reconcile_equity.py exit 4 — no close for DUK on 2026-11-26 … EOD snapshot not written"); the 11/30 record also notes a RECONCILIATION MISMATCH email, 12/02 a RECONCILIATION MISMATCH, and 11/30 and 12/03 unverified alert delivery (send-only Resend key). The failure was loud but unescalated: the same incident repeated for five sessions with no fix. Root cause: the 11/27 early-close portfolio-history point (stamped 22:00Z) was dated 11/26; fixed by PR #233 + PR #248. The 11/30–12/03 EOD snapshots stay unwritten (see the 12/04 EOD note in TRADE-LOG); the grade stands.
+
+> **Correction (2026-12-07, #294):** the S&P 500 week above (+0.13%) is the logged index change, not SPY. Broker records for the same week (Nov 27 close to Dec 4 close, 5 sessions): bot −0.40% from the broker's Nov 27 close of $101,479.03 (not the logged $101,502.18) against SPY −0.03% total return from the dividend-adjusted SIP closes, −0.36 pp rather than −0.55pp; still the third relative loss in four weeks on broker records. From the Apr 27 close to the Dec 4 close: bot +1.08% against SPY +2.32%, 24 closed round trips in 154 sessions. Source: `python3 scripts/performance.py --through 2026-11-27 --json` and `python3 scripts/performance.py --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
