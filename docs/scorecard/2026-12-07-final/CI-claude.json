@@ -1,0 +1,97 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "CI",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "CI1",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:7@0017cfe5410be1bf2b587a163c5a440146e5fae4 (on: push: branches: [main] / pull_request:)",
+    ".github/workflows/tests.yml:94@0017cfe5410be1bf2b587a163c5a440146e5fae4 (pytest -v -m \"$MARKERS\" --cov ...)",
+    ".github/workflows/tests.yml:133@0017cfe5410be1bf2b587a163c5a440146e5fae4 (pytest -v -m integration)"
+   ],
+   "note": "The tests workflow runs on every pull_request and on every push to main, and its jobs run pytest. On push it deselects only the golden data.js staleness test, which dashboard.yml runs after rebuilding."
+  },
+  {
+   "id": "CI2",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --branch main --limit 30 --json headSha,conclusion,... -> first entry {\"conclusion\":\"success\",\"event\":\"push\",\"headSha\":\"0017cfe5410be1bf2b587a163c5a440146e5fae4\",\"status\":\"completed\"}",
+    "$ gh run view 47780508076 -> ✓ main tests · 47780508076 / ✓ lint / ✓ ledger / ✓ golden-replay / ✓ risk-engine / ✓ typecheck"
+   ],
+   "note": "The tests workflow run on the graded SHA itself (run 47780508076) succeeded, with all five jobs green."
+  },
+  {
+   "id": "CI3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:30-33@0017cfe5410be1bf2b587a163c5a440146e5fae4 (ruff check --output-format=github . ; ruff format --check .)",
+    "$ gh run view 47780508076 -> ✓ lint in 9s",
+    "$ .venv/bin/ruff check . -> All checks passed!",
+    "$ .venv/bin/ruff format --check . -> 103 files already formatted"
+   ],
+   "note": "CI runs ruff lint and a ruff format check in the lint job. Both passed in CI on the graded SHA and again locally."
+  },
+  {
+   "id": "CI4",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:45-46@0017cfe5410be1bf2b587a163c5a440146e5fae4 (mypy)",
+    "pyproject.toml:45-48@0017cfe5410be1bf2b587a163c5a440146e5fae4 (files = [\"risk_engine\"], strict = true)",
+    "$ .venv/bin/mypy -> Success: no issues found in 10 source files",
+    "$ gh run view 47780508076 -> ✓ typecheck in 10s"
+   ],
+   "note": "CI runs mypy --strict over the risk_engine package. It passed in CI on the graded SHA and locally."
+  },
+  {
+   "id": "CI5",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --branch main --limit 30 --json conclusion --jq 'group_by(.conclusion)|map({(.[0].conclusion):length})' -> [{\"success\":30}]"
+   ],
+   "note": "All 30 of the last 30 tests-workflow runs on main succeeded (100%), from 2026-12-03 to 2026-12-07."
+  },
+  {
+   "id": "CI6",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:95-96@0017cfe5410be1bf2b587a163c5a440146e5fae4 (python scripts/coverage_floor.py coverage.json)",
+    "scripts/coverage_floor.py:28-29@0017cfe5410be1bf2b587a163c5a440146e5fae4 (ENGINE_BRANCH_FLOOR = 90.0, TOTAL_LINE_FLOOR = 70.0)",
+    ".github/workflows/tests.yml:48-64@0017cfe5410be1bf2b587a163c5a440146e5fae4 (golden-replay job: pytest -v tests/test_replay.py; make demo)",
+    "$ python scripts/coverage_floor.py /tmp/ci-grade-cov.json -> risk_engine branch coverage 437/464 = 94.2% (floor 90%) ok / whole-codebase line coverage 5536/6587 = 84.0% (floor 70%) ok / rc=0",
+    "$ pytest -q tests/test_replay.py -> 78 passed in 4.02s; $ ls replay/cases | wc -l -> 27"
+   ],
+   "note": "A CI step enforces the coverage floors and fails when one is missed (exit 1). The offline golden replay of 27 recorded cases runs as its own job (golden-replay), which was green on the graded SHA."
+  },
+  {
+   "id": "CI7",
+   "met": true,
+   "evidence": [
+    "$ git ls-files uv.lock .python-version -> .python-version / uv.lock",
+    ".python-version:1@0017cfe5410be1bf2b587a163c5a440146e5fae4 (3.12.13)",
+    ".github/workflows/tests.yml:26@0017cfe5410be1bf2b587a163c5a440146e5fae4 (uv sync --locked --extra dev; same at lines 43, 59, 80, 131)",
+    ".github/workflows/tests.yml:22-24@0017cfe5410be1bf2b587a163c5a440146e5fae4 (setup-uv pinned by commit SHA, uv version 0.13.9)",
+    "$ uv sync --locked --extra dev && .venv/bin/python --version -> Python 3.12.13"
+   ],
+   "note": "uv.lock is committed, and every CI job installs with uv sync --locked. The Python version is pinned to 3.12.13 in .python-version, which uv honours; a local sync resolved exactly that version."
+  },
+  {
+   "id": "CI8",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -E '(__pycache__|\\.pyc$|\\.egg-info|dist/|build/|\\.coverage|coverage\\.json|\\.pytest_cache|\\.mypy_cache|\\.ruff_cache|node_modules|\\.DS_Store|\\.venv)' -> (no output, rc=1)",
+    "$ git ls-files -z | xargs -0 stat -f '%z %N' | awk '$1>512000' -> 989986 memory/RESEARCH-LOG.md / 781083 docs/brain/index.json / 717830 memory/TRADE-LOG.md",
+    "$ git grep -n -iE \"(rotat|archiv).*(RESEARCH-LOG|TRADE-LOG|index\\.json)|(RESEARCH-LOG|TRADE-LOG|index\\.json).*(rotat|archiv)\" -> only docs/RUBRIC.md:100",
+    "replay/README.md:54@0017cfe5410be1bf2b587a163c5a440146e5fae4 (\"Line citations break if a log is rotated or rewritten\")"
+   ],
+   "note": "No build or cache artifacts are tracked. However, three tracked files are over 500 KB, and none of them has a stated rotation or archive policy. The only mention of rotation (replay/README.md:54) notes that rotating a log would break line citations; it does not set a policy."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "CI8: memory/RESEARCH-LOG.md (990 KB), memory/TRADE-LOG.md (718 KB) and docs/brain/index.json (781 KB) are tracked files over 500 KB with no stated rotation or archive policy. To meet it, document each one as data and state when and how it is rotated or archived (for example yearly archive files), keeping replay line citations valid, or bring the files under 500 KB."
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "AR",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": true,
+   "evidence": [
+    "routines/README.md:17-26@0017cfe5410be1bf2b587a163c5a440146e5fae4 (table: routines/<name>.md, .claude/commands/<name>.md, prompts/perplexity-system.v1.txt, prompts/grader.v1.txt / tiebreak.v1.txt, and who reads each)",
+    "AGENTS.md:33-34@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/perplexity.sh:22@0017cfe5410be1bf2b587a163c5a440146e5fae4 (PROMPT_FILE=\"$ROOT/prompts/perplexity-system.v1.txt\")",
+    "$ grep -rn \"You are\\|you are \" scripts dispatcher risk_engine ledger -> only scripts/setup_drill_account.sh:214 (an interactive confirm, not an LLM prompt)",
+    "$ ls routines prompts .claude/commands -> daily-summary.md market-open.md midday.md pre-market.md README.md weekly-review.md / grader.v1.txt perplexity-system.v1.txt tiebreak.v1.txt / conviction.md ... weekly-review.md"
+   ],
+   "note": "LLM-facing instructions live in routines/, .claude/commands/ and prompts/. Deterministic code reads the prompt files rather than embedding them, and routines/README.md maps where each prompt lives."
+  },
+  {
+   "id": "AR2",
+   "met": true,
+   "evidence": [
+    "$ python3 -I /tmp/ar_cycles.py . (AST import graph of risk_engine and ledger, relative imports resolved, DFS cycle search) -> 'risk_engine.engine -> [risk_engine.models, risk_engine.versions] ... ledger.store -> [risk_engine] ... CYCLES: none'"
+   ],
+   "note": "The full intra-package import graph of risk_engine and ledger contains no cycles. models, versions and market_calendar are leaves, and ledger depends on risk_engine only one way."
+  },
+  {
+   "id": "AR3",
+   "met": false,
+   "evidence": [
+    "ARCHITECTURE.md:28-45@0017cfe5410be1bf2b587a163c5a440146e5fae4 (diagram: validate_order.py -> risk_engine.validate_order() -> alpaca.sh -> validate_mutation.py -> account_pin.py -> Alpaca -> ledger). All of these exist, e.g. risk_engine/engine.py:124 def validate_order, scripts/account_pin.py",
+    "ARCHITECTURE.md:328-329@0017cfe5410be1bf2b587a163c5a440146e5fae4 names `docs/research/0008` and `docs/research/0009`",
+    "$ ls docs/research -> 0001-...md through 0006-paper-results-reconciliation.md only; $ git ls-files | grep -i '0008\\|0009' -> only docs/adr/0008-*.md and docs/adr/0009-*.md; $ git log --all -- 'docs/research/0008*' -> (empty)"
+   ],
+   "note": "The boundary diagram exists, and every component on it is present. However, the same architecture doc cites docs/research/0008 and 0009 as the basis for its monitoring section, and neither file is in the tree or anywhere in git history, so not every path the doc names exists."
+  },
+  {
+   "id": "AR4",
+   "met": true,
+   "evidence": [
+    "$ grep -nE \"open\\(|datetime\\.now|date\\.today|time\\.time|utcnow|os\\.environ|requests|urllib|socket|subprocess|Path\\(|read_text|getenv|now\\(\" risk_engine/*.py -> (no matches)",
+    "$ grep -nE '^\\s*(import|from) ' risk_engine/*.py | grep -v 'from risk_engine|from \\.' -> only re, decimal, dataclasses, datetime (types), typing, enum, functools, types, zoneinfo",
+    "risk_engine/engine.py:124-130@0017cfe5410be1bf2b587a163c5a440146e5fae4 (validate_order(proposal, portfolio, params, *, composition_waiver): state passed in)",
+    "risk_engine/monitor.py:88-91@0017cfe5410be1bf2b587a163c5a440146e5fae4 and risk_engine/reconciliation.py:14-16@0017cfe5410be1bf2b587a163c5a440146e5fae4 (now: datetime is an argument and must be tz-aware)"
+   ],
+   "note": "risk_engine imports only pure stdlib modules and makes no file, network, env or clock calls. Time enters as a `now` argument and portfolio state as PortfolioState."
+  },
+  {
+   "id": "AR5",
+   "met": true,
+   "evidence": [
+    "$ for f in docs/adr/*.md; do grep -ciE '^#+ *context|decision|consequences'; done -> every ADR 0001-0015 has ctx=1 dec>=1 cons=1",
+    "$ ls docs/adr | cut -c1-4 | sort | uniq -d -> (empty: numbers unique)",
+    "docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:6,16,39@0017cfe5410be1bf2b587a163c5a440146e5fae4 (## Context / ## Decision / ## Consequences)"
+   ],
+   "note": "There are 15 ADRs with unique numbers 0001-0015, each with Context, Decision and Consequences sections."
+  },
+  {
+   "id": "AR6",
+   "met": true,
+   "evidence": [
+    "README.md:257-269@0017cfe5410be1bf2b587a163c5a440146e5fae4 (component table: risk_engine/, scripts/*, replay/cases/ via make demo, ledger/, memory/, routines/)",
+    "ARCHITECTURE.md:339@0017cfe5410be1bf2b587a163c5a440146e5fae4 (dispatcher/worker.js, dispatcher/setup.sh)",
+    "$ git grep -ln 'data/broker' -- ':!tests' -> .github/workflows/dashboard.yml, README.md ...; $ git grep -ln 'docs/dashboard' -- .github -> dashboard.yml, tests.yml",
+    "$ git grep -ln 'alert_delivery.py|import alert_delivery' -> scripts/heartbeat.py, scripts/protection_monitor.py (least-referenced script, reached as a library)"
+   ],
+   "note": "Every top-level package or service (risk_engine, ledger, scripts, dispatcher, replay, routines, prompts, memory, state, data, docs/dashboard) is reached from a documented entry point, workflow or Makefile target. The least-referenced scripts are imported by documented entry points."
+  },
+  {
+   "id": "AR7",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:6@0017cfe5410be1bf2b587a163c5a440146e5fae4 (dependencies = [])",
+    "pyproject.toml:9@0017cfe5410be1bf2b587a163c5a440146e5fae4 (ledger = [\"psycopg[binary]>=3.1\"])",
+    "ledger/store.py:21@0017cfe5410be1bf2b587a163c5a440146e5fae4 (import psycopg)",
+    "$ grep -rniE 'langchain|crewai|autogen|llama_index|langgraph' --include='*.py' --include='*.toml' --include='*.lock' . -> (no matches)",
+    "dispatcher/package.json has no dependencies"
+   ],
+   "note": "There are no core runtime dependencies. The one optional runtime dependency (psycopg) is imported by ledger/store.py, and no agent or orchestration framework is present."
+  },
+  {
+   "id": "AR8",
+   "met": false,
+   "evidence": [
+    "$ grep -rln \"ast.parse\\|sys.modules\\|banned\" tests pyproject.toml .github -> none target risk_engine's imports (hits are fixture/loader code)",
+    "pyproject.toml:33-38@0017cfe5410be1bf2b587a163c5a440146e5fae4 (ruff select E4,E7,E9,F,B,I; no flake8-tidy-imports banned-api)",
+    "tests/test_broker_boundary.py:1@0017cfe5410be1bf2b587a163c5a440146e5fae4 (an end-to-end wrapper test with fake HTTP, not an engine import-boundary assertion)"
+   ],
+   "note": "The engine is pure today, but no test or lint rule asserts that risk_engine imports no broker, network or storage module. The only import-related test checks that the ledger imports without psycopg."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "AR3 (B): ARCHITECTURE.md:328-329 and :347 cite docs/research/0008 and 0009, which do not exist at this SHA. Either commit those research notes or repoint or remove the references so every path the architecture doc names exists.",
+  "AR8 (A): add a test (for example, AST-walk risk_engine/*.py and assert its imports are a stdlib allowlist with no socket/urllib/http/subprocess/psycopg/ledger/scripts) or a ruff flake8-tidy-imports banned-api rule scoped to risk_engine.",
+  "AR3 follow-through: add a check, like tests/test_threat_model_citations.py, that verifies every backticked path in ARCHITECTURE.md exists, so the doc cannot drift again."
+ ]
+}

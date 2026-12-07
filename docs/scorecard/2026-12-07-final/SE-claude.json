@@ -1,0 +1,111 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "SE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ which gitleaks trufflehog detect-secrets -> not found (no scanner installed; pattern search used)",
+    "$ git rev-list --all | wc -l -> 1354",
+    "$ git log --all -p | grep -nE '(AKIA[0-9A-Z]{16}|PK[A-Z0-9]{18}|sk-[A-Za-z0-9]{20,}|pplx-[A-Za-z0-9]{20,}|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[bp]-)' -> only false positives: 'recovery_store_unavailable_position_unprotected' (PK match inside UNPROTECTED) and earlier scorecard JSON quoting the same regex",
+    "$ git log --all -p | grep -nE \"^\\+.*(TOKEN|PASSWORD|PASS|APCA_API_SECRET_KEY)\\s*[=:]\\s*[\\\"']?[A-Za-z0-9/+_-]{16,}\" | grep -viE 'your_|_here|placeholder|example|\\$\\{|\\$\\(|secrets\\.' -> (no output)",
+    "$ git log --all --diff-filter=A --name-only --format= | grep -E '(^|/)\\.env' -> (no output)"
+   ],
+   "note": "A pattern search over every diff in all 1,354 commits found only false positives. No .env file was ever added to history."
+  },
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "scripts/_env.sh:20-25@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:62-64@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "env.template:5-6@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "env.template:21@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "env.template:25@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".gitignore:1-3@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ git check-ignore -v .env .env.drill -> .gitignore:1:.env .env / .gitignore:2:.env.* .env.drill",
+    ".github/workflows/protection-monitor.yml:60-66@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "Credentials come from the process environment, which overrides a git-ignored .env. CI reads them from secrets. The template has placeholders only for every secret. It does commit a real personal address in EMAIL_TO, which is not a credential."
+  },
+  {
+   "id": "SE3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/secret-scan.yml:14-17@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:27-29@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:44-47@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "gitleaks 8.30.1, checksum-verified, scans the full history (fetch-depth 0) on every push, pull request and manual dispatch."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ grep -rnIE 'Bearer [A-Za-z0-9._-]{10,}|APCA-API-(KEY-ID|SECRET-KEY): ?[A-Za-z0-9]|\\b(PK|AK|CK)[A-Z0-9]{18}\\b|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}|pplx-[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(KEY|SECRET|TOKEN)=[A-Za-z0-9/+]{16,}' memory state data replay docs/audits docs/dashboard docs/brain -> (no output)",
+    "$ grep -rnIiE '(authorization|bearer|APCA-API-(KEY|SECRET)|api[_-]?key|secret[_-]?key)' memory state data replay -> hits only name variables, e.g. state/events.jsonl:16 'RESEND_API_KEY is send-only (restricted_api_key)', memory/TRADE-LOG.md:3815 'All six required vars set (ALPACA_API_KEY, ...)'"
+   ],
+   "note": "The record directories (memory/, state/, data/, replay/, docs/audits, docs/dashboard, docs/brain) contain no credential values and no authorization headers. Mentions name variables only."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:39-43@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/heartbeat.py:245-247@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_order.py:246-247@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=$PATH HOME=/tmp/nohome ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account -> 'REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2). This deployment is paper-only; no live override is supported.' exit=4"
+   ],
+   "note": "The endpoint defaults to paper. Any other endpoint is refused before credentials are used, with no live override, which is stricter than the criterion requires. heartbeat.py also refuses a non-paper endpoint."
+  },
+  {
+   "id": "SE6",
+   "met": true,
+   "evidence": [
+    "docs/THREAT-MODEL.md:41-126@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/THREAT-MODEL.md:128-182@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/THREAT-MODEL.md:184-251@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/THREAT-MODEL.md:253-266@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:122-133@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:4@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/email.sh:47-60@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The document covers all three legs, each with at least one mitigation: untrusted input (exact-payload gate and risk engine), broker (paper guard, account pin) and email (send-only key). I checked the cited code and it matches (set -euo pipefail plus validate_mutation before the account check). Residual gaps are stated openly: direct curl and env override of EMAIL_TO."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ uv export --frozen --all-extras --format requirements-txt --no-hashes > /tmp/se-reqs.txt (18 pinned packages, e.g. psycopg==3.3.4, pytest==9.1.1, mypy==2.4.1)",
+    "$ uvx pip-audit -r /tmp/se-reqs2.txt --no-deps --disable-pip --progress-spinner off -> 'No known vulnerabilities found'",
+    "dispatcher/package.json:1-5@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "pip-audit over every package locked in uv.lock, all extras included, reports no known vulnerabilities. The dispatcher declares no npm dependencies. No dependency scan runs in CI, so this rests on the local scan."
+  },
+  {
+   "id": "SE8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:14-15@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:19-20@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/heartbeat.yml:28-31@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/dashboard.yml:24-25@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/dashboard.yml:85-86@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/protection-monitor.yml:51-53@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/state_store.py:302@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "All 5 workflows declare top-level permissions. Write scopes are used only where needed: dashboard pushes commits, protection-monitor pushes the state store and opens issues, heartbeat opens issues. Read-only workflows get contents: read."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "SE7 holds only because of a local scan, and no dependency audit runs in CI. Adding pip-audit (or osv-scanner) over uv.lock to tests.yml would keep it met as dependencies change.",
+  "SE2: env.template commits a real personal email address as the EMAIL_TO value. Replacing it with a placeholder would make the template names-only.",
+  "SE6 residuals: the threat model records no in-repo mitigation for direct broker curl (T2.2), env-overridable email recipient and host (T3.1), or open egress (T3.4). Pinning RESEND_API_BASE and EMAIL_TO, or using egress controls, would close those."
+ ]
+}

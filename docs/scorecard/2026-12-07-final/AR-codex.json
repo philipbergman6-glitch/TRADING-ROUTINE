@@ -1,0 +1,122 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "AR",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": true,
+   "evidence": [
+    "routines/README.md:23@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/market-open.md:251@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".claude/commands/trade.md:115@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/perplexity.sh:27@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/grading/run_grader.sh:18@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_perplexity_prompt.py tests/test_grading_prompts.py -> 16 passed in 11.57s"
+   ],
+   "note": "The documented locations match the consumers. Cloud routines and local commands invoke deterministic scripts, and the research and grading wrappers load their model instructions from versioned prompt files."
+  },
+  {
+   "id": "AR2",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:24@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 - <<'PY'\nimport ast, graphlib, pathlib\nmods={str(p.with_suffix('')).replace('/','.').removesuffix('.__init__'):p for d in ('risk_engine','ledger') for p in pathlib.Path(d).rglob('*.py')}\ng={m:set() for m in mods}\nfor m,p in mods.items():\n for n in ast.walk(ast.parse(p.read_text())):\n  if isinstance(n,ast.ImportFrom):\n   base=(p.parent.name+'.' if n.level else '')+(n.module or '')\n   names=[base.rstrip('.')+'.'+a.name for a in n.names] if n.module is None else [base]\n  elif isinstance(n,ast.Import): names=[a.name for a in n.names]\n  else: continue\n  g[m].update(set(names)&mods.keys())\nprint(len(tuple(graphlib.TopologicalSorter(g).static_order())), 'core modules sorted without a cycle')\nPY\n13 core modules sorted without a cycle"
+   ],
+   "note": "The import graph for both packaged modules, risk_engine and ledger, sorted successfully. The scan included package initializers, function-local imports and type-checking imports."
+  },
+  {
+   "id": "AR3",
+   "met": true,
+   "evidence": [
+    "ARCHITECTURE.md:29@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/market-open.md:251@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_order.py:308@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_order.py:338@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:377@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:39@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:130@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/account_pin.py:94@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:259@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "ledger/live_path.py:109@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_broker_boundary.py -> 8 passed in 11.58s",
+    "$ env -u DATABASE_URL python3 -m pytest -q -m 'not integration' tests/test_t4_ledger_live_path.py -> 47 passed, 1 deselected in 0.25s"
+   ],
+   "note": "The diagram traces a proposal through engine preflight, exact-payload validation and account-pin verification to the paper order endpoint, with optional ledger recording. Offline tests exercised the wrapper with fake HTTP transport and verified the ledger calls."
+  },
+  {
+   "id": "AR4",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:124@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:231@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:475@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:595@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/monitor.py:95@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/reconciliation.py:14@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_risk_engine.py tests/test_risk_engine_inputs.py tests/test_risk_engine_fail_closed.py -> 157 passed in 0.29s"
+   ],
+   "note": "Order validation, sizing and stop decisions compute from supplied proposals, portfolio state, prices and strategy parameters. Protection planning passes its explicit `now` argument through coverage and expiry checks."
+  },
+  {
+   "id": "AR5",
+   "met": true,
+   "evidence": [
+    "$ python3 -c \"import pathlib,re; files=list(pathlib.Path('docs/adr').glob('*.md')); print(len(files),len({p.name.split('-')[0] for p in files}),sum(all(re.search('^## '+h+r'\\b',p.read_text(),re.M) for h in ('Context','Decision','Consequences')) for p in files))\" -> 15 15 15",
+    "docs/adr/0004-durable-intent-lives-in-a-committed-state-file.md:73@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/state_store.py:302@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/adr/0009-protection-monitor-is-dispatched-by-a-cloudflare-cron-worker.md:19@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "dispatcher/worker.js:74@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "All 15 ADRs have unique numbers and contain context, decision and consequences sections. The state store’s Git push and the dispatcher’s scheduled handler implement two of the recorded decisions."
+  },
+  {
+   "id": "AR6",
+   "met": true,
+   "evidence": [
+    "README.md:259@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_order.py:308@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "ledger/live_path.py:63@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docker-compose.yml:9@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "dispatcher/wrangler.toml:10@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "dispatcher/worker.js:38@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/protection-monitor.yml:96@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/dashboard.yml:50@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/heartbeat.yml:75@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ make demo -> source: replay/cases/2026-09-25-rulebook-edit-without-bump.json  ✓ refused as the pin would",
+    "$ node --test dispatcher/worker.test.js | tail -9 -> # pass 19"
+   ],
+   "note": "Order preflight reaches the risk engine and configured Postgres ledger. The Worker cron dispatches the protection monitor, workflows invoke the heartbeat and dashboard builders, and the documented demo reaches the replay cases."
+  },
+  {
+   "id": "AR7",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:6@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "pyproject.toml:9@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "ledger/store.py:21@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "ledger/store.py:37@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "dispatcher/package.json:1@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "dispatcher/worker.js:36@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The base Python runtime declares zero dependencies. The sole optional runtime dependency, psycopg, opens ledger connections, and the Worker dispatches with native fetch. Neither uses an agent or orchestration framework."
+  },
+  {
+   "id": "AR8",
+   "met": false,
+   "evidence": [
+    "tests/test_replay.py:206@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "pyproject.toml:38@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "pyproject.toml:45@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ rg -n -i 'import.linter|lint.imports|forbidden.modules|banned.api|flake8.tidy.imports|sys.meta_path|ast\\.(import|walk)|modulefinder|pydeps|grimp|tach check|deptry' pyproject.toml Makefile tests scripts .github || echo 'No matching import-boundary checks' -> No matching import-boundary checks"
+   ],
+   "note": "The replay test blocks socket and subprocess calls during replay. An engine module can still import a network, broker or storage module without triggering that test, and the configured lint and type checks impose no import restriction."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "AR8: Add an import-boundary check to the test suite or CI that scans every risk_engine module and fails on a network, broker or storage import, including imports inside functions."
+ ]
+}

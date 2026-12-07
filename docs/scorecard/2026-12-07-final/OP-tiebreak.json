@@ -1,0 +1,29 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "OP",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "state/events.jsonl:1@0017cfe5410be1bf2b587a163c5a440146e5fae4 (kind 'run', op 'start', run 'daily-summary-20261012T201439Z-fe1f5e', routine, trigger 'cloud', code_sha, rulebook_sha256, command_sha256, model_id)",
+    "state/events.jsonl:2@0017cfe5410be1bf2b587a163c5a440146e5fae4 (op 'finish' for the same run, outcome 'incident', incidents list)",
+    "scripts/run_record.py:9@0017cfe5410be1bf2b587a163c5a440146e5fae4 (a run is a start line and a finish line in the committed state store; a start with no finish marks an unfinished run), with commits at :440 (run-start) and :490 (run-finish)",
+    ".github/workflows/protection-monitor.yml:86@0017cfe5410be1bf2b587a163c5a440146e5fae4 (run_record.py start) and :107 (run_record.py finish, if: always() && start succeeded)",
+    "commit a17f159 'state: weekly-review-20261204T210214Z-a5d884 run-finish [skip ci]' (adds 1 line to state/events.jsonl)",
+    "$ python3 -I -c \"...fold(replay(open('state/events.jsonl').read()))... trigger in ('cloud','schedule')\" → 219 218 [('market-open-20261112T133336Z-668c3c', None)]; Counter: protection-monitor/schedule 61, pre-market/cloud 40, daily-summary/cloud 39, market-open/cloud 36, midday/cloud 35, weekly-review/cloud 8",
+    "$ gh run list --workflow protection-monitor.yml --limit 500 --event schedule --json createdAt --jq '[.[]|select(.createdAt>=\"2026-10-12T20\" and .createdAt<\"2026-12-05\")]|length' → 61 (equal to the 61 protection-monitor schedule run records)",
+    "state/events.jsonl:346@0017cfe5410be1bf2b587a163c5a440146e5fae4 (start record of market-open-20261112T133336Z-668c3c, which has no finish)",
+    "memory/TRADE-LOG.md:4731@0017cfe5410be1bf2b587a163c5a440146e5fae4 (the next routine flagged that this run had a start but no finish)"
+   ],
+   "note": "Each scheduled run writes a structured start and finish record to the committed state store. All 61 GitHub scheduled monitor runs since run recording began (df39494, 2026-10-12) have records, and 218 of 219 scheduled or cloud runs have a finish. The one run without a finish still left a start record, and the next routine detected it as unfinished, which is the machine-checkable record the criterion asks for. Whether every gap is explained belongs to OP7, not OP2."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "OP2: market-open-20261112T133336Z-668c3c has a start record but no finish. Writing a finish or abandoned record when an unfinished run is detected would make every scheduled run's record complete."
+ ]
+}

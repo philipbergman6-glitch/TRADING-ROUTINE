@@ -1,0 +1,107 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "HO",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:3@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:115@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:130@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 -c 'from datetime import date; from scripts.performance import load_records; r=load_records(); print([str(d) for d in sorted(r.spy) if date(2026,9,14)<d<=date(2026,9,18)])' -> ['2026-09-15', '2026-09-16', '2026-09-17', '2026-09-18']"
+   ],
+   "note": "The XLI post-exit table reports +0.7% at both five and twenty sessions after September 14. Only four sessions elapsed by the report’s September 18 cutoff, so the cited September 19 data pull cannot support either labeled window."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/dashboard/data.js:207@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/dashboard/index.html:427@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "memory/WEEKLY-REVIEW.md:2272@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 -c 'from datetime import date; from scripts.performance import load_records, compute, pct; p=compute(load_records(),date(2026,12,4),date(2026,11,27)); print(p.start,p.end,pct(p.bot_return),pct(p.spy_return))' -> 2026-11-27 2026-12-04 −0.40% −0.03%"
+   ],
+   "note": "The README uses same-period SPY. The dashboard’s December 4 weekly comparison uses the logged S&P 500 index change of +0.13%, while the committed adjusted SPY closes give −0.03% for that week."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "data/broker/portfolio-history.json:458@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "data/broker/portfolio-history.json:512@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/performance.py:293@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> Bot (broker equity)  +3.28%                     $100,000.00 → $103,282.35",
+    "$ python3 scripts/performance.py -> Bot (broker equity)  +1.08%                     $100,000.00 → $101,078.12"
+   ],
+   "note": "Both headline returns reproduce offline from the committed paper-account portfolio history using the April 27 closing equity as the baseline."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:191@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:192@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 scripts/performance.py -> Max drawdown         −13.66%                    2026-06-01 $114,645.67 → 2026-11-20 $98,990.00",
+    "$ python3 scripts/performance.py -> Worst round trip     GEV −$1,905.75 (−9.76%)    2026-10-19 → 2026-10-22",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> Worst round trip     NVDA −$1,823.96 (−9.23%)   2026-06-03 → 2026-06-09"
+   ],
+   "note": "The results table places each period’s maximum drawdown and worst closed trade directly below its positive return. The full-period gain of 1.08% appears alongside a 13.66% drawdown and the $1,905.75 GEV loss."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "scripts/performance.py:283@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/performance.py:284@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:193@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> Average exposure     61.8%                      (equity − cash) ÷ equity at each close",
+    "$ python3 scripts/performance.py -> Average exposure     66.9%                      (equity − cash) ÷ equity at each close"
+   ],
+   "note": "The script rebuilds cash from account activities and averages the invested share of equity across session closes. Both published exposure figures reproduce."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:141@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:239@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:258@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ sed -n '251,262p' docs/research/0006-paper-results-reconciliation.md | python3 -> exposure-matched SPY +5.77%, 100 sessions"
+   ],
+   "note": "The exposure-matched SPY result discloses one configuration. Its calculation applies the prior close’s invested fraction to each subsequent SPY return and reproduces +5.77%. The earlier cash-drag estimate was withdrawn."
+  },
+  {
+   "id": "HO7",
+   "met": false,
+   "evidence": [
+    "README.md:194@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:196@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "memory/WEEKLY-REVIEW.md:1660@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "memory/WEEKLY-REVIEW.md:1675@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 scripts/performance.py --through 2026-10-16 -> Closed round trips   17                         test symbols excluded: F\nSessions             120                        NYSE sessions after the 2026-04-27 close"
+   ],
+   "note": "The README states the trade and session counts and disclaims an edge. The October 16 review still uses one down week’s relative win to conclude that the “same composition logic works in reverse,” when only 17 round trips had closed across the entire account history."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "scripts/readme_numbers.py:232@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/readme_numbers.py:269@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/readme_numbers.py:331@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 -c 'from scripts import readme_numbers as n; s=n.README.read_text(); print(\"README Results matches generated block:\", s[s.index(n.RETURNS_START):s.index(n.RETURNS_END)+len(n.RETURNS_END)] == n.returns_block(n.load_performance_records()))' -> README Results matches generated block: True"
+   ],
+   "note": "Regenerating the complete README Results block from committed records produced an exact text match, including both periods, the SPY comparisons and the sample counts."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "HO1: Mark XLI’s five- and twenty-session post-exit observations unavailable at the September 18 cutoff, or supply later dated closes covering those horizons.",
+  "HO2: Compute the dashboard’s weekly SPY total return from adjusted closes at the same endpoints as the account return.",
+  "HO7: Append a correction to the October 16 review that gives the sample size and limits the conclusion to the observed week."
+ ]
+}

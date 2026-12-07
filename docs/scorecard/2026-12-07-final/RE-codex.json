@@ -1,0 +1,150 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "RE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:249@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:266@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'import sys; sys.addaudithook(lambda event, args: sys.exit(\"network unavailable\") if event.startswith(\"socket.\") else None); from risk_engine import OrderProposal, PortfolioState, validate_order; state=PortfolioState(\"100000\",\"100000\",True,()); print(validate_order(OrderProposal(\"AAPL\",201,\"buy\",100,stop_price=90),state).reasons())' -> ['max_position_pct: AAPL would be 20.10% of equity, max is 20%']"
+   ],
+   "note": "The engine imported with only PATH in the environment and socket operations blocked. It computed the proposed position size and refused it at 20.10% of equity."
+  },
+  {
+   "id": "RE2",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:36@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:76@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:98@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:112@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:132@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:152@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:165@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:181@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:202@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:217@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:244@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_versions.py:157@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_versions.py:179@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_versions.py:185@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_composition_mandate.py:61@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_t2_midday_trail_validators.py:104@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py tests/test_t2_midday_trail_validators.py -> 137 passed in 5.77s"
+   ],
+   "note": "All 14 Rule members have a named test that exercises a refusal and checks its rule identifier. A separate CLI test exercises refusal of a trail wider than the required ladder step."
+  },
+  {
+   "id": "RE3",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:68@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/STRATEGY-SPEC.md:98@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_enforcement_table.py:44@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_enforcement_table.py:51@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:249@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:266@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:309@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:323@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_enforcement_table.py tests/test_risk_engine.py::test_seventh_position_is_refused tests/test_risk_engine.py::test_position_over_20pct_is_refused tests/test_risk_engine.py::test_fourth_trade_of_the_week_is_refused tests/test_risk_engine.py::test_order_exceeding_cash_is_refused -> 37 passed in 0.16s"
+   ],
+   "note": "The inventory defines five classes and covers all 14 active rulebook rules plus the checklist. I sampled three distinct constraints: rule 3 counts positions and caps resulting position value, rule 8 refuses a fourth weekly trade, and rule 13 refuses a buy exceeding available cash."
+  },
+  {
+   "id": "RE4",
+   "met": true,
+   "evidence": [
+    "scripts/submit_entry.py:265@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/close_position.py:354@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/close_position.py:413@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/protection_monitor.py:92@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replace_stop.py:345@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replace_stop.py:405@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replace_stop.py:420@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/coordinator.py:893@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/coordinator.py:990@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/coordinator.py:1013@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replace_stop.py:115@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:129@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:259@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:263@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:266@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:270@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:273@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:224@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:285@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:377@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_broker_boundary.py tests/test_mutation_validation.py::test_bulk_actions_fail_before_broker_reads -> 10 passed in 5.92s"
+   ],
+   "note": "I found five broker write sites in alpaca.sh: order, cancel, cancel-all, close, and close-all. All pass the exact command and argument to validate_mutation, which calls the engine for orders and closes, checks individual cancels against broker state, and refuses both bulk operations. Entry submission, close cancellation and sale, stop cancellation, replacement and restoration, monitor actions, coordinator recovery and retries, and direct routine wrapper calls all reach that gate."
+  },
+  {
+   "id": "RE5",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:88@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:384@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/refusal_inputs.py:192@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/refusal_inputs.py:371@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/run_record.py:482@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_refusal_inputs.py:99@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_refusal_inputs.py:109@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "For a refused buy in a started run, the test reads the persisted record, checks that its rule is stop_distance, and verifies that replay reproduces the recorded reason exactly."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "risk_engine/models.py:207@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'from risk_engine import OrderProposal, PortfolioState, validate_order; s=PortfolioState(100000,100000,True,(),positions={}); print(s.positions,validate_order(OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90),s).approved)' -> () True",
+    "scripts/validate_order.py:166@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_order.py:223@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:309@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_mutation_validation.py:259@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The engine accepts an empty mapping as a position list, converts it to an empty portfolio of holdings, and approves the buy. In a separate offline check of the broker-history path, removing the side from the third filled order reduced the weekly count from three to two and changed the next buy from refused to approved."
+  },
+  {
+   "id": "RE7",
+   "met": true,
+   "evidence": [
+    "README.md:156@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:271@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "ARCHITECTURE.md:238@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/STRATEGY-SPEC.md:112@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:64@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/loss_cuts.py:66@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/blotter.py:142@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_risk_engine.py:415@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_enforcement_table.py:142@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The README links the inventory and architecture explanation. They identify decisions left to judgment, advisory checklist items, and rules computed elsewhere, with reasons that match the code: for example, the loss cut depends on a held position’s return and the sector ban depends on prior fills."
+  },
+  {
+   "id": "RE8",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:142@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/versions.py:161@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/rulebook-pins.json:3@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/strategy_version.py:102@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/strategy_version.py:129@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:243@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:269@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_mutation_validation.py:141@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replace_stop.py:753@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The active v1.3 rulebook selects v1 parameters. Tests verify that requesting the known but unapproved v2 refuses a buy, missing binding refuses closes and cancels, and protective-stop restoration by an unbound runner still applies the approved parameters."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "RE6: Validate the positions collection before converting it to a tuple, and reject closed-order history rows whose side cannot be determined. Add regression tests showing both malformed inputs refuse a buy."
+ ]
+}

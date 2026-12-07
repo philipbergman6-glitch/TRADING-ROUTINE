@@ -6,21 +6,23 @@ with a third blind Claude grader deciding any criterion they split on. Each
 grade links to its merged report, and the reports hold every verdict and its
 evidence. How the pass ran, and what went wrong during it:
 [`scorecard/2026-12-06-baseline/README.md`](scorecard/2026-12-06-baseline/README.md).
+The final pass:
+[`scorecard/2026-12-07-final/README.md`](scorecard/2026-12-07-final/README.md).
 Rubric calibration (dimension RE on the first commit `f45a763`, which had
 to come out C or below) graded **F**:
 [`scorecard/calibration/RE.md`](scorecard/calibration/RE.md).
 
-| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`<SHA>`, date) |
+| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) |
 |---|---|---|---|
-| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | — |
-| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | — |
-| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | — |
-| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | — |
-| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | — |
-| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | — |
-| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | — |
-| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | — |
-| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | — |
+| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) |
+| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) |
+| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) |
+| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) |
+| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) |
+| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) |
+| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) |
+| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) |
+| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) |
 
 Once published, the baseline column is never edited. Interim re-grades live
 only in their own run folders under `docs/scorecard/`.
@@ -79,3 +81,42 @@ flip to reach the target, and what the graders said would satisfy them.
   beside each counterfactual (HO6); dropping outperformance claims that rest
   on fewer than 30 closed trades, such as "real deployed alpha" (HO7);
   headline figures produced by a committed script (HO8).
+
+## Gaps to target (final)
+
+One line per dimension still below target, in the same form as above. TE,
+CI, OP, PL and SE meet their targets.
+
+- **RE (A- → A):** RE6. Show that every malformed input ends in a refusal.
+  The tie-break found that `cooldown_symbols` passed as a bare string
+  (`"AAPL"`) becomes `{'A','P','L'}` and drops the re-entry-cooldown
+  refusal, and that positions passed as a dict or a string are accepted as
+  an empty book. Codex found that a closed-order history row with no side
+  lowers the weekly count and turns a refused buy into an approval. Validate
+  those inputs and add regression tests showing each one refuses.
+- **AR (B- → A-):** AR3. Every path the architecture doc names must exist:
+  `ARCHITECTURE.md:328-329` cites `docs/research/0008` and `0009`, which are
+  not at the SHA or anywhere in its history. Commit them, or repoint or
+  remove the references. (AR8, a test or lint rule keeping network, broker
+  and storage imports out of `risk_engine`, is the one A criterion A- can
+  leave unmet.)
+- **DS (B- → A):** DS4, DS8. DS4: `ARCHITECTURE.md` says the engine has 57
+  tests (`tests/test_risk_engine.py` has 58) and rests its cadence figures
+  on the missing research 0008 and 0009. Codex also flagged "one paper
+  account" against the two pinned accounts, and the README's 114-day
+  markdown-and-shell period, which includes a Python dashboard builder added
+  July 28. DS8: claims failed in both graders' samples: the engine test
+  count and the missing research citations (Claude), and the sole-transport,
+  universal hash-refusal and single-account claims (Codex). Codex's fix:
+  document the heartbeat's transport and the protective-stop restoration
+  exception, and tell the scored and drill accounts apart in Architecture.
+- **HO (F → A-):** HO1, HO2. HO1: research 0006 gives XLI's post-exit move
+  as +0.7% at "+5 sessions" and "+20 sessions", but only four sessions
+  follow the 09-14 exit up to its Sep 18 cutoff. Mark those figures
+  unavailable or supply later dated closes. HO2: the committed dashboard
+  shows phase P&L, peak and max drawdown through 2026-12-04 with no
+  same-period SPY figure. Its 12-04 weekly comparison uses the logged S&P 500
+  index change (+0.13%), where adjusted SPY closes give −0.03%. (HO7 is the
+  one A criterion A- can leave unmet. The graders flagged the dashboard's
+  "Best week: +2.24%, beat S&P" and the 10-16 review's relative-win claim,
+  made at 13 and 17 closed trades.)
