@@ -1,7 +1,29 @@
 # Engineering handoff
 
-Updated: **2026-12-07**. Baseline: `origin/main` `fc02965` + branch
-`292-re-malformed` (ticket #292, map #236).
+Updated: **2026-12-07**. Baseline: `origin/main` `3099fcc` + branch
+`300-weekly-spy` (ticket #300, map #236).
+
+## Session 2026-12-07: weekly review benchmarks against broker SPY (#300)
+
+Branch `300-weekly-spy` on `origin/main` `fc02965`; closes the #294 "Not done"
+line below.
+
+- **`scripts/performance.py --week DATE`:** the review week's bot and SPY
+  total return between the same two broker closes (session before Monday →
+  the week's latest recorded session), the closed round trips and sessions to
+  date, and `--markdown` for the two stats rows. Agrees with the #294
+  two-`--through` ratios (tests pin Oct 16 and Nov 27).
+- **Routines (both copies):** `--fetch` then `--week $DATE --markdown`
+  replaces the Perplexity S&P search; a failed fetch is an incident, a failed
+  `--week` writes `unavailable`, never an estimate; HO7 sample rule; email
+  line `vs SPY`; the cloud run commits `data/broker/`.
+- **Known limit:** the cloud review runs at the Friday close and `--fetch`
+  records only sessions before today, so its window ends at Thursday's close
+  and the row says so. The dashboard shows the full week after the next fetch.
+- **Dashboard parser:** `SPY week` / `Bot vs SPY` rows (or `unavailable`)
+  from #300 on; older `S&P 500 week` rows keep their chain checks; an index
+  row after SPY rows began hard-fails. `docs/THREAT-MODEL.md` citation moved
+  to `routines/weekly-review.md:121-127`.
 
 ## Session 2026-12-07: engine refuses every malformed input (#292)
 
