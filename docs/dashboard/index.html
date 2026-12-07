@@ -161,13 +161,13 @@
 
     <!-- weekly vs S&P -->
     <div class="panel c5" style="--pc: var(--violet)">
-      <div class="panel-h"><span class="t">Week vs S&amp;P 500</span><span class="sub" id="subWk">WEEKLY-REVIEW.md</span></div>
+      <div class="panel-h"><span class="t">Week vs SPY</span><span class="sub" id="subWk">data/broker/</span></div>
       <div class="panel-b"><svg id="wkSvg" width="100%" height="220"></svg></div>
     </div>
 
     <!-- day pnl -->
     <div class="panel c12" style="--pc: var(--violet)">
-      <div class="panel-h"><span class="t">Logged day P&amp;L</span><span class="sub" id="subPnl">flat stretch = the 100%-cash idle week Jun 17–24</span></div>
+      <div class="panel-h"><span class="t">Day P&amp;L</span><span class="sub" id="subPnl">flat stretch = the 100%-cash idle week Jun 17–24</span></div>
       <div class="panel-b"><svg id="pnlSvg" width="100%" height="170"></svg></div>
     </div>
 
@@ -214,8 +214,8 @@
 
   </div>
 
-  <p class="fine"><b>Provenance.</b> All figures verbatim from <b>origin/main</b> of the TRADING-ROUTINE repo, latest log <b id="provDate"></b> — always read the remote; the cloud crons push straight to main and local clones go stale within days. Equity, cash % and day P&amp;L: the broker's own daily records committed in <b>data/broker/</b> (portfolio-history equity; cash rebuilt from account activities; <b>scripts/performance.py</b>); points after the last fetch come from the log and are drawn amber, broker unverified. Positions, stops: <b>memory/TRADE-LOG.md</b>. Weekly stats: <b>memory/WEEKLY-REVIEW.md</b>. Decisions: <b>memory/RESEARCH-LOG.md</b>. Rules: <b>CLAUDE.md</b>. Everything above is regenerated from those files by <b>scripts/build_dashboard_data.py</b>, which hard-fails rather than publish partial or stale data; the panels marked <i>editorial</i> are hand-written and dated.
-  <br><br><b>Known data limits — stated, not hidden.</b> (1) <b>Benchmark:</b> the logged S&amp;P series re-fetched its starting level in 3 weeks instead of chaining from the prior close, so it was discontinuous. The chart plots the re-chained series (<code>spxc</code>), marked <b>*</b>; weeks marked <b>†</b> logged no index levels and are carried as-is. The correction makes the S&amp;P <i>stronger</i> (+5.12% vs +3.26% as logged) and the bot's relative record <i>worse</i>. Full detail in the Benchmark Data Errata section of WEEKLY-REVIEW.md. (2) <b>Blotter:</b> Apr–May exits (AMD, PLTR, MU, AVGO) predate the weekly-review era and were never logged; those rows say so rather than guess — which is why logged realized P&amp;L is negative while the account is up. (3) <b>Positions and stops</b> were reconciled 1:1 against the live Alpaca API on 2026-08-11: share counts, entries and stop levels matched the log exactly. Paper Alpaca account — no real capital at risk.</p>
+  <p class="fine"><b>Provenance.</b> All figures verbatim from <b>origin/main</b> of the TRADING-ROUTINE repo, latest log <b id="provDate"></b> — always read the remote; the cloud crons push straight to main and local clones go stale within days. Equity, cash % and day P&amp;L: the broker's own daily records committed in <b>data/broker/</b> (portfolio-history equity; cash rebuilt from account activities; <b>scripts/performance.py</b>); points after the last fetch come from the log and are drawn amber, broker unverified. Positions, stops: <b>memory/TRADE-LOG.md</b>. Weekly bot and SPY returns: <b>data/broker/</b>; the figures each review logged: <b>memory/WEEKLY-REVIEW.md</b>. SPY: dividend-adjusted SIP closes in <b>data/broker/</b>. Decisions: <b>memory/RESEARCH-LOG.md</b>. Rules: <b>CLAUDE.md</b>. Everything above is regenerated from those files by <b>scripts/build_dashboard_data.py</b>, which hard-fails rather than publish partial or stale data; the panels marked <i>editorial</i> are hand-written and dated.
+  <br><br><b>Known data limits — stated, not hidden.</b> (1) <b>Benchmark:</b> every portfolio return on this page (phase P&amp;L, peak, max drawdown, each week, each day, each point of the equity curve) is shown beside SPY's total return between the same two broker closes, from the dividend-adjusted SIP bars committed in <b>data/broker/</b>; the dated window is printed with each. The weekly reviews logged the S&amp;P 500 index instead, re-fetched in some weeks rather than chained; those logged figures stay in the weekly tooltips as the contemporaneous record, and the Benchmark Data Errata section of WEEKLY-REVIEW.md documents the breaks. Points after the last broker fetch have no SPY figure and say so. (2) <b>Sample size:</b> every comparison prints the closed round trips and sessions behind it; under 30 closed trades, none is evidence of edge. (3) <b>Blotter:</b> closed round trips from broker fills (FIFO). Realized P&amp;L can be negative while the account is up: the open lots hold the rest. One trade's P&amp;L is that position's, not a portfolio return, so it carries no SPY figure. (4) <b>Positions and stops</b> were reconciled 1:1 against the live Alpaca API on 2026-08-11: share counts, entries and stop levels matched the log exactly. Paper Alpaca account — no real capital at risk.</p>
 </div>
 
 <script src="data.js"></script>
@@ -236,21 +236,17 @@ const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','
 const dLbl = d => { const [,m,dd] = d.split('-'); return `${MON[+m-1]} ${dd}`; };
 const FIRST = EQ[0], LAST = EQ.at(-1);
 const SPAN = day(LAST.d) || 1;
-const last = LAST.v, peak = Math.max(...EQ.map(p=>p.v)), peakP = EQ.find(p=>p.v===peak);
+const last = LAST.v;
 const cashUsd = last * LAST.cash / 100;
 const deployed = +(100 - LAST.cash).toFixed(1);
-const phasePL = (last/FIRST.v - 1) * 100;
 const pct = v => (v<0?'−':'+') + Math.abs(v).toFixed(2) + '%';
-const usdR = v => (v<0?'−$':'+$') + Math.abs(Math.round(v)).toLocaleString('en-US');
+const pp = v => (v<0?'−':'+') + Math.abs(v).toFixed(2) + ' pp';
+// Phase figures come from PERF (scripts/performance.py over data/broker/), each
+// with SPY over the same closes; the page never derives a return without SPY.
+const peakP = EQ.find(p=>p.d===PERF.peakOn);
+const lc = d => dLbl(d).toLowerCase();
 const band = deployed < 75 ? 'below band' : deployed > 85 ? 'above band' : 'in band';
 const bandC = band === 'in band' ? 'up' : 'warn';
-
-// worst peak-to-trough on the plotted curve (broker closes, then any later log points)
-const DD = (()=>{ let rp = FIRST, w = {dd:0, pk:FIRST, tr:FIRST};
-  for (const p of EQ) { if (p.v > rp.v) rp = p;
-    const dd = (p.v - rp.v)/rp.v*100;
-    if (dd < w.dd) w = {dd, pk:rp, tr:p}; }
-  return w; })();
 
 // realized P&L: closed FIFO round trips from broker fills (BLOTTER.json)
 const CLOSED = TRADES.filter(t => !t.open);
@@ -277,25 +273,26 @@ const MTICKS = (()=>{ const out = [], end = LAST.d.slice(0,7);
   const ageDays = Math.max(0, Math.floor((Date.now() - Date.parse(LOG_ASOF + 'T00:00:00Z')) / 86400000));
   // Name the source of each part: only what the log alone supplies is unverified.
   const logPts = EQ.filter(p => p.src === 'log').length;
-  lamp.innerHTML = `<i></i> PAPER · EQUITY: BROKER RECORDS THROUGH ${EQ_BROKER.through}`
+  lamp.innerHTML = `<i></i> PAPER · EQUITY & SPY: BROKER RECORDS THROUGH ${EQ_BROKER.through}`
     + (logPts ? ` + ${logPts} LOG POINT${logPts>1?'S':''} UNVERIFIED` : '')
-    + ` · BOOK, STOPS, BENCHMARK: LOG ${LOG_ASOF}, ${ageDays} CALENDAR DAYS OLD, BROKER UNVERIFIED`;
+    + ` · BOOK, STOPS: LOG ${LOG_ASOF}, ${ageDays} CALENDAR DAYS OLD, BROKER UNVERIFIED`;
 })();
-$('asof').innerHTML = `session ${LAST.n} · ${dLbl(FIRST.d).toUpperCase()} – ${dLbl(LAST.d).toUpperCase()} ${LAST.d.slice(0,4)}<br>equity &amp; cash from broker records (fetched ${EQ_BROKER.fetched}) · book, stops &amp; benchmark weeks from the agent's logs · <b>editorial text is curated, dated separately</b>`;
+$('asof').innerHTML = `session ${LAST.n} · ${dLbl(FIRST.d).toUpperCase()} – ${dLbl(LAST.d).toUpperCase()} ${LAST.d.slice(0,4)}<br>equity, cash &amp; SPY benchmark from broker records (fetched ${EQ_BROKER.fetched}) · book &amp; stops from the agent's logs · <b>editorial text is curated, dated separately</b>`;
 $('provDate').textContent = LAST.d;
 $('subEq').textContent = `${EQ.filter(p=>p.src==='broker').length} broker session closes (data/broker/, fetched ${EQ_BROKER.fetched})`
   + (EQ.some(p=>p.src==='log') ? ` · ${EQ.filter(p=>p.src==='log').length} later log snapshots, amber, unverified` : '') + ' · hover any point';
 $('subBook').textContent = `${dLbl(LAST.d)} EOD · ${BOOK.every(p=>p.pl>=0) ? 'all green' : `${BOOK.filter(p=>p.pl>=0).length}/${BOOK.length} green`}`;
-$('subWk').textContent = `${WEEKS.length} reviews · ${WEEKS.filter(w=>w.est).length} estimated benchmark weeks · through ${WEEKS.at(-1).w}`;
+$('subWk').textContent = `${WEEKS.length} review weeks through ${WEEKS.at(-1).w} · bot & SPY total return between the same broker closes (data/broker/)`
+  + (WEEKS.some(w=>w.bb===null) ? ` · ${WEEKS.filter(w=>w.bb===null).length} past the records, as logged` : '');
 $('subDep').textContent = `75–85% band · ${deployed}% now, ${band}`;
-$('subPnl').textContent = `${EQ.length-1} session closes · flat stretch = the 100%-cash idle week Jun 17–24`;
+$('subPnl').textContent = `${EQ.length-1} session closes · hover for SPY the same day · flat stretch = the 100%-cash idle week Jun 17–24`;
 
 // ---- KPIs ----
 $('kpis').innerHTML = [
   {l:`equity · ${dLbl(LAST.d).toLowerCase()} eod`, v:usd0(last), s:`${BOOK.length} positions · $${(cashUsd/1000).toFixed(1)}k cash`, c:"var(--txt)", kc:"var(--cyan)"},
-  {l:`phase p&l · session ${LAST.n}`, v:pct(phasePL), s:usd(last-FIRST.v)+` on $${(FIRST.v/1000).toFixed(0)}k paper`, c:phasePL>=0?"var(--green)":"var(--red)", kc:phasePL>=0?"var(--green)":"var(--red)"},
-  {l:"peak", v:pct((peak/FIRST.v-1)*100), s:usd0(peak)+" · "+dLbl(peakP.d).toLowerCase(), c:"var(--green)", kc:"var(--green)"},
-  {l:"max drawdown", v:pct(DD.dd), s:`${usdR(DD.tr.v-DD.pk.v)} · ${dLbl(DD.pk.d).toLowerCase()} → ${dLbl(DD.tr.d).toLowerCase()}`, c:"var(--red)", kc:"var(--red)"},
+  {l:`phase p&l · ${lc(PERF.start)} – ${lc(PERF.end)} close`, v:pct(PERF.bot), s:`SPY ${pct(PERF.spy)} same closes · ${pp(PERF.bot-PERF.spy)} · ${PERF.trips} closed trades in ${PERF.sessions} sessions, under ${PERF.edgeN}: no edge claim`, c:PERF.bot>=0?"var(--green)":"var(--red)", kc:PERF.bot>=0?"var(--green)":"var(--red)"},
+  {l:`peak · ${lc(PERF.peakOn)} close`, v:pct(PERF.peakRet), s:`${usd0(PERF.peak)} · SPY ${pct(PERF.peakSpy)} from ${lc(PERF.start)} to the same close · ${PERF.peakTrips} closed trades in ${PERF.peakSes} sessions: no edge claim`, c:"var(--green)", kc:"var(--green)"},
+  {l:`max drawdown · ${lc(PERF.start)} – ${lc(PERF.end)}`, v:pct(PERF.dd), s:`${lc(PERF.ddPk)} → ${lc(PERF.ddTr)} · SPY ${pct(PERF.spyDd)} (${lc(PERF.spyDdPk)} → ${lc(PERF.spyDdTr)}) same window`, c:"var(--red)", kc:"var(--red)"},
   {l:"deployment", v:deployed+"%", s:`mandate 75–85% · ${band}`, c:bandC==='up'?"var(--green)":"var(--amber)", kc:bandC==='up'?"var(--green)":"var(--amber)"},
   {l:"realized p&l · broker fifo", v:usd(realized), s:`${CLOSED.length} round trips · ${wins} wins / ${CLOSED.length-wins} losses · ${OPEN.length} open`, c:realized>=0?"var(--green)":"var(--red)", kc:realized>=0?"var(--green)":"var(--red)"}
 ].map(k=>`<div class="kpi" style="--kc:${k.kc}"><div class="l">${k.l}</div><div class="v mono" style="color:${k.c}">${k.v}</div><div class="s">${k.s}</div></div>`).join('');
@@ -320,7 +317,12 @@ $('kpis').innerHTML = [
   g+=`<polygon points="${x(EQ[0].d)},${y(vmin)} ${pts} ${x(EQ.at(-1).d)},${y(vmin)}" fill="url(#eqg)"/>`;
   // idle-cash shading
   g+=`<rect x="${x('2026-06-15')}" y="${T}" width="${x('2026-06-25')-x('2026-06-15')}" height="${H-T-B}" fill="#38C8E8" opacity="0.05"/>`;
+  // SPY: the same starting capital in SPY (total return, adjusted SIP closes), broker sessions only
+  const spyPts = EQ.filter(p=>p.spyc!==null).map(p=>`${x(p.d)},${y(FIRST.v*(1+p.spyc/100))}`).join(' ');
+  g+=`<polyline points="${spyPts}" fill="none" stroke="#6B7690" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>`;
   g+=`<polyline points="${pts}" fill="none" stroke="#2BD576" stroke-width="2" style="filter:drop-shadow(0 0 6px rgba(43,213,118,.4))"/>`;
+  g+=`<line x1="${W-R-150}" y1="${T}" x2="${W-R-138}" y2="${T}" stroke="#2BD576" stroke-width="2"/><text x="${W-R-134}" y="${T+3.5}" font-size="9.5" fill="#6B7690">bot</text>`;
+  g+=`<line x1="${W-R-108}" y1="${T}" x2="${W-R-96}" y2="${T}" stroke="#6B7690" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W-R-92}" y="${T+3.5}" font-size="9.5" fill="#6B7690">SPY, same $100k</text>`;
   EQ.forEach((p,i)=>{
     const ring = p.src === 'log' ? '#FFB020' : p.note ? '#2BD576' : '#1E5B3C';
     g+=`<circle data-e="${i}" cx="${x(p.d)}" cy="${y(p.v)}" r="${p.note?4.5:3}" fill="#0B0E14" stroke="${ring}" stroke-width="${p.note||p.src==='log'?2:1.5}" style="cursor:pointer"/>`;
@@ -329,15 +331,16 @@ $('kpis').innerHTML = [
   MTICKS.forEach(([d,l])=>{
     g+=`<text x="${x(d)}" y="${H-10}" font-size="9.5" fill="#454F66">${l}</text>`;
   });
-  g+=`<text x="${x(peakP.d)}" y="${y(peak)-10}" text-anchor="middle" font-size="10.5" fill="#2BD576">▲ peak ${pct((peak/FIRST.v-1)*100)}</text>`;
+  g+=`<text x="${x(peakP.d)}" y="${y(peakP.v)-10}" text-anchor="middle" font-size="10.5" fill="#2BD576">▲ peak ${pct(PERF.peakRet)} · SPY ${pct(PERF.peakSpy)} · ${PERF.peakTrips} trades</text>`;
   g+=`<text x="${x('2026-06-19')}" y="${y(106111)-12}" text-anchor="middle" font-size="9.5" fill="#38C8E8" opacity="0.85">idle cash wk</text>`;
   g+=`<text x="${x('2026-07-23')}" y="${y(104741.7)+18}" text-anchor="middle" font-size="10" fill="#FF4D5E">GOOGL stop</text>`;
   g+=`<text x="${x('2026-06-30')}" y="${y(107390)+22}" text-anchor="middle" font-size="9.5" fill="#FFB020">band reached</text>`;
   svg.innerHTML=g;
   svg.onmousemove = e=>{ const t=e.target.closest('circle[data-e]'); if(!t) return hideTT();
     const p=EQ[+t.dataset.e];
-    const src = p.src === 'log' ? '<br><span class="warn">TRADE-LOG snapshot, broker unverified</span>' : '';
-    showTT(`<span class="td">${p.d}</span> · <b>${usd0(p.v)}</b> · day ${p.dp>0?'+':''}${p.dp}% · cash ${p.cash}%${p.note?'<br>'+p.note:''}${src}`, e.clientX, e.clientY); };
+    const src = p.src === 'log' ? '<br><span class="warn">TRADE-LOG snapshot, broker unverified; no SPY bar recorded</span>' : '';
+    const vs = p.spyc === null ? '' : `<br>since ${FIRST.d} close: bot ${pct((p.v/FIRST.v-1)*100)} · SPY ${pct(p.spyc)}<br>day: bot ${pct(p.dp)} · SPY ${pct(p.spy)}`;
+    showTT(`<span class="td">${p.d}</span> · <b>${usd0(p.v)}</b> · cash ${p.cash}%${vs}${p.note?'<br>'+p.note:''}${src}`, e.clientX, e.clientY); };
   svg.onmouseleave = hideTT;
 })();
 
@@ -393,9 +396,10 @@ $('risk').innerHTML = `
 (function(){
   const svg=$('wkSvg'), W=svg.clientWidth||520, H=220, L=44, R=10, T=16, B=30;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  // Plot spxc — the series re-chained from the logged closes. w.spx is the
-  // as-logged figure, kept for the tooltip where the two disagree.
-  const vmax = Math.max(1, ...WEEKS.flatMap(w=>[Math.abs(w.bot),Math.abs(w.spxc)])) + 0.4;
+  // Plot bot and SPY between the same two broker closes (bb, spy). A week past
+  // the broker records falls back to the logged bot and re-chained S&P, marked †.
+  const wb = w => w.bb===null ? w.bot : w.bb, ws = w => w.bb===null ? w.spxc : w.spy;
+  const vmax = Math.max(1, ...WEEKS.flatMap(w=>[Math.abs(wb(w)),Math.abs(ws(w))])) + 0.4;
   const vmin = -vmax;
   const y=v=>T+(vmax-v)/(vmax-vmin)*(H-T-B);
   const gw=(W-L-R)/WEEKS.length;
@@ -407,24 +411,22 @@ $('risk').innerHTML = `
     const cx=L+gw*i;
     const bw=gw*0.28;
     const bot0=y(0);
-    // bot bar
-    g+=`<rect data-w="${i}" x="${cx+gw*0.16}" y="${Math.min(bot0,y(w.bot))}" width="${bw}" height="${Math.abs(y(w.bot)-bot0)}" fill="${w.bot>=0?'#2BD576':'#FF4D5E'}" opacity="0.9" rx="2" style="cursor:pointer"/>`;
-    // spx bar (chained); dashed outline where the logged figure was restated
-    const restated = Math.abs(w.spx - w.spxc) > 0.005;
-    g+=`<rect data-w="${i}" x="${cx+gw*0.52}" y="${Math.min(bot0,y(w.spxc))}" width="${bw}" height="${Math.abs(y(w.spxc)-bot0)}" fill="#6B7690" opacity="0.55" rx="2" style="cursor:pointer"${restated?' stroke="#FFB020" stroke-width="1" stroke-dasharray="2 2"':''}/>`;
-    g+=`<text x="${cx+gw/2}" y="${H-10}" text-anchor="middle" font-size="9.5" fill="${restated||w.est?'#FFB020':'#454F66'}">${w.w}${restated?'*':w.est?'†':''}</text>`;
+    const b = wb(w), s = ws(w), logged = w.bb===null;
+    g+=`<rect data-w="${i}" x="${cx+gw*0.16}" y="${Math.min(bot0,y(b))}" width="${bw}" height="${Math.abs(y(b)-bot0)}" fill="${b>=0?'#2BD576':'#FF4D5E'}" opacity="0.9" rx="2" style="cursor:pointer"/>`;
+    g+=`<rect data-w="${i}" x="${cx+gw*0.52}" y="${Math.min(bot0,y(s))}" width="${bw}" height="${Math.abs(y(s)-bot0)}" fill="#6B7690" opacity="0.55" rx="2" style="cursor:pointer"${logged?' stroke="#FFB020" stroke-width="1" stroke-dasharray="2 2"':''}/>`;
+    g+=`<text x="${cx+gw/2}" y="${H-10}" text-anchor="middle" font-size="9.5" fill="${logged?'#FFB020':'#454F66'}">${w.w}${logged?'†':''}</text>`;
   });
   g+=`<rect x="${W-R-118}" y="${T-4}" width="8" height="8" fill="#2BD576"/><text x="${W-R-106}" y="${T+4}" font-size="9.5" fill="#6B7690">bot</text>`;
-  g+=`<rect x="${W-R-76}" y="${T-4}" width="8" height="8" fill="#6B7690" opacity="0.55"/><text x="${W-R-64}" y="${T+4}" font-size="9.5" fill="#6B7690">S&amp;P 500</text>`;
-  g+=`<text x="${L}" y="${H-1}" font-size="8.5" fill="#454F66">* logged S&amp;P restated to chain · † no levels logged</text>`;
+  g+=`<rect x="${W-R-76}" y="${T-4}" width="8" height="8" fill="#6B7690" opacity="0.55"/><text x="${W-R-64}" y="${T+4}" font-size="9.5" fill="#6B7690">SPY</text>`;
+  g+=`<text x="${L}" y="${H-1}" font-size="8.5" fill="#454F66">same broker closes, total return · hover for closed trades and the logged figures${WEEKS.some(w=>w.bb===null)?' · † past the records, as logged':''}</text>`;
   svg.innerHTML=g;
   svg.onmousemove = e=>{ const t=e.target.closest('rect[data-w]'); if(!t) return hideTT();
     const w=WEEKS[+t.dataset.w];
-    const sgn = v => (v>0?'+':'')+v+'%';
-    const note = Math.abs(w.spx-w.spxc)>0.005
-      ? `<br><span class="warn">S&P as logged that week: ${sgn(w.spx)} — restated to chain from the prior close</span>`
-      : w.est ? `<br><span class="warn">no index levels in the log — carried as logged</span>` : '';
-    showTT(`<span class="td">week ending ${w.w}</span><br>bot ${sgn(w.bot)} · S&P ${sgn(w.spxc)} · diff ${(w.bot-w.spxc).toFixed(2)}%${note}`, e.clientX, e.clientY); };
+    const logged = `<br><span class="dim">as logged that week: bot ${pct(w.bot)} · S&amp;P 500 index ${pct(w.spx)}${Math.abs(w.spx-w.spxc)>0.005?` (re-chained ${pct(w.spxc)})`:''}${w.est?' · no index levels logged':''}</span>`;
+    const head = w.bb===null
+      ? `<span class="warn">past the broker records: logged figures only, no SPY bar</span>`
+      : `${w.end} close vs the prior week's (${w.ses} sessions): bot ${pct(w.bb)} · SPY ${pct(w.spy)} · ${pp(w.rel)}<br>one week; ${w.trips} closed trades in ${w.tses} sessions by then, under ${PERF.edgeN}: no edge claim`;
+    showTT(`<span class="td">week ending ${w.w}</span><br>${head}${logged}`, e.clientX, e.clientY); };
   svg.onmouseleave = hideTT;
 })();
 
@@ -451,7 +453,7 @@ $('risk').innerHTML = `
   svg.innerHTML=g;
   svg.onmousemove = e=>{ const t=e.target.closest('rect[data-p]'); if(!t) return hideTT();
     const p=data[+t.dataset.p];
-    showTT(`<span class="td">${p.d}</span> · day ${p.dp>0?'+':''}${p.dp}%${p.note?'<br>'+p.note:''}`, e.clientX, e.clientY); };
+    showTT(`<span class="td">${p.d}</span> · day: bot ${pct(p.dp)} · ${p.spy===null?'<span class="warn">no SPY bar (log point)</span>':'SPY '+pct(p.spy)}${p.note?'<br>'+p.note:''}`, e.clientX, e.clientY); };
   svg.onmouseleave = hideTT;
 })();
 
