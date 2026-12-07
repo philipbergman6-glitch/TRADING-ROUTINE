@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from scripts.grading.grade import DIMENSIONS, GRADES_REDACTED, criteria, redact_grades
+
 ROOT = Path(__file__).resolve().parent.parent
 MAKE_CLONE = ROOT / "scripts" / "grading" / "make_clone.sh"
 HIDDEN = ("docs/SCORECARD.md", "docs/scorecard/")
@@ -83,9 +85,10 @@ def grades(repo, run, letter):
 
 @pytest.fixture(scope="module")
 def history(tmp_path_factory):
-    """Shaped like this repo's: a side branch merged after the baseline grades,
-    a format commit in .git-blame-ignore-revs, a second grading run, then the
-    grades deleted and added back before the pinned commit."""
+    """Shaped like this repo's: a side branch (one message stating grades)
+    merged after the baseline grades, a format commit in
+    .git-blame-ignore-revs, a second grading run with grades in its message,
+    then the grades deleted and added back before the pinned commit."""
     tmp = tmp_path_factory.mktemp("clone")
     env = git_env(tmp)
     (tmp / "src").mkdir()
@@ -97,6 +100,7 @@ def history(tmp_path_factory):
     src.git("checkout", "-q", "-b", "side")
     src.write("b.py", "y = 2\n")
     sha["side"] = src.commit("Side work", "b.py")
+    sha["side_graded"] = src.commit("Side review: DS B-, HO F, no files touched")
     src.git("checkout", "-q", "main")
     sha["before"] = src.commit("Before the baseline")
     grades(src, "2026-12-06-baseline", "B")
@@ -108,7 +112,7 @@ def history(tmp_path_factory):
     src.write(".git-blame-ignore-revs", f"# format\n{sha['format']}\n")
     sha["ignore"] = src.commit("Ignore the format commit in blame", ".git-blame-ignore-revs")
     grades(src, "2026-12-07-final", "A-")
-    sha["final"] = src.commit("Final grades", "docs")
+    sha["final"] = src.commit("Final grades\n\nRE A-, AR B-,\nPL A. Calibration graded F.", "docs")
     src.git("rm", "-r", "-q", "docs")
     sha["dropped"] = src.commit("Grades dropped")
     grades(src, "2026-12-08-regrade", "A")
@@ -160,13 +164,68 @@ def test_the_real_pinned_sha_resolves_to_head(history, clone):
 
 def test_older_shas_resolve_and_untouched_commits_keep_their_ids(history, clone):
     sha = history.commits
-    for step in ("baseline", "merge", "format", "final", "dropped", "readded"):
+    for step in ("side_graded", "baseline", "merge", "format", "final", "dropped", "readded"):
         assert clone.git("rev-parse", "--verify", sha[step] + "^{commit}") == sha[step]
     shown = set(clone.git("log", "--format=%H").split())
     assert {sha["root"], sha["side"], sha["before"]} <= shown
 
 
-def test_every_other_file_and_every_commit_message_kept(history, clone):
+def test_commit_messages_keep_everything_but_the_grades(history, clone):
+    src_log = history.source.git("log", "--format=%B%x00")
+    assert clone.git("log", "--format=%B%x00") == redact_grades(src_log)
+    assert "DS B-" in src_log and "graded F" in src_log
+    clone_messages = clone.git("log", "--all", "--format=%B")
+    assert "Side review: [grades redacted], no files touched" in clone_messages
+    assert "Final grades\n\n[grades redacted]. Calibration [grades redacted]." in clone_messages
+    raw = clone.git("--no-replace-objects", "log", "--all", "--format=%B")
+    assert "B-" not in raw and "graded F" not in raw
+
+
+@pytest.mark.parametrize(
+    "text, redacted",
+    [
+        ("CI A-", GRADES_REDACTED),
+        ("HO F.", GRADES_REDACTED + "."),
+        (
+            "added. RE A-, AR B-, TE A-,\nPL A, SE A, DS B-, HO F. Run",
+            f"added. {GRADES_REDACTED}. Run",
+        ),
+        (
+            "Calibration (RE at f45a763) graded F, so",
+            f"Calibration (RE at f45a763) {GRADES_REDACTED}, so",
+        ),
+        ("the TE B+ target", f"the {GRADES_REDACTED} target"),
+        ("SE A and OP B", f"{GRADES_REDACTED} and {GRADES_REDACTED}"),
+    ],
+)
+def test_grade_text_is_redacted(text, redacted):
+    assert redact_grades(text) == redacted
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "RE6",
+        "flips CI3, CI4, CI6",
+        "SPY +2.32%",
+        "SE Asia",
+        "CI is green",
+        "A- or better on every dimension",
+        "graded the RE dimension",
+        "Merge pull request #291 from 236-final-regrade",
+        "re A",
+        "CI AB",
+    ],
+)
+def test_prose_criterion_ids_and_tickers_are_not_grades(text):
+    assert redact_grades(text) == text
+
+
+def test_dimensions_are_the_rubric_dimensions():
+    assert set(DIMENSIONS) == set(criteria(ROOT / "docs" / "RUBRIC.md"))
+
+
+def test_every_other_file_and_every_subject_kept(history, clone):
     src = history.source
     files = [
         line
@@ -174,7 +233,9 @@ def test_every_other_file_and_every_commit_message_kept(history, clone):
         if not HIDDEN_PATH.match(line.split("\t", 1)[1])
     ]
     assert clone.git("ls-tree", "-r", "HEAD").splitlines() == files
-    assert clone.git("log", "--format=%B%x00") == src.git("log", "--format=%B%x00")
+    assert clone.git("log", "--format=%s") == src.git("log", "--format=%s").replace(
+        "DS B-, HO F", GRADES_REDACTED
+    )
 
 
 def test_blame_still_skips_the_ignored_format_commit(history, clone):

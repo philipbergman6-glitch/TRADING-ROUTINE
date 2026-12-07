@@ -54,20 +54,22 @@ files outside its clone.
 
 `make_clone.sh` removes `docs/SCORECARD.md` and `docs/scorecard/` from
 every commit in the clone, not just from the working tree, then prunes the
-original objects. In the 2026-12-07-final pass the baseline grades were
+original objects. It also replaces letter grades in commit messages ("RE A-,
+AR B-, ...", "graded F"; `GRADE_TEXT` in `grade.py`) with
+`[grades redacted]`, rewriting those commits too. In the 2026-12-07-final pass the baseline grades were
 reachable through `git status` and `git log -p`
 ([run notes](../../docs/scorecard/2026-12-07-final/README.md)). The clone
 then hard-fails unless: HEAD holds every file of `<SHA>` except those
 paths; no object reachable from any ref names them, with or without
-replace refs; `git fsck` finds no unreachable object; and the working tree
-is clean. `tests/test_grading_clone.py` checks this on a small history.
+replace refs; no reachable commit message matches `GRADE_TEXT`; `git fsck`
+finds no unreachable object; and the working tree is clean. `tests/test_grading_clone.py` checks this on a small history.
 
 What the rewrite keeps and changes:
 
-- **Kept:** every other file, every commit message (including any that
-  state grades), and the ID of every commit whose history never held those
-  paths. At `0017cfe` that is all but the 70 commits from the baseline
-  scorecard commit `12aa981` onward.
+- **Kept:** every other file, every commit message apart from its grade
+  text, and the ID of every commit whose history never held those paths or
+  a graded message. At `0017cfe` that is all but the 70 commits from the
+  baseline scorecard commit `12aa981` onward.
 - **Changed:** those later commits get new IDs, so when `<SHA>` is one of
   them, HEAD is its rewrite, not `<SHA>`. Each rewritten commit has a
   `refs/replace/<old>` ref, so a full old SHA still resolves in the clone:

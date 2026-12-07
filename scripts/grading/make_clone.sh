@@ -6,8 +6,10 @@
 #
 # docs/SCORECARD.md and docs/scorecard/ are removed from every commit, and the
 # original objects are pruned, so neither `git status` nor `git log -p` (with or
-# without replace refs) can reach them. Every other file and every commit
-# message is kept. A commit whose tree and parents are unchanged keeps its ID.
+# without replace refs) can reach them. Letter grades in commit messages ("RE
+# A-, AR B-", "graded F"; the pattern is GRADE_TEXT in grade.py) become
+# "[grades redacted]". Every other file and the rest of every message are kept.
+# A commit whose tree, parents and message are unchanged keeps its ID.
 #
 # A rewritten commit gets a new ID, so when <sha> has the grades in its history
 # HEAD is not <sha>. Each rewritten commit gets refs/replace/<old> -> <new>, so
@@ -25,35 +27,53 @@ cd "$DIR"
 git remote remove origin
 git for-each-ref --format='%(refname)' | while read -r r; do git update-ref -d "$r"; done
 GITDIR=$(git rev-parse --absolute-git-dir)
+export GRADE_PY=$GRADING_DIR/grade.py
+fail() { echo "make_clone: $*" >&2; exit 1; }
+# SHAs of commits reachable from the given revs whose message states a grade.
+graded_commits() {
+  local log
+  log=$(git "$@" --format='%H%x1f%B%x1e') || fail "git $* failed"
+  printf '%s' "$log" | python3 -I "$GRADE_PY" graded-commits || fail "grade.py graded-commits failed"
+}
 
+GRADED=$(graded_commits log "$SHA")
 TOUCH=$(git rev-list --full-history "$SHA" -- "${HIDE[@]}")
+TOUCH=$(printf '%s\n' $TOUCH $GRADED | sort -u)
 if [ -z "$TOUCH" ]; then
   git checkout -q --detach "$SHA"
 else
-  # Rewrite only what can hold a hidden path: stop at every parent of a
-  # commit that touches one whose own history never touched one.
+  # Rewrite only what can hold a hidden path or a graded message: stop at
+  # every parent of such a commit whose own history holds neither.
   BOTTOM=()
   for c in $TOUCH; do
     PARENTS=$(git rev-list --no-walk --parents "$c")
     for p in $(printf '%s\n' "$PARENTS" | cut -s -d' ' -f2-); do
       PT=$(git rev-list --full-history -n1 "$p" -- "${HIDE[@]}")
-      [ -z "$PT" ] && BOTTOM+=("^$p")
+      [ -z "$PT" ] || continue
+      clean=1
+      for g in $GRADED; do git merge-base --is-ancestor "$g" "$p" && { clean=; break; }; done
+      [ -n "$clean" ] && BOTTOM+=("^$p")
     done
   done
   export GRADING_MAP=$GITDIR/grading-map
   : > "$GRADING_MAP"
   git checkout -q -B grading-rewrite "$SHA"
-  # Keep a commit as it is (signature included) when neither its tree nor its
-  # parents changed; otherwise write the rewrite and log "old new".
+  # Keep a commit as it is (signature included) when its tree, parents and
+  # message are unchanged; otherwise write the rewrite and log "old new".
   FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f \
     --index-filter "git rm -r -q --cached --ignore-unmatch -- ${HIDE[*]}" \
+    --msg-filter 'python3 -I "$GRADE_PY" redact-grades' \
     --commit-filter '
       tree=$1; shift
+      cat > "$GRADING_MAP.msg"
+      git cat-file commit "$GIT_COMMIT" | sed "1,/^\$/d" > "$GRADING_MAP.orig"
       orig=$(git rev-list --no-walk --parents "$GIT_COMMIT" | cut -s -d" " -f2- | sed "s/[^ ]*/-p &/g")
-      if [ "$tree" = "$(git rev-parse "$GIT_COMMIT^{tree}")" ] && [ "$*" = "$orig" ]; then
+      if [ "$tree" = "$(git rev-parse "$GIT_COMMIT^{tree}")" ] && [ "$*" = "$orig" ] \
+        && cmp -s "$GRADING_MAP.msg" "$GRADING_MAP.orig"; then
         echo "$GIT_COMMIT"
       else
-        new=$(git commit-tree "$tree" "$@") && echo "$GIT_COMMIT $new" >> "$GRADING_MAP" && echo "$new"
+        new=$(git commit-tree "$tree" "$@" < "$GRADING_MAP.msg") \
+          && echo "$GIT_COMMIT $new" >> "$GRADING_MAP" && echo "$new"
       fi' \
     -- grading-rewrite ${BOTTOM[@]+"${BOTTOM[@]}"} > /dev/null
   NEW=$(git rev-parse grading-rewrite)
@@ -71,12 +91,11 @@ else
     done > "$GITDIR/grading-blame-ignore-revs"
     git config blame.ignoreRevsFile "$GITDIR/grading-blame-ignore-revs"
   fi
-  rm -f "$GRADING_MAP"
+  rm -f "$GRADING_MAP" "$GRADING_MAP.msg" "$GRADING_MAP.orig"
 fi
 git reflog expire --expire=now --all
 git gc -q --prune=now
 
-fail() { echo "make_clone: $*" >&2; exit 1; }
 # Each check captures its git output first, so a failing git command fails
 # the clone instead of reading as "nothing found".
 # HEAD is <sha> minus the hidden paths, file for file.
@@ -93,6 +112,11 @@ for mode in "" --no-replace-objects; do
   if printf '%s\n' "$OBJS" | cut -s -d' ' -f2- | grep -E "$HIDE_RE" > /dev/null; then
     fail "a hidden path is still in the clone's history ($mode)"
   fi
+done
+# No commit message the clone can reach states a grade.
+for mode in "" --no-replace-objects; do
+  LEFT=$(graded_commits $mode log --all)
+  [ -z "$LEFT" ] || fail "a commit message still states a grade ($mode): $LEFT"
 done
 FSCK=$(git fsck --no-progress --unreachable --no-reflogs 2>&1) || fail "git fsck failed: $FSCK"
 [ -z "$FSCK" ] || fail "git fsck: $FSCK"
