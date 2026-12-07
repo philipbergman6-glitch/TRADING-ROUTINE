@@ -2922,6 +2922,16 @@
     "trade/2026-12-04/eod-snapshot/1"
    ],
    "week": "2026-12-04"
+  },
+  "2026-12-07": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-07/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
+   "week": null
   }
  },
  "entries": {
@@ -9042,7 +9052,7 @@
   "research/2026-12-02/pre-market-research/1": {
    "date": "2026-12-02",
    "decision": [],
-   "decision_text": "**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.",
+   "decision_text": "**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-02/pre-market-research/1",
    "ideas": [],
@@ -9061,6 +9071,29 @@
    ],
    "title": "Pre-Market Research (Wednesday, ADP / CRM-SNOW AMC)",
    "week": "2026-12-04"
+  },
+  "research/2026-12-07/pre-market-research/1": {
+   "date": "2026-12-07",
+   "decision": [],
+   "decision_text": "**HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO (or an Energy leader post-ban) only if a stop frees a slot. No stop changes; all 6 stops active and correct.",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-07/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 9803,
+   "log": "research",
+   "note": "Monday, FOMC eve / NVDA-AI sell-off",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "Pre-Market Research (Monday, FOMC eve / NVDA-AI sell-off)",
+   "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
    "date": "2026-04-27",
@@ -15111,7 +15144,7 @@
     "round_trips": 24
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 236
+    "entries": 237
    },
    "memory/TRADE-LOG.md": {
     "entries": 347,
@@ -21486,7 +21519,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22009,7 +22043,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22121,7 +22156,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22897,7 +22933,8 @@
     "research/2026-11-17/pre-market-research/1",
     "research/2026-11-18/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -23567,7 +23604,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -23766,7 +23804,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -25415,7 +25454,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
