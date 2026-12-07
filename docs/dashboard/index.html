@@ -397,9 +397,10 @@ $('risk').innerHTML = `
   const svg=$('wkSvg'), W=svg.clientWidth||520, H=220, L=44, R=10, T=16, B=30;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   // Plot bot and SPY between the same two broker closes (bb, spy). A week past
-  // the broker records falls back to the logged bot and re-chained S&P, marked †.
+  // the broker records falls back to the logged bot and its logged benchmark (the
+  // re-chained S&P index before #300, SPY after), marked †; null = logged unavailable.
   const wb = w => w.bb===null ? w.bot : w.bb, ws = w => w.bb===null ? w.spxc : w.spy;
-  const vmax = Math.max(1, ...WEEKS.flatMap(w=>[Math.abs(wb(w)),Math.abs(ws(w))])) + 0.4;
+  const vmax = Math.max(1, ...WEEKS.flatMap(w=>[Math.abs(wb(w)),Math.abs(ws(w)??0)])) + 0.4;
   const vmin = -vmax;
   const y=v=>T+(vmax-v)/(vmax-vmin)*(H-T-B);
   const gw=(W-L-R)/WEEKS.length;
@@ -413,7 +414,7 @@ $('risk').innerHTML = `
     const bot0=y(0);
     const b = wb(w), s = ws(w), logged = w.bb===null;
     g+=`<rect data-w="${i}" x="${cx+gw*0.16}" y="${Math.min(bot0,y(b))}" width="${bw}" height="${Math.abs(y(b)-bot0)}" fill="${b>=0?'#2BD576':'#FF4D5E'}" opacity="0.9" rx="2" style="cursor:pointer"/>`;
-    g+=`<rect data-w="${i}" x="${cx+gw*0.52}" y="${Math.min(bot0,y(s))}" width="${bw}" height="${Math.abs(y(s)-bot0)}" fill="#6B7690" opacity="0.55" rx="2" style="cursor:pointer"${logged?' stroke="#FFB020" stroke-width="1" stroke-dasharray="2 2"':''}/>`;
+    if(s!==null) g+=`<rect data-w="${i}" x="${cx+gw*0.52}" y="${Math.min(bot0,y(s))}" width="${bw}" height="${Math.abs(y(s)-bot0)}" fill="#6B7690" opacity="0.55" rx="2" style="cursor:pointer"${logged?' stroke="#FFB020" stroke-width="1" stroke-dasharray="2 2"':''}/>`;
     g+=`<text x="${cx+gw/2}" y="${H-10}" text-anchor="middle" font-size="9.5" fill="${logged?'#FFB020':'#454F66'}">${w.w}${logged?'†':''}</text>`;
   });
   g+=`<rect x="${W-R-118}" y="${T-4}" width="8" height="8" fill="#2BD576"/><text x="${W-R-106}" y="${T+4}" font-size="9.5" fill="#6B7690">bot</text>`;
@@ -422,7 +423,10 @@ $('risk').innerHTML = `
   svg.innerHTML=g;
   svg.onmousemove = e=>{ const t=e.target.closest('rect[data-w]'); if(!t) return hideTT();
     const w=WEEKS[+t.dataset.w];
-    const logged = `<br><span class="dim">as logged that week: bot ${pct(w.bot)} · S&amp;P 500 index ${pct(w.spx)}${Math.abs(w.spx-w.spxc)>0.005?` (re-chained ${pct(w.spxc)})`:''}${w.est?' · no index levels logged':''}</span>`;
+    const bench = w.bm==='spy'
+      ? `SPY total return ${w.spx===null?'unavailable':pct(w.spx)}`
+      : `S&amp;P 500 index ${pct(w.spx)}${Math.abs(w.spx-w.spxc)>0.005?` (re-chained ${pct(w.spxc)})`:''}${w.est?' · no index levels logged':''}`;
+    const logged = `<br><span class="dim">as logged that week: bot ${pct(w.bot)} · ${bench}</span>`;
     const head = w.bb===null
       ? `<span class="warn">past the broker records: logged figures only, no SPY bar</span>`
       : `${w.end} close vs the prior week's (${w.ses} sessions): bot ${pct(w.bb)} · SPY ${pct(w.spy)} · ${pp(w.rel)}<br>one week; ${w.trips} closed trades in ${w.tses} sessions by then, under ${PERF.edgeN}: no edge claim`;

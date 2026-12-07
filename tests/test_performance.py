@@ -323,3 +323,107 @@ def test_bars_adjusted_asks_for_dividend_adjusted_sip_closes(tmp_path):
 
     assert "adjustment=all" in url("bars-adjusted") and "feed=sip" in url("bars-adjusted")
     assert "adjustment=raw" in url("bars")
+
+
+# ---- the weekly review's window (--week, #300) ----------------------------
+
+
+def cut_at(full, cut, fetched_on):
+    """The committed records as a fetch on `fetched_on` saw them: sessions through `cut`."""
+    return perf.Records(
+        {d: v for d, v in full.equity.items() if d <= cut},
+        {d: v for d, v in full.spy.items() if d <= cut},
+        {d: v for d, v in full.spy_raw.items() if d <= cut},
+        full.fills,
+        full.flows,
+        fetched_on,
+    )
+
+
+def test_review_week_reproduces_the_294_correction_for_oct_16(committed):
+    # #294: Oct 9 close to Oct 16 close, 5 sessions: bot +1.33% vs SPY −1.97%, +3.30 pp;
+    # 17 closed round trips in 120 sessions by Oct 16.
+    w = perf.review_week(committed, date(2026, 10, 16))
+    p = w.week
+    assert (p.start, p.end, p.sessions, w.partial) == (
+        date(2026, 10, 9),
+        date(2026, 10, 16),
+        5,
+        False,
+    )
+    assert perf.pct(p.bot_return) == "+1.33%" and perf.pct(p.spy_return) == "−1.97%"
+    assert perf.points(p.bot_return - p.spy_return) == "+3.30 pp"
+    assert (w.to_date.start, w.to_date.closed_round_trips, w.to_date.sessions) == (
+        perf.PHASE_START,
+        17,
+        120,
+    )
+
+
+def test_review_week_figures_are_the_ratio_of_two_through_runs(committed):
+    # The #267/#294 method: compare two --through runs; --week must agree with it.
+    day = date(2026, 11, 27)  # Thanksgiving week, 4 sessions
+    w = perf.review_week(committed, day)
+    a, z = perf.compute(committed, date(2026, 11, 20)), perf.compute(committed, day)
+    assert w.week.sessions == 4
+    assert w.week.bot_return == z.equity_end / a.equity_end - 1
+    assert w.week.spy_return == z.spy_end / a.spy_end - 1
+
+
+def test_a_friday_run_ends_at_thursday_and_says_so(committed):
+    # The cloud review runs at the Friday close; --fetch records sessions before today.
+    records = cut_at(committed, date(2026, 12, 3), date(2026, 12, 4))
+    w = perf.review_week(records, date(2026, 12, 4))
+    assert w.partial and w.last_session == date(2026, 12, 4)
+    assert (w.week.start, w.week.end, w.week.sessions) == (
+        date(2026, 11, 27),
+        date(2026, 12, 3),
+        4,
+    )
+    rows = perf.week_markdown(w, date(2026, 12, 4))
+    assert "(Nov 27 close → Dec 3 close, 4 sessions; Dec 4 close not yet recorded;" in rows
+    assert "Partial week: the records end 2026-12-03" in perf.render_week(w)
+
+
+def test_a_week_with_no_recorded_session_is_an_error_not_an_estimate(committed):
+    records = cut_at(committed, date(2026, 12, 4), date(2026, 12, 7))
+    with pytest.raises(perf.RecordError, match="no session of the week of 2026-12-07"):
+        perf.review_week(records, date(2026, 12, 11))
+
+
+def test_week_markdown_states_window_source_and_sample(committed):
+    rows = perf.week_markdown(perf.review_week(committed, date(2026, 12, 4)), date(2026, 12, 4))
+    spy, rel = rows.splitlines()
+    assert spy == (
+        "| SPY week | −0.03% total return (Nov 27 close → Dec 4 close, 5 sessions; "
+        f"data/broker/ fetched {committed.fetched_on}, scripts/performance.py --week 2026-12-04) |"
+    )
+    assert rel.startswith("| Bot vs SPY | −0.36 pp: bot −0.40% (broker equity $101,479.03 → ")
+    assert rel.endswith(
+        "one week; 24 closed round trips in 154 sessions since the Apr 27 close "
+        "(under 30): no beat, alpha or edge claim |"
+    )
+
+
+def test_cli_week_markdown_offline_and_exclusive_flags():
+    env = {"PATH": "/usr/bin:/bin"}
+
+    def run(*args):
+        return subprocess.run(
+            [sys.executable, "scripts/performance.py", *args],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    done = run("--week", "2026-10-16", "--markdown")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.startswith("| SPY week | −1.97% total return (Oct 9 close → Oct 16 close")
+    out = json.loads(run("--week", "2026-10-16", "--json").stdout)
+    assert (out["week"]["spy_return"], out["to_date"]["closed_round_trips"]) == ("-0.0197", 17)
+    assert run("--week", "2026-10-16", "--through", "2026-10-16").returncode == 2
+    assert run("--markdown").returncode == 2
+    missing = run("--week", "2030-01-04")
+    assert missing.returncode == perf.EXIT_RECORDS and "no session of the week" in missing.stderr

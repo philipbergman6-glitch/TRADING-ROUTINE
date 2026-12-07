@@ -750,3 +750,81 @@ def test_dashboard_derives_no_return_without_spy():
         "w.tses}",
     ):
         assert figure in html
+
+
+# ---- SPY week rows (#300) --------------------------------------------------
+# From #300 the weekly review logs SPY total return from scripts/performance.py
+# --week instead of a web-searched S&P 500 index level.
+
+
+def review_block(day, bench_rows):
+    return (
+        f"\n## Week ending {day}\n\n### Stats\n| Metric | Value |\n|--------|-------|\n"
+        "| Week return | +$100.00 (+0.10%) |\n" + bench_rows + "\n\n### Overall Grade: B\n"
+    )
+
+
+def spy_rows():
+    from scripts import performance
+
+    records = performance.load_records()
+    return performance.week_markdown(
+        performance.review_week(records, date(2026, 12, 4)), date(2026, 12, 4)
+    )
+
+
+def logged_text():
+    return b.WEEKLY_REVIEW.read_text(encoding="utf-8")
+
+
+def test_the_week_markdown_rows_parse_as_a_spy_week():
+    weeks = b.parse_weekly_review(logged_text() + review_block("2026-12-11", spy_rows()))
+    w = weeks[-1]
+    assert (w["d"], w["bm"], w["spx"], w["spxc"], w["est"]) == (
+        "2026-12-11",
+        "spy",
+        -0.03,
+        -0.03,
+        False,
+    )
+    assert all(x["bm"] == "spx" for x in weeks[:-1])
+
+
+def test_an_unavailable_spy_week_stays_null_through_to_data_js():
+    rows = "| SPY week | unavailable (performance.py --week exit 2: no session) |\n| Bot vs SPY | unavailable |"
+    weeks = b.parse_weekly_review(logged_text() + review_block("2026-12-11", rows))
+    assert weeks[-1]["spx"] is None and weeks[-1]["spxc"] is None
+    snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
+    out = b.emit(snaps, weeks, b.read_state())
+    assert re.search(
+        r'^\{w:"12/11", end:null, bb:null, spy:null, .*bm:"spy", spx:null, spxc:null,', out, re.M
+    )
+
+
+@pytest.mark.parametrize(
+    "rows, match",
+    [
+        ("| Bot vs SPY | +0.10 pp |", "exactly one of"),  # no benchmark row
+        ("| SPY week | +0.5% (web search) |\n| Bot vs SPY | x |", "neither a total return"),
+        ("| SPY week | unavailable |", "Bot vs SPY"),  # the relative row is required too
+    ],
+)
+def test_a_malformed_spy_week_hard_fails(rows, match):
+    with pytest.raises(b.ParseError, match=match):
+        b.parse_weekly_review(logged_text() + review_block("2026-12-11", rows))
+
+
+def test_both_benchmark_rows_in_one_week_hard_fail():
+    rows = spy_rows() + "\n| S&P 500 week | +0.13% (7,297.49 Nov 27 → 7,306.78 Dec 4) |"
+    with pytest.raises(b.ParseError, match="exactly one of"):
+        b.parse_weekly_review(logged_text() + review_block("2026-12-11", rows))
+
+
+def test_no_index_row_after_spy_rows_began():
+    text = (
+        logged_text()
+        + review_block("2026-12-11", spy_rows())
+        + review_block("2026-12-18", "| S&P 500 week | +0.50% |\n| Bot vs S&P | 0 |")
+    )
+    with pytest.raises(b.ParseError, match="after SPY rows began"):
+        b.parse_weekly_review(text)

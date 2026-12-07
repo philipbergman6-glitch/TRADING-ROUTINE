@@ -26,7 +26,8 @@ You are running the Friday weekly review workflow. Resolve today's date via:
 DATE=$(date +%Y-%m-%d).
 
 STEP 1 — Read memory for full week context:
-- memory/WEEKLY-REVIEW.md (match existing template exactly)
+- memory/WEEKLY-REVIEW.md (match existing template exactly, except the
+  benchmark rows: STEP 3 gives them)
 - ALL this week's entries in memory/TRADE-LOG.md
 - ALL this week's entries in memory/RESEARCH-LOG.md
 - memory/TRADING-STRATEGY.md
@@ -53,15 +54,30 @@ STEP 3 — Compute the week's metrics:
 - Starting portfolio (Monday AM equity)
 - Ending portfolio (today's equity)
 - Week return ($ and %)
-- S&P 500 week return:
-  bash scripts/perplexity.sh "S&P 500 weekly performance week ending $DATE"
-  MANDATORY FORMAT — the row must quote BOTH index levels, and the starting
-  level MUST equal the prior week's logged closing level (read it out of
-  WEEKLY-REVIEW.md; do NOT re-fetch it). Example:
-    | S&P 500 week | +1.71% (7,357.49 Jun 26 → 7,483.24 Jul 2) |
-  Re-fetching the start breaks the benchmark chain and silently misstates
-  "beat the S&P" — see the Benchmark Data Errata section. The dashboard build
-  hard-fails on any new break.
+- Benchmark: SPY total return from broker records, never a web search and
+  never the S&P 500 index (#300). Refresh the records, then compute the week:
+    python3 scripts/performance.py --fetch    # GET only, via scripts/alpaca.sh; exit 4 = broker unavailable
+    python3 scripts/performance.py --week $DATE --markdown
+  A non-zero --fetch exit → --incident "performance fetch exit <N>: <printed
+  reason>", then still run --week: it reads only the committed records and
+  states the window they hold. --week exit 0 → paste its two lines unedited as
+  the stats table's "SPY week" and "Bot vs SPY" rows; they replace the
+  "S&P 500 week" and "Bot vs S&P" rows of older entries. Both returns run
+  between the same two broker closes: the session before Monday and the
+  week's latest recorded session. The fetch records only sessions before
+  today, so a run on Friday afternoon ends at Thursday's close and the row
+  says so; never add Friday from a quote. --week non-zero (2 = no session of
+  this week in the records) → the figure is unavailable: write
+    | SPY week | unavailable (performance.py --week exit <N>: <printed reason>) |
+    | Bot vs SPY | unavailable |
+  add --incident "SPY benchmark unavailable: <reason>", and go on. Never
+  estimate it, and never fill it from a search, an index level or the
+  logged equity.
+  SAMPLE RULE (docs/RUBRIC.md HO7): a one-week figure is never evidence of
+  edge. Never write "beat", "outperformed", "alpha" or "edge" about the week,
+  and make no such claim about the phase while it has fewer than 30 closed
+  round trips. State the closed-trade and session counts the Bot vs SPY row
+  prints instead. This holds in What worked, Key lessons and the grade line.
 - Closed-trade stats come from BROKER FILLS, never from TRADE-LOG prose
   (fills are the record; markdown is the narrative — docs/STRATEGY-SPEC.md):
     python3 scripts/blotter.py --check    # exit 4 = fills and positions disagree → STOP, email "BLOTTER MISMATCH $DATE"
@@ -104,7 +120,7 @@ python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrot
 STEP 6 — Send ONE email. <= 15 lines:
 bash scripts/email.sh "Week ending MMM DD
 Portfolio: \$X (±X% week, ±X% phase)
-vs S&P 500: ±X%
+vs SPY: ±X.XX pp (bot ±X.XX% vs SPY ±X.XX% total return, MMM DD → MMM DD close; N closed trades in M sessions, no edge claim)
 Trades: N (W:X / L:Y / open:Z)
 Best: SYM +X%  Worst: SYM -X%
 One-line takeaway: <...>

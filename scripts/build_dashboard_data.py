@@ -269,11 +269,35 @@ KNOWN_SPX_CHAIN_BREAKS = {
 }
 
 
-def stats_row(block, metric):
+def stats_row(block, metric, required=True):
     m = re.search(r"^\|\s*" + re.escape(metric) + r"\s*\|\s*(.+?)\s*\|\s*$", block, re.MULTILINE)
     if not m:
+        if not required:
+            return None
         fail(f"weekly review block missing stats row {metric!r}")
     return m.group(1)
+
+
+# From #300 on, a review logs SPY's total return between two broker closes
+# (`scripts/performance.py --week`) in a 'SPY week' row, or 'unavailable'; never
+# an estimate. Older reviews keep their 'S&P 500 week' index rows, chain-checked.
+SPY_WEEK_ROW = "SPY week"
+SPX_WEEK_ROW = "S&P 500 week"
+
+
+def spy_week(block, wk_end):
+    """The logged SPY week %, or None where the review marked it unavailable."""
+    raw = stats_row(block, SPY_WEEK_ROW)
+    stats_row(block, "Bot vs SPY")
+    if raw.startswith("unavailable"):
+        return None
+    sm = re.match(r"([+\-−]?[\d.]+)% total return \(", raw)
+    if not sm:
+        fail(
+            f"{wk_end}: '{SPY_WEEK_ROW}' row is neither a total return with its window "
+            f"nor 'unavailable': {raw!r}"
+        )
+    return parse_pct(sm.group(1) + "%")
 
 
 def parse_weekly_review(text):
@@ -287,6 +311,7 @@ def parse_weekly_review(text):
     unavailable fall back to the logged figure and are flagged est=True.
     """
     weeks = []
+    spy_since = None  # the first week logged against SPY; no index row may follow it
     matches = list(WEEK_HDR.finditer(text))
     if not matches:
         fail("no '## Week ending YYYY-MM-DD' sections in WEEKLY-REVIEW.md")
@@ -299,7 +324,32 @@ def parse_weekly_review(text):
         rm = re.search(r"\(([+\-−][\d.]+)%\)", ret)
         if not rm:
             fail(f"no (%) in 'Week return' row: {ret!r}")
-        spx_raw = stats_row(block, "S&P 500 week")
+        bot = parse_pct(rm.group(1) + "%")
+        has_spy = stats_row(block, SPY_WEEK_ROW, required=False) is not None
+        has_spx = stats_row(block, SPX_WEEK_ROW, required=False) is not None
+        if has_spy == has_spx:
+            fail(f"{wk_end}: log exactly one of '{SPY_WEEK_ROW}' and '{SPX_WEEK_ROW}'")
+        if has_spy:
+            logged = spy_week(block, wk_end)
+            spy_since = spy_since or wk_end
+            weeks.append(
+                {
+                    "d": wk_end,
+                    "w": f"{m.group(2)}/{m.group(3)}",
+                    "bot": bot,
+                    "spx": logged,
+                    "spxc": logged,
+                    "est": False,
+                    "bm": "spy",
+                }
+            )
+            continue
+        if spy_since:
+            fail(
+                f"{wk_end}: an '{SPX_WEEK_ROW}' index row after SPY rows began "
+                f"({spy_since}); log SPY via scripts/performance.py --week"
+            )
+        spx_raw = stats_row(block, SPX_WEEK_ROW)
         sm = re.match(r"([+\-−]?[\d.]+)%", spx_raw)
         if not sm:
             fail(f"'S&P 500 week' row does not start with a percent: {spx_raw!r}")
@@ -336,10 +386,11 @@ def parse_weekly_review(text):
             {
                 "d": wk_end,
                 "w": f"{m.group(2)}/{m.group(3)}",
-                "bot": parse_pct(rm.group(1) + "%"),
+                "bot": bot,
                 "spx": spx_logged,
                 "spxc": spx_chained,
                 "est": est,
+                "bm": "spx",
             }
         )
         if close is not None:
@@ -766,6 +817,11 @@ def week_note(week):
     )
 
 
+def js_num_opt(v, nd=2):
+    """A logged float, or JS null where the review marked the figure unavailable."""
+    return "null" if v is None else fmt(v, nd)
+
+
 def js_num(v, nd):
     if nd == 2 and v == int(v) and abs(v) < 1 and v == 0:
         return "0"
@@ -879,8 +935,8 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         f"{{w:{js_str(w['w'])}, end:{js_opt(w['end'])}, "
         f"bb:{js_opt(w['bb'])}, spy:{js_opt(w['spy'])}, trips:{js_opt(w['trips'])}, "
         f"rel:{js_opt(w['rel'])}, ses:{js_opt(w['ses'])}, tses:{js_opt(w['tses'])}, "
-        f"bot:{fmt(w['bot'], 2)}, spx:{fmt(w['spx'], 2)}, "
-        f"spxc:{fmt(w['spxc'], 2)}, est:{1 if w['est'] else 0}}}"
+        f"bot:{fmt(w['bot'], 2)}, bm:{js_str(w['bm'])}, spx:{js_num_opt(w['spx'])}, "
+        f"spxc:{js_num_opt(w['spxc'])}, est:{1 if w['est'] else 0}}}"
         for w in weeks
     ]
 
@@ -949,9 +1005,11 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "// bot's and SPY's total return % between it and the prior week's (phase start for\n"
         "// the first), from data/broker/; null past the records. rel: bb − spy in pp from\n"
         "// the unrounded returns; ses: sessions in the week; trips, tses: closed round\n"
-        "// trips and sessions by `end`. bot, spx: as logged that week (contemporaneous record; spx is the\n"
-        "// S&P 500 index); spxc = re-chained from the logged closes; est:1 = no index\n"
-        "// levels in the log, spxc falls back to spx.\n"
+        "// trips and sessions by `end`. bot, spx: as logged that week (contemporaneous record).\n"
+        '// bm "spx": spx is the S&P 500 index; spxc = re-chained from the logged closes;\n'
+        '// est:1 = no index levels in the log, spxc falls back to spx. bm "spy" (#300 on):\n'
+        "// spx = spxc = SPY total return from scripts/performance.py --week, null where the\n"
+        "// review marked it unavailable.\n"
         "const WEEKS = [\n" + ",\n".join(week_rows) + "\n];\n"
         "\n"
         f"const BOOK = [ // {book_label} EOD\n" + ",\n".join(book_rows) + "\n];\n"

@@ -4,6 +4,8 @@
     python3 scripts/performance.py                      # phase start -> latest recorded session
     python3 scripts/performance.py --through 2026-09-18 # phase start -> that session
     python3 scripts/performance.py --json
+    python3 scripts/performance.py --week 2026-12-04    # one review week, bot vs SPY, with the sample to date
+    python3 scripts/performance.py --week 2026-12-04 --markdown  # the weekly review's two benchmark rows
     python3 scripts/performance.py --fetch              # refresh data/broker/ (read-only GETs, credentials)
 
 Everything but --fetch runs offline, with no credentials: a grader recomputes
@@ -31,6 +33,13 @@ through the end session (both closes are the broker's 1D equity points):
   equity, cash rebuilt from the activities (risk_engine.accounting).
 - sessions: NYSE sessions in the window; each must carry a broker equity
   point and a SPY bar, or the records are rejected.
+
+--week DATE is the Friday weekly review's benchmark: the bot and SPY between
+the close of the last session before DATE's Monday and the latest recorded
+session of that week, plus the closed round trips and sessions from the phase
+start to that same close (the sample HO7 asks every comparison to state). The
+fetch records only sessions before today, so a review run on Friday afternoon
+ends at Thursday's close; the output says so rather than estimating Friday.
 
 Broker equity is used as recorded, including the three sessions ADR 0008
 records as broker snapshot artefacts (memory/RECONCILIATION-EXCEPTIONS.json).
@@ -83,6 +92,8 @@ assert EXTERNAL_FLOWS <= CASH_ACTIVITY_TYPES, (
 )
 MAX_PAGES = 200
 EXIT_OK, EXIT_RECORDS, EXIT_BROKER = 0, 2, 4
+# Closed round trips below which no outperformance is evidence of edge (docs/RUBRIC.md HO7).
+EDGE_SAMPLE = 30
 CENT, BASIS_POINT = Decimal("0.01"), Decimal("0.0001")
 
 
@@ -302,6 +313,128 @@ def compute(
         avg_exposure=exposure,
         sessions=len(window),
     )
+
+
+@dataclass(frozen=True)
+class Week:
+    """One review week: `week` runs from the close before its Monday to its
+    latest recorded session; `to_date` from the phase start to that same close."""
+
+    last_session: date  # the week's last NYSE session on or before the review date
+    week: Performance
+    to_date: Performance
+
+    @property
+    def partial(self) -> bool:
+        """The records end before the week's last session closed."""
+        return self.week.end < self.last_session
+
+
+def review_week(records: Records, day: date) -> Week:
+    """The weekly review's window for the review date `day` (normally a Friday)."""
+    monday = day - timedelta(days=day.weekday())
+    in_week = [monday + timedelta(days=i) for i in range((day - monday).days + 1)]
+    sessions = [d for d in in_week if is_trading_session(d)]
+    if not sessions:
+        raise RecordError(f"no NYSE session from {monday} to {day}")
+    recorded = [d for d in sessions if d in records.spy]
+    if not recorded:
+        raise RecordError(
+            f"no session of the week of {monday} is in the records (they end "
+            f"{max(records.spy)}, fetched {records.fetched_on}); run --fetch after a session closes"
+        )
+    start = monday - timedelta(days=1)
+    while not is_trading_session(start):
+        start -= timedelta(days=1)
+    start = max(start, PHASE_START)
+    end = max(recorded)
+    return Week(sessions[-1], compute(records, end, start), compute(records, end))
+
+
+def _day(d: date) -> str:
+    """Dec 4, as the weekly review writes a session."""
+    return f"{d:%b} {d.day}"
+
+
+def render_week(w: Week) -> str:
+    p, t = w.week, w.to_date
+    lines = [
+        f"Review week to {w.last_session}: {p.start} close → {p.end} close, {p.sessions} sessions",
+        f"Source: data/broker/ (Alpaca paper account records, fetched {p.fetched_on})",
+    ]
+    if w.partial:
+        lines.append(
+            f"Partial week: the records end {p.end}; {w.last_session}'s close is not in them yet"
+        )
+    rows = [
+        (
+            "Bot (broker equity)",
+            pct(p.bot_return),
+            f"{money(p.equity_start)} → {money(p.equity_end)}",
+        ),
+        (
+            "SPY total return",
+            pct(p.spy_return),
+            f"adjusted SIP close {p.spy_start} → {p.spy_end}; price return {pct(p.spy_price_return)}",
+        ),
+        ("Relative", points(p.bot_return - p.spy_return), "one week: not evidence of edge"),
+        ("Closed round trips", str(p.closed_round_trips), "exited in the week"),
+        (
+            "Sample to date",
+            f"{t.closed_round_trips} trips",
+            f"in {t.sessions} sessions after the {t.start} close; "
+            + (
+                f"under {EDGE_SAMPLE}: no beat, alpha or edge claim"
+                if t.closed_round_trips < EDGE_SAMPLE
+                else f"at least {EDGE_SAMPLE}: a phase claim needs the phase figures, not one week"
+            ),
+        ),
+    ]
+    width = max(len(r[0]) for r in rows)
+    lines.append("")
+    lines += [f"{label:<{width}}  {value:<10} {note}".rstrip() for label, value, note in rows]
+    return "\n".join(lines)
+
+
+def week_markdown(w: Week, day: date) -> str:
+    """The weekly review's 'SPY week' and 'Bot vs SPY' stats rows, ready to paste."""
+    p, t = w.week, w.to_date
+    late = f"; {_day(w.last_session)} close not yet recorded" if w.partial else ""
+    sample = (
+        f"one week; {t.closed_round_trips} closed round trips in {t.sessions} sessions "
+        f"since the {_day(t.start)} close"
+    )
+    sample += (
+        f" (under {EDGE_SAMPLE}): no beat, alpha or edge claim"
+        if t.closed_round_trips < EDGE_SAMPLE
+        else ": no edge claim from one week"
+    )
+    return "\n".join(
+        [
+            f"| SPY week | {pct(p.spy_return)} total return ({_day(p.start)} close → "
+            f"{_day(p.end)} close, {p.sessions} sessions{late}; data/broker/ fetched "
+            f"{p.fetched_on}, scripts/performance.py --week {day}) |",
+            f"| Bot vs SPY | {points(p.bot_return - p.spy_return)}: bot {pct(p.bot_return)} "
+            f"(broker equity {money(p.equity_start)} → {money(p.equity_end)}) vs SPY "
+            f"{pct(p.spy_return)}, same closes; {sample} |",
+        ]
+    )
+
+
+def week_json(w: Week) -> dict:
+    t = w.to_date
+    return {
+        "last_session": w.last_session.isoformat(),
+        "partial": w.partial,
+        "week": to_json(w.week),
+        "to_date": {
+            "start": t.start.isoformat(),
+            "end": t.end.isoformat(),
+            "closed_round_trips": t.closed_round_trips,
+            "sessions": t.sessions,
+        },
+        "edge_sample": EDGE_SAMPLE,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -526,11 +659,23 @@ def main(argv: list[str] | None = None) -> int:
         type=date.fromisoformat,
         help="end session (YYYY-MM-DD); default the latest recorded",
     )
+    ap.add_argument(
+        "--week",
+        type=date.fromisoformat,
+        help="review date (YYYY-MM-DD): that week's bot vs SPY and the sample to date",
+    )
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument(
+        "--markdown", action="store_true", help="with --week: the weekly review's two stats rows"
+    )
     ap.add_argument(
         "--fetch", action="store_true", help="refresh data/broker/ from the broker (read-only)"
     )
     args = ap.parse_args(argv)
+    if args.week and args.through:
+        ap.error("--week and --through are exclusive")
+    if args.markdown and (not args.week or args.json):
+        ap.error("--markdown needs --week and excludes --json")
     try:
         if args.fetch:
             from scripts.validate_order import adapter  # broker reads exit 4 on any failure
@@ -545,6 +690,15 @@ def main(argv: list[str] | None = None) -> int:
                 + ", ".join(f"{n} {k}" for k, n in counts.items())
                 + f" into {DATA.relative_to(ROOT)}/"
             )
+            return EXIT_OK
+        if args.week:
+            wk = review_week(load_records(), args.week)
+            if args.markdown:
+                print(week_markdown(wk, args.week))
+            elif args.json:
+                print(json.dumps(week_json(wk), indent=2))
+            else:
+                print(render_week(wk))
             return EXIT_OK
         perf = compute(load_records(), args.through)
     except RecordError as exc:
