@@ -1,9 +1,10 @@
 """Refusal inputs (#255): a refusal at either gate leaves, in the checkout's git
 directory, the exact inputs the gate judged; the run's finish carries them, and
 they replay offline to the same refusal. Recording never changes a verdict."""
-from datetime import datetime, timezone
+
 import json
 import subprocess
+from datetime import datetime, timezone
 
 import pytest
 
@@ -28,26 +29,47 @@ def checkout(tmp_path, monkeypatch):
 
 def snapshot(**quote):
     return {
-        ("asset", "AAPL"): {"symbol": "AAPL", "class": "us_equity", "status": "active", "tradable": True},
+        ("asset", "AAPL"): {
+            "symbol": "AAPL",
+            "class": "us_equity",
+            "status": "active",
+            "tradable": True,
+        },
         ("orders", "open"): [],
         ("quote", "AAPL"): {"quote": {"ap": "100.00", "t": "2026-09-17T14:00:00Z", **quote}},
     }
 
 
 def buy(**changes):
-    return {"symbol": "AAPL", "qty": "100", "side": "buy", "type": "market", "time_in_force": "gtc",
-            "order_class": "oto", "stop_loss": {"stop_price": "90"}, "client_order_id": "en-20260917-AAPL",
-            **changes}
+    return {
+        "symbol": "AAPL",
+        "qty": "100",
+        "side": "buy",
+        "type": "market",
+        "time_in_force": "gtc",
+        "order_class": "oto",
+        "stop_loss": {"stop_price": "90"},
+        "client_order_id": "en-20260917-AAPL",
+        **changes,
+    }
 
 
 def book(*positions):
-    return PortfolioState(equity="100000", cash="60000", is_paper=True, reservations=(),
-                          positions=positions, trades_this_week=1)
+    return PortfolioState(
+        equity="100000",
+        cash="60000",
+        is_paper=True,
+        reservations=(),
+        positions=positions,
+        trades_this_week=1,
+    )
 
 
 def gate(body, snap, state, command="order", **kwargs):
     argument = json.dumps(body) if command == "order" else body
-    return checked_mutation(command, argument, read=lambda *args: snap[args], now=NOW, portfolio=state, **kwargs)
+    return checked_mutation(
+        command, argument, read=lambda *args: snap[args], now=NOW, portfolio=state, **kwargs
+    )
 
 
 def replay(record):
@@ -57,9 +79,17 @@ def replay(record):
 
 def test_a_refused_buy_leaves_inputs_that_replay_to_the_same_refusal(checkout):
     from risk_engine.models import Reservation
-    state = PortfolioState(equity="100000", cash="60000", is_paper=True, trades_this_week=1,
-                           positions=(Position("MSFT", 10, "5000", "Information Technology"),),
-                           reservations=(Reservation("en-20260917-XLK", "XLK", "20", "250.00", "Information Technology"),))
+
+    state = PortfolioState(
+        equity="100000",
+        cash="60000",
+        is_paper=True,
+        trades_this_week=1,
+        positions=(Position("MSFT", 10, "5000", "Information Technology"),),
+        reservations=(
+            Reservation("en-20260917-XLK", "XLK", "20", "250.00", "Information Technology"),
+        ),
+    )
     with pytest.raises(ValueError, match="stop_distance") as refused:
         gate(buy(stop_loss={"stop_price": "80"}), snapshot(), state)
     (record,) = ri.take_pending(checkout, RUN)
@@ -67,8 +97,15 @@ def test_a_refused_buy_leaves_inputs_that_replay_to_the_same_refusal(checkout):
     assert record["body"] == buy(stop_loss={"stop_price": "80"})
     assert record["quote"] == {"ap": "100.00", "t": "2026-09-17T14:00:00Z"}
     assert record["rules"] == ["stop_distance"]
-    assert record["portfolio"]["reservations"] == [{"intent_id": "en-20260917-XLK", "symbol": "XLK", "qty": "20",
-                                                    "price": "250.00", "sector": "Information Technology"}]
+    assert record["portfolio"]["reservations"] == [
+        {
+            "intent_id": "en-20260917-XLK",
+            "symbol": "XLK",
+            "qty": "20",
+            "price": "250.00",
+            "sector": "Information Technology",
+        }
+    ]
     assert record["reason"] == str(refused.value)
     assert replay(record) == record["reason"]
 
@@ -83,25 +120,45 @@ def test_a_stale_quote_refusal_records_the_quote_and_its_timestamp(checkout):
 
 
 def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checkout):
-    snap = {("asset", "XLP"): {"symbol": "XLP", "class": "us_equity", "status": "active", "tradable": True},
-            ("orders", "open"): [{"symbol": "XLP", "side": "sell", "type": "stop", "stop_price": "79.91"}],
-            ("orders", "closed", "2026-09-17T13:45:00Z"): []}
+    snap = {
+        ("asset", "XLP"): {
+            "symbol": "XLP",
+            "class": "us_equity",
+            "status": "active",
+            "tradable": True,
+        },
+        ("orders", "open"): [
+            {"symbol": "XLP", "side": "sell", "type": "stop", "stop_price": "79.91"}
+        ],
+        ("orders", "closed", "2026-09-17T13:45:00Z"): [],
+    }
     state = book(Position("XLP", 250, "22012.50", "Consumer Staples"))
-    trail = {"symbol": "XLP", "qty": "250", "side": "sell", "type": "trailing_stop", "trail_percent": "10",
-             "time_in_force": "gtc"}
+    trail = {
+        "symbol": "XLP",
+        "qty": "250",
+        "side": "sell",
+        "type": "trailing_stop",
+        "trail_percent": "10",
+        "time_in_force": "gtc",
+    }
     with pytest.raises(ValueError, match="never move down") as refused:
         gate(trail, snap, state)
     (record,) = ri.take_pending(checkout, RUN)
     assert record["rules"] == ["stop_never_lowered"]
-    assert [r["args"] for r in record["reads"]] == [["asset", "XLP"], ["orders", "open"],
-                                                    ["orders", "closed", "2026-09-17T13:45:00Z"]]
-    assert record["portfolio"]["positions"] == [{"symbol": "XLP", "qty": "250", "market_value": "22012.50",
-                                                 "sector": "Consumer Staples"}]
+    assert [r["args"] for r in record["reads"]] == [
+        ["asset", "XLP"],
+        ["orders", "open"],
+        ["orders", "closed", "2026-09-17T13:45:00Z"],
+    ]
+    assert record["portfolio"]["positions"] == [
+        {"symbol": "XLP", "qty": "250", "market_value": "22012.50", "sector": "Consumer Staples"}
+    ]
     assert replay(record) == str(refused.value)
 
 
 def test_a_buy_replays_under_the_sector_it_was_judged_with_not_todays_file(checkout):
     from risk_engine import V2
+
     energy = book(Position("XOM", 10, "1000", "Energy"), Position("CVX", 10, "1000", "Energy"))
     body = buy(stop_loss={"stop_price": "93"})  # v2's 7% entry stop
     with pytest.raises(ValueError, match="max_sector_positions") as refused:
@@ -142,6 +199,7 @@ def test_a_recording_failure_never_changes_the_refusal(checkout, capsys):
 def test_a_recording_failure_never_turns_a_refusal_into_an_approval(checkout, monkeypatch):
     def broken(**_):
         raise RuntimeError("disk full")
+
     monkeypatch.setattr("scripts.validate_mutation.record_refusal", broken)
     with pytest.raises(ValueError, match="stop_distance"):
         gate(buy(stop_loss={"stop_price": "80"}), snapshot(), book())
@@ -149,27 +207,63 @@ def test_a_recording_failure_never_turns_a_refusal_into_an_approval(checkout, mo
 
 # --- validate_order.py: the engine gate the routines call with a plan price -------
 
+
 def engine_cli(monkeypatch, state, *args):
     import scripts.validate_order as vo
+
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(vo, "read_portfolio", lambda *_a, **_k: state)
     monkeypatch.setattr("sys.argv", ["validate_order.py", *args])
     return vo.main()
 
 
-SO = ("--symbol", "SO", "--qty", "94", "--side", "buy", "--price", "95.00", "--stop-price", "85.50",
-      "--sector", "Utilities")
+SO = (
+    "--symbol",
+    "SO",
+    "--qty",
+    "94",
+    "--side",
+    "buy",
+    "--price",
+    "95.00",
+    "--stop-price",
+    "85.50",
+    "--sector",
+    "Utilities",
+)
 
 
 def test_an_engine_refusal_records_the_proposal_portfolio_and_rules(checkout, monkeypatch):
-    full = book(*(Position(s, 100, "14000", sec) for s, sec in (
-        ("XLP", "Consumer Staples"), ("WMT", "Consumer Staples"), ("LLY", "Health Care"),
-        ("TMO", "Health Care"), ("JPM", "Financials"), ("DUK", "Utilities"))))
+    full = book(
+        *(
+            Position(s, 100, "14000", sec)
+            for s, sec in (
+                ("XLP", "Consumer Staples"),
+                ("WMT", "Consumer Staples"),
+                ("LLY", "Health Care"),
+                ("TMO", "Health Care"),
+                ("JPM", "Financials"),
+                ("DUK", "Utilities"),
+            )
+        )
+    )
     assert engine_cli(monkeypatch, full, *SO) == 3
     (record,) = ri.take_pending(checkout, RUN)
-    assert (record["gate"], record["command"], record["quote"], record["reads"]) == ("validate_order", None, None, [])
-    assert record["body"] == {"symbol": "SO", "qty": "94", "side": "buy", "price": "95.00", "stop_price": "85.50",
-                              "trail_percent": None, "sector": "Utilities"}
+    assert (record["gate"], record["command"], record["quote"], record["reads"]) == (
+        "validate_order",
+        None,
+        None,
+        [],
+    )
+    assert record["body"] == {
+        "symbol": "SO",
+        "qty": "94",
+        "side": "buy",
+        "price": "95.00",
+        "stop_price": "85.50",
+        "trail_percent": None,
+        "sector": "Utilities",
+    }
     assert "max_positions" in record["rules"] and record["strategy_version"] == "v1"
     assert replay(record) == record["reason"]
 
@@ -181,11 +275,20 @@ def test_an_engine_approval_records_nothing(checkout, monkeypatch):
 
 # --- wiring: every helper that judges a mutation in-process records its refusals --
 
+
 def test_coordinated_helpers_judge_through_the_recording_gate():
     import inspect
+
     from scripts import close_position, replace_stop, submit_entry
-    assert inspect.signature(replace_stop._replace_stop).parameters["check"].default is checked_mutation
-    assert inspect.signature(close_position._close_position).parameters["check"].default is checked_mutation
+
+    assert (
+        inspect.signature(replace_stop._replace_stop).parameters["check"].default
+        is checked_mutation
+    )
+    assert (
+        inspect.signature(close_position._close_position).parameters["check"].default
+        is checked_mutation
+    )
     assert submit_entry.default_check() is checked_mutation
 
 

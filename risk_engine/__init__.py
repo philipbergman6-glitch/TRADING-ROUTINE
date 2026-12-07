@@ -24,21 +24,31 @@ from .engine import (
     validate_stop_placement,
     validate_stop_renewal,
 )
+from .models import (
+    OrderProposal,
+    PortfolioState,
+    Position,
+    Reservation,
+    Rule,
+    Side,
+    ValidationResult,
+    Violation,
+)
 from .protection import (
-    CUT_LOSER_STEPS,
     CONVERT_FIXED_TO_TRAIL_STEPS,
+    CUT_LOSER_STEPS,
     RENEW_EXPIRING_STOP_STEPS,
     RENEWAL_WINDOW_DAYS,
     TRAIL_TIGHTEN_STEPS,
-    build_fixed_stop,
-    expiring_protective_stops,
     FixedStop,
     TrailingStop,
     assert_leg_matches_fixed,
-    is_leftover_fixed_stop,
+    build_fixed_stop,
     build_oto_entry,
     build_trailing_stop,
+    expiring_protective_stops,
     fixed_stop_at_distance,
+    is_leftover_fixed_stop,
 )
 from .versions import (
     BROAD_ETFS,
@@ -52,16 +62,6 @@ from .versions import (
     is_broad_etf,
     params_for,
     params_from_env,
-)
-from .models import (
-    OrderProposal,
-    PortfolioState,
-    Position,
-    Reservation,
-    Rule,
-    Side,
-    ValidationResult,
-    Violation,
 )
 
 __all__ = [

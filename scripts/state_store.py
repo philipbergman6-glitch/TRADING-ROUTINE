@@ -12,6 +12,7 @@ validation, or a claim that no longer wins after a rebase all raise
 StoreUnavailable, and the CLI exits EXIT_STORE_UNAVAILABLE. There is no flag to
 continue without the store.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -41,10 +42,12 @@ WITHDRAW_KIND = "withdraw"
 TOKEN = re.compile(r"\S+")
 # How far back on main a pushed subject is looked for when verifying.
 VERIFY_DEPTH = 200
-FALLBACK_IDENTITY = {"GIT_AUTHOR_NAME": "trading-routine state store",
-                     "GIT_AUTHOR_EMAIL": "state-store@trading-routine.invalid",
-                     "GIT_COMMITTER_NAME": "trading-routine state store",
-                     "GIT_COMMITTER_EMAIL": "state-store@trading-routine.invalid"}
+FALLBACK_IDENTITY = {
+    "GIT_AUTHOR_NAME": "trading-routine state store",
+    "GIT_AUTHOR_EMAIL": "state-store@trading-routine.invalid",
+    "GIT_COMMITTER_NAME": "trading-routine state store",
+    "GIT_COMMITTER_EMAIL": "state-store@trading-routine.invalid",
+}
 
 
 # Each account profile coordinates on its own branch (#112): the lease and
@@ -59,7 +62,9 @@ def store_branch(environ=None) -> str:
     environ = os.environ if environ is None else environ
     profile = environ.get("ALPACA_PROFILE") or "production"
     if profile not in PROFILE_BRANCHES:
-        raise ValueError(f"ALPACA_PROFILE={profile!r} has no state store; one of {sorted(PROFILE_BRANCHES)}")
+        raise ValueError(
+            f"ALPACA_PROFILE={profile!r} has no state store; one of {sorted(PROFILE_BRANCHES)}"
+        )
     return PROFILE_BRANCHES[profile]
 
 
@@ -105,9 +110,16 @@ def new_event(kind: str, writer: str, **fields) -> dict:
     clash = set(fields) & set(ENVELOPE)
     if clash:
         raise ValueError(f"envelope fields are minted, not passed: {sorted(clash)}")
-    return validate({"id": uuid.uuid4().hex, "kind": kind,
-                     "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                     "writer": writer, "schema": 1, **fields})
+    return validate(
+        {
+            "id": uuid.uuid4().hex,
+            "kind": kind,
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "writer": writer,
+            "schema": 1,
+            **fields,
+        }
+    )
 
 
 def encode(event: dict) -> str:
@@ -138,6 +150,7 @@ def replay(text: str) -> list[dict]:
 @dataclass(frozen=True)
 class Snapshot:
     """The state file as `main` on origin held it at commit `base`."""
+
     base: str
     text: str
     events: list[dict]
@@ -147,6 +160,7 @@ class Snapshot:
 class Committed:
     """A verified write: `subject` is on origin's main and `events` is the
     replay that confirmed it, after `attempts` pushes."""
+
     subject: str
     attempts: int
     events: list[dict]
@@ -171,14 +185,20 @@ class StateStore:
         # Bytes in, strict UTF-8 out: no newline translation can hide a torn line.
         try:
             done = subprocess.run(
-                ["git", *args], cwd=self.repo, capture_output=True, timeout=GIT_TIMEOUT_S,
+                ["git", *args],
+                cwd=self.repo,
+                capture_output=True,
+                timeout=GIT_TIMEOUT_S,
                 input=None if stdin is None else stdin.encode("utf-8"),
-                env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})})
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})},
+            )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitError(f"git {args[0]}: {exc}") from None
         if done.returncode != 0:
-            raise GitError(f"git {args[0]} exited {done.returncode}: "
-                           f"{done.stderr.decode('utf-8', 'replace').strip()}")
+            raise GitError(
+                f"git {args[0]} exited {done.returncode}: "
+                f"{done.stderr.decode('utf-8', 'replace').strip()}"
+            )
         try:
             return done.stdout.decode("utf-8")
         except UnicodeDecodeError as exc:
@@ -203,9 +223,16 @@ class StateStore:
         except GitError as exc:
             raise StoreUnavailable(f"reading {STATE_FILE} at {commit[:12]}: {exc}") from None
 
-    def commit(self, snapshot: Snapshot, lines: list[dict], *, writer: str, intent: str,
-               still_wins: Callable[[list[dict]], bool] = lambda events: True,
-               budget: int = PUSH_BUDGET) -> Committed:
+    def commit(
+        self,
+        snapshot: Snapshot,
+        lines: list[dict],
+        *,
+        writer: str,
+        intent: str,
+        still_wins: Callable[[list[dict]], bool] = lambda events: True,
+        budget: int = PUSH_BUDGET,
+    ) -> Committed:
         """Append `lines` on top of `snapshot.base` and push to main (ADR 0004 §2).
 
         The push is the compare-and-swap: it is rejected if main moved since
@@ -254,12 +281,15 @@ class StateStore:
         raise StoreUnavailable(f"{intent}: push budget of {budget} exhausted; last: {rejection}")
 
     def _build(self, snap: Snapshot, lines: list[dict], subject: str) -> str:
-        blob = self._git("hash-object", "-w", "--stdin",
-                         stdin=snap.text + "".join(encode(e) for e in lines)).strip()
+        blob = self._git(
+            "hash-object", "-w", "--stdin", stdin=snap.text + "".join(encode(e) for e in lines)
+        ).strip()
         with tempfile.TemporaryDirectory() as tmp:
             index = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
             self._git("read-tree", snap.base, env=index)
-            self._git("update-index", "--add", "--cacheinfo", f"100644,{blob},{STATE_FILE}", env=index)
+            self._git(
+                "update-index", "--add", "--cacheinfo", f"100644,{blob},{STATE_FILE}", env=index
+            )
             tree = self._git("write-tree", env=index).strip()
         try:
             self._git("var", "GIT_COMMITTER_IDENT")
@@ -290,7 +320,9 @@ class StateStore:
             raise StoreUnavailable(f"push not verified: {subject!r} is not on {self.branch}")
 
 
-def local_store(remote_url: str, path: Path | str = LOCAL_CLONE, branch: str = "main") -> StateStore:
+def local_store(
+    remote_url: str, path: Path | str = LOCAL_CLONE, branch: str = "main"
+) -> StateStore:
     """The store for local `/trade`: a dedicated bare clone at `path` whose
     origin is `remote_url`, created on first use. Writes push straight to
     main (the one exception to #71); the development checkout is not used."""
@@ -299,22 +331,31 @@ def local_store(remote_url: str, path: Path | str = LOCAL_CLONE, branch: str = "
     try:
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["git", "init", "-q", "--bare", str(path)], check=True,
-                           capture_output=True, timeout=GIT_TIMEOUT_S)
+            subprocess.run(
+                ["git", "init", "-q", "--bare", str(path)],
+                check=True,
+                capture_output=True,
+                timeout=GIT_TIMEOUT_S,
+            )
             store._git("remote", "add", "origin", remote_url)
         current = store._git("remote", "get-url", "origin").strip()
     except (OSError, subprocess.SubprocessError, GitError) as exc:
         raise StoreUnavailable(f"local clone {path}: {exc}") from None
     if current != remote_url:
-        raise StoreUnavailable(f"local clone {path} has remote {current!r}, expected {remote_url!r}")
+        raise StoreUnavailable(
+            f"local clone {path} has remote {current!r}, expected {remote_url!r}"
+        )
     return store
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", default=".", help="git repository whose origin is the store")
-    parser.add_argument("--local", action="store_true",
-                        help=f"write through the dedicated clone at {LOCAL_CLONE} (local /trade)")
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help=f"write through the dedicated clone at {LOCAL_CLONE} (local /trade)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("replay", help="fetch main and print every event as JSONL")
     append = sub.add_parser("append", help="append one event and push it to main")
@@ -342,15 +383,29 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--fields must be a JSON object")
         event = new_event(args.kind, args.writer, **fields)
         done = store.commit(store.fetch(), [event], writer=args.writer, intent=args.intent)
-        print(json.dumps({"state": "committed", "subject": done.subject, "id": event["id"],
-                          "attempts": done.attempts}))
+        print(
+            json.dumps(
+                {
+                    "state": "committed",
+                    "subject": done.subject,
+                    "id": event["id"],
+                    "attempts": done.attempts,
+                }
+            )
+        )
         return EXIT_OK
     except StoreUnavailable as exc:
-        print(json.dumps({"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE,
-                          "reason": str(exc)}), file=sys.stderr)
+        print(
+            json.dumps(
+                {"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE, "reason": str(exc)}
+            ),
+            file=sys.stderr,
+        )
         return EXIT_STORE_UNAVAILABLE
     except ValueError as exc:
-        print(json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr)
+        print(
+            json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr
+        )
         return EXIT_USAGE
 
 

@@ -52,16 +52,24 @@ def test_rubric_parses_nine_dimensions_with_c_b_a_bars():
 
 def test_met_without_evidence_counts_as_unmet(tmp_path):
     p = tmp_path / "g.json"
-    p.write_text(json.dumps({"criteria": [
-        {"id": "X1", "met": True, "evidence": [], "note": ""},
-        {"id": "X2", "met": True, "evidence": ["a.py:1@abc"], "note": ""},
-    ]}))
+    p.write_text(
+        json.dumps(
+            {
+                "criteria": [
+                    {"id": "X1", "met": True, "evidence": [], "note": ""},
+                    {"id": "X2", "met": True, "evidence": ["a.py:1@abc"], "note": ""},
+                ]
+            }
+        )
+    )
     _, _, eff = load(str(p), ["X1", "X2"])
     assert eff == {"X1": False, "X2": True}
 
 
 def test_missing_criterion_hard_fails(tmp_path):
     p = tmp_path / "g.json"
-    p.write_text(json.dumps({"criteria": [{"id": "X1", "met": True, "evidence": ["e"], "note": ""}]}))
+    p.write_text(
+        json.dumps({"criteria": [{"id": "X1", "met": True, "evidence": ["e"], "note": ""}]})
+    )
     with pytest.raises(SystemExit):
         load(str(p), ["X1", "X2"])

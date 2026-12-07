@@ -5,25 +5,27 @@ wrapper must (1) refuse when both key pairs are present in one invocation,
 (2) use the pair the selected profile names, and (3) compare the broker's
 account_number with the pinned one before any write.
 """
+
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
-from tests.store_support import make_origin, writer_store
-
 from scripts.account_pin import check_pin, load_pin
 from scripts.heartbeat import resolve_credentials
+from tests.store_support import make_origin, writer_store
 
 ROOT = Path(__file__).resolve().parents[1]
-PINS = {"production": {"account_number": "PAPROD000001", "id": "11111111-1111-1111-1111-111111111111"},
-        "drill": {"account_number": "PADRILL00001", "id": "22222222-2222-2222-2222-222222222222"}}
+PINS = {
+    "production": {"account_number": "PAPROD000001", "id": "11111111-1111-1111-1111-111111111111"},
+    "drill": {"account_number": "PADRILL00001", "id": "22222222-2222-2222-2222-222222222222"},
+}
 
-FAKE_CURL = '''
+FAKE_CURL = """
 import json, os, sys
 from pathlib import Path
 a = sys.argv[1:]
@@ -52,14 +54,17 @@ if "-o" in a:
     print("200", end="")
 else:
     print(out)
-'''
+"""
 
 
 @pytest.fixture
 def wrapper(tmp_path):
     for name in ("scripts", "risk_engine", "ledger"):
         shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
-    for name in ("docs/rulebook-pins.json", "memory/TRADING-STRATEGY.md"):  # version binding (ADR 0011)
+    for name in (
+        "docs/rulebook-pins.json",
+        "memory/TRADING-STRATEGY.md",
+    ):  # version binding (ADR 0011)
         (tmp_path / name).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
     (tmp_path / "scripts" / "_env.sh").write_text(":\n")
@@ -68,26 +73,47 @@ def wrapper(tmp_path):
     curl.write_text(f"#!{sys.executable}\n" + FAKE_CURL)
     curl.chmod(0o700)
     calls = tmp_path / "calls"
-    base = {"PATH": f"{tmp_path}:{Path(sys.executable).parent}:/usr/bin:/bin",
-            "CALLS": str(calls), "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
-            "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "state").repo),
-            "ACCOUNT_BY_KEY": json.dumps({"prod-key": "PAPROD000001", "drill-key": "PADRILL00001"})}
+    base = {
+        "PATH": f"{tmp_path}:{Path(sys.executable).parent}:/usr/bin:/bin",
+        "CALLS": str(calls),
+        "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
+        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "state").repo),
+        "ACCOUNT_BY_KEY": json.dumps({"prod-key": "PAPROD000001", "drill-key": "PADRILL00001"}),
+    }
 
     def run(*argv, **env):
-        r = subprocess.run(["/bin/bash", str(tmp_path / "scripts/alpaca.sh"), *argv],
-                           env={**base, **env}, text=True, capture_output=True, timeout=15)
-        made = [json.loads(l) for l in calls.read_text().splitlines()] if calls.exists() else []
+        r = subprocess.run(
+            ["/bin/bash", str(tmp_path / "scripts/alpaca.sh"), *argv],
+            env={**base, **env},
+            text=True,
+            capture_output=True,
+            timeout=15,
+        )
+        made = (
+            [json.loads(line) for line in calls.read_text().splitlines()] if calls.exists() else []
+        )
         return r, made
+
     return run
 
 
 PROD = {"ALPACA_API_KEY": "prod-key", "ALPACA_SECRET_KEY": "prod-sec"}
 DRILL = {"DRILL_ALPACA_API_KEY": "drill-key", "DRILL_ALPACA_SECRET_KEY": "drill-sec"}
-ORDER = json.dumps({"symbol": "AAPL", "qty": "100", "side": "buy", "type": "market",
-                    "order_class": "oto", "time_in_force": "gtc", "stop_loss": {"stop_price": "90"}})
+ORDER = json.dumps(
+    {
+        "symbol": "AAPL",
+        "qty": "100",
+        "side": "buy",
+        "type": "market",
+        "order_class": "oto",
+        "time_in_force": "gtc",
+        "stop_loss": {"stop_price": "90"},
+    }
+)
 
 
 # --- profile selection --------------------------------------------------------
+
 
 def test_default_profile_is_production_and_uses_alpaca_keys(wrapper):
     r, calls = wrapper("account", **PROD)
@@ -142,6 +168,7 @@ def test_account_flag_without_value_is_usage_error(wrapper):
 
 # --- pinned account check before any write ------------------------------------
 
+
 def test_write_is_refused_when_broker_account_differs_from_pin(wrapper):
     wrong = json.dumps({"prod-key": "PAOTHER00001"})
     r, calls = wrapper("order", ORDER, ALPACA_RISK_OK="1", ACCOUNT_BY_KEY=wrong, **PROD)
@@ -158,8 +185,13 @@ def test_write_proceeds_when_pin_matches(wrapper):
 
 def test_drill_keys_pasted_as_production_are_caught(wrapper):
     """The production pair is secretly the drill account's keys: refuse."""
-    r, calls = wrapper("order", ORDER, ALPACA_RISK_OK="1",
-                       ALPACA_API_KEY="drill-key", ALPACA_SECRET_KEY="drill-sec")
+    r, calls = wrapper(
+        "order",
+        ORDER,
+        ALPACA_RISK_OK="1",
+        ALPACA_API_KEY="drill-key",  # public-sample-key: not a secret
+        ALPACA_SECRET_KEY="drill-sec",
+    )
     assert r.returncode == 8 and not any(c["post"] for c in calls)
 
 
@@ -185,13 +217,20 @@ def test_verify_account_fails_on_mismatch(wrapper):
 def test_pin_check_leaves_status_capture_untouched_on_refusal(wrapper, tmp_path):
     status = tmp_path / "status"
     wrong = json.dumps({"prod-key": "PAOTHER00001"})
-    r, _ = wrapper("order", ORDER, ALPACA_RISK_OK="1", ACCOUNT_BY_KEY=wrong,
-                   ALPACA_HTTP_STATUS_FILE=str(status), **PROD)
+    r, _ = wrapper(
+        "order",
+        ORDER,
+        ALPACA_RISK_OK="1",
+        ACCOUNT_BY_KEY=wrong,
+        ALPACA_HTTP_STATUS_FILE=str(status),
+        **PROD,
+    )
     assert r.returncode == 8
     assert status.read_text() == "000"
 
 
 # --- scripts/account_pin.py ------------------------------------------------------
+
 
 def test_committed_pins_name_both_profiles_and_production_is_set():
     pins = json.loads((ROOT / "scripts" / "accounts.json").read_text())
@@ -220,18 +259,41 @@ def test_check_pin_rejects_mismatch_and_accepts_match():
 def test_pin_cli_set_writes_pin_and_refuses_malformed_input(tmp_path):
     f = tmp_path / "accounts.json"
     f.write_text(json.dumps({**PINS, "drill": {"account_number": None, "id": None}}))
-    ok = subprocess.run([sys.executable, str(ROOT / "scripts/account_pin.py"), "--file", str(f), "set", "drill",
-                         "PANEW0000001", "33333333-3333-3333-3333-333333333333"],
-                        capture_output=True, text=True)
+    ok = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/account_pin.py"),
+            "--file",
+            str(f),
+            "set",
+            "drill",
+            "PANEW0000001",
+            "33333333-3333-3333-3333-333333333333",
+        ],
+        capture_output=True,
+        text=True,
+    )
     assert ok.returncode == 0, ok.stderr
     assert json.loads(f.read_text())["drill"]["account_number"] == "PANEW0000001"
-    bad = subprocess.run([sys.executable, str(ROOT / "scripts/account_pin.py"), "--file", str(f), "set", "drill",
-                          "", "33333333-3333-3333-3333-333333333333"],
-                         capture_output=True, text=True)
+    bad = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/account_pin.py"),
+            "--file",
+            str(f),
+            "set",
+            "drill",
+            "",
+            "33333333-3333-3333-3333-333333333333",
+        ],
+        capture_output=True,
+        text=True,
+    )
     assert bad.returncode != 0
 
 
 # --- heartbeat mirrors the same rules -------------------------------------------
+
 
 def test_heartbeat_resolves_production_by_default():
     assert resolve_credentials({**PROD}) == ("prod-key", "prod-sec")
@@ -241,12 +303,15 @@ def test_heartbeat_resolves_drill_profile():
     assert resolve_credentials({"ALPACA_PROFILE": "drill", **DRILL}) == ("drill-key", "drill-sec")
 
 
-@pytest.mark.parametrize("environ", [
-    {**PROD, **DRILL},
-    {"ALPACA_PROFILE": "drill", **PROD},
-    {"ALPACA_PROFILE": "live", **PROD},
-    {"ALPACA_API_KEY": "prod-key"},
-])
+@pytest.mark.parametrize(
+    "environ",
+    [
+        {**PROD, **DRILL},
+        {"ALPACA_PROFILE": "drill", **PROD},
+        {"ALPACA_PROFILE": "live", **PROD},
+        {"ALPACA_API_KEY": "prod-key"},  # public-sample-key: not a secret
+    ],
+)
 def test_heartbeat_refuses_ambiguous_or_incomplete_credentials(environ):
     with pytest.raises(RuntimeError):
         resolve_credentials(environ)

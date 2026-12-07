@@ -49,28 +49,46 @@ One record (schema 1), every key always present:
                         boundary check (stale quote, shape) refused before the engine
     reason              the refusal text, as the gate printed it
 """
+
 from __future__ import annotations
 
+import json
+import re
+import subprocess
+import sys
 from dataclasses import fields as dataclass_fields
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
-import json
 from pathlib import Path
-import re
-import subprocess
-import sys
 
 from risk_engine import OrderProposal, PortfolioState, Position, Rule, params_for, validate_order
 from risk_engine.models import Reservation
 
 SCHEMA = 1
 PENDING = "trading-routine-refusals.jsonl"
-CURRENT_RUN = "trading-routine-run.json"  # run_record.CURRENT_RUN (no import: run_record imports this)
+CURRENT_RUN = (
+    "trading-routine-run.json"  # run_record.CURRENT_RUN (no import: run_record imports this)
+)
 GATES = frozenset({"validate_mutation", "validate_order"})
 COMMANDS = frozenset({"order", "close", "cancel"})
-KEYS = ("schema", "run", "at", "gate", "command", "body", "quote", "reads", "portfolio", "now",
-        "composition_waiver", "sector", "strategy_version", "rules", "reason")
+KEYS = (
+    "schema",
+    "run",
+    "at",
+    "gate",
+    "command",
+    "body",
+    "quote",
+    "reads",
+    "portfolio",
+    "now",
+    "composition_waiver",
+    "sector",
+    "strategy_version",
+    "rules",
+    "reason",
+)
 MAX_REASON = 2000
 MAX_RECORD_BYTES = 64 * 1024
 RUN_ID = re.compile(r"[a-z-]+-\d{8}T\d{6}Z-[0-9a-f]{6}")
@@ -87,6 +105,7 @@ class MalformedRefusalInputs(ValueError):
 
 
 # --- building a record (pure) ----------------------------------------------------
+
 
 def rules_in(reason: str) -> list[str]:
     """Engine rule names a refusal text names: each `<rule>: detail` part."""
@@ -116,17 +135,39 @@ def _plain(value):
 def portfolio_record(state: PortfolioState | None) -> dict | None:
     if state is None:
         return None
-    return _plain({
-        "equity": state.equity, "cash": state.cash, "is_paper": state.is_paper,
-        "positions": [{f.name: getattr(p, f.name) for f in dataclass_fields(p)} for p in state.positions],
-        "reservations": [{f.name: getattr(r, f.name) for f in dataclass_fields(r)} for r in state.reservations],
-        "trades_this_week": state.trades_this_week, "cooldown_symbols": state.cooldown_symbols,
-    })
+    return _plain(
+        {
+            "equity": state.equity,
+            "cash": state.cash,
+            "is_paper": state.is_paper,
+            "positions": [
+                {f.name: getattr(p, f.name) for f in dataclass_fields(p)} for p in state.positions
+            ],
+            "reservations": [
+                {f.name: getattr(r, f.name) for f in dataclass_fields(r)}
+                for r in state.reservations
+            ],
+            "trades_this_week": state.trades_this_week,
+            "cooldown_symbols": state.cooldown_symbols,
+        }
+    )
 
 
-def build(*, run: str, gate: str, command: str | None, body, reason: str, reads=None, portfolio=None,
-          now: datetime | None = None, composition_waiver: str | None = None, sector: str | None = None,
-          strategy_version: str | None = None, at: datetime | None = None) -> dict:
+def build(
+    *,
+    run: str,
+    gate: str,
+    command: str | None,
+    body,
+    reason: str,
+    reads=None,
+    portfolio=None,
+    now: datetime | None = None,
+    composition_waiver: str | None = None,
+    sector: str | None = None,
+    strategy_version: str | None = None,
+    at: datetime | None = None,
+) -> dict:
     """One record, validated. `reads` is [(args tuple, result)]."""
     reads = [{"args": list(args), "result": _plain(result)} for args, result in (reads or [])]
     quote = None
@@ -135,11 +176,21 @@ def build(*, run: str, gate: str, command: str | None, body, reason: str, reads=
             q = read["result"].get("quote")
             quote = {"ap": q.get("ap"), "t": q.get("t")} if isinstance(q, dict) else None
     record = {
-        "schema": SCHEMA, "run": run, "at": (at or datetime.now(timezone.utc)).isoformat(),
-        "gate": gate, "command": command, "body": _plain(body), "quote": _plain(quote), "reads": reads,
-        "portfolio": portfolio_record(portfolio), "now": now.isoformat() if now else None,
-        "composition_waiver": composition_waiver, "sector": sector, "strategy_version": strategy_version,
-        "rules": rules_in(reason), "reason": reason[:MAX_REASON],
+        "schema": SCHEMA,
+        "run": run,
+        "at": (at or datetime.now(timezone.utc)).isoformat(),
+        "gate": gate,
+        "command": command,
+        "body": _plain(body),
+        "quote": _plain(quote),
+        "reads": reads,
+        "portfolio": portfolio_record(portfolio),
+        "now": now.isoformat() if now else None,
+        "composition_waiver": composition_waiver,
+        "sector": sector,
+        "strategy_version": strategy_version,
+        "rules": rules_in(reason),
+        "reason": reason[:MAX_REASON],
     }
     if len(json.dumps(record)) > MAX_RECORD_BYTES:
         record["reads"] = None
@@ -148,12 +199,16 @@ def build(*, run: str, gate: str, command: str | None, body, reason: str, reads=
 
 def validate_record(record: object) -> dict:
     """Return the record if every field is right, else raise MalformedRefusalInputs."""
+
     def bad(msg):
         raise MalformedRefusalInputs(f"refusal inputs: {msg}")
+
     if not isinstance(record, dict):
         bad(f"must be an object, got {type(record).__name__}")
     if set(record) != set(KEYS):
-        bad(f"fields missing {sorted(set(KEYS) - set(record))}, unexpected {sorted(set(record) - set(KEYS))}")
+        bad(
+            f"fields missing {sorted(set(KEYS) - set(record))}, unexpected {sorted(set(record) - set(KEYS))}"
+        )
     if record["schema"] != SCHEMA:
         bad(f"unknown schema {record['schema']!r}")
     if not isinstance(record["run"], str) or not RUN_ID.fullmatch(record["run"]):
@@ -171,12 +226,21 @@ def validate_record(record: object) -> dict:
         bad(f"unknown gate {record['gate']!r}")
     if (record["gate"] == "validate_mutation") != (record["command"] in COMMANDS):
         bad(f"command {record['command']!r} is wrong for gate {record['gate']}")
-    if record["quote"] is not None and (not isinstance(record["quote"], dict) or set(record["quote"]) != {"ap", "t"}):
+    if record["quote"] is not None and (
+        not isinstance(record["quote"], dict) or set(record["quote"]) != {"ap", "t"}
+    ):
         bad(f"quote must be {{ap, t}} or null, got {record['quote']!r}")
     reads = record["reads"]
-    if reads is not None and not (isinstance(reads, list) and all(
-            isinstance(r, dict) and set(r) == {"args", "result"} and isinstance(r["args"], list)
-            and all(isinstance(a, str) for a in r["args"]) for r in reads)):
+    if reads is not None and not (
+        isinstance(reads, list)
+        and all(
+            isinstance(r, dict)
+            and set(r) == {"args", "result"}
+            and isinstance(r["args"], list)
+            and all(isinstance(a, str) for a in r["args"])
+            for r in reads
+        )
+    ):
         bad("reads must be a list of {args: [str], result} or null")
     if record["portfolio"] is not None:
         try:
@@ -198,14 +262,23 @@ def validate_record(record: object) -> dict:
 
 # --- replaying a record (pure) ---------------------------------------------------
 
+
 def portfolio_from_record(data: dict) -> PortfolioState:
     return PortfolioState(
-        equity=data["equity"], cash=data["cash"], is_paper=data["is_paper"],
-        reservations=tuple(Reservation(r["intent_id"], r["symbol"], r["qty"], r["price"], r.get("sector"))
-                           for r in data["reservations"]),
-        positions=tuple(Position(p["symbol"], p["qty"], p["market_value"], p.get("sector"))
-                        for p in data["positions"]),
-        trades_this_week=data["trades_this_week"], cooldown_symbols=frozenset(data["cooldown_symbols"]))
+        equity=data["equity"],
+        cash=data["cash"],
+        is_paper=data["is_paper"],
+        reservations=tuple(
+            Reservation(r["intent_id"], r["symbol"], r["qty"], r["price"], r.get("sector"))
+            for r in data["reservations"]
+        ),
+        positions=tuple(
+            Position(p["symbol"], p["qty"], p["market_value"], p.get("sector"))
+            for p in data["positions"]
+        ),
+        trades_this_week=data["trades_this_week"],
+        cooldown_symbols=frozenset(data["cooldown_symbols"]),
+    )
 
 
 def reader_from_record(reads: list[dict]):
@@ -216,6 +289,7 @@ def reader_from_record(reads: list[dict]):
         if args not in answers:
             raise ValueError(f"recorded refusal holds no broker answer for {args}")
         return json.loads(json.dumps(answers[args]))  # a fresh copy per read
+
     return read
 
 
@@ -229,21 +303,35 @@ def replay(record: dict) -> str | None:
     portfolio = portfolio_from_record(record["portfolio"]) if record["portfolio"] else None
     if record["gate"] == "validate_order":
         body = {k: v for k, v in record["body"].items() if v is not None}
-        result = validate_order(OrderProposal(**body), portfolio, *([params] if params else []),
-                                composition_waiver=record["composition_waiver"])
+        result = validate_order(
+            OrderProposal(**body),
+            portfolio,
+            *([params] if params else []),
+            composition_waiver=record["composition_waiver"],
+        )
         return None if result.approved else "; ".join(result.reasons())
     if record["reads"] is None:
-        raise ValueError("record omitted its broker reads (over the size cap); it cannot be replayed")
+        raise ValueError(
+            "record omitted its broker reads (over the size cap); it cannot be replayed"
+        )
     from scripts.validate_mutation import as_refusal, validate_mutation  # noqa: PLC0415 (imports this module)
+
     argument = json.dumps(record["body"]) if record["command"] == "order" else record["body"]
     sector = record["sector"]
     try:
-        validate_mutation(record["command"], argument, read=reader_from_record(record["reads"]),
-                          portfolio=portfolio, params=params,
-                          now=datetime.fromisoformat(record["now"]) if record["now"] else None,
-                          reservations=(),  # judged with the recorded portfolio: no store read
-                          composition_waiver=record["composition_waiver"],
-                          sectors={record["body"].get("symbol"): sector} if sector and isinstance(record["body"], dict) else {})
+        validate_mutation(
+            record["command"],
+            argument,
+            read=reader_from_record(record["reads"]),
+            portfolio=portfolio,
+            params=params,
+            now=datetime.fromisoformat(record["now"]) if record["now"] else None,
+            reservations=(),  # judged with the recorded portfolio: no store read
+            composition_waiver=record["composition_waiver"],
+            sectors={record["body"].get("symbol"): sector}
+            if sector and isinstance(record["body"], dict)
+            else {},
+        )
     except Exception as exc:  # noqa: BLE001 — the gate's own fail-closed conversion
         refusal = as_refusal(exc)
         return str(refusal) or type(refusal).__name__
@@ -252,10 +340,16 @@ def replay(record: dict) -> str | None:
 
 # --- the pending file (I/O; never raises from record_refusal) -------------------
 
+
 def _git_dir(repo: Path) -> Path:
     try:
-        done = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True,
-                              text=True, timeout=10)
+        done = subprocess.run(
+            ["git", "rev-parse", "--absolute-git-dir"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
     except subprocess.TimeoutExpired as exc:
         raise OSError(f"git rev-parse timed out: {exc}") from None
     if done.returncode != 0:
@@ -306,7 +400,10 @@ def take_pending(repo: Path, run: str) -> list[dict]:
         else:
             skipped += 1
     if skipped:
-        print(f"REFUSAL INPUTS: skipped {skipped} pending line(s) not valid for {run}", file=sys.stderr)
+        print(
+            f"REFUSAL INPUTS: skipped {skipped} pending line(s) not valid for {run}",
+            file=sys.stderr,
+        )
     return records
 
 

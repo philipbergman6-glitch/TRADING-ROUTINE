@@ -7,8 +7,8 @@ standing intention with no mechanism, which is how rule 14 entered unowned.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 
@@ -19,7 +19,7 @@ CLASSES = ("Engine", "Script", "Monitor", "Judgement", "Advisory")
 
 
 def _section(text: str, start: str, end: str) -> str:
-    return text[text.index(start):text.index(end, text.index(start))]
+    return text[text.index(start) : text.index(end, text.index(start))]
 
 
 def rulebook_rules(text: str) -> set[int]:
@@ -51,7 +51,9 @@ def test_every_rulebook_rule_has_a_row() -> None:
 @pytest.mark.parametrize("key,cells", sorted(table_rows(SPEC.read_text()).items()))
 def test_each_row_names_a_class_and_an_enforcing_file(key: str, cells: list[str]) -> None:
     _, _, owner_class, enforced_by, *_ = cells
-    assert any(c in owner_class for c in CLASSES), f"row {key}: no enforcement class in {owner_class!r}"
+    assert any(c in owner_class for c in CLASSES), (
+        f"row {key}: no enforcement class in {owner_class!r}"
+    )
     paths = re.findall(r"`([\w./-]+\.(?:py|md|json|yml))", enforced_by)
     assert paths, f"row {key}: names no enforcing file"
     for path in paths:
@@ -59,8 +61,12 @@ def test_each_row_names_a_class_and_an_enforcing_file(key: str, cells: list[str]
 
 
 def test_a_rule_without_a_row_is_caught() -> None:
-    text = RULEBOOK.read_text().replace("## Entry Checklist", "15. A new rule\n\n## Entry Checklist")
-    assert rulebook_rules(text) - {int(k) for k in table_rows(SPEC.read_text()) if k.isdigit()} == {15}
+    text = RULEBOOK.read_text().replace(
+        "## Entry Checklist", "15. A new rule\n\n## Entry Checklist"
+    )
+    assert rulebook_rules(text) - {int(k) for k in table_rows(SPEC.read_text()) if k.isdigit()} == {
+        15
+    }
 
 
 BUY_PATHS = (
@@ -74,8 +80,12 @@ BUY_PATHS = (
 def test_buy_paths_check_rules_10_and_14_before_validating(path: Path) -> None:
     text = path.read_text()
     validate = text.index("validate_order.py --symbol SYM --qty N --side buy")
-    assert text.index("blotter.py --sector-streaks") < validate, "rule 10 is Script: computed before the buy"
-    assert text.index("Composition waiver") < validate, "rule 14: a broad ETF needs a recorded waiver"
+    assert text.index("blotter.py --sector-streaks") < validate, (
+        "rule 10 is Script: computed before the buy"
+    )
+    assert text.index("Composition waiver") < validate, (
+        "rule 14: a broad ETF needs a recorded waiver"
+    )
 
 
 @pytest.mark.parametrize("path", BUY_PATHS, ids=lambda p: str(p.relative_to(REPO)))
@@ -88,7 +98,9 @@ def test_buy_paths_pass_the_composition_waiver_to_both_calls(path: Path) -> None
     validate = text[start : text.index("VALIDATE_EXIT=$?", start)]
     entry = next(line for line in text.splitlines() if "submit_entry.py --symbol SYM" in line)
     for name, call in (("validate_order.py", validate), ("submit_entry.py", entry)):
-        assert "--composition-waiver" in call or "WAIVER_ARGS" in call, f"{name} buy call carries no waiver"
+        assert "--composition-waiver" in call or "WAIVER_ARGS" in call, (
+            f"{name} buy call carries no waiver"
+        )
 
 
 @pytest.mark.parametrize(

@@ -121,8 +121,7 @@ def validate_trail_path(
             violations.append(
                 Violation(
                     Rule.STOP_NEVER_LOWERED,
-                    f"trail may never widen (effective stop down): "
-                    f"{current}% -> {proposed}%",
+                    f"trail may never widen (effective stop down): {current}% -> {proposed}%",
                 )
             )
 
@@ -130,10 +129,12 @@ def validate_trail_path(
     # broker's resting stop_price, never from today's mark and old trail %.
     new_stop = _implied_stop(price, proposed)
     if current_stop is None:
-        violations.append(Violation(
-            Rule.STOP_NEVER_LOWERED,
-            "broker current_stop is required; the old high-water mark cannot be inferred",
-        ))
+        violations.append(
+            Violation(
+                Rule.STOP_NEVER_LOWERED,
+                "broker current_stop is required; the old high-water mark cannot be inferred",
+            )
+        )
         return ValidationResult(tuple(violations)), required, engine_calls
     old_stop = to_money(current_stop, "current_stop")
     engine_calls.append("validate_stop_change")
@@ -155,9 +156,7 @@ def _emit(
             json.dumps(
                 {
                     "approved": approved,
-                    "violations": [
-                        {"rule": v.rule.value, "detail": v.detail} for v in violations
-                    ],
+                    "violations": [{"rule": v.rule.value, "detail": v.detail} for v in violations],
                     **extra,
                 },
                 indent=2,
@@ -185,7 +184,9 @@ def main() -> int:
         "--current-trail",
         help="current trail_percent on the resting order (trail path)",
     )
-    parser.add_argument("--current-stop", help="actual broker stop_price (required for price and trail validation)")
+    parser.add_argument(
+        "--current-stop", help="actual broker stop_price (required for price and trail validation)"
+    )
     parser.add_argument("--new-stop", help="proposed stop price (price path)")
     parser.add_argument(
         "--current-price",
@@ -226,7 +227,10 @@ def main() -> int:
         return EXIT_USAGE
 
     if args.renewal and not price_intent:
-        print("--renewal applies to the price path (--current-stop / --new-stop) only", file=sys.stderr)
+        print(
+            "--renewal applies to the price path (--current-stop / --new-stop) only",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     if args.print_required:

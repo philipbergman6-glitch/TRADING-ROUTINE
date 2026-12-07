@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import Enum
+from typing import Any
 
 __all__ = [
     "Rule",
@@ -61,9 +62,7 @@ def to_money(value: object, field_name: str) -> Decimal:
     exactly the silent failure this module exists to prevent.
     """
     if isinstance(value, float):
-        raise TypeError(
-            f"{field_name}: float is not accepted for money; pass str/int/Decimal"
-        )
+        raise TypeError(f"{field_name}: float is not accepted for money; pass str/int/Decimal")
     if isinstance(value, bool):
         # bool subclasses int: without this, True is one share.
         raise TypeError(f"{field_name}: bool is not a number")
@@ -247,7 +246,7 @@ class OrderProposal:
     stop_price: Decimal | None = None
     trail_percent: Decimal | None = None
     sector: str | None = None
-    metadata: dict = field(default_factory=dict, compare=False)
+    metadata: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "symbol", _clean_symbol(self.symbol))

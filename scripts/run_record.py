@@ -26,6 +26,7 @@ Hard-fails on any malformed record, here and for every reader (fold). Exit
 codes: 0 recorded · 2 usage or a record that would be malformed · 10 store
 unavailable or holding a malformed record (state_store.EXIT_STORE_UNAVAILABLE).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -43,8 +44,16 @@ from typing import Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts import refusal_inputs  # noqa: E402
-from scripts.state_store import (EXIT_STORE_UNAVAILABLE, GitError, StateStore,  # noqa: E402
-                                 StoreUnavailable, local_store, new_event, store_branch, validate)
+from scripts.state_store import (  # noqa: E402
+    EXIT_STORE_UNAVAILABLE,
+    GitError,
+    StateStore,
+    StoreUnavailable,
+    local_store,
+    new_event,
+    store_branch,
+    validate,
+)
 
 EXIT_OK, EXIT_USAGE = 0, 2
 # The run id `start` minted, kept in the checkout's git directory: never
@@ -52,7 +61,9 @@ EXIT_OK, EXIT_USAGE = 0, 2
 CURRENT_RUN = refusal_inputs.CURRENT_RUN  # "trading-routine-run.json"
 
 KIND = "run"
-CLAUDE_ROUTINES = frozenset({"pre-market", "market-open", "midday", "daily-summary", "weekly-review"})
+CLAUDE_ROUTINES = frozenset(
+    {"pre-market", "market-open", "midday", "daily-summary", "weekly-review"}
+)
 MONITOR = "protection-monitor"
 # A freeze-rehearsal session on the drill account (docs/DRILLS.md); its records
 # live on the drill store branch, so only the drill profile may start one.
@@ -60,16 +71,33 @@ DRILL = "drill"
 ROUTINES = CLAUDE_ROUTINES | {MONITOR, DRILL}
 # Claude routines run in the cloud (scheduled or "run now"; the run cannot tell
 # which) or locally as a slash command; the monitor runs on GitHub Actions.
-TRIGGERS = {**{r: frozenset({"cloud", "local"}) for r in CLAUDE_ROUTINES},
-            MONITOR: frozenset({"schedule", "workflow_dispatch"}), DRILL: frozenset({"local"})}
+TRIGGERS = {
+    **{r: frozenset({"cloud", "local"}) for r in CLAUDE_ROUTINES},
+    MONITOR: frozenset({"schedule", "workflow_dispatch"}),
+    DRILL: frozenset({"local"}),
+}
 # No source for a model run with a null id (ADR 0012, amended 2026-12-06).
 MODEL_SOURCES = frozenset({"self-reported", "env:ANTHROPIC_MODEL", "not-applicable"})
 OUTCOMES = ("incident", "actions", "refused", "no-trade")
 LISTS = ("actions", "refusals", "incidents")
 ENVELOPE = ("id", "kind", "at", "writer", "schema")
-START_FIELDS = ("op", "run", "routine", "trigger", "code_sha", "code_subject", "code_dirty",
-                "rulebook_version", "rulebook_sha256", "rulebook_pinned", "command_file",
-                "command_sha256", "model_id", "model_source", "host_ref")
+START_FIELDS = (
+    "op",
+    "run",
+    "routine",
+    "trigger",
+    "code_sha",
+    "code_subject",
+    "code_dirty",
+    "rulebook_version",
+    "rulebook_sha256",
+    "rulebook_pinned",
+    "command_file",
+    "command_sha256",
+    "model_id",
+    "model_source",
+    "host_ref",
+)
 FINISH_FIELDS = ("op", "run", "outcome", *LISTS, "intents")
 # Added 2026-12 (#255): finish lines written since carry it; older ones do not.
 OPTIONAL_FINISH_FIELDS = ("refusal_inputs",)
@@ -85,7 +113,9 @@ MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/-]{0,99}")
 # Repo-relative instruction file: no leading slash, no parent hops.
 COMMAND_FILE = re.compile(r"(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]{1,200}")
 # ADR 0005 intent ids (en-/cl-) and ADR 0002 stop replace/restore ids (rs-/rr-).
-INTENT_ID = re.compile(r"(?:en|cl)-\d{8}-[A-Z0-9]{1,10}(?:-[A-Za-z0-9]{1,8})?|r[sr]-[A-Za-z0-9-]{1,45}")
+INTENT_ID = re.compile(
+    r"(?:en|cl)-\d{8}-[A-Z0-9]{1,10}(?:-[A-Za-z0-9]{1,8})?|r[sr]-[A-Za-z0-9-]{1,45}"
+)
 MAX_TEXT = 500
 
 
@@ -132,7 +162,10 @@ def _texts(event: dict, field: str, pattern: re.Pattern | None = None) -> tuple[
         _bad(event, f"{field!r} must be a list, got {type(value).__name__}")
     for item in value:
         if not isinstance(item, str) or not item.strip() or len(item) > MAX_TEXT:
-            _bad(event, f"{field!r} entries must be non-empty strings of at most {MAX_TEXT} chars: {item!r}")
+            _bad(
+                event,
+                f"{field!r} entries must be non-empty strings of at most {MAX_TEXT} chars: {item!r}",
+            )
         if pattern is not None and not pattern.fullmatch(item):
             _bad(event, f"{field!r} entry {item!r} is not a valid id")
     return tuple(value)
@@ -174,8 +207,11 @@ def validate_line(event: dict) -> dict:
         _texts(event, "intents", INTENT_ID)
         _refusal_inputs(event)
         if event["outcome"] != outcome_of(**lists):
-            _bad(event, f"outcome {event['outcome']!r} contradicts its lists "
-                        f"(expected {outcome_of(**lists)!r})")
+            _bad(
+                event,
+                f"outcome {event['outcome']!r} contradicts its lists "
+                f"(expected {outcome_of(**lists)!r})",
+            )
         return event
 
     routine, trigger = event["routine"], event["trigger"]
@@ -207,7 +243,9 @@ def validate_line(event: dict) -> dict:
     if source == "not-applicable" and model is not None:
         _bad(event, f"model_source {source!r} must carry model_id null, got {model!r}")
     if (routine == MONITOR) != (source == "not-applicable"):
-        _bad(event, f"model_source {source!r} is wrong for {routine}: only the monitor runs no model")
+        _bad(
+            event, f"model_source {source!r} is wrong for {routine}: only the monitor runs no model"
+        )
     return event
 
 
@@ -232,14 +270,22 @@ def fold(events: list[dict]) -> list[Run]:
             _bad(event, "run finished twice")
         if datetime.fromisoformat(event["at"]) < datetime.fromisoformat(current.started_at):
             _bad(event, "finish is earlier than its start")
-        runs[run_id] = Run(current.run, current.routine, current.trigger, current.started_at,
-                           current.start, event["at"], event["outcome"],
-                           *(tuple(event[f]) for f in (*LISTS, "intents")),
-                           tuple(event.get("refusal_inputs", ())))
+        runs[run_id] = Run(
+            current.run,
+            current.routine,
+            current.trigger,
+            current.started_at,
+            current.start,
+            event["at"],
+            event["outcome"],
+            *(tuple(event[f]) for f in (*LISTS, "intents")),
+            tuple(event.get("refusal_inputs", ())),
+        )
     return list(runs.values())
 
 
 # --- the writer -----------------------------------------------------------------
+
 
 class Usage(ValueError):
     """The caller asked for a record that cannot be written."""
@@ -266,6 +312,7 @@ def _rulebook(root: Path) -> tuple[str, str, bool]:
     """(declared version, sha256 of the file, whether the pin matches). An
     unpinned rulebook is recorded as such; strategy_version.py is the gate."""
     from scripts.strategy_version import declared_version, rulebook_sha256
+
     try:
         text = (root / "memory" / "TRADING-STRATEGY.md").read_text(encoding="utf-8")
         pins = json.loads((root / "docs" / "rulebook-pins.json").read_text(encoding="utf-8"))
@@ -311,14 +358,20 @@ def monitor_lists(path: Path) -> dict[str, list[str]]:
         refusals = [str(h) for h in report.get("holds", [])]
         incidents = [str(i) for i in report.get("coverage", {}).get("issues", [])]
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
-        return {"actions": [], "refusals": [], "incidents": [f"monitor wrote no readable report: {exc}"[:MAX_TEXT]]}
+        return {
+            "actions": [],
+            "refusals": [],
+            "incidents": [f"monitor wrote no readable report: {exc}"[:MAX_TEXT]],
+        }
     if "coverage" not in report and report.get("state"):
         incidents.append(str(report["state"]))
     if report["exit"] != 0:
         incidents.append(f"monitor exit {report['exit']}")
     # A record that fails validation would leave the run unfinished; cut long text.
-    return {k: [t[:MAX_TEXT] for t in v]
-            for k, v in (("actions", actions), ("refusals", refusals), ("incidents", incidents))}
+    return {
+        k: [t[:MAX_TEXT] for t in v]
+        for k, v in (("actions", actions), ("refusals", refusals), ("incidents", incidents))
+    }
 
 
 def _current_file(repo: Path) -> Path:
@@ -343,8 +396,16 @@ def _stored(store: StateStore) -> tuple:
     return snap
 
 
-def start(store: StateStore, repo: Path, *, routine: str, trigger: str, command_file: str,
-          model: str | None, environ: Mapping[str, str]) -> dict:
+def start(
+    store: StateStore,
+    repo: Path,
+    *,
+    routine: str,
+    trigger: str,
+    command_file: str,
+    model: str | None,
+    environ: Mapping[str, str],
+) -> dict:
     if routine not in ROUTINES:
         raise Usage(f"unknown routine {routine!r}; one of {sorted(ROUTINES)}")
     if routine == DRILL and environ.get("ALPACA_PROFILE") != "drill":
@@ -356,21 +417,41 @@ def start(store: StateStore, repo: Path, *, routine: str, trigger: str, command_
     run = f"{routine}-{stamp}-{secrets.token_hex(3)}"
     version, digest, pinned = _rulebook(root)
     model_id, source = _model(routine, model, environ)
-    line = new_event(KIND, run, op="start", run=run, routine=routine, trigger=trigger,
-                     code_sha=_git(repo, "rev-parse", "HEAD").strip(),
-                     code_subject=_git(repo, "log", "-1", "--format=%s").strip(),
-                     code_dirty=bool(_git(repo, "status", "--porcelain").strip()),
-                     rulebook_version=version, rulebook_sha256=digest, rulebook_pinned=pinned,
-                     command_file=command_file, command_sha256=_sha256(root / command_file),
-                     model_id=model_id, model_source=source, host_ref=_host_ref(environ))
+    line = new_event(
+        KIND,
+        run,
+        op="start",
+        run=run,
+        routine=routine,
+        trigger=trigger,
+        code_sha=_git(repo, "rev-parse", "HEAD").strip(),
+        code_subject=_git(repo, "log", "-1", "--format=%s").strip(),
+        code_dirty=bool(_git(repo, "status", "--porcelain").strip()),
+        rulebook_version=version,
+        rulebook_sha256=digest,
+        rulebook_pinned=pinned,
+        command_file=command_file,
+        command_sha256=_sha256(root / command_file),
+        model_id=model_id,
+        model_source=source,
+        host_ref=_host_ref(environ),
+    )
     snap = _stored(store)
     store.commit(snap, [_checked(line, snap.events)], writer=run, intent="run-start")
     _current_file(repo).write_text(json.dumps({"run": run}), encoding="utf-8")
     return line
 
 
-def finish(store: StateStore, repo: Path, *, run: str | None, actions: list[str],
-           refusals: list[str], incidents: list[str], intents: list[str]) -> dict:
+def finish(
+    store: StateStore,
+    repo: Path,
+    *,
+    run: str | None,
+    actions: list[str],
+    refusals: list[str],
+    incidents: list[str],
+    intents: list[str],
+) -> dict:
     current = _current_file(repo)
     if run is None:
         try:
@@ -383,11 +464,20 @@ def finish(store: StateStore, repo: Path, *, run: str | None, actions: list[str]
     # never stop it: a set the store would refuse is dropped with a warning.
     recorded = refusal_inputs.take_pending(repo, run)
     if len(recorded) > MAX_REFUSAL_INPUTS:
-        print(f"REFUSAL INPUTS: kept the first {MAX_REFUSAL_INPUTS} of {len(recorded)}", file=sys.stderr)
+        print(
+            f"REFUSAL INPUTS: kept the first {MAX_REFUSAL_INPUTS} of {len(recorded)}",
+            file=sys.stderr,
+        )
         recorded = recorded[:MAX_REFUSAL_INPUTS]
-    fields = dict(op="finish", run=run,
-                  outcome=outcome_of(actions=actions, refusals=refusals, incidents=incidents),
-                  actions=actions, refusals=refusals, incidents=incidents, intents=intents)
+    fields = dict(
+        op="finish",
+        run=run,
+        outcome=outcome_of(actions=actions, refusals=refusals, incidents=incidents),
+        actions=actions,
+        refusals=refusals,
+        incidents=incidents,
+        intents=intents,
+    )
     snap = _stored(store)
     line = new_event(KIND, run, **fields, refusal_inputs=recorded)
     try:
@@ -407,47 +497,88 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     environ = os.environ if environ is None else environ
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", default=".", help="the run's checkout; its origin is the store")
-    parser.add_argument("--local", action="store_true",
-                        help="write through the dedicated local clone (ADR 0004 section 3)")
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="write through the dedicated local clone (ADR 0004 section 3)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     s = sub.add_parser("start", help="record that a run began, before it does anything")
     s.add_argument("--routine", required=True)
     s.add_argument("--trigger", required=True)
-    s.add_argument("--command-file", required=True, help="repo-relative instruction file the run follows")
-    s.add_argument("--model", help="model id, as the agent's own system prompt states it; "
-                   "required for every routine but the protection monitor (or ANTHROPIC_MODEL)")
+    s.add_argument(
+        "--command-file", required=True, help="repo-relative instruction file the run follows"
+    )
+    s.add_argument(
+        "--model",
+        help="model id, as the agent's own system prompt states it; "
+        "required for every routine but the protection monitor (or ANTHROPIC_MODEL)",
+    )
     f = sub.add_parser("finish", help="record what the run did; outcome is derived")
     f.add_argument("--run", help="run id (default: the one start remembered in this checkout)")
-    f.add_argument("--action", action="append", default=[], help="broker mutation done (repeatable)")
-    f.add_argument("--refusal", action="append", default=[], help="action the rules refused (repeatable)")
-    f.add_argument("--incident", action="append", default=[], help="something that went wrong (repeatable)")
-    f.add_argument("--intent", action="append", default=[], help="intent id this run created (repeatable)")
-    f.add_argument("--monitor-report", help="protection monitor JSON report to derive the lists from")
+    f.add_argument(
+        "--action", action="append", default=[], help="broker mutation done (repeatable)"
+    )
+    f.add_argument(
+        "--refusal", action="append", default=[], help="action the rules refused (repeatable)"
+    )
+    f.add_argument(
+        "--incident", action="append", default=[], help="something that went wrong (repeatable)"
+    )
+    f.add_argument(
+        "--intent", action="append", default=[], help="intent id this run created (repeatable)"
+    )
+    f.add_argument(
+        "--monitor-report", help="protection monitor JSON report to derive the lists from"
+    )
     args = parser.parse_args(argv)
     repo = Path(args.repo)
     try:
         if args.local:
-            store = local_store(_git(repo, "remote", "get-url", "origin").strip(), branch=store_branch(environ))
+            store = local_store(
+                _git(repo, "remote", "get-url", "origin").strip(), branch=store_branch(environ)
+            )
         else:
             store = StateStore(repo, branch=store_branch(environ))
         if args.command == "start":
-            line = start(store, repo, routine=args.routine, trigger=args.trigger,
-                         command_file=args.command_file, model=args.model, environ=environ)
+            line = start(
+                store,
+                repo,
+                routine=args.routine,
+                trigger=args.trigger,
+                command_file=args.command_file,
+                model=args.model,
+                environ=environ,
+            )
         else:
             lists = {"actions": args.action, "refusals": args.refusal, "incidents": args.incident}
             if args.monitor_report:
                 report = monitor_lists(Path(args.monitor_report))
                 lists = {k: lists[k] + report[k] for k in LISTS}
             line = finish(store, repo, run=args.run, intents=args.intent, **lists)
-        print(json.dumps({"state": "recorded", "op": line["op"], "run": line["run"],
-                          **({"outcome": line["outcome"]} if "outcome" in line else {})}))
+        print(
+            json.dumps(
+                {
+                    "state": "recorded",
+                    "op": line["op"],
+                    "run": line["run"],
+                    **({"outcome": line["outcome"]} if "outcome" in line else {}),
+                }
+            )
+        )
         return EXIT_OK
     except StoreUnavailable as exc:
-        print(json.dumps({"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE,
-                          "reason": str(exc)}), file=sys.stderr)
+        print(
+            json.dumps(
+                {"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE, "reason": str(exc)}
+            ),
+            file=sys.stderr,
+        )
         return EXIT_STORE_UNAVAILABLE
     except (Usage, ValueError, GitError) as exc:
-        print(json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr)
+        print(
+            json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr
+        )
         return EXIT_USAGE
 
 

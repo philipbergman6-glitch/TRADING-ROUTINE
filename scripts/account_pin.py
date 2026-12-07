@@ -9,13 +9,14 @@ pins the expected number per profile, and alpaca.sh compares it against
     python3 scripts/account_pin.py check <profile> < account.json   # prints the number; exit 8 on mismatch
     python3 scripts/account_pin.py set <profile> <account_number> <id> [--file PATH]
 """
+
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PINS_FILE = ROOT / "scripts" / "accounts.json"
@@ -75,7 +76,9 @@ def set_pin(profile: str, number: str, account_id: str, path: Path = PINS_FILE) 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--file", type=Path, default=PINS_FILE)
     sub = parser.add_subparsers(dest="cmd", required=True)
     chk = sub.add_parser("check", help="compare the account JSON on stdin with the pin")

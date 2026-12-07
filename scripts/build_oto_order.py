@@ -26,9 +26,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from risk_engine import (  # noqa: E402
+    RENEWAL_WINDOW_DAYS,
     FixedStop,
     TrailingStop,
-    RENEWAL_WINDOW_DAYS,
     build_fixed_stop,
     build_oto_entry,
     build_trailing_stop,
@@ -79,9 +79,7 @@ def main() -> int:
         orders = json.load(sys.stdin)
         if not isinstance(orders, list):
             parser.error("stdin must be the JSON array from `alpaca.sh orders`")
-        due = expiring_protective_stops(
-            orders, datetime.now(timezone.utc), args.window_days
-        )
+        due = expiring_protective_stops(orders, datetime.now(timezone.utc), args.window_days)
         print(json.dumps(due, indent=2))
         return 0
 

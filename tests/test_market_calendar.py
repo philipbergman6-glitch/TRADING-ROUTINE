@@ -1,4 +1,5 @@
 """NYSE calendar: holidays, early closes, and trading-session arithmetic."""
+
 from datetime import date, time
 
 import pytest
@@ -33,14 +34,14 @@ def test_black_friday_2026_is_early_close():
 @pytest.mark.parametrize(
     "day",
     [
-        date(2026, 1, 1),   # New Year observed
+        date(2026, 1, 1),  # New Year observed
         date(2026, 1, 19),  # MLK
         date(2026, 2, 16),  # Presidents
-        date(2026, 4, 3),   # Good Friday
+        date(2026, 4, 3),  # Good Friday
         date(2026, 5, 25),  # Memorial
         date(2026, 6, 19),  # Juneteenth
-        date(2026, 7, 3),   # Independence observed (Sat Jul 4)
-        date(2026, 9, 7),   # Labor
+        date(2026, 7, 3),  # Independence observed (Sat Jul 4)
+        date(2026, 9, 7),  # Labor
         date(2026, 12, 25),  # Christmas
     ],
 )

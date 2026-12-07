@@ -64,29 +64,43 @@ Exit codes (JSON on stdout):
    11  the lease stayed held past the wait budget; nothing submitted
    12  submitted, but the outcome could not be recorded in the store (alerted)
 """
+
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import shlex
 import sys
 import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from risk_engine import FixedStop, build_oto_entry, fixed_stop_at_distance  # noqa: E402
 from scripts import coordinator  # noqa: E402
-from scripts.execution_identity import (Resolution, mint_intent, next_free_intent, parse_intent,  # noqa: E402
-                                        resolve_intent)
-from scripts.replace_stop import (EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_USAGE,  # noqa: E402
-                                  Outcome, live_coverage, mutate)
+from scripts import validate_mutation as _validate_mutation  # noqa: E402
+from scripts.execution_identity import (  # noqa: E402
+    Resolution,
+    mint_intent,
+    next_free_intent,
+    parse_intent,
+    resolve_intent,
+)
+from scripts.replace_stop import (  # noqa: E402
+    EXIT_NO_STATE,
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    Outcome,
+    live_coverage,
+    mutate,
+)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import bind  # noqa: E402
-from scripts import validate_mutation as _validate_mutation  # noqa: E402
 from scripts.validate_order import adapter  # noqa: E402
 
 KIND = "en"
@@ -98,16 +112,34 @@ def default_check():
     return _validate_mutation.checked_mutation
 
 
-def submit_entry(body: dict, *, intent: str | None = None, tag: str | None = None, read=adapter, run=mutate,
-                 now=None, binding=None, store=None, writer=None, check=None, clock=None, sleep=time.sleep,
-                 fault=None, composition_waiver: str | None = None) -> None:
+def submit_entry(
+    body: dict,
+    *,
+    intent: str | None = None,
+    tag: str | None = None,
+    read=adapter,
+    run=mutate,
+    now=None,
+    binding=None,
+    store=None,
+    writer=None,
+    check=None,
+    clock=None,
+    sleep=time.sleep,
+    fault=None,
+    composition_waiver: str | None = None,
+) -> None:
     """One coordinated entry; always ends by raising an Outcome."""
     binding = binding or bind(os.environ)
-    if composition_waiver is not None and (not isinstance(composition_waiver, str) or not composition_waiver.strip()):
+    if composition_waiver is not None and (
+        not isinstance(composition_waiver, str) or not composition_waiver.strip()
+    ):
         raise ValueError("composition_waiver must state the reason; omit it when there is none")
     waiver = composition_waiver.strip() if composition_waiver else None
     if "client_order_id" in body:
-        raise ValueError("client_order_id is assigned from the intent; pass --intent or --tag instead")
+        raise ValueError(
+            "client_order_id is assigned from the intent; pass --intent or --tag instead"
+        )
     symbol = str(body["symbol"]).upper()
     clock = clock or coordinator._now  # lease timing is wall time, never the caller's `now`
     now = now or clock()
@@ -121,18 +153,34 @@ def submit_entry(body: dict, *, intent: str | None = None, tag: str | None = Non
 
     def body_fn(session):
         _submit(session, body, symbol, now, intent, tag, read, check, binding, waiver)
-    coordinator.coordinate(body_fn, store=store, writer=writer or coordinator.writer_id("submit_entry"),
-                           read=read, run=run, clock=clock, sleep=sleep, fault=fault, binding=binding,
-                           storeless_error=storeless)
+
+    coordinator.coordinate(
+        body_fn,
+        store=store,
+        writer=writer or coordinator.writer_id("submit_entry"),
+        read=read,
+        run=run,
+        clock=clock,
+        sleep=sleep,
+        fault=fault,
+        binding=binding,
+        storeless_error=storeless,
+    )
 
 
 def _submit(s, body, symbol, now, intent, tag, read, check, binding, waiver):
     named, superseded = {}, {}
     try:
         known = s.known_intents()
-        res = resolve_intent(read, KIND, symbol, now, intent=intent, tag=tag, dead=DEAD, known=known)
+        res = resolve_intent(
+            read, KIND, symbol, now, intent=intent, tag=tag, dead=DEAD, known=known
+        )
         stored = s.state_of(res.intent)
-        if not (res.live or res.filled) and stored is not None and stored not in coordinator.NON_TERMINAL:
+        if (
+            not (res.live or res.filled)
+            and stored is not None
+            and stored not in coordinator.NON_TERMINAL
+        ):
             # The store holds this intent as finished (refused, or dead before landing):
             # never record it twice; continue under the next free intent of today.
             superseded = {"superseded_intent": res.intent, "superseded_state": stored}
@@ -140,64 +188,124 @@ def _submit(s, body, symbol, now, intent, tag, read, check, binding, waiver):
             res = Resolution(nxt, nxt) if nxt else Resolution(res.intent, None)
         named = {"intent": res.intent}
         if res.live or res.filled:
-            raise Outcome(EXIT_OK, "already_filled" if res.filled else "already_submitted",
-                          client_order_id=res.client_order_id, order=res.order, **named)
+            raise Outcome(
+                EXIT_OK,
+                "already_filled" if res.filled else "already_submitted",
+                client_order_id=res.client_order_id,
+                order=res.order,
+                **named,
+            )
         _, coverage = live_coverage(read, symbol, now)
     except SystemExit as exc:
-        raise Outcome(EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named)
+        raise Outcome(
+            EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named
+        ) from exc
     except (ValueError, TypeError, KeyError) as exc:
-        raise Outcome(EXIT_NO_STATE, "unreadable_broker_state", error=str(exc), **named)
+        raise Outcome(EXIT_NO_STATE, "unreadable_broker_state", error=str(exc), **named) from exc
     cid = res.client_order_id
 
     def refusal(state, code=EXIT_REFUSED, **detail):
         # A refused add changes nothing, but an already-held symbol with no verified
         # protective stop is an incident whichever process lost it.
         if coverage is not None and not coverage["ok"]:
-            return Outcome(EXIT_UNPROTECTED, f"{state}_position_unprotected", client_order_id=cid,
-                           coverage=coverage, **named, **superseded, **detail)
+            return Outcome(
+                EXIT_UNPROTECTED,
+                f"{state}_position_unprotected",
+                client_order_id=cid,
+                coverage=coverage,
+                **named,
+                **superseded,
+                **detail,
+            )
         return Outcome(code, state, client_order_id=cid, **named, **superseded, **detail)
 
     def refuse(state, reasons, **detail):
-        s.refuse(res.intent, refusal(state, **detail), action="entry", symbol=symbol, reasons=reasons)
+        s.refuse(
+            res.intent, refusal(state, **detail), action="entry", symbol=symbol, reasons=reasons
+        )
 
     if binding.error:
         refuse("version_binding_refused", [binding.error], reason=binding.error)
     if res.exhausted:
         if superseded:
             refuse("entry_intents_exhausted", ["every entry intent for today is spent"])
-        refuse("entry_retries_exhausted", ["every attempt of the intent is dead"], dead_attempts=res.dead)
+        refuse(
+            "entry_retries_exhausted",
+            ["every attempt of the intent is dead"],
+            dead_attempts=res.dead,
+        )
     attempt = {**body, "client_order_id": cid}
     # Validate with every other unfinished entry intent's reservation (ADR 0010 section 6).
     try:
-        proposal = check("order", json.dumps(attempt), reservations=s.reservations(exclude=res.intent),
-                         composition_waiver=waiver)
+        proposal = check(
+            "order",
+            json.dumps(attempt),
+            reservations=s.reservations(exclude=res.intent),
+            composition_waiver=waiver,
+        )
     except SystemExit as exc:
-        raise Outcome(EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named)
+        raise Outcome(
+            EXIT_NO_STATE, "broker_state_unavailable", adapter_exit=exc.code, **named
+        ) from exc
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         refuse("refused", [str(exc)], reason=str(exc))
-    s.record(res.intent, action="entry", symbol=symbol, qty=str(body["qty"]), price=str(proposal.price),
-             sector=proposal.sector, client_order_id=cid, refuse=lambda code, state, **d: refusal(state, code, **d),
-             **({"composition_waiver": waiver} if waiver else {}))
+    s.record(
+        res.intent,
+        action="entry",
+        symbol=symbol,
+        qty=str(body["qty"]),
+        price=str(proposal.price),
+        sector=proposal.sector,
+        client_order_id=cid,
+        refuse=lambda code, state, **d: refusal(state, code, **d),
+        **({"composition_waiver": waiver} if waiver else {}),
+    )
     print(f"intent {res.intent}: submitting attempt {cid}", file=sys.stderr, flush=True)
     try:
         placed, http, reason, sent = s.post(cid, json.dumps(attempt))
     except SystemExit as exc:
-        raise Outcome(EXIT_UNPROTECTED, "submitted_outcome_unknown_rerun", client_order_id=cid,
-                      adapter_exit=exc.code, **named)
+        raise Outcome(
+            EXIT_UNPROTECTED,
+            "submitted_outcome_unknown_rerun",
+            client_order_id=cid,
+            adapter_exit=exc.code,
+            **named,
+        ) from exc
     if isinstance(placed, dict) and placed.get("status") not in DEAD:
-        raise Outcome(EXIT_OK, "submitted", client_order_id=cid, order=placed, http_status=http,
-                      dead_attempts=res.dead, **named, **superseded)
+        raise Outcome(
+            EXIT_OK,
+            "submitted",
+            client_order_id=cid,
+            order=placed,
+            http_status=http,
+            dead_attempts=res.dead,
+            **named,
+            **superseded,
+        )
     if isinstance(placed, dict):
         raise refusal("broker_rejected", order=placed, http_status=http)
     if sent == "refused":
         raise refusal("refused", http_status=http, reason=reason)
-    raise Outcome(EXIT_UNPROTECTED, "submitted_outcome_unknown_rerun", client_order_id=cid,
-                  http_status=http, reason=reason, **named)
+    raise Outcome(
+        EXIT_UNPROTECTED,
+        "submitted_outcome_unknown_rerun",
+        client_order_id=cid,
+        http_status=http,
+        reason=reason,
+        **named,
+    )
 
 
 def rerun_command(args, intent: str | None) -> str:
     """The exact command to rerun; it names the intent so a later UTC day resolves this entry."""
-    parts = ["python3", "scripts/submit_entry.py", "--symbol", args.symbol.upper(), "--qty", args.qty]
+    parts = [
+        "python3",
+        "scripts/submit_entry.py",
+        "--symbol",
+        args.symbol.upper(),
+        "--qty",
+        args.qty,
+    ]
     parts += ["--price", args.price] if args.price else ["--stop-price", args.stop_price]
     parts += ["--intent", intent] if intent else (["--tag", args.tag] if args.tag else [])
     parts += ["--composition-waiver", args.composition_waiver] if args.composition_waiver else []
@@ -205,17 +313,28 @@ def rerun_command(args, intent: str | None) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--symbol", required=True)
     parser.add_argument("--qty", required=True)
     price = parser.add_mutually_exclusive_group(required=True)
-    price.add_argument("--price", help="expected entry; fixed leg derived at the version's entry distance")
+    price.add_argument(
+        "--price", help="expected entry; fixed leg derived at the version's entry distance"
+    )
     price.add_argument("--stop-price", help="explicit fixed protective leg")
     identity = parser.add_mutually_exclusive_group()
-    identity.add_argument("--tag", help="seq for a deliberate second entry the same day (not r<digits>)")
-    identity.add_argument("--intent", help="resolve this entry intent (from an earlier run's output), any day")
-    parser.add_argument("--composition-waiver", help="rule 14: why no single name passed the entry checklist "
-                        "(already written to RESEARCH-LOG); recorded on the entry intent")
+    identity.add_argument(
+        "--tag", help="seq for a deliberate second entry the same day (not r<digits>)"
+    )
+    identity.add_argument(
+        "--intent", help="resolve this entry intent (from an earlier run's output), any day"
+    )
+    parser.add_argument(
+        "--composition-waiver",
+        help="rule 14: why no single name passed the entry checklist "
+        "(already written to RESEARCH-LOG); recorded on the entry intent",
+    )
     args = parser.parse_args()
     if args.composition_waiver is not None and not args.composition_waiver.strip():
         parser.error("--composition-waiver needs the reason; omit it when there is none")
@@ -227,19 +346,36 @@ def main() -> int:
             parse_intent(args.intent, KIND, args.symbol, today)
         else:
             mint_intent(KIND, args.symbol, today, args.tag)  # validates symbol and tag
-        protection = (FixedStop(stop_price=Decimal(args.stop_price)) if args.stop_price
-                      else fixed_stop_at_distance(args.price, params.entry_stop_pct))
+        protection = (
+            FixedStop(stop_price=Decimal(args.stop_price))
+            if args.stop_price
+            else fixed_stop_at_distance(args.price, params.entry_stop_pct)
+        )
         body = build_oto_entry(symbol=args.symbol, qty=args.qty, protection=protection)
-        submit_entry(body, intent=args.intent, tag=args.tag, binding=binding,
-                     composition_waiver=args.composition_waiver)
+        submit_entry(
+            body,
+            intent=args.intent,
+            tag=args.tag,
+            binding=binding,
+            composition_waiver=args.composition_waiver,
+        )
     except (ValueError, TypeError) as exc:
         print(json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}))
         return EXIT_USAGE
     except Outcome as outcome:
         coordinator.send_alerts(outcome)
-        print(json.dumps({"state": outcome.state, "exit": outcome.code, "strategy_version": params.name,
-                          **outcome.detail, "rerun": rerun_command(args, outcome.detail.get("intent"))},
-                         default=str))
+        print(
+            json.dumps(
+                {
+                    "state": outcome.state,
+                    "exit": outcome.code,
+                    "strategy_version": params.name,
+                    **outcome.detail,
+                    "rerun": rerun_command(args, outcome.detail.get("intent")),
+                },
+                default=str,
+            )
+        )
         return outcome.code
     raise AssertionError("submit_entry must end in an Outcome")
 

@@ -42,20 +42,21 @@ failure anywhere else. Points: FAULT_POINTS. `lose_response` does not kill:
 it discards the first POST's answer and the first lookup, so a real landed
 order goes through the lost-response path (re-POST, 422, adopt).
 """
+
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
 import json
 import os
-from pathlib import Path
 import random
 import re
 import subprocess
 import sys
 import time
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Callable
 from zoneinfo import ZoneInfo
 
@@ -65,9 +66,18 @@ from risk_engine import Reservation  # noqa: E402
 from risk_engine.market_calendar import session_close_time  # noqa: E402
 from risk_engine.reconciliation import reconcile_protection  # noqa: E402
 from scripts.execution_identity import walk_attempts  # noqa: E402
-from scripts.state_store import (EXIT_STORE_UNAVAILABLE, ClaimLost, CorruptState, StateStore,  # noqa: E402
-                                 StoreUnavailable, WITHDRAW_KIND, local_store, new_event, store_branch,
-                                 validate)
+from scripts.state_store import (  # noqa: E402
+    EXIT_STORE_UNAVAILABLE,
+    WITHDRAW_KIND,
+    ClaimLost,
+    CorruptState,
+    StateStore,
+    StoreUnavailable,
+    local_store,
+    new_event,
+    store_branch,
+    validate,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 EMAIL = Path(__file__).resolve().parent / "email.sh"
@@ -104,8 +114,16 @@ CLOSE_DEAD = frozenset({"canceled", "expired", "rejected"})
 STOP_OPEN = frozenset({"new", "accepted", "pending_new", "held", "accepted_for_bidding"})
 STOP_LIVE = frozenset({"new", "accepted", "pending_new"})
 BUY_LIVE = frozenset({"accepted", "new", "partially_filled", "pending_new", "held"})
-FAULT_POINTS = frozenset({"after_recovery_push", "after_record", "after_cancel", "after_post", "before_release",
-                          "lose_response"})
+FAULT_POINTS = frozenset(
+    {
+        "after_recovery_push",
+        "after_record",
+        "after_cancel",
+        "after_post",
+        "before_release",
+        "lose_response",
+    }
+)
 NY = ZoneInfo("America/New_York")
 
 
@@ -122,6 +140,7 @@ class _Contended(Exception):
 
 
 # --- replay: the lease head, the holder, and every intent's state ----------------
+
 
 def _bad(event, msg):
     raise CorruptState(f"{event.get('kind')} line {event.get('id')}: {msg}")
@@ -181,6 +200,7 @@ class IntentView:
 @dataclass
 class View:
     """The store's execution state after replay (ADR 0010 section 2)."""
+
     head: str | None = None
     holder: dict | None = None
     intents: dict = field(default_factory=dict)
@@ -245,11 +265,17 @@ class View:
                 _text(e, "sector", optional=True), _text(e, "composition_waiver", optional=True)
             if state == "recorded" and action != "entry":
                 cancels = e.get("cancels")
-                if not isinstance(cancels, list) or not all(isinstance(c, str) and c for c in cancels):
+                if not isinstance(cancels, list) or not all(
+                    isinstance(c, str) and c for c in cancels
+                ):
                     _bad(e, "cancels must be a list of broker order ids")
             if state == "refused":
                 reasons = e.get("reasons")
-                if not isinstance(reasons, list) or not reasons or not all(isinstance(r, str) for r in reasons):
+                if (
+                    not isinstance(reasons, list)
+                    or not reasons
+                    or not all(isinstance(r, str) for r in reasons)
+                ):
                     _bad(e, "a refusal lists its reasons")
             self.intents[intent] = iv
         elif state == "complete" and before == "filled":
@@ -291,6 +317,7 @@ def stale(holder: dict, now: datetime) -> bool:
 
 # --- broker views shared by recovery, settlement and the validators ----------
 
+
 def live_coverage(read, symbol: str, now: datetime, positions=None, orders=None):
     """Held-vs-verified-protection for one symbol from current broker snapshots.
 
@@ -306,15 +333,23 @@ def live_coverage(read, symbol: str, now: datetime, positions=None, orders=None)
         raise ValueError("positions snapshot is not a list")
     if not isinstance(orders, list):
         raise ValueError("open-order snapshot is not a list")
-    mine = [p for p in positions if isinstance(p, dict) and str(p.get("symbol", "")).upper() == symbol]
+    mine = [
+        p for p in positions if isinstance(p, dict) and str(p.get("symbol", "")).upper() == symbol
+    ]
     if not mine:
         return None, None
     return mine[0], reconcile_protection(mine, orders, now)
 
 
 def live_buys(orders, symbol):
-    return [o for o in orders if isinstance(o, dict) and str(o.get("symbol", "")).upper() == symbol
-            and o.get("side") == "buy" and o.get("status") in BUY_LIVE]
+    return [
+        o
+        for o in orders
+        if isinstance(o, dict)
+        and str(o.get("symbol", "")).upper() == symbol
+        and o.get("side") == "buy"
+        and o.get("status") in BUY_LIVE
+    ]
 
 
 def _qty(value) -> Decimal:
@@ -331,31 +366,48 @@ def entry_unfilled(read, iv: IntentView) -> Decimal:
         if res.order.get("status") == "filled":
             return Decimal(0)
         return max(qty - _qty(res.order.get("filled_qty")), Decimal(0))
-    if any(_qty((read("order-by-client", d["client_order_id"]) or {}).get("filled_qty")) > 0 for d in res.dead):
+    if any(
+        _qty((read("order-by-client", d["client_order_id"]) or {}).get("filled_qty")) > 0
+        for d in res.dead
+    ):
         return Decimal(0)
     return qty
 
 
-def reservations_of(view: View, unfilled: dict, exclude: str | None = None) -> tuple[Reservation, ...]:
+def reservations_of(
+    view: View, unfilled: dict, exclude: str | None = None
+) -> tuple[Reservation, ...]:
     out = []
     for iv in view.non_terminal():
         if iv.action != "entry" or iv.intent == exclude:
             continue
         qty = unfilled[iv.intent]
         if qty > 0:
-            out.append(Reservation(intent_id=iv.intent, symbol=iv.symbol, qty=qty,
-                                   price=iv.first["price"], sector=iv.first.get("sector")))
+            out.append(
+                Reservation(
+                    intent_id=iv.intent,
+                    symbol=iv.symbol,
+                    qty=qty,
+                    price=iv.first["price"],
+                    sector=iv.first.get("sector"),
+                )
+            )
     return tuple(out)
 
 
-def store_reservations(store: StateStore, read, exclude: str | None = None) -> tuple[Reservation, ...]:
+def store_reservations(
+    store: StateStore, read, exclude: str | None = None
+) -> tuple[Reservation, ...]:
     """Reservations for a buy decision outside a coordinated action
     (validate_order.py, validate_mutation.py). Attempt statuses are read here,
     so call this before account and positions (ADR 0010 section 6). Raises
     StoreUnavailable when the store cannot be read: buys are then refused."""
     view = fold(store.fetch().events)
-    unfilled = {iv.intent: entry_unfilled(read, iv) for iv in view.non_terminal()
-                if iv.action == "entry" and iv.intent != exclude}
+    unfilled = {
+        iv.intent: entry_unfilled(read, iv)
+        for iv in view.non_terminal()
+        if iv.action == "entry" and iv.intent != exclude
+    }
     return reservations_of(view, unfilled, exclude)
 
 
@@ -385,11 +437,12 @@ def session_closed_since(at: datetime, now: datetime) -> bool:
 
 # --- reconciliation: one intent against the broker ----------------------------
 
+
 @dataclass(frozen=True)
 class Transition:
     state: str
     fields: dict = field(default_factory=dict)
-    restore: tuple = ()        # recovery only: canceled stop ids to re-place first
+    restore: tuple = ()  # recovery only: canceled stop ids to re-place first
 
 
 def _protective_gap(read, iv, now, seen=None):
@@ -413,8 +466,17 @@ def _close_done(read, symbol, now) -> bool:
     return held is None and not live_buys(orders, symbol)
 
 
-def reconcile(iv: IntentView, read, now: datetime, *, sent: str | None = None, recovering: bool,
-              unfilled: dict | None = None, holder_gone: bool = True, seen: set | None = None) -> Transition | None:
+def reconcile(
+    iv: IntentView,
+    read,
+    now: datetime,
+    *,
+    sent: str | None = None,
+    recovering: bool,
+    unfilled: dict | None = None,
+    holder_gone: bool = True,
+    seen: set | None = None,
+) -> Transition | None:
     """The state `iv` moves to given broker state, or None to stay.
 
     `recovering` is True when another writer reconciles `iv` (ADR 0010
@@ -431,36 +493,69 @@ def reconcile(iv: IntentView, read, now: datetime, *, sent: str | None = None, r
             return Transition("filled", {**found, "filled_qty": str(res.order.get("filled_qty"))})
         if res.order is not None:
             if unfilled is not None:
-                unfilled[iv.intent] = max(_qty(iv.first["qty"]) - _qty(res.order.get("filled_qty")), Decimal(0))
-            return None if iv.state == "acknowledged" else Transition(
-                "acknowledged", {**found, "filled_qty": str(res.order.get("filled_qty") or "0")})
+                unfilled[iv.intent] = max(
+                    _qty(iv.first["qty"]) - _qty(res.order.get("filled_qty")), Decimal(0)
+                )
+            return (
+                None
+                if iv.state == "acknowledged"
+                else Transition(
+                    "acknowledged", {**found, "filled_qty": str(res.order.get("filled_qty") or "0")}
+                )
+            )
         for d in res.dead:
             filled = _qty((read("order-by-client", d["client_order_id"]) or {}).get("filled_qty"))
             if filled > 0:  # partly filled, then dead: filled at the filled quantity
-                return Transition("filled", {"client_order_id": d["client_order_id"], "filled_qty": str(filled)})
+                return Transition(
+                    "filled", {"client_order_id": d["client_order_id"], "filled_qty": str(filled)}
+                )
         if unfilled is not None:
             unfilled[iv.intent] = _qty(iv.first["qty"])
-        return _not_landed(iv, res, now, sent=sent, recovering=recovering, gap=None, holder_gone=holder_gone)
+        return _not_landed(
+            iv, res, now, sent=sent, recovering=recovering, gap=None, holder_gone=holder_gone
+        )
 
     if iv.action == "close":
         res = walk_attempts(read, iv.intent, CLOSE_DEAD)
         if res.order is not None and res.order.get("status") == "filled":
             done = _close_done(read, iv.symbol, now)
-            return Transition("complete" if done else "filled", {"client_order_id": res.client_order_id})
+            return Transition(
+                "complete" if done else "filled", {"client_order_id": res.client_order_id}
+            )
         if res.order is not None:
-            return None if iv.state == "acknowledged" else Transition(
-                "acknowledged", {"client_order_id": res.client_order_id})
-        return _not_landed(iv, res, now, sent=sent, recovering=recovering, gap=_protective_gap(read, iv, now, seen),
-                           holder_gone=holder_gone)
+            return (
+                None
+                if iv.state == "acknowledged"
+                else Transition("acknowledged", {"client_order_id": res.client_order_id})
+            )
+        return _not_landed(
+            iv,
+            res,
+            now,
+            sent=sent,
+            recovering=recovering,
+            gap=_protective_gap(read, iv, now, seen),
+            holder_gone=holder_gone,
+        )
 
     # replace_stop: one replacement attempt rs-<old>; rr-<old> is its restore.
     old_id = iv.first["cancels"][0]
     for cid, state in ((REPLACE_PREFIX + old_id, "complete"), (RESTORE_PREFIX + old_id, "dead")):
         placed = read("order-by-client", cid)
         if isinstance(placed, dict) and placed.get("status") in STOP_OPEN | {"filled"}:
-            return Transition(state, {"client_order_id": cid, **({"reason": "restored"} if state == "dead" else {})})
-    return _not_landed(iv, None, now, sent=sent, recovering=recovering, gap=_protective_gap(read, iv, now, seen),
-                       holder_gone=holder_gone)
+            return Transition(
+                state,
+                {"client_order_id": cid, **({"reason": "restored"} if state == "dead" else {})},
+            )
+    return _not_landed(
+        iv,
+        None,
+        now,
+        sent=sent,
+        recovering=recovering,
+        gap=_protective_gap(read, iv, now, seen),
+        holder_gone=holder_gone,
+    )
 
 
 def _not_landed(iv, res, now, *, sent, recovering, gap, holder_gone=True):
@@ -473,7 +568,12 @@ def _not_landed(iv, res, now, *, sent, recovering, gap, holder_gone=True):
             # Held and uncovered after our own cancel: stay `recorded` so recovery
             # (the next action or the monitor) restores the canceled stop.
             return None
-        if res is not None and res.dead and sent == "refused" and res.dead[-1].get("status") == "rejected":
+        if (
+            res is not None
+            and res.dead
+            and sent == "refused"
+            and res.dead[-1].get("status") == "rejected"
+        ):
             return Transition("dead", {"reason": "attempts_dead"})
         return Transition("dead", {"reason": "not_landed"})
     if iv.state == "lost":
@@ -491,6 +591,7 @@ def _not_landed(iv, res, now, *, sent, recovering, gap, holder_gone=True):
 
 
 # --- the coordinated action -----------------------------------------------------
+
 
 def _now():
     return datetime.now(timezone.utc)
@@ -518,13 +619,18 @@ def env_fault(environ=None) -> Callable[[str], None]:
         if point == "lose_response":
             if name == "drop_response" and not dropped:
                 dropped.append(name)
-                print("COORDINATOR_FAULT: dropping the POST response and first lookup", file=sys.stderr, flush=True)
+                print(
+                    "COORDINATOR_FAULT: dropping the POST response and first lookup",
+                    file=sys.stderr,
+                    flush=True,
+                )
                 return True
             return None
         if name == point:
             print(f"COORDINATOR_FAULT: dying at {name}", file=sys.stderr, flush=True)
             os._exit(EXIT_FAULT)
         return None
+
     return fault
 
 
@@ -535,9 +641,17 @@ def writer_id(script: str, repo: Path = ROOT, environ=None) -> str:
     if environ.get("TRADING_RUN_ID"):
         return environ["TRADING_RUN_ID"]
     try:
-        git_dir = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True,
-                                 text=True, timeout=30, check=True).stdout.strip()
-        run = json.loads((Path(git_dir) / "trading-routine-run.json").read_text(encoding="utf-8"))["run"]
+        git_dir = subprocess.run(
+            ["git", "rev-parse", "--absolute-git-dir"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        ).stdout.strip()
+        run = json.loads((Path(git_dir) / "trading-routine-run.json").read_text(encoding="utf-8"))[
+            "run"
+        ]
         if isinstance(run, str) and re.fullmatch(r"\S+", run):
             return run
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
@@ -558,8 +672,14 @@ def open_store(environ=None) -> StateStore:
         raise ValueError(f"TRADING_STATE_STORE={mode!r} must be checkout or local")
     if mode == "local":
         try:
-            url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=repo, capture_output=True,
-                                 text=True, timeout=30, check=True).stdout.strip()
+            url = subprocess.run(
+                ["git", "remote", "get-url", "origin"],
+                cwd=repo,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=True,
+            ).stdout.strip()
         except (OSError, subprocess.SubprocessError) as exc:
             raise StoreUnavailable(f"no origin to clone for local mode: {exc}") from None
         return local_store(url, branch=branch)
@@ -569,8 +689,21 @@ def open_store(environ=None) -> StateStore:
 class Session:
     """One coordinated action as the helper's body sees it."""
 
-    def __init__(self, *, store, writer, read, run, clock, sleep, fault, binding, snapshot=None, view=None,
-                 storeless=None):
+    def __init__(
+        self,
+        *,
+        store,
+        writer,
+        read,
+        run,
+        clock,
+        sleep,
+        fault,
+        binding,
+        snapshot=None,
+        view=None,
+        storeless=None,
+    ):
         self.store, self.writer, self.read, self._run = store, writer, read, run
         self.clock, self.sleep, self.fault, self.binding = clock, sleep, fault, binding
         self.snapshot, self.storeless = snapshot, storeless
@@ -579,14 +712,14 @@ class Session:
         self.started = clock()
         self.acquire = None if storeless else self._acquire_line()
         self.deadline = self.started + MUTATION_DEADLINE
-        self.pending: list[dict] = []       # lines for the next push, after the acquire
-        self.established = False            # our acquire is on main
-        self.storeless_ok = False           # ADR 0004 section 1 exception taken
-        self.intent: str | None = None      # the intent this action recorded
-        self.sent: str | None = None        # last POST: None / "landed" / "refused" / "unknown"
+        self.pending: list[dict] = []  # lines for the next push, after the acquire
+        self.established = False  # our acquire is on main
+        self.storeless_ok = False  # ADR 0004 section 1 exception taken
+        self.intent: str | None = None  # the intent this action recorded
+        self.sent: str | None = None  # last POST: None / "landed" / "refused" / "unknown"
         self.acted = False
         self.recovery: list[dict] = []
-        self.uncovered: set = set()          # symbols recovery saw held without verified coverage
+        self.uncovered: set = set()  # symbols recovery saw held without verified coverage
         self.restore_failed: list[str] = []
         self.last_sent = False
         self.unfilled: dict = {}
@@ -601,8 +734,11 @@ class Session:
 
     def _acquire_line(self) -> dict:
         holder = self.view.holder
-        fields = {"op": "acquire", "prev": self.view.head,
-                  "expires_at": _iso(self.started + LEASE_TTL)}
+        fields = {
+            "op": "acquire",
+            "prev": self.view.head,
+            "expires_at": _iso(self.started + LEASE_TTL),
+        }
         if holder is not None:
             fields["supersedes"] = holder["id"]
         event = self._line(LEASE_KIND, **fields)
@@ -610,10 +746,14 @@ class Session:
         return validate(event)
 
     def _intent_line(self, intent, state, **fields) -> dict:
-        return self._line(INTENT_KIND, intent=intent, state=state, lease=self.acquire["id"], **fields)
+        return self._line(
+            INTENT_KIND, intent=intent, state=state, lease=self.acquire["id"], **fields
+        )
 
     def _release_line(self) -> dict:
-        return self._line(LEASE_KIND, op="release", lease=self.acquire["id"], prev=self.acquire["id"])
+        return self._line(
+            LEASE_KIND, op="release", lease=self.acquire["id"], prev=self.acquire["id"]
+        )
 
     def current(self) -> View:
         """The store as it will read once our pending lines land (empty when unreachable)."""
@@ -631,8 +771,9 @@ class Session:
             return ids <= fold(events).valid
 
         snap = self.snapshot if not self.established else self.store.fetch()
-        done = self.store.commit(snap, ours, writer=self.writer, intent=label, still_wins=still_wins,
-                                 budget=PUSH_BUDGET)
+        done = self.store.commit(
+            snap, ours, writer=self.writer, intent=label, still_wins=still_wins, budget=PUSH_BUDGET
+        )
         self.events = list(done.events)
         self.established = True
         self.pending = []
@@ -647,9 +788,19 @@ class Session:
         restores = []
         superseded = self.current().superseded
         for iv in self.view.non_terminal():
-            gone = iv.lease in superseded or now >= datetime.fromisoformat(iv.last["at"]) + LEASE_TTL + SKEW
-            step = reconcile(iv, self.read, now, recovering=True, unfilled=self.unfilled, holder_gone=gone,
-                             seen=self.uncovered)
+            gone = (
+                iv.lease in superseded
+                or now >= datetime.fromisoformat(iv.last["at"]) + LEASE_TTL + SKEW
+            )
+            step = reconcile(
+                iv,
+                self.read,
+                now,
+                recovering=True,
+                unfilled=self.unfilled,
+                holder_gone=gone,
+                seen=self.uncovered,
+            )
             if step is None:
                 self.recovery.append({"intent": iv.intent, "state": iv.state, "action": "none"})
                 continue
@@ -657,7 +808,9 @@ class Session:
                 restores.append((iv, step))
                 continue
             self.pending.append(self._intent_line(iv.intent, step.state, **step.fields))
-            self.recovery.append({"intent": iv.intent, "from": iv.state, "to": step.state, **step.fields})
+            self.recovery.append(
+                {"intent": iv.intent, "from": iv.state, "to": step.state, **step.fields}
+            )
             if iv.action == "entry" and step.state not in NON_TERMINAL:
                 self.unfilled.pop(iv.intent, None)
         if not restores:
@@ -667,8 +820,12 @@ class Session:
         except ClaimLost:
             raise _Contended() from None
         except StoreUnavailable as exc:  # nothing was mutated; the gap stays for the next writer
-            raise Outcome(EXIT_UNPROTECTED, "recovery_store_unavailable_position_unprotected",
-                          symbols=sorted({iv.symbol for iv, _ in restores}), store_error=str(exc)) from None
+            raise Outcome(
+                EXIT_UNPROTECTED,
+                "recovery_store_unavailable_position_unprotected",
+                symbols=sorted({iv.symbol for iv, _ in restores}),
+                store_error=str(exc),
+            ) from None
         self.fault("after_recovery_push")
         for iv, step in restores:
             restored = self._restore(iv, step.restore)
@@ -677,20 +834,42 @@ class Session:
                 # position grew after the stop was sized): the dead writer's intent is over,
                 # the gap is an incident, and protective actions must still be able to run.
                 self.restore_failed.append(iv.symbol)
-                self.pending.append(self._intent_line(iv.intent, "dead", reason="holder_died",
-                                                      restore_failed=list(step.restore)))
-                self.recovery.append({"intent": iv.intent, "from": iv.state, "to": "dead", "reason": "holder_died",
-                                      "restore_failed": list(step.restore)})
-                self.alerts.append(f"RECOVERY COULD NOT RESTORE {iv.symbol}: re-placing {list(step.restore)} did "
-                                   f"not verify coverage; {iv.intent} closed as holder_died. A human must check.")
+                self.pending.append(
+                    self._intent_line(
+                        iv.intent, "dead", reason="holder_died", restore_failed=list(step.restore)
+                    )
+                )
+                self.recovery.append(
+                    {
+                        "intent": iv.intent,
+                        "from": iv.state,
+                        "to": "dead",
+                        "reason": "holder_died",
+                        "restore_failed": list(step.restore),
+                    }
+                )
+                self.alerts.append(
+                    f"RECOVERY COULD NOT RESTORE {iv.symbol}: re-placing {list(step.restore)} did "
+                    f"not verify coverage; {iv.intent} closed as holder_died. A human must check."
+                )
                 continue
-            self.pending.append(self._intent_line(iv.intent, "dead", reason="restored", restored=restored))
-            self.recovery.append({"intent": iv.intent, "from": iv.state, "to": "dead", "reason": "restored",
-                                  "restored": restored})
+            self.pending.append(
+                self._intent_line(iv.intent, "dead", reason="restored", restored=restored)
+            )
+            self.recovery.append(
+                {
+                    "intent": iv.intent,
+                    "from": iv.state,
+                    "to": "dead",
+                    "reason": "restored",
+                    "restored": restored,
+                }
+            )
             if self.binding is not None and self.binding.error:
                 self.alerts.append(
                     f"VERSION BINDING INCIDENT: recovery restored {iv.symbol} protective stop(s) {restored} under "
-                    f"approved {self.binding.approved} while the run was unbound ({self.binding.error}).")
+                    f"approved {self.binding.approved} while the run was unbound ({self.binding.error})."
+                )
 
     def _restore(self, iv, stop_ids) -> list[str] | None:
         """Re-place each canceled stop as a fixed stop at its own level (rr-<id>),
@@ -702,8 +881,15 @@ class Session:
             if not (isinstance(prior, dict) and prior.get("status") in STOP_OPEN | {"filled"}):
                 old = self.read("order-info", sid)
                 qty = _qty(old.get("qty")) - _qty(old.get("filled_qty"))
-                body = {"symbol": iv.symbol, "qty": str(qty), "side": "sell", "type": "stop",
-                        "time_in_force": "gtc", "stop_price": str(old["stop_price"]), "client_order_id": rid}
+                body = {
+                    "symbol": iv.symbol,
+                    "qty": str(qty),
+                    "side": "sell",
+                    "type": "stop",
+                    "time_in_force": "gtc",
+                    "stop_price": str(old["stop_price"]),
+                    "client_order_id": rid,
+                }
                 self.run("order", json.dumps(body))
                 prior = self.read("order-by-client", rid)
             if isinstance(prior, dict) and prior.get("status") in STOP_OPEN | {"filled"}:
@@ -735,8 +921,9 @@ class Session:
         if known is not None:  # an unfinished intent refused on a rerun keeps its state
             outcome.detail.update(refusal_recorded=False, intent_state=known)
             raise outcome
-        line = self._intent_line(intent, "refused", action=action, symbol=symbol,
-                                 reasons=[str(r) for r in reasons])
+        line = self._intent_line(
+            intent, "refused", action=action, symbol=symbol, reasons=[str(r) for r in reasons]
+        )
         try:
             self._push(self.pending + [line, self._release_line()], intent)
         except ClaimLost:
@@ -748,7 +935,9 @@ class Session:
         outcome.detail["refusal_recorded"] = True
         raise outcome
 
-    def record(self, intent, *, action, symbol, refuse: Callable[..., Outcome], restoration=False, **fields):
+    def record(
+        self, intent, *, action, symbol, refuse: Callable[..., Outcome], restoration=False, **fields
+    ):
         """Push 1: acquire + recovery + the intent as `recorded`. An intent already
         non-terminal in the store (a `lost` one being re-POSTed) is continued: no
         new line, push 1 carries the acquire. `refuse(code, state, **detail)` builds
@@ -758,13 +947,17 @@ class Session:
             if not restoration:
                 raise refuse(EXIT_STORE_UNAVAILABLE, "store_unavailable", reason=self.storeless)
             self.storeless_ok = True
-            self.alerts.append(f"STORE UNAVAILABLE: placed protection on uncovered {symbol} without the state "
-                               f"store ({self.storeless}); ADR 0004 section 1 exception.")
+            self.alerts.append(
+                f"STORE UNAVAILABLE: placed protection on uncovered {symbol} without the state "
+                f"store ({self.storeless}); ADR 0004 section 1 exception."
+            )
             return
         lines = list(self.pending)
         state = self.state_of(intent)
         if state is None:
-            lines.append(self._intent_line(intent, "recorded", action=action, symbol=symbol, **fields))
+            lines.append(
+                self._intent_line(intent, "recorded", action=action, symbol=symbol, **fields)
+            )
         elif state not in NON_TERMINAL:
             raise ValueError(f"intent {intent} is already {state} in the store")
         try:
@@ -799,7 +992,13 @@ class Session:
             self.sent = "unknown"  # until a lookup or a refusal says otherwise
         self.fault("after_post")
         if self.fault("drop_response") is True:  # drill: the answer and first lookup are lost
-            ok, http, out, err, placed = False, "000", "", "COORDINATOR_FAULT: response dropped", None
+            ok, http, out, err, placed = (
+                False,
+                "000",
+                "",
+                "COORDINATOR_FAULT: response dropped",
+                None,
+            )
         else:
             placed = self.read("order-by-client", cid)
         if isinstance(placed, dict):
@@ -816,7 +1015,9 @@ class Session:
             if isinstance(placed, dict):
                 break
             if "must be unique" in f"{out2} {err2}":
-                self.notes.append(f"{cid}: re-POST answered duplicate; the order exists but is not yet visible")
+                self.notes.append(
+                    f"{cid}: re-POST answered duplicate; the order exists but is not yet visible"
+                )
         if isinstance(placed, dict):
             self.sent = "landed"
             return placed, http, err or out, "landed"
@@ -833,7 +1034,9 @@ class Session:
         if self.storeless:
             detail.setdefault("store_error", self.storeless)
             if self.storeless_ok:
-                detail["store_exception"] = "protective stop placed without the store (ADR 0004 section 1)"
+                detail["store_exception"] = (
+                    "protective stop placed without the store (ADR 0004 section 1)"
+                )
             self._alerts(detail)
             return
         if self.acquire is None:  # a refusal already released
@@ -842,7 +1045,9 @@ class Session:
         if not self.established:
             if self.pending:
                 try:
-                    self._push(self.pending + [self._release_line()], f"recover-{self.acquire['id'][:12]}")
+                    self._push(
+                        self.pending + [self._release_line()], f"recover-{self.acquire['id'][:12]}"
+                    )
                 except StoreUnavailable as exc:  # ClaimLost included: nothing was mutated
                     detail["recovery_recorded"] = False
                     print(f"recovery transitions not recorded: {exc}", file=sys.stderr)
@@ -867,12 +1072,18 @@ class Session:
             self._push(self.pending + lines, f"{self.intent or 'release'}")
         except StoreUnavailable as exc:
             if self.acted:
-                detail.update(outcome_recorded=False, store_error=str(exc), helper_state=outcome.state,
-                              helper_exit=outcome.code)
+                detail.update(
+                    outcome_recorded=False,
+                    store_error=str(exc),
+                    helper_state=outcome.state,
+                    helper_exit=outcome.code,
+                )
                 if outcome.code not in (EXIT_UNPROTECTED, 7):
                     outcome.code, outcome.state = EXIT_NOT_RECORDED, "acted_outcome_not_recorded"
-                self.alerts.append(f"ACTED, OUTCOME NOT RECORDED: {self.intent} ({detail['helper_state']}); "
-                                   f"the lease goes stale and the next writer recovers it. {exc}")
+                self.alerts.append(
+                    f"ACTED, OUTCOME NOT RECORDED: {self.intent} ({detail['helper_state']}); "
+                    f"the lease goes stale and the next writer recovers it. {exc}"
+                )
             else:
                 detail.update(outcome_recorded=False, store_error=str(exc))
         self._alerts(detail)
@@ -887,7 +1098,10 @@ class Session:
                 held, coverage = True, {"ok": False}
             if held is not None and not coverage["ok"] and outcome.code != EXIT_UNPROTECTED:
                 outcome.detail.update(helper_state=outcome.state, helper_exit=outcome.code)
-                outcome.code, outcome.state = EXIT_UNPROTECTED, "recovery_restore_failed_position_unprotected"
+                outcome.code, outcome.state = (
+                    EXIT_UNPROTECTED,
+                    "recovery_restore_failed_position_unprotected",
+                )
 
     def abandon(self, exc: BaseException):
         """An unexpected exception escaped after our acquire landed: release so the
@@ -913,9 +1127,20 @@ def _refused(ok, http, out, err) -> bool:
     return http == "000" and not ok and "REFUSED" in err
 
 
-def coordinate(body: Callable[[Session], None], *, store: StateStore | None, writer: str, read, run,
-               clock=_now, sleep=time.sleep, fault=None, binding=None, poll_s=POLL_S,
-               storeless_error: str | None = None):
+def coordinate(
+    body: Callable[[Session], None],
+    *,
+    store: StateStore | None,
+    writer: str,
+    read,
+    run,
+    clock=_now,
+    sleep=time.sleep,
+    fault=None,
+    binding=None,
+    poll_s=POLL_S,
+    storeless_error: str | None = None,
+):
     """Run `body(session)` as one coordinated action. The body ends by raising its
     Outcome; push 2 happens on the way out and may change the code to
     EXIT_NOT_RECORDED. A void claim re-enters the wait; the whole action reruns."""
@@ -936,30 +1161,67 @@ def coordinate(body: Callable[[Session], None], *, store: StateStore | None, wri
         elif store is None and error is None:
             error = "no store configured"
         if error is not None:
-            session = Session(store=None, writer=writer, read=read, run=run, clock=clock, sleep=sleep,
-                              fault=fault, binding=binding, storeless=error)
+            session = Session(
+                store=None,
+                writer=writer,
+                read=read,
+                run=run,
+                clock=clock,
+                sleep=sleep,
+                fault=fault,
+                binding=binding,
+                storeless=error,
+            )
             _run_body(body, session)
         holder = view.holder
         if holder is not None and not stale(holder, clock()):
             if clock() - started >= MAX_WAIT:
-                raise Outcome(EXIT_LEASE_WAIT, "lease_wait_exhausted", holder=holder["writer"],
-                              lease=holder["id"], expires_at=holder["expires_at"],
-                              waited_s=int((clock() - started).total_seconds()))
-            print(f"lease held by {holder['writer']} until {holder['expires_at']}; waiting {poll_s}s",
-                  file=sys.stderr, flush=True)
+                raise Outcome(
+                    EXIT_LEASE_WAIT,
+                    "lease_wait_exhausted",
+                    holder=holder["writer"],
+                    lease=holder["id"],
+                    expires_at=holder["expires_at"],
+                    waited_s=int((clock() - started).total_seconds()),
+                )
+            print(
+                f"lease held by {holder['writer']} until {holder['expires_at']}; waiting {poll_s}s",
+                file=sys.stderr,
+                flush=True,
+            )
             sleep(poll_s)
             continue
-        session = Session(store=store, writer=writer, read=read, run=run, clock=clock, sleep=sleep,
-                          fault=fault, binding=binding, snapshot=snap, view=view)
+        session = Session(
+            store=store,
+            writer=writer,
+            read=read,
+            run=run,
+            clock=clock,
+            sleep=sleep,
+            fault=fault,
+            binding=binding,
+            snapshot=snap,
+            view=view,
+        )
         if holder is not None:
-            print(f"lease {holder['id']} of {holder['writer']} is stale; taking over", file=sys.stderr)
+            print(
+                f"lease {holder['id']} of {holder['writer']} is stale; taking over", file=sys.stderr
+            )
         try:
             _run_body(body, session)
         except _Contended:
-            print("lease claim lost to a concurrent writer; waiting again", file=sys.stderr, flush=True)
+            print(
+                "lease claim lost to a concurrent writer; waiting again",
+                file=sys.stderr,
+                flush=True,
+            )
             sleep(random.uniform(1, 5))
             if clock() - started >= MAX_WAIT:
-                raise Outcome(EXIT_LEASE_WAIT, "lease_wait_exhausted", waited_s=int((clock() - started).total_seconds()))
+                raise Outcome(
+                    EXIT_LEASE_WAIT,
+                    "lease_wait_exhausted",
+                    waited_s=int((clock() - started).total_seconds()),
+                ) from None
 
 
 def _run_body(body, session):
@@ -969,12 +1231,20 @@ def _run_body(body, session):
                 session.recover()
             except SystemExit as exc:
                 code = EXIT_UNPROTECTED if session.acted or session.uncovered else 4
-                raise Outcome(code, "broker_state_unavailable_in_recovery", adapter_exit=exc.code,
-                              uncovered=sorted(session.uncovered)) from None
+                raise Outcome(
+                    code,
+                    "broker_state_unavailable_in_recovery",
+                    adapter_exit=exc.code,
+                    uncovered=sorted(session.uncovered),
+                ) from None
             except (ValueError, TypeError, KeyError) as exc:
                 code = EXIT_UNPROTECTED if session.acted or session.uncovered else 4
-                raise Outcome(code, "unreadable_broker_state_in_recovery", error=str(exc),
-                              uncovered=sorted(session.uncovered)) from None
+                raise Outcome(
+                    code,
+                    "unreadable_broker_state_in_recovery",
+                    error=str(exc),
+                    uncovered=sorted(session.uncovered),
+                ) from None
         body(session)
     except Outcome as outcome:
         session.finish(outcome)
@@ -987,7 +1257,9 @@ def _run_body(body, session):
     raise AssertionError("a coordinated body must end in an Outcome")
 
 
-def recover_only(*, store, writer, read, run, clock=_now, sleep=time.sleep, fault=None, binding=None) -> dict:
+def recover_only(
+    *, store, writer, read, run, clock=_now, sleep=time.sleep, fault=None, binding=None
+) -> dict:
     """Recovery without a new intent (the protection monitor, every run). Pushes
     nothing when no non-terminal intent changes; skips while a live holder works."""
     try:
@@ -995,8 +1267,12 @@ def recover_only(*, store, writer, read, run, clock=_now, sleep=time.sleep, faul
     except StoreUnavailable as exc:
         return {"exit": EXIT_STORE_UNAVAILABLE, "state": "store_unavailable", "reason": str(exc)}
     if view.holder is not None and not stale(view.holder, clock()):
-        return {"exit": EXIT_OK, "state": "lease_held", "holder": view.holder["writer"],
-                "non_terminal": [iv.intent for iv in view.non_terminal()]}
+        return {
+            "exit": EXIT_OK,
+            "state": "lease_held",
+            "holder": view.holder["writer"],
+            "non_terminal": [iv.intent for iv in view.non_terminal()],
+        }
     if not view.non_terminal():
         return {"exit": EXIT_OK, "state": "nothing_to_recover"}
 
@@ -1004,9 +1280,19 @@ def recover_only(*, store, writer, read, run, clock=_now, sleep=time.sleep, faul
         if session.storeless:  # the store went away between the two fetches: nothing recovered
             raise Outcome(EXIT_STORE_UNAVAILABLE, "store_unavailable", reason=session.storeless)
         raise Outcome(EXIT_OK, "recovered")
+
     try:
-        coordinate(body, store=store, writer=writer, read=read, run=run, clock=clock, sleep=sleep,
-                   fault=fault, binding=binding)
+        coordinate(
+            body,
+            store=store,
+            writer=writer,
+            read=read,
+            run=run,
+            clock=clock,
+            sleep=sleep,
+            fault=fault,
+            binding=binding,
+        )
     except Outcome as outcome:
         return {"exit": outcome.code, "state": outcome.state, **outcome.detail}
     except SystemExit as exc:
@@ -1021,13 +1307,24 @@ def status(store: StateStore, now: datetime | None = None) -> dict:
     now = now or _now()
     view = fold(store.fetch().events)
     holder = view.holder
-    return {"holder": None if holder is None else {"writer": holder["writer"], "lease": holder["id"],
-                                                   "expires_at": holder["expires_at"],
-                                                   "stale": stale(holder, now)},
-            "non_terminal": [{"intent": iv.intent, "action": iv.action, "symbol": iv.symbol, "state": iv.state}
-                             for iv in view.non_terminal()],
-            "takeovers": [{"lease": t["id"], "writer": t["writer"], "supersedes": t["supersedes"], "at": t["at"]}
-                          for t in view.takeovers]}
+    return {
+        "holder": None
+        if holder is None
+        else {
+            "writer": holder["writer"],
+            "lease": holder["id"],
+            "expires_at": holder["expires_at"],
+            "stale": stale(holder, now),
+        },
+        "non_terminal": [
+            {"intent": iv.intent, "action": iv.action, "symbol": iv.symbol, "state": iv.state}
+            for iv in view.non_terminal()
+        ],
+        "takeovers": [
+            {"lease": t["id"], "writer": t["writer"], "supersedes": t["supersedes"], "at": t["at"]}
+            for t in view.takeovers
+        ],
+    }
 
 
 def send_alerts(outcome: Outcome, run=subprocess.run) -> None:
@@ -1036,14 +1333,18 @@ def send_alerts(outcome: Outcome, run=subprocess.run) -> None:
     if not alerts:
         return
     try:
-        delivered = run(["bash", str(EMAIL), "\n".join(alerts)], check=False, timeout=120).returncode == 0
+        delivered = (
+            run(["bash", str(EMAIL), "\n".join(alerts)], check=False, timeout=120).returncode == 0
+        )
     except subprocess.TimeoutExpired:
         delivered = False
     outcome.detail["alerts_delivered"] = delivered
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("command", choices=("status", "recover"))
     args = parser.parse_args(argv)
     try:
@@ -1054,13 +1355,20 @@ def main(argv: list[str] | None = None) -> int:
         from scripts.replace_stop import mutate  # noqa: E402  (local: replace_stop imports this module)
         from scripts.strategy_version import VersionBindingError, bind  # noqa: E402
         from scripts.validate_order import adapter  # noqa: E402
+
         try:
             binding = bind(os.environ)
         except VersionBindingError:
             binding = None
-        report = recover_only(store=store, writer=writer_id("recover"), read=adapter, run=mutate, binding=binding)
+        report = recover_only(
+            store=store, writer=writer_id("recover"), read=adapter, run=mutate, binding=binding
+        )
     except StoreUnavailable as exc:
-        print(json.dumps({"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE, "reason": str(exc)}))
+        print(
+            json.dumps(
+                {"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE, "reason": str(exc)}
+            )
+        )
         return EXIT_STORE_UNAVAILABLE
     except ValueError as exc:
         print(json.dumps({"state": "usage", "exit": 2, "reason": str(exc)}))

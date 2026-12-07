@@ -27,13 +27,13 @@ Exit codes: 0 bound · 1 pins file unreadable or invalid · 5 env, marker or has
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -53,9 +53,9 @@ class VersionBindingError(ValueError):
 
 @dataclass(frozen=True)
 class Binding:
-    approved: str            # pins "active", e.g. "v1.1"
-    params: StrategyParams   # the approved version's engine parameters
-    error: str | None        # None when env, marker and hash all agree
+    approved: str  # pins "active", e.g. "v1.1"
+    params: StrategyParams  # the approved version's engine parameters
+    error: str | None  # None when env, marker and hash all agree
 
     def require(self) -> None:
         if self.error:
@@ -68,7 +68,9 @@ class Binding:
 def declared_version(text: str) -> str:
     found = MARKER.findall(text)
     if len(found) != 1:
-        raise ValueError(f"expected exactly one 'Active strategy version' marker, found {len(found)}")
+        raise ValueError(
+            f"expected exactly one 'Active strategy version' marker, found {len(found)}"
+        )
     return found[0].lower()
 
 
@@ -87,7 +89,9 @@ def approved_version(pins: object) -> tuple[str, str]:
         raise VersionBindingError("rulebook pins must be a JSON object")
     active = pins.get("active")
     if not isinstance(active, str) or not VERSION.fullmatch(active):
-        raise VersionBindingError(f"rulebook pins 'active' must name a version like v1.1, got {active!r}")
+        raise VersionBindingError(
+            f"rulebook pins 'active' must name a version like v1.1, got {active!r}"
+        )
     pin = pins.get(active)
     if not isinstance(pin, Mapping):
         raise VersionBindingError(f"no pin for approved version {active} in {PINS_FILE.name}")
@@ -96,7 +100,9 @@ def approved_version(pins: object) -> tuple[str, str]:
     if "until" in pin:
         raise VersionBindingError(f"approved version {active} is closed (until {pin['until']})")
     if engine_version(active) not in VERSIONS:
-        raise VersionBindingError(f"approved version {active} has unknown engine; known: {sorted(VERSIONS)}")
+        raise VersionBindingError(
+            f"approved version {active} has unknown engine; known: {sorted(VERSIONS)}"
+        )
     return active, pin["sha256"]
 
 
@@ -108,7 +114,9 @@ def _env_error(raw: str | None, approved: str) -> str | None:
         return None
     if not VERSION.fullmatch(raw):
         return f"STRATEGY_VERSION {raw!r} is malformed; expected {engine} (approved {approved})"
-    return f"STRATEGY_VERSION MISMATCH: env {raw}, approved {approved} (set STRATEGY_VERSION={engine})"
+    return (
+        f"STRATEGY_VERSION MISMATCH: env {raw}, approved {approved} (set STRATEGY_VERSION={engine})"
+    )
 
 
 def _rulebook_error(text: str, approved: str, sha: str) -> str | None:
@@ -120,13 +128,21 @@ def _rulebook_error(text: str, approved: str, sha: str) -> str | None:
         return f"rulebook declares {declared}, pins approve {approved}"
     got = rulebook_sha256(text)
     if got != sha:
-        return (f"RULEBOOK CHANGED without version bump: approved {approved} pinned {sha[:12]}, file is "
-                f"{got[:12]}. Bump the version and pin it ({PINS_FILE.name}) or revert {STRATEGY_FILE.name}")
+        return (
+            f"RULEBOOK CHANGED without version bump: approved {approved} pinned {sha[:12]}, file is "
+            f"{got[:12]}. Bump the version and pin it ({PINS_FILE.name}) or revert {STRATEGY_FILE.name}"
+        )
     return None
 
 
-def bind(environ: Mapping[str, str] | None = None, *, pins: object = None, text: str | None = None,
-         pins_file: Path | None = None, rulebook: Path | None = None) -> Binding:
+def bind(
+    environ: Mapping[str, str] | None = None,
+    *,
+    pins: object = None,
+    text: str | None = None,
+    pins_file: Path | None = None,
+    rulebook: Path | None = None,
+) -> Binding:
     """The approved version and whether this run is bound to it. Raises only when no
     version is approved; every other disagreement is returned in `error`."""
     environ = os.environ if environ is None else environ
@@ -159,8 +175,10 @@ def main() -> int:
     if binding.error:
         print(binding.error, file=sys.stderr)
         return 5
-    print(f"STRATEGY_VERSION: {binding.params.name} (env {os.environ[STRATEGY_VERSION_ENV]}, "
-          f"approved {binding.approved}, rulebook pinned)")
+    print(
+        f"STRATEGY_VERSION: {binding.params.name} (env {os.environ[STRATEGY_VERSION_ENV]}, "
+        f"approved {binding.approved}, rulebook pinned)"
+    )
     return 0
 
 

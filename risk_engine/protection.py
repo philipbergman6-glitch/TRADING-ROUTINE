@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import ROUND_CEILING, Decimal, ROUND_HALF_UP
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Mapping
 
 from .engine import BASE_TRAIL_PCT
@@ -46,9 +46,7 @@ class FixedStop:
     stop_price: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self, "stop_price", to_money(self.stop_price, "FixedStop.stop_price")
-        )
+        object.__setattr__(self, "stop_price", to_money(self.stop_price, "FixedStop.stop_price"))
         if self.stop_price <= 0:
             raise ValueError(f"FixedStop.stop_price must be positive, got {self.stop_price}")
 
@@ -78,9 +76,7 @@ class TrailingStop:
 Protection = FixedStop | TrailingStop
 
 
-def fixed_stop_at_distance(
-    entry_price: object, distance_pct: object = BASE_TRAIL_PCT
-) -> FixedStop:
+def fixed_stop_at_distance(entry_price: object, distance_pct: object = BASE_TRAIL_PCT) -> FixedStop:
     """Rule-4 distance fixed stop: entry * (1 - distance_pct/100)."""
     entry = to_money(entry_price, "entry_price")
     distance = to_money(distance_pct, "distance_pct")
@@ -108,8 +104,7 @@ def build_oto_entry(
     """
     if not isinstance(protection, FixedStop):
         raise TypeError(
-            "OTO entry requires FixedStop; trailing cannot be an OTO leg "
-            "(ADR 0002 / research 0001)"
+            "OTO entry requires FixedStop; trailing cannot be an OTO leg (ADR 0002 / research 0001)"
         )
     qty_dec = to_money(qty, "qty")
     if qty_dec <= 0:
@@ -193,25 +188,17 @@ def assert_leg_matches_fixed(leg: Mapping[str, Any], expected: FixedStop) -> Non
     """
     leg_type = str(leg.get("type", "")).lower()
     if leg_type != "stop":
-        raise AssertionError(
-            f"OTO leg type must be 'stop' (fixed), got {leg.get('type')!r}"
-        )
+        raise AssertionError(f"OTO leg type must be 'stop' (fixed), got {leg.get('type')!r}")
     raw_stop = leg.get("stop_price")
     if raw_stop is None:
         raise AssertionError("OTO leg missing stop_price")
     got = to_money(raw_stop, "leg.stop_price")
     if got != expected.stop_price:
-        raise AssertionError(
-            f"OTO leg stop_price {got} != expected {expected.stop_price}"
-        )
+        raise AssertionError(f"OTO leg stop_price {got} != expected {expected.stop_price}")
     for trail_key in ("trail_percent", "trail_price"):
         val = leg.get(trail_key)
         if val is not None and str(val).strip() not in ("", "null", "None"):
-            raise AssertionError(
-                f"OTO leg has {trail_key}={val!r}; silent downgrade / wrong leg"
-            )
-
-
+            raise AssertionError(f"OTO leg has {trail_key}={val!r}; silent downgrade / wrong leg")
 
 
 def is_leftover_fixed_stop(order: Mapping[str, Any]) -> bool:
@@ -272,7 +259,9 @@ def expiring_protective_stops(
             continue
         if str(order.get("status", "")).lower() not in _OPEN_STATUSES:
             continue
-        missing = [k for k in ("id", "symbol", "qty", "stop_price", "expires_at") if not order.get(k)]
+        missing = [
+            k for k in ("id", "symbol", "qty", "stop_price", "expires_at") if not order.get(k)
+        ]
         if missing:
             raise ValueError(f"protective order {order.get('id')!r} missing {missing}")
         expires = datetime.fromisoformat(str(order["expires_at"]).replace("Z", "+00:00"))

@@ -33,9 +33,7 @@ def connect(dsn: str | None = None) -> psycopg.Connection:
     """Open a connection. Hard-fails rather than defaulting to a local guess."""
     resolved = dsn or os.environ.get("DATABASE_URL")
     if not resolved:
-        raise RuntimeError(
-            "DATABASE_URL is not set; refusing to guess at a ledger database"
-        )
+        raise RuntimeError("DATABASE_URL is not set; refusing to guess at a ledger database")
     return psycopg.connect(resolved, row_factory=dict_row)
 
 
@@ -183,9 +181,7 @@ class Ledger:
                 {"qty": str(filled_qty), "price": str(filled_price)},
             )
 
-    def record_stop(
-        self, order_id: uuid.UUID, *, response: dict, http_status: int
-    ) -> None:
+    def record_stop(self, order_id: uuid.UUID, *, response: dict, http_status: int) -> None:
         """Record the protective stop's broker response, accepted or refused.
 
         Separate from the buy on purpose: the whole point of tracking it is to

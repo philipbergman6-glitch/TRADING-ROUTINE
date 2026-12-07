@@ -1,15 +1,23 @@
 """Recovered exit: cancel -> close with every step confirmed from broker
 state, resumable through a stable client id, and never a naked position
 without an exit-8 incident."""
-from datetime import datetime, timezone
+
 import json
+from datetime import datetime, timezone
 
 import pytest
 
 from scripts import coordinator
 from scripts.close_position import close_position
 from scripts.execution_identity import MAX_RETRIES, attempt_id, mint_intent
-from scripts.replace_stop import EXIT_NO_STATE, EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_USAGE, Outcome
+from scripts.replace_stop import (
+    EXIT_NO_STATE,
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    Outcome,
+)
 from tests.store_support import fresh_stores
 
 NOW = datetime(2026, 9, 21, 16, 0, tzinfo=timezone.utc)
@@ -25,23 +33,59 @@ def coordinated(tmp_path, monkeypatch):
 
 
 class FakeBroker:
-    def __init__(self, held=True, stop_status="new", cancel_to="canceled", close="new", close_http="200",
-                 existing=None, fail_reads_after_cancel=False, refuse=False, cancel_ok=True, buys=(),
-                 remainder=None):
+    def __init__(
+        self,
+        held=True,
+        stop_status="new",
+        cancel_to="canceled",
+        close="new",
+        close_http="200",
+        existing=None,
+        fail_reads_after_cancel=False,
+        refuse=False,
+        cancel_ok=True,
+        buys=(),
+        remainder=None,
+    ):
         self.positions = [{"symbol": "AMD", "qty": "10", "market_value": "1000"}] if held else []
         # Full broker shape: coverage is verified through risk_engine.reconciliation,
         # which needs an unexpired GTC stop with a price and remaining quantity.
-        self.orders = {STOP: {"id": STOP, "symbol": "AMD", "side": "sell", "type": "trailing_stop",
-                              "qty": "10", "filled_qty": "0", "status": stop_status, "stop_price": "95",
-                              "time_in_force": "gtc", "expires_at": "2026-12-18T21:00:00Z"}} if stop_status else {}
+        self.orders = (
+            {
+                STOP: {
+                    "id": STOP,
+                    "symbol": "AMD",
+                    "side": "sell",
+                    "type": "trailing_stop",
+                    "qty": "10",
+                    "filled_qty": "0",
+                    "status": stop_status,
+                    "stop_price": "95",
+                    "time_in_force": "gtc",
+                    "expires_at": "2026-12-18T21:00:00Z",
+                }
+            }
+            if stop_status
+            else {}
+        )
         for i, status in enumerate(buys):
-            self.orders[f"buy-{i}"] = {"id": f"buy-{i}", "client_order_id": f"en-20260921-AMD-{i + 2}",
-                                       "symbol": "AMD", "side": "buy", "type": "market", "qty": "5",
-                                       "status": status}
+            self.orders[f"buy-{i}"] = {
+                "id": f"buy-{i}",
+                "client_order_id": f"en-20260921-AMD-{i + 2}",
+                "symbol": "AMD",
+                "side": "buy",
+                "type": "market",
+                "qty": "5",
+                "status": status,
+            }
         self.remainder = remainder
         self.by_client = dict(existing or {})
         self.cancel_to, self.close, self.close_http = cancel_to, close, close_http
-        self.fail_reads_after_cancel, self.refuse, self.cancel_ok = fail_reads_after_cancel, refuse, cancel_ok
+        self.fail_reads_after_cancel, self.refuse, self.cancel_ok = (
+            fail_reads_after_cancel,
+            refuse,
+            cancel_ok,
+        )
         self.calls = []
 
     def read(self, command, *args):
@@ -64,8 +108,11 @@ class FakeBroker:
                 return False, "422", "", "order is not cancelable"
             self.orders[arg]["status"] = self.cancel_to
             if self.cancel_to == "filled":
-                self.positions = ([{"symbol": "AMD", "qty": self.remainder, "market_value": "500"}]
-                                  if self.remainder else [])
+                self.positions = (
+                    [{"symbol": "AMD", "qty": self.remainder, "market_value": "500"}]
+                    if self.remainder
+                    else []
+                )
             return True, "204", "", ""
         body = json.loads(arg)
         if self.close is None:
@@ -84,8 +131,15 @@ class FakeBroker:
 
 def outcome(broker, symbol="AMD", now=NOW, intent=None):
     with pytest.raises(Outcome) as info:
-        close_position(symbol, now, intent=intent, read=broker.read, run=broker.run, check=broker.check,
-                       sleep=lambda _s: None)
+        close_position(
+            symbol,
+            now,
+            intent=intent,
+            read=broker.read,
+            run=broker.run,
+            check=broker.check,
+            sleep=lambda _s: None,
+        )
     return info.value
 
 
@@ -99,13 +153,21 @@ def test_happy_path_preflights_cancels_then_sells_with_client_id():
     assert (got.code, got.state) == (EXIT_OK, "close_submitted")
     assert broker.calls[0][:2] == ("check", "order") and broker.calls[1][:2] == ("run", "cancel")
     sold = broker.posted()[0]
-    assert sold == {"symbol": "AMD", "qty": "10", "side": "sell", "type": "market",
-                    "time_in_force": "gtc", "client_order_id": CID}
+    assert sold == {
+        "symbol": "AMD",
+        "qty": "10",
+        "side": "sell",
+        "type": "market",
+        "time_in_force": "gtc",
+        "client_order_id": CID,
+    }
     assert got.detail["stops_canceled"] == [STOP]
 
 
 def test_repeated_close_after_a_filled_exit_is_complete_only_because_holdings_are_zero():
-    broker = FakeBroker(held=False, stop_status=None, existing={CID: {"id": "close-0", "status": "filled"}})
+    broker = FakeBroker(
+        held=False, stop_status=None, existing={CID: {"id": "close-0", "status": "filled"}}
+    )
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_OK, "close_complete") and broker.calls == []
     assert got.detail["client_order_id"] == CID and got.detail["intent"] == CID
@@ -126,7 +188,10 @@ def test_stop_that_fills_during_cancel_means_position_gone():
 def test_broker_refused_cancel_keeps_protection_and_refuses():
     broker = FakeBroker(cancel_ok=False)
     got = outcome(broker)
-    assert (got.code, got.state) == (EXIT_REFUSED, "cancel_rejected_stop_still_protects") and broker.posted() == []
+    assert (got.code, got.state) == (
+        EXIT_REFUSED,
+        "cancel_rejected_stop_still_protects",
+    ) and broker.posted() == []
 
 
 def test_accepted_cancel_still_open_after_full_window_is_an_incident():
@@ -187,18 +252,29 @@ def test_dead_prior_close_is_not_reused_rerun_sells_under_retry_id():
 
 
 def test_live_retry_attempt_is_authoritative_over_dead_first_attempt():
-    broker = FakeBroker(stop_status=None, existing={CID: {"id": "c0", "status": "canceled"},
-                                                    CID + "-r1": {"id": "c1", "status": "accepted"}})
+    broker = FakeBroker(
+        stop_status=None,
+        existing={
+            CID: {"id": "c0", "status": "canceled"},
+            CID + "-r1": {"id": "c1", "status": "accepted"},
+        },
+    )
     got = outcome(broker)
-    assert (got.code, got.state) == (EXIT_OK, "already_closing") and got.detail["client_order_id"] == CID + "-r1"
+    assert (got.code, got.state) == (EXIT_OK, "already_closing") and got.detail[
+        "client_order_id"
+    ] == CID + "-r1"
     assert broker.posted() == []
 
 
 def test_all_retry_ids_dead_is_an_incident_not_a_silent_loop():
-    existing = {attempt_id(CID, r): {"id": f"c{r}", "status": "rejected"}
-                for r in range(MAX_RETRIES + 1)}
+    existing = {
+        attempt_id(CID, r): {"id": f"c{r}", "status": "rejected"} for r in range(MAX_RETRIES + 1)
+    }
     got = outcome(FakeBroker(stop_status=None, existing=existing))
-    assert (got.code, got.state) == (EXIT_UNPROTECTED, "close_retries_exhausted_manual_exit_required")
+    assert (got.code, got.state) == (
+        EXIT_UNPROTECTED,
+        "close_retries_exhausted_manual_exit_required",
+    )
 
 
 # --- Exit codes derive from broker coverage, not from what this process did (#95) ---
@@ -211,7 +287,9 @@ def test_resumed_refusal_after_crash_post_cancel_is_still_an_incident():
     broker = FakeBroker(stop_status=None, refuse=True)
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_UNPROTECTED, "refused_position_unprotected")
-    assert got.detail["reason"] == "paper account required" and got.detail["coverage"]["ok"] is False
+    assert (
+        got.detail["reason"] == "paper account required" and got.detail["coverage"]["ok"] is False
+    )
     assert broker.posted() == []
 
 
@@ -232,11 +310,16 @@ def test_portfolio_read_failure_in_preflight_on_an_uncovered_position_is_an_inci
     broker = FakeBroker(stop_status=None)
     broker.check = lambda *_a: (_ for _ in ()).throw(SystemExit(4))
     got = outcome(broker)
-    assert (got.code, got.state) == (EXIT_UNPROTECTED, "broker_state_unavailable_position_unprotected")
+    assert (got.code, got.state) == (
+        EXIT_UNPROTECTED,
+        "broker_state_unavailable_position_unprotected",
+    )
 
     covered = FakeBroker()
     covered.check = lambda *_a: (_ for _ in ()).throw(SystemExit(4))
-    assert outcome(covered).code == EXIT_NO_STATE  # verified stop rests: nothing changed, retry later
+    assert (
+        outcome(covered).code == EXIT_NO_STATE
+    )  # verified stop rests: nothing changed, retry later
 
 
 # --- Completion is reconciled holdings, not a filled attempt (ADR 0005, #96) ---
@@ -254,6 +337,7 @@ def test_new_same_day_position_is_not_reported_closed_from_old_exit():
         if command == "orders":
             return []
         raise AssertionError(command)
+
     with pytest.raises(Outcome) as got:
         close_position("AMD", NOW, read=read)
     assert got.value.state != "already_closed" and got.value.code != EXIT_OK
@@ -270,20 +354,30 @@ def test_same_day_reentry_then_close_sells_the_new_lifecycle_under_a_new_intent(
     broker.by_client[CID + "-2"]["status"] = "filled"
     broker.positions = []
     again = outcome(broker)
-    assert (again.code, again.state, again.detail["intent"]) == (EXIT_OK, "close_complete", CID + "-2")
+    assert (again.code, again.state, again.detail["intent"]) == (
+        EXIT_OK,
+        "close_complete",
+        CID + "-2",
+    )
 
 
 def test_live_close_attempt_is_adopted_only_while_the_symbol_is_held():
     held = FakeBroker(stop_status=None, existing={CID: {"id": "c0", "status": "accepted"}})
     assert (outcome(held).code, outcome(held).state) == (EXIT_OK, "already_closing")
-    gone = FakeBroker(held=False, stop_status=None, existing={CID: {"id": "c0", "status": "accepted"}})
+    gone = FakeBroker(
+        held=False, stop_status=None, existing={CID: {"id": "c0", "status": "accepted"}}
+    )
     got = outcome(gone)
     assert (got.code, got.state) == (EXIT_USAGE, "close_resting_without_position")
 
 
 def test_zero_holdings_with_a_live_buy_is_not_complete():
-    broker = FakeBroker(held=False, stop_status=None, buys=["accepted"],
-                        existing={CID: {"id": "close-0", "status": "filled"}})
+    broker = FakeBroker(
+        held=False,
+        stop_status=None,
+        buys=["accepted"],
+        existing={CID: {"id": "close-0", "status": "filled"}},
+    )
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_REFUSED, "position_gone_buy_live")
     assert got.detail["buy_client_order_ids"] == ["en-20260921-AMD-2"] and broker.calls == []
@@ -300,7 +394,10 @@ def test_filled_stop_does_not_prove_the_added_quantity_gone():
 def test_filled_stop_with_a_live_buy_is_not_complete():
     broker = FakeBroker(cancel_to="filled", buys=["new"])
     got = outcome(broker)
-    assert (got.code, got.state) == (EXIT_REFUSED, "position_gone_buy_live") and broker.posted() == []
+    assert (got.code, got.state) == (
+        EXIT_REFUSED,
+        "position_gone_buy_live",
+    ) and broker.posted() == []
 
 
 def test_live_close_from_before_midnight_is_adopted_after_it():
@@ -328,28 +425,42 @@ def test_every_outcome_names_the_intent_and_main_prints_a_rerun_with_it(monkeypa
     assert got.detail["intent"] == CID
 
     def fake(symbol, now, intent=None):
-        raise Outcome(EXIT_UNPROTECTED, "close_failed_position_naked_rerun", symbol=symbol, intent=CID)
+        raise Outcome(
+            EXIT_UNPROTECTED, "close_failed_position_naked_rerun", symbol=symbol, intent=CID
+        )
+
     monkeypatch.setattr(cp, "close_position", fake)
-    monkeypatch.setattr("sys.argv", ["close_position.py", "--symbol", "AMD", "--reason", "cut at -7% per rule"])
+    monkeypatch.setattr(
+        "sys.argv", ["close_position.py", "--symbol", "AMD", "--reason", "cut at -7% per rule"]
+    )
     assert cp.main() == EXIT_UNPROTECTED
     printed = json.loads(capsys.readouterr().out)
     assert printed["intent"] == CID
-    assert printed["rerun"] == ("python3 scripts/close_position.py --symbol AMD --intent " + CID
-                                + " --reason 'cut at -7% per rule'")
+    assert printed["rerun"] == (
+        "python3 scripts/close_position.py --symbol AMD --intent "
+        + CID
+        + " --reason 'cut at -7% per rule'"
+    )
 
 
 def test_malformed_intent_is_a_usage_error(monkeypatch, capsys):
     import scripts.close_position as cp
-    monkeypatch.setattr("sys.argv", ["close_position.py", "--symbol", "AMD", "--intent", "cl-20260921-AMD-r1"])
+
+    monkeypatch.setattr(
+        "sys.argv", ["close_position.py", "--symbol", "AMD", "--intent", "cl-20260921-AMD-r1"]
+    )
     assert cp.main() == EXIT_USAGE
     assert "attempt id" in json.loads(capsys.readouterr().out)["reason"]
 
 
 # ---- version binding (ADR 0011): a close is never restoration --------------------
 
+
 @pytest.mark.parametrize("version", [None, "", "1", "v2"])
 def test_unbound_runner_never_cancels_or_sells(monkeypatch, version):
-    monkeypatch.setenv("STRATEGY_VERSION", version) if version is not None else monkeypatch.delenv("STRATEGY_VERSION")
+    monkeypatch.setenv("STRATEGY_VERSION", version) if version is not None else monkeypatch.delenv(
+        "STRATEGY_VERSION"
+    )
     b = FakeBroker()
     got = outcome(b)
     assert (got.code, got.state) == (EXIT_REFUSED, "version_binding_refused")
@@ -360,11 +471,16 @@ def test_unbound_close_of_an_uncovered_position_is_an_incident(monkeypatch):
     monkeypatch.delenv("STRATEGY_VERSION")
     b = FakeBroker(stop_status="canceled")  # an earlier run canceled and died
     got = outcome(b)
-    assert (got.code, got.state) == (EXIT_UNPROTECTED, "version_binding_refused_position_unprotected")
+    assert (got.code, got.state) == (
+        EXIT_UNPROTECTED,
+        "version_binding_refused_position_unprotected",
+    )
     assert b.calls == []
 
 
 def test_unbound_rerun_still_reports_a_finished_close(monkeypatch):
     monkeypatch.delenv("STRATEGY_VERSION")
-    b = FakeBroker(held=False, stop_status=None, existing={CID: {"id": "close-1", "status": "filled"}})
+    b = FakeBroker(
+        held=False, stop_status=None, existing={CID: {"id": "close-1", "status": "filled"}}
+    )
     assert outcome(b).state == "close_complete"

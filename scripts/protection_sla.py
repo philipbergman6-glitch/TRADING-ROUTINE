@@ -12,12 +12,14 @@ from "nothing is watching". Research 0008 shows GitHub's cron does not meet
 it (first run of the day lands ~5 h after the open); the number is the target
 the deployed scheduler must be measured against, not a description of it.
 """
+
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from risk_engine.market_calendar import SESSION_OPEN as MARKET_OPEN, session_close_time
+from risk_engine.market_calendar import SESSION_OPEN as MARKET_OPEN
+from risk_engine.market_calendar import session_close_time
 
 EXCHANGE_TZ = ZoneInfo("America/New_York")
 SESSION_OPEN = MARKET_OPEN
@@ -40,8 +42,9 @@ def session_window(day: date) -> tuple[datetime, datetime]:
     return open_.astimezone(ZoneInfo("UTC")), close.astimezone(ZoneInfo("UTC"))
 
 
-def staleness_breaches(checks: list[datetime], day: date, now: datetime,
-                       max_delay: timedelta = MAX_DELAY) -> list[dict]:
+def staleness_breaches(
+    checks: list[datetime], day: date, now: datetime, max_delay: timedelta = MAX_DELAY
+) -> list[dict]:
     """Intervals inside `day`'s session (up to `now`) during which the newest
     protection check was older than `max_delay`. `checks` are completion
     times of successful checks, aware, ascending. Each interval is reported
@@ -63,8 +66,13 @@ def staleness_breaches(checks: list[datetime], day: date, now: datetime,
     for c in [c for c in stamps if open_ <= c < end] + [end]:
         start = max(stale_from, cursor)
         if start < c:
-            breaches.append({"from": start.isoformat(), "to": c.isoformat(),
-                             "minutes": int((c - start).total_seconds() // 60)})
+            breaches.append(
+                {
+                    "from": start.isoformat(),
+                    "to": c.isoformat(),
+                    "minutes": int((c - start).total_seconds() // 60),
+                }
+            )
         cursor = c
         stale_from = c + max_delay
     return breaches

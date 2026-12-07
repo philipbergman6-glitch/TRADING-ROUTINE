@@ -42,14 +42,30 @@ SECTOR_ETFS: frozenset[str] = frozenset(
 # Broad US equity index trackers (S&P 500, total market, Nasdaq-100, Dow,
 # Russell, S&P mid/small cap). A repo-maintained list, not a broker lookup:
 # rule 14 says "SPY, QQQ, IWM, DIA, VTI and similar" (#105 decision 4).
-INDEX_TRACKERS: frozenset[str] = frozenset({
-    "SPY", "IVV", "VOO", "SPLG", "RSP",
-    "VTI", "ITOT", "SCHB",
-    "QQQ", "QQQM",
-    "DIA",
-    "IWM", "IWB", "IWV", "VTWO",
-    "MDY", "IJH", "IJR", "VO", "VB",
-})
+INDEX_TRACKERS: frozenset[str] = frozenset(
+    {
+        "SPY",
+        "IVV",
+        "VOO",
+        "SPLG",
+        "RSP",
+        "VTI",
+        "ITOT",
+        "SCHB",
+        "QQQ",
+        "QQQM",
+        "DIA",
+        "IWM",
+        "IWB",
+        "IWV",
+        "VTWO",
+        "MDY",
+        "IJH",
+        "IJR",
+        "VO",
+        "VB",
+    }
+)
 
 # Rule 14 "broad ETF": holding one adds factor exposure, not an idiosyncratic
 # thesis. Every other tradable symbol is a single name; there is no per-symbol

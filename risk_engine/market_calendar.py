@@ -7,6 +7,7 @@ NYSE full-close schedule (observed Saturdays/Sundays shifted). Early closes
 (1:00 p.m. Eastern) cover the sessions after Thanksgiving and Christmas Eve
 when the exchange is open for a shortened day.
 """
+
 from __future__ import annotations
 
 from datetime import date, time, timedelta

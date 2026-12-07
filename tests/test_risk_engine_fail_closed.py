@@ -16,18 +16,26 @@ from risk_engine.versions import V1, StrategyParams
 
 
 def book(**overrides) -> PortfolioState:
-    return PortfolioState(**{"equity": "100000", "cash": "100000", "is_paper": True,
-                             "reservations": (), **overrides})
+    return PortfolioState(
+        **{"equity": "100000", "cash": "100000", "is_paper": True, "reservations": (), **overrides}
+    )
 
 
 # ---- a Boolean is not a number --------------------------------------------------
 # bool subclasses int, so True used to pass as 1 share (graders, RE6 at 8d548a5).
 
+
 @pytest.mark.parametrize("field", ["qty", "price", "stop_price", "trail_percent"])
 @pytest.mark.parametrize("flag", [True, False])
 def test_a_boolean_order_field_is_not_accepted(field, flag):
-    fields = {"symbol": "AAPL", "qty": 1, "side": "buy", "price": 100, "stop_price": 90,
-              field: flag}
+    fields = {
+        "symbol": "AAPL",
+        "qty": 1,
+        "side": "buy",
+        "price": 100,
+        "stop_price": 90,
+        field: flag,
+    }
     with pytest.raises(TypeError, match="bool"):
         OrderProposal(**fields)
 
@@ -56,6 +64,7 @@ def test_a_boolean_reservation_figure_is_not_accepted(field):
 
 
 # ---- an exception inside a check propagates; it is never an approval -----------
+
 
 class Boom(RuntimeError):
     pass
@@ -98,8 +107,13 @@ def test_an_exception_reading_a_limit_is_raised_not_approved():
 @pytest.mark.parametrize("side", ["buy", "sell"])
 def test_an_exception_reading_the_book_is_raised_not_approved(side):
     proposal = replace(buy(), side=side)
-    broken = BrokenBook(equity="100000", cash="100000", is_paper=True, reservations=(),
-                        positions=(Position("AAPL", 10, "1000"),))
+    broken = BrokenBook(
+        equity="100000",
+        cash="100000",
+        is_paper=True,
+        reservations=(),
+        positions=(Position("AAPL", 10, "1000"),),
+    )
     with pytest.raises(Boom):
         validate_order(proposal, broken)
 

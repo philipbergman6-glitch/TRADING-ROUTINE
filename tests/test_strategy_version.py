@@ -35,17 +35,20 @@ def test_v2_approval_selects_v2_params():
     assert b.params is V2 and b.error is None
 
 
-@pytest.mark.parametrize("environ,expected", [
-    ({}, "unset"),                                   # missing: no longer silently v1
-    ({"STRATEGY_VERSION": ""}, "unset"),
-    ({"STRATEGY_VERSION": "V1"}, "malformed"),
-    ({"STRATEGY_VERSION": " v1"}, "malformed"),
-    ({"STRATEGY_VERSION": "1"}, "malformed"),
-    ({"STRATEGY_VERSION": "v1.x"}, "malformed"),
-    ({"STRATEGY_VERSION": "v2"}, "MISMATCH"),
-    ({"STRATEGY_VERSION": "v1.2"}, "MISMATCH"),     # a different rulebook revision
-    ({"STRATEGY_VERSION": "v9"}, "MISMATCH"),
-])
+@pytest.mark.parametrize(
+    "environ,expected",
+    [
+        ({}, "unset"),  # missing: no longer silently v1
+        ({"STRATEGY_VERSION": ""}, "unset"),
+        ({"STRATEGY_VERSION": "V1"}, "malformed"),
+        ({"STRATEGY_VERSION": " v1"}, "malformed"),
+        ({"STRATEGY_VERSION": "1"}, "malformed"),
+        ({"STRATEGY_VERSION": "v1.x"}, "malformed"),
+        ({"STRATEGY_VERSION": "v2"}, "MISMATCH"),
+        ({"STRATEGY_VERSION": "v1.2"}, "MISMATCH"),  # a different rulebook revision
+        ({"STRATEGY_VERSION": "v9"}, "MISMATCH"),
+    ],
+)
 def test_bad_env_is_an_error_but_the_approved_params_survive(environ, expected):
     b = bind(environ, pins=pins(), text=V11_DOC)
     assert expected in b.error and b.approved == "v1.1" and b.params is V1
@@ -73,15 +76,18 @@ def test_unreadable_rulebook_is_an_error_not_a_crash(tmp_path):
     assert "rulebook unreadable" in b.error and b.params is V1
 
 
-@pytest.mark.parametrize("bad,reason", [
-    ({"v1.1": {"sha256": "ab" * 32}}, "active"),
-    ({"active": "v1.1"}, "no pin"),
-    ({"active": "v1.1", "v1.1": {"sha256": "short"}}, "sha256"),
-    ({"active": "v1.1 ", "v1.1 ": {"sha256": "ab" * 32}}, "active"),
-    ({"active": "v7", "v7": {"sha256": "ab" * 32}}, "unknown"),
-    ({"active": "v1", "v1": {"sha256": "ab" * 32, "until": "2026-09-24"}}, "closed"),
-    ([], "object"),
-])
+@pytest.mark.parametrize(
+    "bad,reason",
+    [
+        ({"v1.1": {"sha256": "ab" * 32}}, "active"),
+        ({"active": "v1.1"}, "no pin"),
+        ({"active": "v1.1", "v1.1": {"sha256": "short"}}, "sha256"),
+        ({"active": "v1.1 ", "v1.1 ": {"sha256": "ab" * 32}}, "active"),
+        ({"active": "v7", "v7": {"sha256": "ab" * 32}}, "unknown"),
+        ({"active": "v1", "v1": {"sha256": "ab" * 32, "until": "2026-09-24"}}, "closed"),
+        ([], "object"),
+    ],
+)
 def test_pins_that_cannot_name_an_approved_version_raise(bad, reason):
     with pytest.raises(VersionBindingError, match=reason):
         bind({"STRATEGY_VERSION": "v1"}, pins=bad, text=V11_DOC)
@@ -93,11 +99,19 @@ def test_unreadable_pins_file_raises(tmp_path):
 
 
 def test_repo_pins_approve_the_committed_rulebook():
-    b = bind({"STRATEGY_VERSION": sv.engine_version(json.loads((REPO / "docs/rulebook-pins.json").read_text())["active"])})
+    b = bind(
+        {
+            "STRATEGY_VERSION": sv.engine_version(
+                json.loads((REPO / "docs/rulebook-pins.json").read_text())["active"]
+            )
+        }
+    )
     assert b.error is None
 
 
-@pytest.mark.parametrize("environ,code", [({"STRATEGY_VERSION": "v1"}, 0), ({}, 5), ({"STRATEGY_VERSION": "v2"}, 5)])
+@pytest.mark.parametrize(
+    "environ,code", [({"STRATEGY_VERSION": "v1"}, 0), ({}, 5), ({"STRATEGY_VERSION": "v2"}, 5)]
+)
 def test_cli_exit_codes(monkeypatch, capsys, environ, code):
     monkeypatch.delenv("STRATEGY_VERSION", raising=False)
     for k, v in environ.items():

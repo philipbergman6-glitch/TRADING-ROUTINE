@@ -1,19 +1,20 @@
 """Golden test: build_dashboard_data.py must reproduce committed data.js exactly."""
 
-from datetime import date
-from decimal import Decimal
 import importlib.util
 import os
 import re
 import subprocess
 import sys
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
-    "build_dashboard_data", REPO / "scripts" / "build_dashboard_data.py")
+    "build_dashboard_data", REPO / "scripts" / "build_dashboard_data.py"
+)
 b = importlib.util.module_from_spec(spec)
 sys.modules["build_dashboard_data"] = b
 spec.loader.exec_module(b)
@@ -32,7 +33,8 @@ def test_golden_reproduces_committed_data_js():
     _, _, out = build()
     assert out == b.OUT.read_text(encoding="utf-8"), (
         "regenerated data.js differs from committed docs/dashboard/data.js — "
-        "run scripts/build_dashboard_data.py and commit, or fix the parser")
+        "run scripts/build_dashboard_data.py and commit, or fix the parser"
+    )
 
 
 def test_snapshot_counts_sane():
@@ -44,7 +46,8 @@ def test_snapshot_counts_sane():
 
 def test_hard_fails_on_malformed_portfolio_line():
     text = b.TRADE_LOG.read_text(encoding="utf-8").replace(
-        "**Portfolio:** $105,878.53", "**Portfolio:** broken")
+        "**Portfolio:** $105,878.53", "**Portfolio:** broken"
+    )
     with pytest.raises(b.ParseError):
         b.parse_trade_log(text)
 
@@ -56,7 +59,8 @@ def test_portfolio_line_tolerates_bold_wrapped_values():
     text = (
         "### Oct 15 — EOD Snapshot (Day 123, Thursday)\n"
         "**Portfolio:** **$106,854.43** | **Cash:** **$20,631.91** (19.31%) | "
-        "**Day P&L:** **-$796.54 (-0.74%)** | **Phase P&L:** +$6,854.43 (+6.85%)\n")
+        "**Day P&L:** **-$796.54 (-0.74%)** | **Phase P&L:** +$6,854.43 (+6.85%)\n"
+    )
     snaps = b.parse_trade_log(text)
     assert len(snaps) == 1
     assert snaps[0]["v"] == 106854.43
@@ -74,7 +78,8 @@ def test_phase_day_parsed_and_monotonic():
 
 def test_hard_fails_on_missing_phase_day():
     text = b.TRADE_LOG.read_text(encoding="utf-8").replace(
-        "— EOD Snapshot (Day 66,", "— EOD Snapshot (")
+        "— EOD Snapshot (Day 66,", "— EOD Snapshot ("
+    )
     with pytest.raises(b.ParseError):
         b.parse_trade_log(text)
 
@@ -97,6 +102,7 @@ def test_current_safety_observations_come_from_latest_snapshot():
 # Every point must be measured at the same time of day, or the curve, the
 # day-P&L bars and max drawdown compare unlike things.
 
+
 def test_eq_contains_only_eod_closes():
     snaps, _, _ = build()
     kinds = {s["kind"] for s in snaps}
@@ -114,10 +120,12 @@ def test_midday_entries_are_not_parsed():
     """The log carries Midday Scan/Cut headers; none may reach EQ."""
     text = b.TRADE_LOG.read_text(encoding="utf-8")
     assert re.search(r"^#{2,3} .+ — Midday ", text, re.M), (
-        "fixture drift: TRADE-LOG.md no longer has midday headers to exclude")
+        "fixture drift: TRADE-LOG.md no longer has midday headers to exclude"
+    )
     snaps = b.parse_trade_log(text)
     assert "2026-06-15" not in {s["d"] for s in snaps}, (
-        "Jun 15 Midday Cut is intraday and must not appear on the curve")
+        "Jun 15 Midday Cut is intraday and must not appear on the curve"
+    )
 
 
 def test_hard_fails_on_intraday_snapshot_kind():
@@ -144,8 +152,7 @@ def test_hard_fails_on_orphaned_eq_note():
 
 
 def test_hard_fails_on_missing_week_return():
-    text = b.WEEKLY_REVIEW.read_text(encoding="utf-8").replace(
-        "| Week return |", "| Wk return |")
+    text = b.WEEKLY_REVIEW.read_text(encoding="utf-8").replace("| Week return |", "| Wk return |")
     with pytest.raises(b.ParseError):
         b.parse_weekly_review(text)
 
@@ -153,6 +160,7 @@ def test_hard_fails_on_missing_week_return():
 # ---- benchmark chain integrity ------------------------------------------
 # The S&P series is the scoreboard for "beat the S&P", so it gets the same
 # hard-fail treatment as the equity series.
+
 
 def test_spxc_is_chained_from_logged_closes():
     """Every non-est week's spxc must equal close/prev_close - 1."""
@@ -166,7 +174,7 @@ def test_spxc_is_chained_from_logged_closes():
     chained = [(closes[i] / closes[i - 1] - 1) * 100 for i in range(1, len(closes))]
     got = [w["spxc"] for w in weeks if not w["est"]]
     assert len(got) == len(chained) > 0
-    for g, c in zip(got, chained):
+    for g, c in zip(got, chained, strict=True):
         assert abs(g - c) < 0.005, f"spxc {g} is not the chained value {c}"
 
 
@@ -174,15 +182,21 @@ def test_known_chain_breaks_are_exactly_the_ones_present():
     """Guards both directions: no undocumented break, no stale grandfather."""
     weeks = b.parse_weekly_review(b.WEEKLY_REVIEW.read_text(encoding="utf-8"))
     assert len(weeks) >= 9
-    assert set(b.KNOWN_SPX_CHAIN_BREAKS) == {"2026-07-24", "2026-07-31", "2026-08-07",
-                                            "2026-08-21", "2026-08-28"}
+    assert set(b.KNOWN_SPX_CHAIN_BREAKS) == {
+        "2026-07-24",
+        "2026-07-31",
+        "2026-08-07",
+        "2026-08-21",
+        "2026-08-28",
+    }
 
 
 def test_hard_fails_on_new_chain_break():
     """Restating a week's starting level must break the build, not pass quietly."""
     text = b.WEEKLY_REVIEW.read_text(encoding="utf-8").replace(
         "| S&P 500 week | +1.71% (7,357.49 Jun 26 → 7,483.24 Jul 2; Jul 3 holiday) |",
-        "| S&P 500 week | +1.71% (7,300.00 Jun 26 → 7,424.83 Jul 2; Jul 3 holiday) |")
+        "| S&P 500 week | +1.71% (7,300.00 Jun 26 → 7,424.83 Jul 2; Jul 3 holiday) |",
+    )
     with pytest.raises(b.ParseError, match="chain break"):
         b.parse_weekly_review(text)
 
@@ -190,7 +204,8 @@ def test_hard_fails_on_new_chain_break():
 def test_hard_fails_when_percent_contradicts_levels():
     text = b.WEEKLY_REVIEW.read_text(encoding="utf-8").replace(
         "| S&P 500 week | -1.91% (7,500.58 Jun 18 → 7,357.49 Jun 26; Jun 19 holiday) |",
-        "| S&P 500 week | +9.99% (7,500.58 Jun 18 → 7,357.49 Jun 26; Jun 19 holiday) |")
+        "| S&P 500 week | +9.99% (7,500.58 Jun 18 → 7,357.49 Jun 26; Jun 19 holiday) |",
+    )
     with pytest.raises(b.ParseError, match="levels imply"):
         b.parse_weekly_review(text)
 
@@ -200,39 +215,67 @@ def test_hard_fails_on_repaired_but_still_grandfathered_break():
     # A real repair fixes the start level AND the percent it implies.
     text = b.WEEKLY_REVIEW.read_text(encoding="utf-8").replace(
         "| S&P 500 week | -0.33% (7,441.68 Jul 17 → 7,417.10 Jul 24",
-        "| S&P 500 week | -0.78% (7,475.69 Jul 17 → 7,417.10 Jul 24")
+        "| S&P 500 week | -0.78% (7,475.69 Jul 17 → 7,417.10 Jul 24",
+    )
     with pytest.raises(b.ParseError, match="no longer present"):
         b.parse_weekly_review(text)
 
 
 # ---- paper-only guard ----------------------------------------------------
 
+
 def test_alpaca_wrapper_refuses_live_endpoint():
     """Runs keyless: the guard must fire before credentials are even checked."""
-    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/tmp"),
-           "ALPACA_ENDPOINT": "https://api.alpaca.markets/v2"}
-    r = subprocess.run(["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
-                       capture_output=True, text=True, env=env, cwd=REPO)
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": os.environ.get("HOME", "/tmp"),
+        "ALPACA_ENDPOINT": "https://api.alpaca.markets/v2",
+    }
+    r = subprocess.run(
+        ["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=REPO,
+    )
     assert r.returncode == 4, f"expected refusal, got {r.returncode}: {r.stdout}{r.stderr}"
     assert "REFUSING" in r.stderr
 
 
 def test_alpaca_wrapper_refuses_live_even_with_old_override():
     """The override must be reachable — but only when deliberately set."""
-    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/tmp"),
-           "ALPACA_ENDPOINT": "https://api.alpaca.markets/v2",
-           "ALPACA_ALLOW_LIVE": "1", "ALPACA_API_KEY": "x", "ALPACA_SECRET_KEY": "y"}
-    r = subprocess.run(["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
-                       capture_output=True, text=True, env=env, cwd=REPO)
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": os.environ.get("HOME", "/tmp"),
+        "ALPACA_ENDPOINT": "https://api.alpaca.markets/v2",
+        "ALPACA_ALLOW_LIVE": "1",
+        "ALPACA_API_KEY": "x",
+        "ALPACA_SECRET_KEY": "y",
+    }
+    r = subprocess.run(
+        ["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=REPO,
+    )
     assert r.returncode == 4 and "REFUSING" in r.stderr
 
 
 def test_env_file_does_not_override_process_env():
     """A stale .env must never clobber a deliberately exported variable."""
-    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/tmp"),
-           "ALPACA_ENDPOINT": "https://api.alpaca.markets/v2"}
-    r = subprocess.run(["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
-                       capture_output=True, text=True, env=env, cwd=REPO)
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": os.environ.get("HOME", "/tmp"),
+        "ALPACA_ENDPOINT": "https://api.alpaca.markets/v2",
+    }
+    r = subprocess.run(
+        ["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=REPO,
+    )
     assert "api.alpaca.markets" in r.stderr and "paper-api" not in r.stderr
 
 
@@ -241,17 +284,56 @@ def test_env_file_does_not_override_process_env():
 
 # --- trade blotter: generated from memory/BLOTTER.json, never curated ---
 
+
 def _blotter():
-    return {"round_trips": [
-        {"symbol": "XLI", "entered": "2026-06-29T13:37:00+00:00", "exited": "2026-09-14T15:00:00+00:00",
-         "qty": "116", "avg_in": "182.16", "avg_out": "168.5793", "pnl": "-1575.36", "pnl_pct": "-7.46"},
-        {"symbol": "AMD", "entered": "2026-04-28T13:30:00+00:00", "exited": "2026-05-06T14:00:00+00:00",
-         "qty": "62", "avg_in": "314.9676", "avg_out": "408.9271", "pnl": "5825.49", "pnl_pct": "29.83"},
-        {"symbol": "F", "entered": "2026-09-10T13:30:00+00:00", "exited": "2026-09-10T13:31:00+00:00",
-         "qty": "1", "avg_in": "10", "avg_out": "10", "pnl": "0", "pnl_pct": "0"}],
+    return {
+        "round_trips": [
+            {
+                "symbol": "XLI",
+                "entered": "2026-06-29T13:37:00+00:00",
+                "exited": "2026-09-14T15:00:00+00:00",
+                "qty": "116",
+                "avg_in": "182.16",
+                "avg_out": "168.5793",
+                "pnl": "-1575.36",
+                "pnl_pct": "-7.46",
+            },
+            {
+                "symbol": "AMD",
+                "entered": "2026-04-28T13:30:00+00:00",
+                "exited": "2026-05-06T14:00:00+00:00",
+                "qty": "62",
+                "avg_in": "314.9676",
+                "avg_out": "408.9271",
+                "pnl": "5825.49",
+                "pnl_pct": "29.83",
+            },
+            {
+                "symbol": "F",
+                "entered": "2026-09-10T13:30:00+00:00",
+                "exited": "2026-09-10T13:31:00+00:00",
+                "qty": "1",
+                "avg_in": "10",
+                "avg_out": "10",
+                "pnl": "0",
+                "pnl_pct": "0",
+            },
+        ],
         "open_lots": [
-        {"symbol": "XLP", "entered": "2026-06-30T13:40:00+00:00", "qty": "250", "avg_in": "83.76"},
-        {"symbol": "PSX", "entered": "2026-10-02T13:40:00+00:00", "qty": "57", "avg_in": "264.20"}]}
+            {
+                "symbol": "XLP",
+                "entered": "2026-06-30T13:40:00+00:00",
+                "qty": "250",
+                "avg_in": "83.76",
+            },
+            {
+                "symbol": "PSX",
+                "entered": "2026-10-02T13:40:00+00:00",
+                "qty": "57",
+                "avg_in": "264.20",
+            },
+        ],
+    }
 
 
 def _book(*symbols):
@@ -262,9 +344,19 @@ def test_trades_open_lots_first_then_newest_exit_first():
     rows = b.build_trades(_blotter(), _book("PSX", "XLP"), "2026-10-14")
     assert [r["s"] for r in rows] == ["PSX", "XLP", "XLI", "AMD"]
     assert rows[0]["open"] == 1 and rows[0]["days"] == 12 and rows[0]["pl"] is None
-    assert rows[2] == {"d": "2026-06-29", "s": "XLI", "sec": "etf", "lbl": "INDUSTRIALS ETF",
-                       "q": 116, "in": "182.16", "out": "2026-09-14 · 168.58", "days": 77,
-                       "pl": {"v": "−1,575.36", "up": 0}, "plp": "−7.46", "open": 0}
+    assert rows[2] == {
+        "d": "2026-06-29",
+        "s": "XLI",
+        "sec": "etf",
+        "lbl": "INDUSTRIALS ETF",
+        "q": 116,
+        "in": "182.16",
+        "out": "2026-09-14 · 168.58",
+        "days": 77,
+        "pl": {"v": "−1,575.36", "up": 0},
+        "plp": "−7.46",
+        "open": 0,
+    }
     assert rows[3]["pl"] == {"v": "+5,825.49", "up": 1} and rows[3]["sec"] == "tech"
 
 
@@ -312,7 +404,8 @@ def test_editorial_header_is_substituted_not_hardcoded():
     """A hardcoded date in the template is how the header drifted stale before."""
     assert "__ANALYSIS_ASOF__" in b.STATIC_TAIL, (
         "editorial header must use the placeholder so ANALYSIS_ASOF stays the "
-        "single source of truth")
+        "single source of truth"
+    )
     _, _, out = build()
     assert "__ANALYSIS_ASOF__" not in out
     assert f"Commentary as of {b.ANALYSIS_ASOF}" in out
@@ -322,29 +415,60 @@ def test_no_stale_2026_07_28_stamp_survives_anywhere():
     """Regression guard for the specific drift this fixed: the module docstring
     claimed 2026-07-28 while the editorial block said 2026-08-11."""
     source = (REPO / "scripts" / "build_dashboard_data.py").read_text(encoding="utf-8")
-    stale = [ln for ln in source.splitlines()
-             if "2026-07-28" in ln and "analysis" in ln.lower()]
+    stale = [ln for ln in source.splitlines() if "2026-07-28" in ln and "analysis" in ln.lower()]
     assert not stale, f"stale analysis stamp still present: {stale}"
 
 
 # --- run records (ADR 0012): reconciled provenance, kept apart from curation ---
 
+
 def run_lines(run, start_at, finish_at=None, routine="midday", **finish_fields):
     from scripts.state_store import validate
-    start = {"id": f"{run}-s", "kind": "run", "at": start_at, "writer": run, "schema": 1,
-             "op": "start", "run": run, "routine": routine, "trigger": "cloud",
-             "code_sha": "1234567" + "0" * 33, "code_subject": "x", "code_dirty": False,
-             "rulebook_version": "v1.1", "rulebook_sha256": "a" * 64, "rulebook_pinned": True,
-             "command_file": f"routines/{routine}.md", "command_sha256": "b" * 64,
-             "model_id": "claude-opus-5", "model_source": "self-reported", "host_ref": None}
+
+    start = {
+        "id": f"{run}-s",
+        "kind": "run",
+        "at": start_at,
+        "writer": run,
+        "schema": 1,
+        "op": "start",
+        "run": run,
+        "routine": routine,
+        "trigger": "cloud",
+        "code_sha": "1234567" + "0" * 33,
+        "code_subject": "x",
+        "code_dirty": False,
+        "rulebook_version": "v1.1",
+        "rulebook_sha256": "a" * 64,
+        "rulebook_pinned": True,
+        "command_file": f"routines/{routine}.md",
+        "command_sha256": "b" * 64,
+        "model_id": "claude-opus-5",
+        "model_source": "self-reported",
+        "host_ref": None,
+    }
     lines = [validate(start)]
     if finish_at:
         fields = {"actions": [], "refusals": [], "incidents": [], "intents": [], **finish_fields}
         from scripts.run_record import outcome_of
-        lines.append(validate({"id": f"{run}-f", "kind": "run", "at": finish_at, "writer": run,
-                               "schema": 1, "op": "finish", "run": run,
-                               "outcome": outcome_of(**{k: fields[k] for k in ("actions", "refusals", "incidents")}),
-                               **fields}))
+
+        lines.append(
+            validate(
+                {
+                    "id": f"{run}-f",
+                    "kind": "run",
+                    "at": finish_at,
+                    "writer": run,
+                    "schema": 1,
+                    "op": "finish",
+                    "run": run,
+                    "outcome": outcome_of(
+                        **{k: fields[k] for k in ("actions", "refusals", "incidents")}
+                    ),
+                    **fields,
+                }
+            )
+        )
     return lines
 
 
@@ -361,16 +485,27 @@ def test_no_run_records_yet_means_every_run_is_unprovenanced():
 def test_runs_are_shown_only_before_the_latest_eod_log_date():
     """A run recorded after the latest EOD log cannot make data.js stale: the
     monitor's GITHUB_TOKEN pushes never retrigger dashboard.yml."""
-    events = (run_lines(RUN_A, "2026-10-07T17:00:00+00:00", "2026-10-07T17:05:00+00:00",
-                        actions=["tighten MU 7%"])
-              + run_lines(RUN_B, "2026-10-08T17:00:00+00:00")
-              + run_lines(RUN_C, "2026-10-09T17:00:00+00:00", "2026-10-09T17:04:00+00:00"))
+    events = (
+        run_lines(
+            RUN_A,
+            "2026-10-07T17:00:00+00:00",
+            "2026-10-07T17:05:00+00:00",
+            actions=["tighten MU 7%"],
+        )
+        + run_lines(RUN_B, "2026-10-08T17:00:00+00:00")
+        + run_lines(RUN_C, "2026-10-09T17:00:00+00:00", "2026-10-09T17:04:00+00:00")
+    )
     runs = b.summarize_runs(events, "2026-10-09")
     assert runs["since"] == "2026-10-07" and runs["through"] == "2026-10-08"
     assert runs["total"] == 2 and runs["unfinished"] == 1
     newest, oldest = runs["recent"]
     assert (newest["run"], newest["o"]) == (RUN_B, "unfinished")
-    assert (oldest["run"], oldest["o"], oldest["sha"], oldest["m"]) == (RUN_A, "actions", "1234567", "claude-opus-5")
+    assert (oldest["run"], oldest["o"], oldest["sha"], oldest["m"]) == (
+        RUN_A,
+        "actions",
+        "1234567",
+        "claude-opus-5",
+    )
 
 
 def test_a_finish_after_the_cutoff_leaves_its_run_unfinished_until_the_next_build():
@@ -398,13 +533,23 @@ def test_run_records_are_emitted_apart_from_the_curated_sections():
 
 def test_a_bolded_stop_level_parses():
     # EOD 2026-10-12 bolded the XLE stop; the parser must read the level, not the markup.
-    row = ("XLE", "311", "$63.9218", "$66.02", "+1.44%", "+$652.55 (+3.28%)",
-           "**$59.778** (10% trail GTC, hwm **$66.42**)")
-    book = b.build_book({"kind": "EOD Snapshot", "d": "2026-10-12", "v": 106269.74, "positions": [row]})
+    row = (
+        "XLE",
+        "311",
+        "$63.9218",
+        "$66.02",
+        "+1.44%",
+        "+$652.55 (+3.28%)",
+        "**$59.778** (10% trail GTC, hwm **$66.42**)",
+    )
+    book = b.build_book(
+        {"kind": "EOD Snapshot", "d": "2026-10-12", "v": 106269.74, "positions": [row]}
+    )
     assert book[0]["stop"] == "59.778" and book[0]["protection"] == "trailing"
 
 
 # ---- research 0006 headline: computed from broker records (#270) -----------
+
 
 def test_research_0006_figures_are_computed_not_typed():
     # The 09/19 feed line once carried "+3.28% vs SPY +7.04%" as a literal.
@@ -417,6 +562,7 @@ def test_research_0006_figures_are_computed_not_typed():
 
 def test_research_0006_figures_must_cover_its_window():
     from datetime import date
+
     from scripts import performance
 
     p = performance.compute(performance.load_records(), date(2026, 9, 17))
@@ -426,8 +572,11 @@ def test_research_0006_figures_must_cover_its_window():
 
 # ---- EQ: broker records first, log only after them (#270) -----------------
 
+
 def eq_rows(out):
-    return re.findall(r'^\{d:"([\d-]+)",n:(\d+),v:([\d.]+),cash:[\d.]+,dp:[-\d.]+,src:"(\w+)"', out, re.M)
+    return re.findall(
+        r'^\{d:"([\d-]+)",n:(\d+),v:([\d.]+),cash:[\d.]+,dp:[-\d.]+,src:"(\w+)"', out, re.M
+    )
 
 
 def test_eq_plots_broker_equity_for_every_recorded_session():
@@ -452,16 +601,22 @@ def test_log_snapshots_after_the_broker_records_are_tagged_log():
 
     full = performance.load_records()
     cut = date(2026, 11, 27)
-    records = performance.Records({d: v for d, v in full.equity.items() if d <= cut},
-                                  {d: v for d, v in full.spy.items() if d <= cut},
-                                  {d: v for d, v in full.spy_raw.items() if d <= cut},
-                                  full.fills, full.flows, date(2026, 11, 28))
+    records = performance.Records(
+        {d: v for d, v in full.equity.items() if d <= cut},
+        {d: v for d, v in full.spy.items() if d <= cut},
+        {d: v for d, v in full.spy_raw.items() if d <= cut},
+        full.fills,
+        full.flows,
+        date(2026, 11, 28),
+    )
     snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
     rows, latest = b.build_equity(snaps, records)
     assert latest.end == cut and rows[-1]["src"] == "log"
     later = [r for r in rows if r["src"] == "log"]
     assert [r["d"] for r in later] == [s["d"] for s in snaps if s["d"] > "2026-11-27"]
-    assert all(r["n"] == sessions_between(date(2026, 4, 27), date.fromisoformat(r["d"])) for r in later)
+    assert all(
+        r["n"] == sessions_between(date(2026, 4, 27), date.fromisoformat(r["d"])) for r in later
+    )
 
 
 def test_dashboard_names_each_source_instead_of_one_unverified_badge():

@@ -20,20 +20,27 @@ composition waiver: the caller's, or, when the gate runs inside alpaca.sh and
 sees only the body, the one its entry intent was recorded with in the state
 store (scripts/submit_entry.py --composition-waiver).
 """
+
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from risk_engine import (OrderProposal, Rule, Side, validate_order, validate_stop_change, validate_stop_placement,
-                         validate_stop_renewal)
+from risk_engine import (
+    OrderProposal,
+    Rule,
+    Side,
+    validate_order,
+    validate_stop_change,
+    validate_stop_placement,
+    validate_stop_renewal,
+)
 from risk_engine.engine import is_renewal_level
 from risk_engine.models import to_money
 from scripts.refusal_inputs import record_refusal
@@ -46,8 +53,8 @@ def require(condition, message):
         raise ValueError(message)
 
 
-REPLACE_PREFIX = "rs-"   # replacement of a canceled stop: client_order_id = rs-<old broker id>
-RESTORE_PREFIX = "rr-"   # re-placement of the canceled stop's exact level after a failed replacement
+REPLACE_PREFIX = "rs-"  # replacement of a canceled stop: client_order_id = rs-<old broker id>
+RESTORE_PREFIX = "rr-"  # re-placement of the canceled stop's exact level after a failed replacement
 RECENT_CANCEL_WINDOW = timedelta(minutes=15)
 # A buy's quote age is measured on the host clock against the broker's stamp.
 # A fresh quote on a busy symbol is stamped within milliseconds of the broker's
@@ -65,9 +72,13 @@ def _require_order_rows(rows, label):
     for; it is malformed, not evidence of absence."""
     require(isinstance(rows, list) and len(rows) < 500, f"{label} snapshot incomplete")
     for row in rows:
-        require(isinstance(row, dict) and isinstance(row.get("symbol"), str) and row["symbol"]
-                and row.get("side") in ("buy", "sell"),
-                f"{label} snapshot has a malformed row (no symbol or side): {row!r}")
+        require(
+            isinstance(row, dict)
+            and isinstance(row.get("symbol"), str)
+            and row["symbol"]
+            and row.get("side") in ("buy", "sell"),
+            f"{label} snapshot has a malformed row (no symbol or side): {row!r}",
+        )
     return rows
 
 
@@ -85,57 +96,87 @@ def _check_stop_floor(body, symbol, level, price, read, now, params):
     floor is a new placement; both get the 3% minimum.
     """
     opens = _require_order_rows(read("orders", "open"), "open-order")
-    live = [o for o in opens if o.get("symbol") == symbol and o.get("side") == "sell"
-            and (o.get("type") in _STOP_TYPES or o.get("stop_price") is not None)]
+    live = [
+        o
+        for o in opens
+        if o.get("symbol") == symbol
+        and o.get("side") == "sell"
+        and (o.get("type") in _STOP_TYPES or o.get("stop_price") is not None)
+    ]
     cid = str(body.get("client_order_id", ""))
     if cid.startswith((REPLACE_PREFIX, RESTORE_PREFIX)):
-        old_id = cid[len(REPLACE_PREFIX):]
+        old_id = cid[len(REPLACE_PREFIX) :]
         old = read("order-info", old_id)
-        require(isinstance(old, dict) and old.get("id") == old_id and old.get("symbol") == symbol
-                and old.get("side") == "sell" and old.get("type") in _STOP_TYPES,
-                "client_order_id does not name this symbol's protective stop")
+        require(
+            isinstance(old, dict)
+            and old.get("id") == old_id
+            and old.get("symbol") == symbol
+            and old.get("side") == "sell"
+            and old.get("type") in _STOP_TYPES,
+            "client_order_id does not name this symbol's protective stop",
+        )
         require(old.get("status") == "canceled", "replaced stop must be confirmed canceled first")
         require(not live, "another protective stop is still resting; reconcile before replacing")
         floor = to_money(old.get("stop_price"), "replaced stop_price")
         if cid.startswith(RESTORE_PREFIX):
             # Restoring the exact prior level is not a stop change; the 3%
             # distance rule would otherwise leave the position naked.
-            require(body.get("type") == "stop" and level == floor,
-                    "restore must be a fixed stop at the canceled stop's exact level")
+            require(
+                body.get("type") == "stop" and level == floor,
+                "restore must be a fixed stop at the canceled stop's exact level",
+            )
             return
         floors = [floor]
     else:
         start = (now - RECENT_CANCEL_WINDOW).strftime("%Y-%m-%dT%H:%M:%SZ")
         closed = _require_order_rows(read("orders", "closed", start), "recent closed-order")
-        recent = [o for o in closed if o.get("symbol") == symbol and o.get("side") == "sell"
-                  and o.get("type") in _STOP_TYPES and o.get("status") == "canceled"]
+        recent = [
+            o
+            for o in closed
+            if o.get("symbol") == symbol
+            and o.get("side") == "sell"
+            and o.get("type") in _STOP_TYPES
+            and o.get("status") == "canceled"
+        ]
         floors = [o.get("stop_price") for o in live + recent]
-        require(all(f is not None for f in floors), "protective stop without stop_price; cannot verify floor")
+        require(
+            all(f is not None for f in floors),
+            "protective stop without stop_price; cannot verify floor",
+        )
     if not floors:
         result = validate_stop_placement(level, price, params)
         require(result.approved, "; ".join(result.reasons()))
     renewal = body.get("type") == "stop" and all(is_renewal_level(f, level) for f in floors)
     for floor in floors:
-        result = (validate_stop_renewal if renewal else validate_stop_change)(floor, level, price, params)
+        result = (validate_stop_renewal if renewal else validate_stop_change)(
+            floor, level, price, params
+        )
         require(result.approved, "; ".join(result.reasons()))
 
 
 def is_restoration(command, body) -> bool:
     """Shape of the one mutation an unbound runner may send (ADR 0011). The floor
     check proves the rest: the named stop is canceled and nothing protective rests."""
-    return (command == "order" and body.get("side") == "sell" and body.get("type") in _STOP_TYPES
-            and str(body.get("client_order_id", "")).startswith((REPLACE_PREFIX, RESTORE_PREFIX)))
+    return (
+        command == "order"
+        and body.get("side") == "sell"
+        and body.get("type") in _STOP_TYPES
+        and str(body.get("client_order_id", "")).startswith((REPLACE_PREFIX, RESTORE_PREFIX))
+    )
 
 
 def _store_reservations(body):
     """The store's reservations minus this attempt's own intent (it is recorded
     before its POST). An unreachable store is a refusal, not a guess."""
     from scripts.coordinator import intent_of_attempt  # noqa: E402  (local: avoids a cycle)
+
     cid = str(body.get("client_order_id") or "")
     try:
         return buy_reservations(exclude=intent_of_attempt(cid) if cid else None)
     except SystemExit:
-        raise ValueError("state store unreachable; buys are refused without its reservations") from None
+        raise ValueError(
+            "state store unreachable; buys are refused without its reservations"
+        ) from None
 
 
 def _store_waiver(body):
@@ -143,17 +184,32 @@ def _store_waiver(body):
     when it carries none. An unreachable store is a refusal, not a guess."""
     from scripts.coordinator import intent_of_attempt, open_store, recorded_waiver  # noqa: E402  (local: avoids a cycle)
     from scripts.state_store import StoreUnavailable  # noqa: E402
+
     cid = str(body.get("client_order_id") or "")
     if not cid:
         return None
     try:
         return recorded_waiver(open_store(), intent_of_attempt(cid))
     except StoreUnavailable as exc:
-        raise ValueError(f"state store unreachable; cannot read the composition waiver: {exc}") from None
+        raise ValueError(
+            f"state store unreachable; cannot read the composition waiver: {exc}"
+        ) from None
 
 
-def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=None, params=None, binding=None,
-                      reservations=None, composition_waiver=None, sectors=None, seen=None):
+def validate_mutation(
+    command,
+    argument,
+    *,
+    read=adapter,
+    portfolio=None,
+    now=None,
+    params=None,
+    binding=None,
+    reservations=None,
+    composition_waiver=None,
+    sectors=None,
+    seen=None,
+):
     """Raise on unsafe/unsupported input; injectable reads keep tests offline.
     Returns the validated OrderProposal (None for cancel). `reservations` and
     `composition_waiver` are the coordinator's; without reservations a buy reads
@@ -171,8 +227,18 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
     if command == "order":
         body = json.loads(argument, parse_float=str)
         require(isinstance(body, dict), "order body must be an object")
-        allowed = {"symbol", "qty", "side", "type", "time_in_force", "order_class",
-                   "stop_loss", "stop_price", "trail_percent", "client_order_id"}
+        allowed = {
+            "symbol",
+            "qty",
+            "side",
+            "type",
+            "time_in_force",
+            "order_class",
+            "stop_loss",
+            "stop_price",
+            "trail_percent",
+            "client_order_id",
+        }
         require(not set(body) - allowed, "unsupported order fields")
         require(not binding.error or is_restoration(command, body), unbound)
         symbol = body.get("symbol", "")
@@ -180,17 +246,25 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
         require(re.fullmatch(r"[A-Za-z0-9-]+", argument) is not None, "invalid order id")
         body = read("order-info", argument)
         require(isinstance(body, dict) and body.get("id") == argument, "order identity mismatch")
-        require(body.get("status") in ("new", "accepted", "held", "pending_new", "partially_filled"),
-                "order is not cancelable; reconcile broker state")
+        require(
+            body.get("status") in ("new", "accepted", "held", "pending_new", "partially_filled"),
+            "order is not cancelable; reconcile broker state",
+        )
         symbol = body.get("symbol", "")
     else:
         body = {}
         symbol = argument
-    require(isinstance(symbol, str) and re.fullmatch(r"[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)?", symbol),
-            "invalid equity symbol")
+    require(
+        isinstance(symbol, str) and re.fullmatch(r"[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)?", symbol),
+        "invalid equity symbol",
+    )
     asset = read("asset", symbol)
-    require(isinstance(asset, dict) and asset.get("symbol") == symbol
-            and asset.get("class") == "us_equity", "broker asset must be a US equity")
+    require(
+        isinstance(asset, dict)
+        and asset.get("symbol") == symbol
+        and asset.get("class") == "us_equity",
+        "broker asset must be a US equity",
+    )
 
     params = params or binding.params
     if seen is not None:
@@ -201,7 +275,9 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
         if reservations is None:
             buying = command == "order" and body.get("side") == "buy"
             reservations = (lambda: _store_reservations(body)) if buying else ()
-        portfolio = read_portfolio(now or datetime.now(timezone.utc), None, params, reservations=reservations)
+        portfolio = read_portfolio(
+            now or datetime.now(timezone.utc), None, params, reservations=reservations
+        )
     state = portfolio
     if seen is not None:
         seen["portfolio"] = state
@@ -214,22 +290,33 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
     if command == "close":
         held = state.position_for(symbol)
         require(held is not None and held.qty > 0, "no long position to close")
-        proposal = OrderProposal(symbol=symbol, qty=held.qty, side="sell",
-                                 price=held.market_value / held.qty)
+        proposal = OrderProposal(
+            symbol=symbol, qty=held.qty, side="sell", price=held.market_value / held.qty
+        )
     else:
         require(body.get("time_in_force") == "gtc", "execution requires GTC protection/orders")
         side = Side(body.get("side"))
         if side is Side.BUY:
-            require(asset.get("tradable") is True and asset.get("status") == "active",
-                    "asset is not active and tradable")
-            require(body.get("type") == "market" and body.get("order_class") == "oto",
-                    "buy must be a market OTO with a fixed protective leg")
+            require(
+                asset.get("tradable") is True and asset.get("status") == "active",
+                "asset is not active and tradable",
+            )
+            require(
+                body.get("type") == "market" and body.get("order_class") == "oto",
+                "buy must be a market OTO with a fixed protective leg",
+            )
             stop = body.get("stop_loss")
-            require(isinstance(stop, dict) and set(stop) == {"stop_price"}, "fixed stop_loss required")
-            require(not (set(body) & {"stop_price", "trail_percent"}), "ambiguous protection fields")
+            require(
+                isinstance(stop, dict) and set(stop) == {"stop_price"}, "fixed stop_loss required"
+            )
+            require(
+                not (set(body) & {"stop_price", "trail_percent"}), "ambiguous protection fields"
+            )
             opens = _require_order_rows(read("orders", "open"), "open-order")
-            require(not any(o.get("side") == "buy" for o in opens),
-                    "pending buy exists; wait for reconciliation before adding risk")
+            require(
+                not any(o.get("side") == "buy" for o in opens),
+                "pending buy exists; wait for reconciliation before adding risk",
+            )
             payload = read("quote", symbol)
             quote = payload.get("quote", {}) if isinstance(payload, dict) else {}
             stamped = datetime.fromisoformat(str(quote.get("t", "")).replace("Z", "+00:00"))
@@ -238,19 +325,28 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             if seen is not None:
                 seen["now"] = clock
             age = clock - stamped
-            require(age >= -QUOTE_CLOCK_SKEW,
-                    f"quote stamped {-age.total_seconds():.3f}s ahead of the host clock "
-                    f"(allowed skew {QUOTE_CLOCK_SKEW.total_seconds():.0f}s); check the host clock")
+            require(
+                age >= -QUOTE_CLOCK_SKEW,
+                f"quote stamped {-age.total_seconds():.3f}s ahead of the host clock "
+                f"(allowed skew {QUOTE_CLOCK_SKEW.total_seconds():.0f}s); check the host clock",
+            )
             require(age <= QUOTE_MAX_AGE, "quote must be no more than 60 seconds old")
             price = to_money(quote.get("ap"), "ask")
-            proposal = OrderProposal(symbol=symbol, qty=body.get("qty"), side=side,
-                                     price=price, stop_price=stop["stop_price"],
-                                     sector=(load_sectors() if sectors is None else sectors).get(symbol))
+            proposal = OrderProposal(
+                symbol=symbol,
+                qty=body.get("qty"),
+                side=side,
+                price=price,
+                stop_price=stop["stop_price"],
+                sector=(load_sectors() if sectors is None else sectors).get(symbol),
+            )
             if seen is not None:
                 seen["sector"] = proposal.sector
         else:
             require(body.get("order_class", "simple") == "simple", "unsupported sell order class")
-            require(body.get("type") in ("market", "stop", "trailing_stop"), "unsupported sell type")
+            require(
+                body.get("type") in ("market", "stop", "trailing_stop"), "unsupported sell type"
+            )
             require("stop_loss" not in body, "sell must not contain stop_loss")
             held = state.position_for(symbol)
             require(held is not None and held.qty > 0, "no long position to protect/sell")
@@ -263,11 +359,15 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             elif body["type"] == "trailing_stop":
                 require("stop_price" not in body, "ambiguous stop fields")
                 trail = to_money(body.get("trail_percent"), "trail_percent")
-                require(params.min_stop_distance_pct <= trail <= params.base_trail_pct,
-                        f"protective trail must be {params.min_stop_distance_pct}–{params.base_trail_pct}%")
+                require(
+                    params.min_stop_distance_pct <= trail <= params.base_trail_pct,
+                    f"protective trail must be {params.min_stop_distance_pct}–{params.base_trail_pct}%",
+                )
                 level = price * (1 - trail / 100)
             else:
-                require(not (set(body) & {"stop_price", "trail_percent"}), "market sell has stop fields")
+                require(
+                    not (set(body) & {"stop_price", "trail_percent"}), "market sell has stop fields"
+                )
                 level = None
             if level is not None:
                 clock = now or datetime.now(timezone.utc)
@@ -283,8 +383,11 @@ def validate_mutation(command, argument, *, read=adapter, portfolio=None, now=No
             result = validate_order(proposal, state, params, composition_waiver=waiver)
     require(result.approved, "; ".join(result.reasons()))
     if binding.error:
-        print(f"VERSION BINDING EXCEPTION: protective-stop restoration {body['client_order_id']} validated under "
-              f"approved {binding.approved} while {binding.error}", file=sys.stderr)
+        print(
+            f"VERSION BINDING EXCEPTION: protective-stop restoration {body['client_order_id']} validated under "
+            f"approved {binding.approved} while {binding.error}",
+            file=sys.stderr,
+        )
     return proposal
 
 
@@ -293,6 +396,7 @@ def _recording(read, log):
         result = read(*args)
         log.append((args, result))
         return result
+
     return recorded
 
 
@@ -308,7 +412,11 @@ def as_refusal(exc: Exception) -> Exception:
     """A refusal stands; any other exception inside a check becomes CheckFailed.
     Shared with refusal_inputs.replay, so a crash the recorded inputs cause
     replays to the same refusal."""
-    return exc if isinstance(exc, REFUSALS) else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")
+    return (
+        exc
+        if isinstance(exc, REFUSALS)
+        else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")
+    )
 
 
 def checked_mutation(command, argument, **kwargs):
@@ -327,7 +435,10 @@ def checked_mutation(command, argument, **kwargs):
             try:
                 _record(command, argument, seen, refusal)
             except Exception as failed:  # noqa: BLE001 — the refusal must stand unchanged
-                print(f"REFUSAL INPUTS NOT RECORDED: {type(failed).__name__}: {failed}", file=sys.stderr)
+                print(
+                    f"REFUSAL INPUTS NOT RECORDED: {type(failed).__name__}: {failed}",
+                    file=sys.stderr,
+                )
         if refusal is exc:
             raise
         raise refusal from exc
@@ -338,10 +449,18 @@ def _record(command, argument, seen, exc):
         body = json.loads(argument, parse_float=str) if command == "order" else argument
     except ValueError:
         body = argument
-    record_refusal(gate="validate_mutation", command=command, body=body, reason=str(exc) or type(exc).__name__,
-                   reads=seen.get("reads"), portfolio=seen.get("portfolio"), now=seen.get("now"),
-                   composition_waiver=seen.get("composition_waiver"), sector=seen.get("sector"),
-                   strategy_version=seen.get("strategy_version"))
+    record_refusal(
+        gate="validate_mutation",
+        command=command,
+        body=body,
+        reason=str(exc) or type(exc).__name__,
+        reads=seen.get("reads"),
+        portfolio=seen.get("portfolio"),
+        now=seen.get("now"),
+        composition_waiver=seen.get("composition_waiver"),
+        sector=seen.get("sector"),
+        strategy_version=seen.get("strategy_version"),
+    )
 
 
 def main():

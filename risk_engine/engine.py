@@ -18,6 +18,7 @@ from decimal import ROUND_CEILING, Decimal
 from .models import (
     OrderProposal,
     PortfolioState,
+    Position,
     Reservation,
     Rule,
     Side,
@@ -121,8 +122,11 @@ UNMECHANISED: dict[str, str] = {
 
 
 def validate_order(
-    proposal: OrderProposal, portfolio: PortfolioState, params: StrategyParams = V1,
-    *, composition_waiver: str | None = None,
+    proposal: OrderProposal,
+    portfolio: PortfolioState,
+    params: StrategyParams = V1,
+    *,
+    composition_waiver: str | None = None,
 ) -> ValidationResult:
     """Judge a proposed order against every mechanised rule of one version.
 
@@ -204,9 +208,7 @@ def _composition_mandate(
     )
 
 
-def _validate_sell(
-    proposal: OrderProposal, portfolio: PortfolioState
-) -> list[Violation]:
+def _validate_sell(proposal: OrderProposal, portfolio: PortfolioState) -> list[Violation]:
     """Sells reduce risk, so only coherence is checked, never sizing."""
     held = portfolio.position_for(proposal.symbol)
     if held is None:
@@ -258,9 +260,7 @@ def _validate_buy(
     # large holding is caught too.
     same_symbol = [r for r in portfolio.reservations if r.symbol == proposal.symbol]
     resulting_value = (
-        notional
-        + (existing.market_value if existing else Decimal(0))
-        + _notional(same_symbol)
+        notional + (existing.market_value if existing else Decimal(0)) + _notional(same_symbol)
     )
     position_pct = _pct(resulting_value, portfolio.equity)
     if not fallback and position_pct > params.max_position_pct:
@@ -275,7 +275,9 @@ def _validate_buy(
     # v2 rule 3: sector concentration cap. Counting requires every active
     # position to carry a sector; an unknown sector is refused, not skipped.
     if params.max_sector_positions is not None and opens_slot:
-        violations.extend(_validate_sector_cap(proposal, active, pending, params))
+        violations.extend(
+            _validate_sector_cap(proposal, active, pending, params, params.max_sector_positions)
+        )
 
     # v2 rule 9: sector ETFs are not active positions.
     if not params.sector_etfs_allowed and proposal.symbol in SECTOR_ETFS:
@@ -287,8 +289,11 @@ def _validate_buy(
         )
 
     # v2 rule 14: re-entry cooldown after a stop-out in the same name.
-    if (params.reentry_cooldown_sessions > 0 and not fallback
-            and proposal.symbol in portfolio.cooldown_symbols):
+    if (
+        params.reentry_cooldown_sessions > 0
+        and not fallback
+        and proposal.symbol in portfolio.cooldown_symbols
+    ):
         violations.append(
             Violation(
                 Rule.REENTRY_COOLDOWN,
@@ -320,8 +325,7 @@ def _validate_buy(
         violations.append(
             Violation(
                 Rule.SUFFICIENT_CASH,
-                f"costs {notional} but only {available} cash available"
-                + _reserved_by(reserved),
+                f"costs {notional} but only {available} cash available" + _reserved_by(reserved),
             )
         )
 
@@ -367,8 +371,11 @@ def _reserved_by(reservations: list[Reservation]) -> str:
 
 
 def _validate_sector_cap(
-    proposal: OrderProposal, active: list, pending: dict[str, list[Reservation]],
+    proposal: OrderProposal,
+    active: list[Position],
+    pending: dict[str, list[Reservation]],
     params: StrategyParams,
+    cap: int,
 ) -> list[Violation]:
     if proposal.sector is None:
         return [
@@ -390,15 +397,14 @@ def _validate_sector_cap(
         ]
     same = [p.symbol for p in active if p.sector == proposal.sector]
     same_reserved = {
-        symbol: rs for symbol, rs in pending.items()
-        if any(r.sector == proposal.sector for r in rs)
+        symbol: rs for symbol, rs in pending.items() if any(r.sector == proposal.sector for r in rs)
     }
-    if len(same) + len(same_reserved) + 1 > params.max_sector_positions:
+    if len(same) + len(same_reserved) + 1 > cap:
         return [
             Violation(
                 Rule.MAX_SECTOR_POSITIONS,
                 f"{proposal.sector} already holds {', '.join(same + sorted(same_reserved))}; "
-                f"max {params.max_sector_positions} per sector"
+                f"max {cap} per sector"
                 + _reserved_by([r for rs in same_reserved.values() for r in rs]),
             )
         ]
@@ -412,29 +418,27 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
     structural answer to the buy-then-hope-the-stop-lands flow: protection is
     part of the order's definition, not a follow-up call that might fail.
     """
-    has_stop = proposal.stop_price is not None
-    has_trail = proposal.trail_percent is not None
-    if not has_stop and not has_trail:
+    stop, trail = proposal.stop_price, proposal.trail_percent
+    if stop is None and trail is None:
         return [
             Violation(
                 Rule.STOP_REQUIRED,
-                "buy has no stop_price and no trail_percent; every position "
-                "requires a stop",
+                "buy has no stop_price and no trail_percent; every position requires a stop",
             )
         ]
 
     violations: list[Violation] = []
-    if has_stop and has_trail:
+    if stop is not None and trail is not None:
         violations.append(Violation(Rule.STOP_REQUIRED, "specify exactly one protection type"))
     low, high = params.entry_stop_band
-    if has_stop:
+    if stop is not None:
         # Rule 7: never within min_stop_distance_pct of current price.
-        distance_pct = _pct(proposal.price - proposal.stop_price, proposal.price)
-        if proposal.stop_price >= proposal.price:
+        distance_pct = _pct(proposal.price - stop, proposal.price)
+        if stop >= proposal.price:
             violations.append(
                 Violation(
                     Rule.STOP_DISTANCE,
-                    f"stop {proposal.stop_price} is not below entry {proposal.price}",
+                    f"stop {stop} is not below entry {proposal.price}",
                 )
             )
         elif distance_pct < params.min_stop_distance_pct:
@@ -445,27 +449,33 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
                 )
             )
         if not low <= distance_pct <= high:
-            violations.append(Violation(
-                Rule.STOP_DISTANCE,
-                f"entry fixed stop must be {low}–{high}% below entry, got {distance_pct:.2f}%",
-            ))
-    if has_trail and proposal.trail_percent < params.min_stop_distance_pct:
+            violations.append(
+                Violation(
+                    Rule.STOP_DISTANCE,
+                    f"entry fixed stop must be {low}–{high}% below entry, got {distance_pct:.2f}%",
+                )
+            )
+    if trail is not None and trail < params.min_stop_distance_pct:
         violations.append(
             Violation(
                 Rule.STOP_DISTANCE,
-                f"trail of {proposal.trail_percent}% is inside the "
-                f"{params.min_stop_distance_pct}% minimum distance",
+                f"trail of {trail}% is inside the {params.min_stop_distance_pct}% minimum distance",
             )
         )
-    if has_trail and proposal.trail_percent != params.base_trail_pct:
-        violations.append(Violation(
-            Rule.STOP_DISTANCE, f"entry trail must be {params.base_trail_pct}%",
-        ))
+    if trail is not None and trail != params.base_trail_pct:
+        violations.append(
+            Violation(
+                Rule.STOP_DISTANCE,
+                f"entry trail must be {params.base_trail_pct}%",
+            )
+        )
     return violations
 
 
 def validate_stop_change(
-    current_stop: object, new_stop: object, current_price: object,
+    current_stop: object,
+    new_stop: object,
+    current_price: object,
     params: StrategyParams = V1,
 ) -> ValidationResult:
     """Rule 7: a stop may be raised or held, never lowered, never too close.
@@ -494,7 +504,9 @@ def validate_stop_change(
 
 
 def validate_stop_placement(
-    new_stop: object, current_price: object, params: StrategyParams = V1,
+    new_stop: object,
+    current_price: object,
+    params: StrategyParams = V1,
 ) -> ValidationResult:
     """Rule 7's distance clause: never place or move a stop to within the
     minimum distance of current price (3% in v1)."""
@@ -505,13 +517,23 @@ def validate_stop_placement(
     if proposed <= 0:
         raise ValueError(f"new_stop must be positive, got {proposed}")
     if proposed >= price:
-        return ValidationResult((Violation(
-            Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"),))
+        return ValidationResult(
+            (
+                Violation(
+                    Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"
+                ),
+            )
+        )
     distance_pct = _pct(price - proposed, price)
     if distance_pct < params.min_stop_distance_pct:
-        return ValidationResult((Violation(
-            Rule.STOP_DISTANCE,
-            f"stop is {distance_pct:.2f}% below price, minimum is {params.min_stop_distance_pct}%"),))
+        return ValidationResult(
+            (
+                Violation(
+                    Rule.STOP_DISTANCE,
+                    f"stop is {distance_pct:.2f}% below price, minimum is {params.min_stop_distance_pct}%",
+                ),
+            )
+        )
     return ValidationResult(())
 
 
@@ -524,7 +546,9 @@ def is_renewal_level(current_stop: object, new_stop: object) -> bool:
 
 
 def validate_stop_renewal(
-    current_stop: object, new_stop: object, current_price: object,
+    current_stop: object,
+    new_stop: object,
+    current_price: object,
     params: StrategyParams = V1,
 ) -> ValidationResult:
     """Rule 7 (v1.2): renewing a stop at its current level is never a violation.
@@ -544,8 +568,13 @@ def validate_stop_renewal(
     if proposed <= 0:
         raise ValueError("current_stop and new_stop must be positive")
     if proposed >= price:
-        return ValidationResult((Violation(
-            Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"),))
+        return ValidationResult(
+            (
+                Violation(
+                    Rule.STOP_DISTANCE, f"stop {proposed} is at or above current price {price}"
+                ),
+            )
+        )
     return ValidationResult(())
 
 
@@ -564,7 +593,9 @@ def required_trail_percent(gain_pct: object, params: StrategyParams = V1) -> Dec
 
 
 def max_affordable_shares(
-    portfolio: PortfolioState, price: object, symbol: str | None = None,
+    portfolio: PortfolioState,
+    price: object,
+    symbol: str | None = None,
     params: StrategyParams = V1,
 ) -> int:
     """Largest whole-share buy that violates no sizing rule.
@@ -585,9 +616,9 @@ def max_affordable_shares(
     held_value += _notional([r for r in reserved if r.symbol == target])
 
     position_headroom = (portfolio.equity * params.max_position_pct / 100) - held_value
-    deployment_headroom = (
-        portfolio.equity * params.max_deployment_pct / 100
-    ) - (portfolio.deployed_value + _notional(reserved))
+    deployment_headroom = (portfolio.equity * params.max_deployment_pct / 100) - (
+        portfolio.deployed_value + _notional(reserved)
+    )
     budget = min(position_headroom, deployment_headroom, portfolio.cash - _notional(reserved))
     if budget <= 0:
         return 0

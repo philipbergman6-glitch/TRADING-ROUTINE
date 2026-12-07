@@ -49,7 +49,8 @@ MAX_STALE_TRADING_SESSIONS = 5
 
 def _load_log_parser():
     spec = importlib.util.spec_from_file_location(
-        "build_dashboard_data", REPO / "scripts" / "build_dashboard_data.py")
+        "build_dashboard_data", REPO / "scripts" / "build_dashboard_data.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -66,19 +67,23 @@ def sessions_under_band(snaps) -> int:
     return n
 
 
-def evaluate(snaps, equity: Decimal, long_market_value: Decimal, cash: Decimal,
-             today: date) -> dict:
+def evaluate(
+    snaps, equity: Decimal, long_market_value: Decimal, cash: Decimal, today: date
+) -> dict:
     if equity <= 0:
         raise ValueError(f"equity must be positive, got {equity}")
     last = snaps[-1]["d"]
     last_day = date.fromisoformat(last)
     if today < last_day:
-        raise ValueError(f"latest EOD snapshot {last} is after {today}; session count untrustworthy")
+        raise ValueError(
+            f"latest EOD snapshot {last} is after {today}; session count untrustworthy"
+        )
     stale_sessions = trading_sessions_between(last_day, today)
     if stale_sessions > MAX_STALE_TRADING_SESSIONS:
         raise ValueError(
             f"latest EOD snapshot {last} is {stale_sessions} trading session(s) before {today}; "
-            f"session count untrustworthy (max {MAX_STALE_TRADING_SESSIONS})")
+            f"session count untrustworthy (max {MAX_STALE_TRADING_SESSIONS})"
+        )
     deployed = (long_market_value / equity * 100).quantize(Decimal("0.01"))
     under = sessions_under_band(snaps)
     # Live back in band (e.g. a buy already filled) clears the mandate.
@@ -100,8 +105,9 @@ def evaluate(snaps, equity: Decimal, long_market_value: Decimal, cash: Decimal,
 
 
 def live_account() -> tuple[Decimal, Decimal, Decimal]:
-    r = subprocess.run(["bash", str(REPO / "scripts" / "alpaca.sh"), "account"],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        ["bash", str(REPO / "scripts" / "alpaca.sh"), "account"], capture_output=True, text=True
+    )
     if r.returncode != 0:
         raise RuntimeError(f"alpaca.sh account failed: {r.stderr.strip()}")
     a = json.loads(r.stdout)
@@ -114,8 +120,7 @@ def main(argv=None) -> int:
     p.add_argument("--long-market-value", type=Decimal)
     p.add_argument("--cash", type=Decimal)
     p.add_argument("--trade-log", type=Path, default=REPO / "memory" / "TRADE-LOG.md")
-    p.add_argument("--today", type=date.fromisoformat,
-                   default=datetime.now(timezone.utc).date())
+    p.add_argument("--today", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     args = p.parse_args(argv)
 
     manual = (args.equity, args.long_market_value)
