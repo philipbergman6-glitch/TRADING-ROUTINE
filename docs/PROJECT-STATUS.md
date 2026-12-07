@@ -15,16 +15,17 @@ line below.
   records only sessions before today), the closed round trips and sessions to
   date, and `--markdown` for the two stats rows. Consecutive windows meet and
   compound to the whole; a later rerun reproduces the row. The figures are the
-  ratio of two `--through` runs, as in #294; weeks differ from the dashboard's
-  Friday-to-Friday weeks by design, each stating its window.
+  ratio of two `--through` runs, as in #294.
+- **Dashboard weekly bars** use the same `review_window` (one definition of a
+  week), labelled by review date with the window in the tooltip and chart
+  note; a test asserts every bar equals its `--week` row.
 - **Routines (both copies):** `--fetch` then `--week $DATE --markdown`
   replaces the Perplexity S&P search; a failed fetch is an incident, a failed
   `--week` writes `unavailable` (stats rows and email), never an estimate; HO7
   sample rule; email line `vs SPY`; the cloud run commits `data/broker/`.
-- **Not done:** the entry template and the Benchmark Data Errata's "going
-  forward" rule in `memory/WEEKLY-REVIEW.md` still show the S&P rows (memory
-  logs were out of bounds for this ticket); the routine says they no longer
-  apply.
+- **`memory/WEEKLY-REVIEW.md`:** the entry template's benchmark rows and the
+  Errata "going forward" rule now point at the SPY rows and STEP 3 (same line
+  count; brain index unchanged).
 - **Dashboard parser:** `SPY week` / `Bot vs SPY` rows (or `unavailable`)
   from #300 on; older `S&P 500 week` rows keep their chain checks; an index
   row after SPY rows began hard-fails. `docs/THREAT-MODEL.md` citation moved

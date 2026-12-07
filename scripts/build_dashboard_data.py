@@ -757,44 +757,34 @@ def phase_summary(records, latest):
     }
 
 
-def last_session_by(day, sessions):
-    """The latest recorded session on or before `day` (a week ending on a
-    market holiday closes on the session before it)."""
-    on = [d for d in sessions if d <= day]
-    return on[-1] if on else None
-
-
-# Per-week fields from broker records: end session, bot and SPY return %,
-# relative pp, sessions in the week, closed round trips and sessions to date,
-# and the Performance they came from (not emitted).
-BROKER_WEEK_KEYS = ("end", "bb", "spy", "rel", "ses", "trips", "tses", "perf")
+# Per-week fields from broker records: the review window's start and end
+# sessions, bot and SPY return %, relative pp, sessions in the window, closed
+# round trips and sessions to date, and the Performance they came from (not emitted).
+BROKER_WEEK_KEYS = ("start", "end", "bb", "spy", "rel", "ses", "trips", "tses", "perf")
 
 
 def broker_weeks(weeks, records, latest):
-    """Each review week's bot and SPY return between the same two broker closes:
-    the previous week's last session (the phase start for the first week) and
-    this week's. `bb`/`spy` are null for a week past the broker records; the
-    logged figures stay beside them as the contemporaneous record."""
-    sessions = sorted(d for d in records.equity if performance.PHASE_START <= d <= latest.end)
-    prev = performance.PHASE_START
+    """Each review's bot and SPY return over its review window
+    (performance.review_window: the close before the previous review date to
+    the close before this one), the same figures `performance.py --week` logs.
+    `bb`/`spy` are null for a window past the broker records; the logged
+    figures stay beside them as the contemporaneous record."""
     out = []
     for w in weeks:
-        wk = date.fromisoformat(w["d"])
-        if wk > latest.end and sessions_between(latest.end, wk) > 0:
-            # a session of this week closed after the last broker fetch
+        day = date.fromisoformat(w["d"])
+        start, end = performance.review_window(day)
+        if end > latest.end:
             out.append({**w, **dict.fromkeys(BROKER_WEEK_KEYS)})
             continue
-        end = last_session_by(wk, sessions)
-        if end is None or end <= prev:
-            fail(f"week ending {w['d']} has no recorded session after {prev}")
         try:
-            week = performance.compute(records, end, prev)
-            to_date = performance.compute(records, end)
+            rw = performance.review_week(records, day)
         except performance.RecordError as exc:
             fail(f"week ending {w['d']}: {exc}")
+        week, to_date = rw.week, rw.to_date
         out.append(
             {
                 **w,
+                "start": start.isoformat(),
                 "end": end.isoformat(),
                 "bb": _q(week.bot_return * 100, "0.01"),
                 "spy": _q(week.spy_return * 100, "0.01"),
@@ -806,7 +796,6 @@ def broker_weeks(weeks, records, latest):
                 "perf": week,
             }
         )
-        prev = end
     return out
 
 
@@ -815,10 +804,15 @@ def week_note(week):
     p = week["perf"]
     if p is None:
         fail(f"week ending {week['d']} has no broker figures for its chart note")
-    label = p.end.strftime("%b %d").replace(" 0", " ")
+
+    def label(d):
+        return d.strftime("%b %d").replace(" 0", " ")
+
+    review = date.fromisoformat(week["d"])
     return (
-        f"Week to {label}: bot {performance.pct(p.bot_return)} vs SPY "
-        f"{performance.pct(p.spy_return)} over {p.sessions} sessions; "
+        f"Review {label(review)} ({label(p.start)} → {label(p.end)} close): bot "
+        f"{performance.pct(p.bot_return)} vs SPY {performance.pct(p.spy_return)} over "
+        f"{p.sessions} sessions; "
         f"{week['trips']} closed trades in {week['tses']} sessions by then "
         f"(under {EDGE_SAMPLE}): no edge claim"
     )
@@ -939,7 +933,7 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         )
 
     week_rows = [
-        f"{{w:{js_str(w['w'])}, end:{js_opt(w['end'])}, "
+        f"{{w:{js_str(w['w'])}, start:{js_opt(w['start'])}, end:{js_opt(w['end'])}, "
         f"bb:{js_opt(w['bb'])}, spy:{js_opt(w['spy'])}, trips:{js_opt(w['trips'])}, "
         f"rel:{js_opt(w['rel'])}, ses:{js_opt(w['ses'])}, tses:{js_opt(w['tses'])}, "
         f"bot:{fmt(w['bot'], 2)}, bm:{js_str(w['bm'])}, spx:{js_num_opt(w['spx'])}, "
@@ -1008,11 +1002,13 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "// closed trades below which no outperformance is evidence of edge.\n"
         f"const PERF = {js_obj(phase_summary(records, latest))};\n"
         "\n"
-        "// Weekly reviews. end, bb, spy: the week's last broker-recorded session, and the\n"
-        "// bot's and SPY's total return % between it and the prior week's (phase start for\n"
-        "// the first), from data/broker/; null past the records. rel: bb − spy in pp from\n"
-        "// the unrounded returns; ses: sessions in the week; trips, tses: closed round\n"
-        "// trips and sessions by `end`. bot, spx: as logged that week (contemporaneous record).\n"
+        "// Weekly reviews, labelled by review date. start, end, bb, spy: the review window\n"
+        "// (scripts/performance.py review_window: the close before the previous review date\n"
+        "// to the close before this one) and the bot's and SPY's total return % over it,\n"
+        "// from data/broker/, the figures `performance.py --week` logs; null past the\n"
+        "// records. rel: bb − spy in pp from the unrounded returns; ses: sessions in the\n"
+        "// window; trips, tses: closed round trips and sessions by `end`. bot, spx: as\n"
+        "// logged that week (contemporaneous record).\n"
         '// bm "spx": spx is the S&P 500 index; spxc = re-chained from the logged closes;\n'
         '// est:1 = no index levels in the log, spxc falls back to spx. bm "spy" (#300 on):\n'
         "// spx = spxc = SPY total return from scripts/performance.py --week, null where the\n"

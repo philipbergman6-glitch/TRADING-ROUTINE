@@ -18,8 +18,8 @@ Template for each entry:
 | Starting portfolio | $X |
 | Ending portfolio | $X |
 | Week return | ±$X (±X%) |
-| S&P 500 week | ±X% |
-| Bot vs S&P | ±X% |
+| SPY week | ±X.XX% total return (MMM DD close → MMM DD close, N sessions; source) — paste from `scripts/performance.py --week $DATE --markdown` |
+| Bot vs SPY | ±X.XX pp: bot vs SPY over the same closes, closed trades and sessions — the second line of that output |
 | Trades | N (W:X / L:Y / open:Z) |
 | Win rate | X% |
 | Best trade | SYM +X% |
@@ -75,10 +75,10 @@ less flattering one; it is used anyway.
 Weeks ending 06/12 and 06/19 quote no index levels (06/12 quotes a bare `+0.7%`
 with no source), so they cannot be chained and are carried as logged.
 
-**Going forward:** every `S&P 500 week` row must quote both the starting and
-closing level, and the start must equal the prior week's close.
-`scripts/build_dashboard_data.py` now hard-fails the build on any new break;
-the five above are grandfathered in `KNOWN_SPX_CHAIN_BREAKS`.
+**Going forward (2026-12-07, #300):** reviews log `SPY week` and `Bot vs SPY`
+rows from `scripts/performance.py --week`, never the index (routine STEP 3).
+The `S&P 500 week` rows above keep their chain checks in the dashboard build;
+the five breaks above stay grandfathered in `KNOWN_SPX_CHAIN_BREAKS`.
 
 **2026-09-07 addendum:** the 08/21 and 08/28 breaks tripped that hard-fail on
 every push from Aug 24 to Sep 7, so `docs/dashboard/data.js` froze at the

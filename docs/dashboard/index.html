@@ -396,7 +396,7 @@ $('risk').innerHTML = `
 (function(){
   const svg=$('wkSvg'), W=svg.clientWidth||520, H=220, L=44, R=10, T=16, B=30;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  // Plot bot and SPY between the same two broker closes (bb, spy). A week past
+  // Plot bot and SPY over each review's window (bb, spy; performance.py --week). A week past
   // the broker records falls back to the logged bot and its logged benchmark (the
   // re-chained S&P index before #300, SPY after), marked †; null = logged unavailable.
   const wb = w => w.bb===null ? w.bot : w.bb, ws = w => w.bb===null ? w.spxc : w.spy;
@@ -419,7 +419,7 @@ $('risk').innerHTML = `
   });
   g+=`<rect x="${W-R-118}" y="${T-4}" width="8" height="8" fill="#2BD576"/><text x="${W-R-106}" y="${T+4}" font-size="9.5" fill="#6B7690">bot</text>`;
   g+=`<rect x="${W-R-76}" y="${T-4}" width="8" height="8" fill="#6B7690" opacity="0.55"/><text x="${W-R-64}" y="${T+4}" font-size="9.5" fill="#6B7690">SPY</text>`;
-  g+=`<text x="${L}" y="${H-1}" font-size="8.5" fill="#454F66">same broker closes, total return · hover for closed trades and the logged figures${WEEKS.some(w=>w.bb===null)?' · † past the records, as logged':''}</text>`;
+  g+=`<text x="${L}" y="${H-1}" font-size="8.5" fill="#454F66">each review's window (close before the last review → close before this one), total return · hover for closed trades and the logged figures${WEEKS.some(w=>w.bb===null)?' · † past the records, as logged':''}</text>`;
   svg.innerHTML=g;
   svg.onmousemove = e=>{ const t=e.target.closest('rect[data-w]'); if(!t) return hideTT();
     const w=WEEKS[+t.dataset.w];
@@ -429,8 +429,8 @@ $('risk').innerHTML = `
     const logged = `<br><span class="dim">as logged that week: bot ${pct(w.bot)} · ${bench}</span>`;
     const head = w.bb===null
       ? `<span class="warn">past the broker records: logged figures only, no SPY bar</span>`
-      : `${w.end} close vs the prior week's (${w.ses} sessions): bot ${pct(w.bb)} · SPY ${pct(w.spy)} · ${pp(w.rel)}<br>one week; ${w.trips} closed trades in ${w.tses} sessions by then, under ${PERF.edgeN}: no edge claim`;
-    showTT(`<span class="td">week ending ${w.w}</span><br>${head}${logged}`, e.clientX, e.clientY); };
+      : `${w.start} close → ${w.end} close (${w.ses} sessions): bot ${pct(w.bb)} · SPY ${pct(w.spy)} · ${pp(w.rel)}<br>one week; ${w.trips} closed trades in ${w.tses} sessions by then, under ${PERF.edgeN}: no edge claim`;
+    showTT(`<span class="td">review ${w.w}</span><br>${head}${logged}`, e.clientX, e.clientY); };
   svg.onmouseleave = hideTT;
 })();
 

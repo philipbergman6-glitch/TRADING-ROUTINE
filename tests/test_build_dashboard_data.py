@@ -661,35 +661,51 @@ def test_phase_kpis_come_from_performance_with_same_period_spy():
     assert perf["peakOn"] == '"2026-06-01"'
 
 
-def test_each_review_week_has_bot_and_spy_between_the_same_broker_closes():
+def test_each_review_week_bar_is_its_performance_week_row():
+    """One definition of a week: every bar is the review window `performance.py
+    --week <review date>` logs, labelled by the review date."""
     from scripts import performance
 
     records = performance.load_records()
-    weeks = re.findall(
-        r'^\{w:"[\d/]+", end:"([\d-]+)", bb:([-\d.]+), spy:([-\d.]+), trips:(\d+),',
-        build()[2],
+    out = build()[2]
+    bars = re.findall(
+        r'^\{w:"[\d/]+", start:"([\d-]+)", end:"([\d-]+)", bb:([-\d.]+), spy:([-\d.]+), '
+        r"trips:(\d+), rel:([-\d.]+), ses:(\d+), tses:(\d+),",
+        out,
         re.M,
     )
-    assert len(weeks) == len(build()[1])
-    prev = performance.PHASE_START
-    for end, bb, spy, trips in weeks:
-        p = performance.compute(records, date.fromisoformat(end), prev)
-        assert Decimal(bb) == (p.bot_return * 100).quantize(
-            Decimal("0.01"), rounding="ROUND_HALF_UP"
+    weeks = build()[1]
+    assert len(bars) == len(weeks)
+    for w, (start, end, bb, spy, trips, rel, ses, tses) in zip(weeks, bars, strict=True):
+        day = date.fromisoformat(w["d"])
+        rw = performance.review_week(records, day)
+        p = rw.week
+        assert (start, end) == (p.start.isoformat(), p.end.isoformat())
+        row = performance.week_markdown(rw, day)
+        # the bar's figures are the ones the review row prints
+        assert f"| SPY week | {performance.pct(p.spy_return)} total return" in row
+        assert f"| Bot vs SPY | {performance.points(p.bot_return - p.spy_return)}: " in row
+        q = Decimal("0.01")
+        assert Decimal(bb) == (p.bot_return * 100).quantize(q, rounding="ROUND_HALF_UP")
+        assert Decimal(spy) == (p.spy_return * 100).quantize(q, rounding="ROUND_HALF_UP")
+        assert Decimal(rel) == ((p.bot_return - p.spy_return) * 100).quantize(
+            q, rounding="ROUND_HALF_UP"
         )
-        assert Decimal(spy) == (p.spy_return * 100).quantize(
-            Decimal("0.01"), rounding="ROUND_HALF_UP"
+        assert (int(ses), int(trips), int(tses)) == (
+            p.sessions,
+            rw.to_date.closed_round_trips,
+            rw.to_date.sessions,
         )
-        assert (
-            int(trips) == performance.compute(records, date.fromisoformat(end)).closed_round_trips
-        )
-        prev = date.fromisoformat(end)
-    # relative from the unrounded returns, as the 12-04 correction prints it (−0.36 pp)
-    assert re.search(r'end:"2026-12-04", .*rel:-0\.36, ses:5, tses:154,', build()[2])
-    # the ticket's example: logged S&P +0.13% for the week to Dec 4, SPY −0.03%
-    assert weeks[-1][:3] == ("2026-12-04", "-0.40", "-0.03")
-    # a week ending on a market holiday closes on the session before it
-    assert ("2026-07-02", "2.26", "2.17") in [w[:3] for w in weeks]
+    # the 12/04 review: Nov 25 close → Dec 3 close, as --week 2026-12-04 prints it
+    assert re.search(
+        r'^\{w:"12/04", start:"2026-11-25", end:"2026-12-03", bb:-0.78, spy:3.14, trips:24, '
+        r"rel:-3.91, ses:5, tses:153,",
+        out,
+        re.M,
+    )
+    # consecutive windows meet: no session falls between two bars
+    for before, after in zip(bars, bars[1:], strict=False):
+        assert before[1] == after[0]
 
 
 def test_weeks_past_the_broker_records_carry_no_spy_figure():
@@ -707,8 +723,11 @@ def test_weeks_past_the_broker_records_carry_no_spy_figure():
     )
     _, weeks = build()[:2]
     out = b.broker_weeks(weeks, records, performance.compute(records))
-    assert [w["d"] for w in out if w["bb"] is None] == ["2026-11-27", "2026-12-04"]
-    assert all(w["spy"] is None and w["end"] is None for w in out if w["bb"] is None)
+    # the Nov 27 review's window ends Nov 25, in the records; Dec 4's ends Dec 3
+    assert [w["d"] for w in out if w["bb"] is None] == ["2026-12-04"]
+    assert all(
+        w["spy"] is None and w["end"] is None and w["start"] is None for w in out if w["bb"] is None
+    )
 
 
 def test_eq_rows_carry_spy_over_the_same_closes():
@@ -731,8 +750,8 @@ def test_no_chart_note_claims_outperformance_by_hand():
     assert not [n for n in typed if re.search(r"beat|S&P|SPY|outperform|phase high|PEAK", n)]
     out = build()[2]
     assert (
-        'note:"Week to Jul 2: bot +2.26% vs SPY +2.17% over 4 sessions; 13 closed trades '
-        'in 46 sessions by then (under 30): no edge claim"' in out
+        'note:"Review Jul 3 (Jun 25 → Jul 2 close): bot +1.93% vs SPY +1.43% over 5 sessions; '
+        '13 closed trades in 46 sessions by then (under 30): no edge claim"' in out
     )
 
 
@@ -797,7 +816,9 @@ def test_an_unavailable_spy_week_stays_null_through_to_data_js():
     snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
     out = b.emit(snaps, weeks, b.read_state())
     assert re.search(
-        r'^\{w:"12/11", end:null, bb:null, spy:null, .*bm:"spy", spx:null, spxc:null,', out, re.M
+        r'^\{w:"12/11", start:null, end:null, bb:null, spy:null, .*bm:"spy", spx:null, spxc:null,',
+        out,
+        re.M,
     )
 
 
