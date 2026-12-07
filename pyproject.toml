@@ -47,8 +47,8 @@ python_version = "3.12"
 files = ["risk_engine"]
 strict = true
 
-# Coverage floors (risk_engine branch >= 90%, whole codebase line >= 70%) are
-# enforced by scripts/coverage_floor.py, which reads the JSON report; one
+# The coverage floors (a risk_engine branch floor and a whole-codebase line
+# floor) live in scripts/coverage_floor.py, which reads the JSON report; one
 # --cov-fail-under cannot express two floors.
 [tool.coverage.run]
 branch = true

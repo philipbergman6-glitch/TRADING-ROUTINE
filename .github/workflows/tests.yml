@@ -92,7 +92,7 @@ jobs:
                 && 'not integration and not golden'
                 || 'not integration' }}
         run: pytest -v -m "$MARKERS" --cov --cov-report=term --cov-report=json:coverage.json
-      - name: Coverage floors (risk_engine branch >= 90%, whole codebase line >= 70%)
+      - name: Coverage floors (scripts/coverage_floor.py)
         run: python scripts/coverage_floor.py coverage.json
       - uses: actions/setup-node@v4
         with:
