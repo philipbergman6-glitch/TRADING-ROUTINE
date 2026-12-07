@@ -30,7 +30,7 @@ directory, or set `GRADING_FORCE=1` and call `run_grader.sh` directly.
 | `run_pass.sh` | Runs the whole pass: graders, merge, tie-breaks, publish. |
 | `run_grader.sh <claude\|codex> <DIM> <SHA> <RUN_ID>` | One grader for one dimension, in a fresh clone. Uses the section 4 prompt, verbatim apart from the placeholders, from `prompts/grader.v1.txt` (tie-break: `prompts/tiebreak.v1.txt`). |
 | `run_tiebreak.sh <DIM> <SHA> <RUN_ID>` | Third grader for the criteria that split. It gets the criterion text and both evidence lists, never a verdict. |
-| `make_clone.sh <SHA> <DIR>` | Clone holding only the history of `<SHA>`: no remotes, no other refs, and no `docs/SCORECARD.md` or `docs/scorecard/`. |
+| `make_clone.sh <SHA> <DIR>` | Clone holding only the history of `<SHA>`: no remotes, no other refs, and no `docs/SCORECARD.md` or `docs/scorecard/` in any commit (see [Earlier grades](#earlier-grades)). |
 | `bin/gh` | The `gh` graders see. It allows only `gh run list` and `gh run view`. |
 | `grade.py` | Merges verdicts, computes the section 1 letter, renders the reports, and escapes placeholders for the pre-commit secret scan. |
 | `schema.json` | The grader output shape (section 4), enforced by both CLIs. |
@@ -49,6 +49,40 @@ Graders run with every credential-shaped environment variable unset
 
 This isolation is by tool restriction, not by VM: a grader can still read
 files outside its clone.
+
+## Earlier grades
+
+`make_clone.sh` removes `docs/SCORECARD.md` and `docs/scorecard/` from
+every commit in the clone, not just from the working tree, then prunes the
+original objects. In the 2026-12-07-final pass the baseline grades were
+reachable through `git status` and `git log -p`
+([run notes](../../docs/scorecard/2026-12-07-final/README.md)). The clone
+then hard-fails unless: HEAD holds every file of `<SHA>` except those
+paths; no object reachable from any ref names them, with or without
+replace refs; `git fsck` finds no unreachable object; and the working tree
+is clean. `tests/test_grading_clone.py` checks this on a small history.
+
+What the rewrite keeps and changes:
+
+- **Kept:** every other file, every commit message (including any that
+  state grades), and the ID of every commit whose history never held those
+  paths. At `0017cfe` that is all but the 70 commits from the baseline
+  scorecard commit `12aa981` onward.
+- **Changed:** those later commits get new IDs, so when `<SHA>` is one of
+  them, HEAD is its rewrite, not `<SHA>`. Each rewritten commit has a
+  `refs/replace/<old>` ref, so a full old SHA still resolves in the clone:
+  `git show <SHA>`, `git log <SHA>`, `git checkout <SHA>`. The prompt
+  names the real `<SHA>`, which is what `gh run list --commit` and
+  `gh run view` know.
+- **Blame:** `.git-blame-ignore-revs` lists old IDs, so the clone's
+  `blame.ignoreRevsFile` points at a copy translated to the new IDs.
+- **Not resolved:** an abbreviated old SHA of a rewritten commit (the old
+  objects are gone), for example `49e7347` in `docs/PROJECT-STATUS.md`.
+  Commits before the first scorecard commit keep their IDs, so the SHAs the
+  history docs cite resolve as usual. A grader's own `git gc` or `git fsck`
+  is unaffected; `git checkout <SHA>` then `git gc` is not supported.
+- **Not removed:** other files' text that names those paths (README links,
+  a test comment). That is content of the graded commit.
 
 ## Settings
 
