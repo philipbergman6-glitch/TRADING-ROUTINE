@@ -5408,3 +5408,17 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Research:** no RESEARCH-LOG entry for today; pre-market STEPS 1-3 run inline (Perplexity). ES ~flat (-0.08%), VIX 22.0, WTI $84.70. Catalysts: FOMC Dec 8–9 (25bp hike expected), CPI Thu, AI/semis pressure. No adverse company news on holdings (DUK Brunswick license extension filing; WMT holiday share gains; LLY weight-loss pill regulatory support).
 
 **Checks:** `coordinator.py status` exit 0, no holder/intents. STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 13:35 UTC: equity $101,704.28, cash $16,179.54, LMV $85,524.74. Stops: DUK $119.592 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC). Worst unrealized JPM -2.70%, above -7% cut line; no stop within 3% (nearest WMT 6.46%).
+
+---
+
+### 2026-12-07 — Midday Scan (Day 160, Monday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261207T170404Z-5f5495`. Week of 2026-12-07 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`. No stop within 3% of price.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]`. Worst JPM -3.27%, WMT -0.34%; DUK +1.74%, LLY +1.81%, TMO +1.95%, XLP +10.67%. **STEP 4:** `--print-required` 10 (max gain XLP +10.67%); all trails already 10 → nothing to tighten. **STEP 5:** no thesis broken (no company-specific news; JPM drift with financials into FOMC). **STEP 6:** skipped (no sharp unexplained move).
+
+**Stops:** DUK 10% trail $119.80935 (9.10% cushion; hwm $133.1215) · JPM 10% trail $296.919 (5.93%) · LLY 10% trail $1,327.725 (6.91%) · TMO 10% trail $654.804 (7.79%) · WMT 10% trail $119.87091 (5.45%; hwm $133.1899) · XLP 10% trail $84.375 (8.98%).
+
+**Live state (17:05 UTC):** equity $101,089.04, cash $16,179.54, LMV $84,909.50 → deployed **84.00%** (in band); 6 positions.
