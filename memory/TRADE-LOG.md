@@ -5398,3 +5398,13 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Trades today:** none. **Week trades: 0/3** entries (week of 11/30). Blotter and TRADE-LOG agree.
 
 **Notes:** Backfill written Sun 2026-12-06 by a local daily-summary run: no session has traded since the 12/04 close, so broker equity, positions and SIP closes are the 12/04 close values. The 11/30–12/03 EOD snapshots were never written — every daily-summary run from 11/30 stopped at STEP 2 on `reconcile_equity.py` exit 4, because the 11/27 early-close portfolio-history point (stamped 22:00Z the same day) was dated 11/26 by the stamp-minus-one-day rule; fixed in PR #248 (session = Eastern date of the stamp, ADR 0008 amendment) on top of PR #233. Day P&L is vs the broker's 12/03 close $100,277.21, not the stale 11/27 snapshot. Deployed 83.99% (LMV $84,898.58), in band; 6 positions. Protection 6/6 one-for-one, all 10% trails. Cushions: WMT 5.43% (nearest), JPM 6.59%, LLY 6.77%, TMO 7.24%, XLP 8.90%, DUK 9.52%. No position near -7% (worst JPM -2.59%). blotter --check exit 0, reconcile RECONCILED exit 0 (161 sessions, 158 to the cent, 3 recorded exceptions; last 12/04 diff 0.00), coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261206T093002Z-bc3f79.
+
+---
+
+### 2026-12-07 — Market-Open (Day 160, Monday)
+
+**No trades.** HOLD — book full (6/6 positions, max per rule 3), deployed 84.09% (in band), no rule-12 mandate (`deployment_status.py` exit 0, sessions_under_band 0, last_eod 2026-12-04). STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `market-open-20261207T133319Z-051409`. Week of 2026-12-07 trade count: **0/3**.
+
+**Research:** no RESEARCH-LOG entry for today; pre-market STEPS 1-3 run inline (Perplexity). ES ~flat (-0.08%), VIX 22.0, WTI $84.70. Catalysts: FOMC Dec 8–9 (25bp hike expected), CPI Thu, AI/semis pressure. No adverse company news on holdings (DUK Brunswick license extension filing; WMT holiday share gains; LLY weight-loss pill regulatory support).
+
+**Checks:** `coordinator.py status` exit 0, no holder/intents. STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 13:35 UTC: equity $101,704.28, cash $16,179.54, LMV $85,524.74. Stops: DUK $119.592 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC). Worst unrealized JPM -2.70%, above -7% cut line; no stop within 3% (nearest WMT 6.46%).
