@@ -95,7 +95,8 @@ push 2: outcome settled from broker state + release
   buys when the store is unreachable. The pending-buy gate stays as defence in
   depth.
 - **Outcome states**: `acknowledged`, `lost` (unknown after the re-POST budget;
-  an entry keeps its reservation until the next 16:00 New York close), `filled`
+  an entry keeps its reservation until the next session close in New York,
+  16:00 or the early close), `filled`
   (a partly filled then dead buy counts at the filled quantity, as does
   `trades_this_week`), `complete`, `dead` (`attempts_dead`, `not_landed`,
   `holder_died`, `restored`). A close or replacement whose cancel left the
@@ -181,8 +182,8 @@ Round trips, cooldown and sector streaks come from broker fills via
 
 `risk_engine/` performs no I/O: no network, no database, no clock. Consequences:
 
-- Every rule is exhaustively testable, which is why 57 tests cost almost
-  nothing to write and run in 0.03s.
+- Every rule is testable with plain values: `tests/test_risk_engine.py` needs
+  no broker, database or clock, and runs in well under a second.
 - The rules can be reasoned about without a broker account.
 - The dangerous, untestable part (network calls to a broker) is pushed to the
   edges where it belongs.
@@ -320,13 +321,17 @@ than one described aspirationally.
   The coordinator (ADR 0010) serializes the mutating writers and reserves capacity; validate↔submit token binding stays #19 / #26. Read-only subcommands stay ungated.
   Pre-market, daily-summary, and weekly-review are read-only.
 - **Single user, paper only.** No multi-tenancy, no RBAC, no credential
-  encryption, no live trading. There is one user and one paper account;
-  building tenancy before a tenant is the expensive mistake.
+  encryption, no live trading. There is one user and two paper accounts,
+  pinned in `scripts/accounts.json` (`docs/ACCOUNTS.md`, ADR 0014):
+  `production`, the scored account every routine and Action trades, and
+  `drill`, an isolated account for recovery drills and destructive tests.
+  Building tenancy before a tenant is the expensive mistake.
 
 ## Monitoring service level
 
-Decided in ADR 0007 from the run history in `docs/research/0008` and the
-delivery survey in `docs/research/0009`.
+Decided in ADR 0007 from the run history in
+`docs/research/0008-protection-monitor-cadence.md` and the delivery survey in
+`docs/research/0009-alert-delivery-confirmation.md`.
 
 | Term | Commitment |
 |---|---|
@@ -362,6 +367,13 @@ Two independent guards:
 
 The second is not redundant. A safety property enforced in exactly one place is
 one refactor away from being enforced in none.
+
+Every broker mutation goes through `scripts/alpaca.sh`. One read-only call does
+not: the heartbeat's trading-calendar lookup (`trading_day_from_alpaca` in
+`scripts/heartbeat.py`) sends its own `GET /calendar` with `urllib`. It refuses
+an `ALPACA_ENDPOINT` that does not start with `https://paper-api.alpaca.markets`,
+a prefix check looser than `alpaca.sh`'s exact match, and it cannot place,
+cancel or close anything.
 
 ## Testing
 
