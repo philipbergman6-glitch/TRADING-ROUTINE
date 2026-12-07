@@ -555,7 +555,8 @@ ANALYSIS_ASOF = "2026-12-07"
 
 #
 # FEED / RISK and the per-date chart notes are editorial: they
-# cannot be derived from the logs, so they are written by hand and dated.
+# cannot be derived from the logs, so they are written by hand and dated
+# (except a WEEK_VS_SPY note, which the builder writes from broker records).
 # Figures that DO move with the logs (deployment %, phase day, the blotter)
 # are generated above — never bake a live number in here.
 # --------------------------------------------------------------------------
@@ -603,6 +604,7 @@ STATIC_TAIL = """\
 // Commentary as of __ANALYSIS_ASOF__; not a live safety certification.
 // Decision tape: curated highlights, newest first.
 const FEED = [
+{d:"12/07", b:"sys",  x:"Benchmark now <b>SPY total return between the same broker closes</b> (data/broker/, scripts/performance.py) for every phase, week and day figure, replacing the logged S&amp;P index; each comparison prints the closed trades and sessions behind it."},
 {d:"10/13", b:"sys",  x:"<b>STRATEGY_VERSION unset in the cloud routine environment</b>: market-open and midday stop at the version gate (exit 5) before any broker call — owner configuration, not code. The protection monitor (Actions variable set) keeps covering the book."},
 {d:"10/13", b:"sys",  x:"v1 frozen at tag <b>v1-baseline</b>: coordinator lease + intent recovery (ADR 0010) and per-run records (ADR 0012) now wrap every mutation."},
 {d:"10/02", b:"trade",x:"PSX 57 @ $264.20 — second refiner. <b>validate_order exit 0</b>, bracket entry, protective leg converted to a 10% trail."},
@@ -611,7 +613,7 @@ const FEED = [
 {d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. __RESEARCH_0006_RESULT__; the ETF segment is the drag."},
 {d:"09/17", b:"trade",x:"XLE 311 @ $63.92 — energy sleeve opened."},
 {d:"09/14", b:"cut",  x:"XLI trailing stop fires at $168.58: <b>−$1,575.36 (−7.46%)</b>."},
-{d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). The re-chained series was worse for the bot; build hard-fails on any new break. Since 2026-12-07 the weekly chart compares the bot with SPY's total return between the same broker closes instead."},
+{d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). Chart now plots the re-chained series — <b>which is worse for the bot</b>. Build hard-fails on any new break."},
 {d:"08/10", b:"trade",x:"<b>Rule 12 fires on its own deadline</b> — XLK 112 @ $187.85. Deployment 60.4% → 80.2%, back in band after 12 sessions out; first tech exposure since the GOOGL stop."},
 {d:"08/07", b:"sys",  x:"Weekly review writes <b>Rule 12 into the strategy itself</b>: below-band for 3 sessions ⇒ next market-open MUST add. Verbatim: <i>'patience was masking non-compliance.'</i>"},
 {d:"07/28", b:"hold", x:"FOMC Jul 28–31: <b>no new risk into the decision</b>. Redeploy deferred again."},
@@ -642,8 +644,13 @@ const RISK = [
 
 
 def js_opt(v, nd=2):
-    """A Decimal to `nd` places, or JS null where the records have no figure."""
-    return "null" if v is None else fmt(v, nd)
+    """A Decimal to `nd` places, an int or ISO date string as is, or JS null
+    where the records have no figure."""
+    if v is None:
+        return "null"
+    if isinstance(v, str):
+        return js_str(v)
+    return str(v) if isinstance(v, int) else fmt(v, nd)
 
 
 def js_obj(d):
@@ -672,7 +679,6 @@ def phase_summary(records, latest):
     return {
         "start": js_str(start.isoformat()),
         "end": js_str(latest.end.isoformat()),
-        "fetched": js_str(latest.fetched_on.isoformat()),
         "bot": fmt(pc(latest.bot_return), 2),
         "spy": fmt(pc(latest.spy_return), 2),
         "dd": fmt(pc(dd.pct), 2),
@@ -685,6 +691,8 @@ def phase_summary(records, latest):
         "peak": fmt(_q(records.equity[peak_on], "0.01"), 2),
         "peakRet": "0" if to_peak is None else fmt(pc(to_peak.bot_return), 2),
         "peakSpy": "0" if to_peak is None else fmt(pc(to_peak.spy_return), 2),
+        "peakTrips": "0" if to_peak is None else str(to_peak.closed_round_trips),
+        "peakSes": "0" if to_peak is None else str(to_peak.sessions),
         "trips": str(latest.closed_round_trips),
         "sessions": str(latest.sessions),
         "edgeN": str(EDGE_SAMPLE),
@@ -696,6 +704,12 @@ def last_session_by(day, sessions):
     market holiday closes on the session before it)."""
     on = [d for d in sessions if d <= day]
     return on[-1] if on else None
+
+
+# Per-week fields from broker records: end session, bot and SPY return %,
+# relative pp, sessions in the week, closed round trips and sessions to date,
+# and the Performance they came from (not emitted).
+BROKER_WEEK_KEYS = ("end", "bb", "spy", "rel", "ses", "trips", "tses", "perf")
 
 
 def broker_weeks(weeks, records, latest):
@@ -710,7 +724,7 @@ def broker_weeks(weeks, records, latest):
         wk = date.fromisoformat(w["d"])
         if wk > latest.end and sessions_between(latest.end, wk) > 0:
             # a session of this week closed after the last broker fetch
-            out.append({**w, "end": None, "bb": None, "spy": None, "trips": None})
+            out.append({**w, **dict.fromkeys(BROKER_WEEK_KEYS)})
             continue
         end = last_session_by(wk, sessions)
         if end is None or end <= prev:
@@ -726,7 +740,12 @@ def broker_weeks(weeks, records, latest):
                 "end": end.isoformat(),
                 "bb": _q(week.bot_return * 100, "0.01"),
                 "spy": _q(week.spy_return * 100, "0.01"),
+                # relative from the unrounded returns, as scripts/performance.py prints it
+                "rel": _q((week.bot_return - week.spy_return) * 100, "0.01"),
+                "ses": week.sessions,
                 "trips": to_date.closed_round_trips,
+                "tses": to_date.sessions,
+                "perf": week,
             }
         )
         prev = end
@@ -735,13 +754,15 @@ def broker_weeks(weeks, records, latest):
 
 def week_note(week):
     """The equity-chart note for a review week, generated from broker records."""
-    if week["bb"] is None:
+    p = week["perf"]
+    if p is None:
         fail(f"week ending {week['d']} has no broker figures for its chart note")
-    label = date.fromisoformat(week["end"]).strftime("%b %d").replace(" 0", " ")
+    label = p.end.strftime("%b %d").replace(" 0", " ")
     return (
-        f"Week to {label}: bot {performance.pct(week['bb'] / 100)} vs SPY "
-        f"{performance.pct(week['spy'] / 100)}; one week, {week['trips']} closed trades "
-        f"by then (under {EDGE_SAMPLE}): no edge claim"
+        f"Week to {label}: bot {performance.pct(p.bot_return)} vs SPY "
+        f"{performance.pct(p.spy_return)} over {p.sessions} sessions; "
+        f"{week['trips']} closed trades in {week['tses']} sessions by then "
+        f"(under {EDGE_SAMPLE}): no edge claim"
     )
 
 
@@ -855,9 +876,9 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         )
 
     week_rows = [
-        f"{{w:{js_str(w['w'])}, end:{js_str(w['end']) if w['end'] else 'null'}, "
-        f"bb:{js_opt(w['bb'])}, spy:{js_opt(w['spy'])}, "
-        f"trips:{'null' if w['trips'] is None else w['trips']}, "
+        f"{{w:{js_str(w['w'])}, end:{js_opt(w['end'])}, "
+        f"bb:{js_opt(w['bb'])}, spy:{js_opt(w['spy'])}, trips:{js_opt(w['trips'])}, "
+        f"rel:{js_opt(w['rel'])}, ses:{js_opt(w['ses'])}, tses:{js_opt(w['tses'])}, "
         f"bot:{fmt(w['bot'], 2)}, spx:{fmt(w['spx'], 2)}, "
         f"spxc:{fmt(w['spxc'], 2)}, est:{1 if w['est'] else 0}}}"
         for w in weeks
@@ -919,14 +940,16 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "const EQ = [\n" + ",\n".join(eq_rows) + "\n];\n"
         "\n"
         "// Phase figures for the broker-recorded window (scripts/performance.py), each\n"
-        "// with SPY's total return over the same closes. Percent. edgeN: closed trades\n"
-        "// below which no outperformance is evidence of edge.\n"
+        "// with SPY's total return over the same closes. Percent. trips/sessions and\n"
+        "// peakTrips/peakSes: closed round trips and sessions behind each figure; edgeN:\n"
+        "// closed trades below which no outperformance is evidence of edge.\n"
         f"const PERF = {js_obj(phase_summary(records, latest))};\n"
         "\n"
         "// Weekly reviews. end, bb, spy: the week's last broker-recorded session, and the\n"
         "// bot's and SPY's total return % between it and the prior week's (phase start for\n"
-        "// the first), from data/broker/; null past the records. trips: closed round trips\n"
-        "// by `end`. bot, spx: as logged that week (contemporaneous record; spx is the\n"
+        "// the first), from data/broker/; null past the records. rel: bb − spy in pp from\n"
+        "// the unrounded returns; ses: sessions in the week; trips, tses: closed round\n"
+        "// trips and sessions by `end`. bot, spx: as logged that week (contemporaneous record; spx is the\n"
         "// S&P 500 index); spxc = re-chained from the logged closes; est:1 = no index\n"
         "// levels in the log, spxc falls back to spx.\n"
         "const WEEKS = [\n" + ",\n".join(week_rows) + "\n];\n"

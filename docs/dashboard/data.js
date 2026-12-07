@@ -60,7 +60,7 @@ const EQ = [
 {d:"2026-06-29",n:43,v:107031.48,cash:40.2,dp:0.95,src:"broker",spy:1.65,spyc:3.88,note:"XLF→XLI/XLB sector rotation"},
 {d:"2026-06-30",n:44,v:107446.17,cash:20.6,dp:0.39,src:"broker",spy:0.78,spyc:4.69,note:"XLP added — INSIDE 75–85% band for the first time"},
 {d:"2026-07-01",n:45,v:107603.11,cash:20.5,dp:0.15,src:"broker",spy:-0.14,spyc:4.54,note:""},
-{d:"2026-07-02",n:46,v:108416.69,cash:20.4,dp:0.76,src:"broker",spy:-0.13,spyc:4.41,note:"Week to Jul 2: bot +2.26% vs SPY +2.17%; one week, 13 closed trades by then (under 30): no edge claim"},
+{d:"2026-07-02",n:46,v:108416.69,cash:20.4,dp:0.76,src:"broker",spy:-0.13,spyc:4.41,note:"Week to Jul 2: bot +2.26% vs SPY +2.17% over 4 sessions; 13 closed trades in 46 sessions by then (under 30): no edge claim"},
 {d:"2026-07-06",n:47,v:108779.33,cash:20.3,dp:0.33,src:"broker",spy:0.87,spyc:5.32,note:"Post-reset high"},
 {d:"2026-07-07",n:48,v:108442.15,cash:20.4,dp:-0.31,src:"broker",spy:-0.48,spyc:4.82,note:""},
 {d:"2026-07-08",n:49,v:107224.27,cash:20.6,dp:-1.12,src:"broker",spy:-0.31,spyc:4.49,note:""},
@@ -172,49 +172,51 @@ const EQ = [
 ];
 
 // Phase figures for the broker-recorded window (scripts/performance.py), each
-// with SPY's total return over the same closes. Percent. edgeN: closed trades
-// below which no outperformance is evidence of edge.
-const PERF = {start:"2026-04-27", end:"2026-12-04", fetched:"2026-12-06", bot:1.08, spy:2.32, dd:-13.66, ddPk:"2026-06-01", ddTr:"2026-11-20", spyDd:-11.46, spyDdPk:"2026-10-06", spyDdTr:"2026-11-20", peakOn:"2026-06-01", peak:114645.67, peakRet:14.65, peakSpy:6.06, trips:24, sessions:154, edgeN:30};
+// with SPY's total return over the same closes. Percent. trips/sessions and
+// peakTrips/peakSes: closed round trips and sessions behind each figure; edgeN:
+// closed trades below which no outperformance is evidence of edge.
+const PERF = {start:"2026-04-27", end:"2026-12-04", bot:1.08, spy:2.32, dd:-13.66, ddPk:"2026-06-01", ddTr:"2026-11-20", spyDd:-11.46, spyDdPk:"2026-10-06", spyDdTr:"2026-11-20", peakOn:"2026-06-01", peak:114645.67, peakRet:14.65, peakSpy:6.06, peakTrips:6, peakSes:24, trips:24, sessions:154, edgeN:30};
 
 // Weekly reviews. end, bb, spy: the week's last broker-recorded session, and the
 // bot's and SPY's total return % between it and the prior week's (phase start for
-// the first), from data/broker/; null past the records. trips: closed round trips
-// by `end`. bot, spx: as logged that week (contemporaneous record; spx is the
+// the first), from data/broker/; null past the records. rel: bb − spy in pp from
+// the unrounded returns; ses: sessions in the week; trips, tses: closed round
+// trips and sessions by `end`. bot, spx: as logged that week (contemporaneous record; spx is the
 // S&P 500 index); spxc = re-chained from the logged closes; est:1 = no index
 // levels in the log, spxc falls back to spx.
 const WEEKS = [
-{w:"05/01", end:"2026-05-01", bb:2.16, spy:0.77, trips:0, bot:2.14, spx:0.56, spxc:0.56, est:1},
-{w:"05/08", end:"2026-05-08", bb:4.69, spy:2.35, trips:2, bot:5.40, spx:1.78, spxc:1.78, est:1},
-{w:"05/15", end:"2026-05-15", bb:0.63, spy:0.21, trips:2, bot:0.53, spx:0.08, spxc:0.08, est:1},
-{w:"05/22", end:"2026-05-22", bb:-0.95, spy:0.88, trips:4, bot:-1.17, spx:0.50, spxc:0.50, est:1},
-{w:"05/29", end:"2026-05-29", bb:4.95, spy:1.45, trips:6, bot:4.85, spx:1.50, spxc:1.50, est:1},
-{w:"06/05", end:"2026-06-05", bb:-2.96, spy:-2.50, trips:9, bot:-3.06, spx:-2.35, spxc:-2.35, est:1},
-{w:"06/12", end:"2026-06-12", bb:-1.57, spy:0.57, trips:11, bot:-1.65, spx:0.70, spxc:0.70, est:1},
-{w:"06/19", end:"2026-06-18", bb:-0.70, spy:0.93, trips:12, bot:-0.70, spx:0.93, spxc:0.93, est:1},
-{w:"06/26", end:"2026-06-26", bb:-0.09, spy:-2.38, trips:12, bot:-0.07, spx:-1.91, spxc:-1.91, est:0},
-{w:"07/03", end:"2026-07-02", bb:2.26, spy:2.17, trips:13, bot:2.24, spx:1.71, spxc:1.71, est:0},
-{w:"07/10", end:"2026-07-10", bb:-1.00, spy:1.36, trips:13, bot:-0.97, spx:0.81, spxc:0.81, est:0},
-{w:"07/17", end:"2026-07-17", bb:-0.76, spy:-1.54, trips:13, bot:-0.83, spx:-0.90, spxc:-0.90, est:0},
-{w:"07/24", end:"2026-07-24", bb:-1.00, spy:-0.59, trips:14, bot:-0.96, spx:-0.33, spxc:-0.78, est:0},
-{w:"07/31", end:"2026-07-31", bb:-0.42, spy:1.10, trips:14, bot:-0.40, spx:0.35, spxc:0.28, est:0},
-{w:"08/07", end:"2026-08-07", bb:1.56, spy:3.51, trips:14, bot:1.53, spx:3.58, spxc:4.30, est:0},
-{w:"08/14", end:"2026-08-14", bb:0.48, spy:0.40, trips:14, bot:0.42, spx:0.53, spxc:0.53, est:0},
-{w:"08/21", end:"2026-08-21", bb:-1.02, spy:-1.37, trips:14, bot:-0.94, spx:-1.90, spxc:-2.07, est:0},
-{w:"08/28", end:"2026-08-28", bb:-0.36, spy:0.47, trips:14, bot:-0.36, spx:0.64, spxc:1.12, est:0},
-{w:"09/04", end:"2026-09-04", bb:-0.53, spy:0.11, trips:14, bot:-0.52, spx:0.03, spxc:0.03, est:0},
-{w:"09/11", end:"2026-09-11", bb:-1.15, spy:-0.77, trips:14, bot:-1.15, spx:-0.90, spxc:-0.90, est:0},
-{w:"09/18", end:"2026-09-18", bb:-0.62, spy:-0.09, trips:15, bot:-0.62, spx:-0.38, spxc:-0.38, est:0},
-{w:"09/25", end:"2026-09-25", bb:-0.22, spy:1.27, trips:15, bot:-0.18, spx:1.20, spxc:1.20, est:0},
-{w:"10/02", end:"2026-10-02", bb:0.19, spy:-0.22, trips:16, bot:0.17, spx:0.03, spxc:0.03, est:0},
-{w:"10/09", end:"2026-10-09", bb:2.43, spy:1.16, trips:16, bot:2.43, spx:0.91, spxc:0.91, est:0},
-{w:"10/16", end:"2026-10-16", bb:1.33, spy:-1.97, trips:17, bot:1.37, spx:-1.71, spxc:-1.71, est:0},
-{w:"10/23", end:"2026-10-23", bb:-1.51, spy:-0.43, trips:19, bot:-1.56, spx:-0.47, spxc:-0.47, est:0},
-{w:"10/30", end:"2026-10-30", bb:0.23, spy:-0.56, trips:20, bot:0.27, spx:-0.57, spxc:-0.57, est:0},
-{w:"11/06", end:"2026-11-06", bb:-3.82, spy:-2.70, trips:21, bot:-3.57, spx:-2.34, spxc:-2.34, est:0},
-{w:"11/13", end:"2026-11-13", bb:1.43, spy:2.59, trips:22, bot:0.99, spx:1.79, spxc:1.79, est:0},
-{w:"11/20", end:"2026-11-20", bb:-4.09, spy:-8.56, trips:24, bot:-3.64, spx:-6.37, spxc:-6.37, est:0},
-{w:"11/27", end:"2026-11-27", bb:2.51, spy:5.58, trips:24, bot:2.20, spx:3.43, spxc:3.43, est:0},
-{w:"12/04", end:"2026-12-04", bb:-0.40, spy:-0.03, trips:24, bot:-0.42, spx:0.13, spxc:0.13, est:0}
+{w:"05/01", end:"2026-05-01", bb:2.16, spy:0.77, trips:0, rel:1.39, ses:4, tses:4, bot:2.14, spx:0.56, spxc:0.56, est:1},
+{w:"05/08", end:"2026-05-08", bb:4.69, spy:2.35, trips:2, rel:2.33, ses:5, tses:9, bot:5.40, spx:1.78, spxc:1.78, est:1},
+{w:"05/15", end:"2026-05-15", bb:0.63, spy:0.21, trips:2, rel:0.42, ses:5, tses:14, bot:0.53, spx:0.08, spxc:0.08, est:1},
+{w:"05/22", end:"2026-05-22", bb:-0.95, spy:0.88, trips:4, rel:-1.82, ses:5, tses:19, bot:-1.17, spx:0.50, spxc:0.50, est:1},
+{w:"05/29", end:"2026-05-29", bb:4.95, spy:1.45, trips:6, rel:3.50, ses:4, tses:23, bot:4.85, spx:1.50, spxc:1.50, est:1},
+{w:"06/05", end:"2026-06-05", bb:-2.96, spy:-2.50, trips:9, rel:-0.46, ses:5, tses:28, bot:-3.06, spx:-2.35, spxc:-2.35, est:1},
+{w:"06/12", end:"2026-06-12", bb:-1.57, spy:0.57, trips:11, rel:-2.14, ses:5, tses:33, bot:-1.65, spx:0.70, spxc:0.70, est:1},
+{w:"06/19", end:"2026-06-18", bb:-0.70, spy:0.93, trips:12, rel:-1.63, ses:4, tses:37, bot:-0.70, spx:0.93, spxc:0.93, est:1},
+{w:"06/26", end:"2026-06-26", bb:-0.09, spy:-2.38, trips:12, rel:2.29, ses:5, tses:42, bot:-0.07, spx:-1.91, spxc:-1.91, est:0},
+{w:"07/03", end:"2026-07-02", bb:2.26, spy:2.17, trips:13, rel:0.09, ses:4, tses:46, bot:2.24, spx:1.71, spxc:1.71, est:0},
+{w:"07/10", end:"2026-07-10", bb:-1.00, spy:1.36, trips:13, rel:-2.36, ses:5, tses:51, bot:-0.97, spx:0.81, spxc:0.81, est:0},
+{w:"07/17", end:"2026-07-17", bb:-0.76, spy:-1.54, trips:13, rel:0.78, ses:5, tses:56, bot:-0.83, spx:-0.90, spxc:-0.90, est:0},
+{w:"07/24", end:"2026-07-24", bb:-1.00, spy:-0.59, trips:14, rel:-0.41, ses:5, tses:61, bot:-0.96, spx:-0.33, spxc:-0.78, est:0},
+{w:"07/31", end:"2026-07-31", bb:-0.42, spy:1.10, trips:14, rel:-1.51, ses:5, tses:66, bot:-0.40, spx:0.35, spxc:0.28, est:0},
+{w:"08/07", end:"2026-08-07", bb:1.56, spy:3.51, trips:14, rel:-1.95, ses:5, tses:71, bot:1.53, spx:3.58, spxc:4.30, est:0},
+{w:"08/14", end:"2026-08-14", bb:0.48, spy:0.40, trips:14, rel:0.08, ses:5, tses:76, bot:0.42, spx:0.53, spxc:0.53, est:0},
+{w:"08/21", end:"2026-08-21", bb:-1.02, spy:-1.37, trips:14, rel:0.35, ses:5, tses:81, bot:-0.94, spx:-1.90, spxc:-2.07, est:0},
+{w:"08/28", end:"2026-08-28", bb:-0.36, spy:0.47, trips:14, rel:-0.83, ses:5, tses:86, bot:-0.36, spx:0.64, spxc:1.12, est:0},
+{w:"09/04", end:"2026-09-04", bb:-0.53, spy:0.11, trips:14, rel:-0.64, ses:5, tses:91, bot:-0.52, spx:0.03, spxc:0.03, est:0},
+{w:"09/11", end:"2026-09-11", bb:-1.15, spy:-0.77, trips:14, rel:-0.38, ses:4, tses:95, bot:-1.15, spx:-0.90, spxc:-0.90, est:0},
+{w:"09/18", end:"2026-09-18", bb:-0.62, spy:-0.09, trips:15, rel:-0.53, ses:5, tses:100, bot:-0.62, spx:-0.38, spxc:-0.38, est:0},
+{w:"09/25", end:"2026-09-25", bb:-0.22, spy:1.27, trips:15, rel:-1.48, ses:5, tses:105, bot:-0.18, spx:1.20, spxc:1.20, est:0},
+{w:"10/02", end:"2026-10-02", bb:0.19, spy:-0.22, trips:16, rel:0.41, ses:5, tses:110, bot:0.17, spx:0.03, spxc:0.03, est:0},
+{w:"10/09", end:"2026-10-09", bb:2.43, spy:1.16, trips:16, rel:1.27, ses:5, tses:115, bot:2.43, spx:0.91, spxc:0.91, est:0},
+{w:"10/16", end:"2026-10-16", bb:1.33, spy:-1.97, trips:17, rel:3.30, ses:5, tses:120, bot:1.37, spx:-1.71, spxc:-1.71, est:0},
+{w:"10/23", end:"2026-10-23", bb:-1.51, spy:-0.43, trips:19, rel:-1.08, ses:5, tses:125, bot:-1.56, spx:-0.47, spxc:-0.47, est:0},
+{w:"10/30", end:"2026-10-30", bb:0.23, spy:-0.56, trips:20, rel:0.79, ses:5, tses:130, bot:0.27, spx:-0.57, spxc:-0.57, est:0},
+{w:"11/06", end:"2026-11-06", bb:-3.82, spy:-2.70, trips:21, rel:-1.11, ses:5, tses:135, bot:-3.57, spx:-2.34, spxc:-2.34, est:0},
+{w:"11/13", end:"2026-11-13", bb:1.43, spy:2.59, trips:22, rel:-1.16, ses:5, tses:140, bot:0.99, spx:1.79, spxc:1.79, est:0},
+{w:"11/20", end:"2026-11-20", bb:-4.09, spy:-8.56, trips:24, rel:4.46, ses:5, tses:145, bot:-3.64, spx:-6.37, spxc:-6.37, est:0},
+{w:"11/27", end:"2026-11-27", bb:2.51, spy:5.58, trips:24, rel:-3.07, ses:4, tses:149, bot:2.20, spx:3.43, spxc:3.43, est:0},
+{w:"12/04", end:"2026-12-04", bb:-0.40, spy:-0.03, trips:24, rel:-0.36, ses:5, tses:154, bot:-0.42, spx:0.13, spxc:0.13, est:0}
 ];
 
 const BOOK = [ // Dec 4 EOD
@@ -274,6 +276,7 @@ const TRADES = [
 // Commentary as of 2026-12-07; not a live safety certification.
 // Decision tape: curated highlights, newest first.
 const FEED = [
+{d:"12/07", b:"sys",  x:"Benchmark now <b>SPY total return between the same broker closes</b> (data/broker/, scripts/performance.py) for every phase, week and day figure, replacing the logged S&amp;P index; each comparison prints the closed trades and sessions behind it."},
 {d:"10/13", b:"sys",  x:"<b>STRATEGY_VERSION unset in the cloud routine environment</b>: market-open and midday stop at the version gate (exit 5) before any broker call — owner configuration, not code. The protection monitor (Actions variable set) keeps covering the book."},
 {d:"10/13", b:"sys",  x:"v1 frozen at tag <b>v1-baseline</b>: coordinator lease + intent recovery (ADR 0010) and per-run records (ADR 0012) now wrap every mutation."},
 {d:"10/02", b:"trade",x:"PSX 57 @ $264.20 — second refiner. <b>validate_order exit 0</b>, bracket entry, protective leg converted to a 10% trail."},
@@ -282,7 +285,7 @@ const FEED = [
 {d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. Bot +3.28% vs SPY +7.04% to Sep 18; the ETF segment is the drag."},
 {d:"09/17", b:"trade",x:"XLE 311 @ $63.92 — energy sleeve opened."},
 {d:"09/14", b:"cut",  x:"XLI trailing stop fires at $168.58: <b>−$1,575.36 (−7.46%)</b>."},
-{d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). The re-chained series was worse for the bot; build hard-fails on any new break. Since 2026-12-07 the weekly chart compares the bot with SPY's total return between the same broker closes instead."},
+{d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). Chart now plots the re-chained series — <b>which is worse for the bot</b>. Build hard-fails on any new break."},
 {d:"08/10", b:"trade",x:"<b>Rule 12 fires on its own deadline</b> — XLK 112 @ $187.85. Deployment 60.4% → 80.2%, back in band after 12 sessions out; first tech exposure since the GOOGL stop."},
 {d:"08/07", b:"sys",  x:"Weekly review writes <b>Rule 12 into the strategy itself</b>: below-band for 3 sessions ⇒ next market-open MUST add. Verbatim: <i>'patience was masking non-compliance.'</i>"},
 {d:"07/28", b:"hold", x:"FOMC Jul 28–31: <b>no new risk into the decision</b>. Redeploy deferred again."},

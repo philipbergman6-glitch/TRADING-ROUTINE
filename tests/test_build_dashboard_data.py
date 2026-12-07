@@ -648,11 +648,16 @@ def test_phase_kpis_come_from_performance_with_same_period_spy():
     assert (perf["bot"], perf["spy"]) == (pc(p.bot_return), pc(p.spy_return))
     assert (perf["dd"], perf["spyDd"]) == (pc(p.drawdown.pct), pc(p.spy_drawdown.pct))
     assert perf["trips"] == str(p.closed_round_trips) and perf["edgeN"] == "30"
+    assert perf["sessions"] == str(p.sessions)
     # the peak is the highest broker close, with SPY from the phase start to it
     to_peak = performance.compute(
         performance.load_records(), date.fromisoformat(perf["peakOn"][1:-1])
     )
     assert (perf["peakRet"], perf["peakSpy"]) == (pc(to_peak.bot_return), pc(to_peak.spy_return))
+    assert (perf["peakTrips"], perf["peakSes"]) == (
+        str(to_peak.closed_round_trips),
+        str(to_peak.sessions),
+    )
     assert perf["peakOn"] == '"2026-06-01"'
 
 
@@ -679,6 +684,8 @@ def test_each_review_week_has_bot_and_spy_between_the_same_broker_closes():
             int(trips) == performance.compute(records, date.fromisoformat(end)).closed_round_trips
         )
         prev = date.fromisoformat(end)
+    # relative from the unrounded returns, as the 12-04 correction prints it (−0.36 pp)
+    assert re.search(r'end:"2026-12-04", .*rel:-0\.36, ses:5, tses:154,', build()[2])
     # the ticket's example: logged S&P +0.13% for the week to Dec 4, SPY −0.03%
     assert weeks[-1][:3] == ("2026-12-04", "-0.40", "-0.03")
     # a week ending on a market holiday closes on the session before it
@@ -724,13 +731,22 @@ def test_no_chart_note_claims_outperformance_by_hand():
     assert not [n for n in typed if re.search(r"beat|S&P|SPY|outperform|phase high|PEAK", n)]
     out = build()[2]
     assert (
-        'note:"Week to Jul 2: bot +2.26% vs SPY +2.17%; one week, 13 closed trades by then '
-        '(under 30): no edge claim"' in out
+        'note:"Week to Jul 2: bot +2.26% vs SPY +2.17% over 4 sessions; 13 closed trades '
+        'in 46 sessions by then (under 30): no edge claim"' in out
     )
 
 
 def test_dashboard_derives_no_return_without_spy():
     html = (REPO / "docs" / "dashboard" / "index.html").read_text(encoding="utf-8")
     assert "phasePL" not in html and "DD.dd" not in html  # KPIs read PERF, not EQ
-    for figure in ("PERF.spy)", "PERF.peakSpy)", "PERF.spyDd)", "pct(w.spy)", "pct(p.spy)"):
+    for figure in (
+        "PERF.spy)",
+        "PERF.peakSpy)",
+        "PERF.spyDd)",
+        "pct(w.spy)",
+        "pct(p.spy)",
+        "PERF.sessions}",
+        "PERF.peakSes}",
+        "w.tses}",
+    ):
         assert figure in html
