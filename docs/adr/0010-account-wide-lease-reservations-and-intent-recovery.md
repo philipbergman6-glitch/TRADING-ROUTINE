@@ -311,3 +311,12 @@ depth. Reservations make it redundant; retiring it is a v2 decision.
   then canceled; `trades_this_week` counts only orders with `filled_at`. #100
   must check this against the broker and make the weekly count and the
   `filled` state agree.
+
+  *Update 2026-12-07:* since
+  [#292](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/292)
+  (PR #297), `trades_this_week` in
+  [`risk_engine/weekly.py`](../../risk_engine/weekly.py) also counts a closed
+  buy with no `filled_at` and a positive `filled_qty` (a partly filled buy
+  later canceled). It windows each counted buy by the time it ended, the first
+  of `filled_at`, `canceled_at`, `expired_at`, `updated_at`, and counts a buy
+  with none of them.
