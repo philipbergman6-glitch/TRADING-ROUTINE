@@ -112,22 +112,34 @@ Entries by ISO week: 3, 3, 0, 1, 2, 2, 1, 0, 2, 3, then 0, 0, 0, 0, 0, 1, 0,
 
 ## What exited names did afterwards
 
-| Sym | Exit | +5 sessions | +20 sessions | To Sep 18 |
-|---|---|---|---|---|
-| PLTR | 05-06 @132.33 | −1.7% | +7.1% | +34.1% |
-| AMD | 05-06 @408.93 | +8.9% | +27.9% | +36.9% |
-| AMD | 05-18 @421.44 | +19.6% | +20.4% | +32.8% |
-| NVDA | 05-26 @212.71 | +4.5% | −6.6% | +4.4% |
-| XOM | 05-27 @146.62 | +3.5% | −6.9% | +11.3% |
-| PLTR | 06-02 @152.21 | −13.2% | −17.4% | +16.6% |
-| AVGO | 06-04 @410.09 | −6.3% | −8.8% | −12.8% |
-| MU | 06-04 @1,013.36 | −1.7% | −3.1% | +0.2% |
-| NVDA | 06-09 @199.37 | +3.9% | +1.6% | +11.4% |
-| MSFT | 06-09 @401.09 | −2.0% | −4.4% | +22.9% |
-| XOM | 06-15 @141.74 | −2.0% | +1.3% | +15.1% |
-| XLF | 06-29 @53.83 | +4.1% | +7.0% | +3.8% |
-| GOOGL | 07-23 @322.93 | +3.3% | +5.4% | +8.1% |
-| XLI | 09-14 @168.58 | +0.7% | +0.7% | +0.7% |
+| Sym | Exit | +5 sessions | +20 sessions | To Sep 18 | SPY +5 | SPY +20 | SPY to Sep 18 |
+|---|---|---|---|---|---|---|---|
+| PLTR | 05-06 @132.33 | −1.7% | +7.1% | +34.1% | +1.2% | +3.2% | +4.3% |
+| AMD | 05-06 @408.93 | +8.9% | +27.9% | +36.9% | +1.2% | +3.2% | +4.3% |
+| AMD | 05-18 @421.44 | +19.6% | +20.4% | +32.8% | +1.6% | +1.6% | +3.6% |
+| NVDA | 05-26 @212.71 | +4.5% | −6.6% | +4.4% | +1.2% | −2.1% | +2.0% |
+| XOM | 05-27 @146.62 | +3.5% | −6.9% | +11.3% | +0.5% | −1.9% | +2.0% |
+| PLTR | 06-02 @152.21 | −13.2% | −17.4% | +16.6% | −3.0% | −1.6% | +0.8% |
+| AVGO | 06-04 @410.09 | −6.3% | −8.8% | −12.8% | −2.6% | −0.5% | +1.1% |
+| MU | 06-04 @1,013.36 | −1.7% | −3.1% | +0.2% | −2.6% | −0.5% | +1.1% |
+| NVDA | 06-09 @199.37 | +3.9% | +1.6% | +11.4% | +1.8% | +2.3% | +3.9% |
+| MSFT | 06-09 @401.09 | −2.0% | −4.4% | +22.9% | +1.8% | +2.3% | +3.9% |
+| XOM | 06-15 @141.74 | −2.0% | +1.3% | +15.1% | −2.6% | +0.3% | +1.4% |
+| XLF | 06-29 @53.83 | +4.1% | +7.0% | +3.8% | +0.9% | −0.0% | +3.0% |
+| GOOGL | 07-23 @322.93 | +3.3% | +5.4% | +8.1% | +0.5% | +3.3% | +3.4% |
+| XLI | 09-14 @168.58 | n/a (4 sessions) | n/a (4 sessions) | +0.7% | n/a | n/a | +0.4% |
+
+Symbol moves start at the exit shown and come from the IEX daily bars pulled
+on 2026-09-19 (not committed); every window ends by the Sep 18 close. The SPY columns (added 2026-12-07, #294) run
+from the exit day's close over the same sessions, from the committed
+dividend-adjusted SIP closes in `data/broker/spy-daily-bars.json`:
+`r.spy[later] / r.spy[exit] - 1` with `r = scripts.performance.load_records()`.
+
+Corrected 2026-12-07 (#294): this table first gave XLI +0.7% at "+5 sessions"
+and "+20 sessions". Only four sessions (Sep 15 to Sep 18) follow the Sep 14
+exit before the cutoff, so neither horizon had elapsed; both cells are now
+n/a, and +0.7% stands only as the move to Sep 18. Every other row's +20
+sessions ends by Sep 18 (GOOGL's, the latest, on Aug 20).
 
 Tightened trails (AMD 5%, PLTR 7%, MU 5%) fired at +29.8%, +11.1%, +18.7%.
 PLTR and MU then fell (tightening helped); AMD kept rising 28% in 20 sessions
