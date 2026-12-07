@@ -1,7 +1,35 @@
 # Engineering handoff
 
-Updated: **2026-12-06**. Baseline: `origin/main` `49e7347` + branch
-`252-readme` (ticket #252, map #236).
+Updated: **2026-12-07**. Baseline: `origin/main` `bdcaea3` + branch
+`294-ho-dashboard` (ticket #294, map #236).
+
+## Session 2026-12-07: dashboard and research figures dated and SPY-compared (#294)
+
+Branch `294-ho-dashboard` on `origin/main` `bdcaea3`; flips HO1, HO2, HO7
+from `docs/scorecard/2026-12-07-final/HO.md`.
+
+- **Dashboard:** `build_dashboard_data.py` emits `PERF` (phase return, peak,
+  max drawdown from `scripts/performance.py`, each with SPY over the same
+  closes and the closed trades and sessions behind it), SPY day and
+  cumulative returns on every broker `EQ` point, and per-week bot and SPY
+  between the same broker closes (`bb`, `spy`, `rel`, `ses`, `trips`,
+  `tses`). KPIs, an SPY line on the equity curve, and the weekly and day
+  charts read them; logged S&P index figures stay in tooltips. The
+  "Best week … beat S&P" note is generated with its sample size; the false
+  "PEAK +10.27%" and "Fresh phase high" notes are gone. `ANALYSIS_ASOF`
+  2026-12-07.
+- **Research 0006:** XLI's +5/+20 session cells are n/a (four sessions to the
+  Sep 18 cutoff); every post-exit row gains SPY over the same sessions.
+- **WEEKLY-REVIEW:** dated `#294` corrections under 05-01, 06-26, 07-17,
+  10-16, 10-30, 11-20 and 12-04 (broker bot vs SPY, closed trades and
+  sessions; 12-04's logged S&P +0.13% is SPY −0.03%); errata addendum.
+  Brain index regenerated.
+- **Checks:** offline suite, `make demo`, the three `--check` scripts,
+  ruff, ruff format, mypy; dashboard rendered in a browser, tooltips checked.
+- **Not done:** `routines/weekly-review.md` (and its command) still log the
+  S&P 500 index each Friday, so new reviews add index figures; the dashboard
+  shows SPY for them from the next `performance.py --fetch`. Changing the
+  routine is a separate ticket.
 
 ## Session 2026-12-06: README rewrite (#252)
 

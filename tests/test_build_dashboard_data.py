@@ -621,6 +621,132 @@ def test_log_snapshots_after_the_broker_records_are_tagged_log():
 
 def test_dashboard_names_each_source_instead_of_one_unverified_badge():
     html = (REPO / "docs" / "dashboard" / "index.html").read_text(encoding="utf-8")
-    assert "EQUITY: BROKER RECORDS THROUGH ${EQ_BROKER.through}" in html
-    assert "BOOK, STOPS, BENCHMARK: LOG ${LOG_ASOF}" in html and "BROKER UNVERIFIED" in html
+    assert "EQUITY & SPY: BROKER RECORDS THROUGH ${EQ_BROKER.through}" in html
+    assert "BOOK, STOPS: LOG ${LOG_ASOF}" in html and "BROKER UNVERIFIED" in html
     assert "TRADE-LOG.md verbatim" not in html
+
+
+# ---- Same-period SPY beside every portfolio figure (#294) ------------------
+
+
+def _const(out, name):
+    m = re.search(rf"^const {name} = (\{{.*\}});$", out, re.M)
+    assert m, f"no const {name}"
+    return dict(re.findall(r'(\w+):("[^"]*"|[-\d.]+)', m.group(1)))
+
+
+def test_phase_kpis_come_from_performance_with_same_period_spy():
+    from scripts import performance
+
+    p = performance.compute(performance.load_records())
+    perf = _const(build()[2], "PERF")
+
+    def pc(fraction):
+        return f"{(fraction * 100).quantize(Decimal('0.01'), rounding='ROUND_HALF_UP'):.2f}"
+
+    assert perf["end"] == f'"{p.end}"' and perf["start"] == f'"{p.start}"'
+    assert (perf["bot"], perf["spy"]) == (pc(p.bot_return), pc(p.spy_return))
+    assert (perf["dd"], perf["spyDd"]) == (pc(p.drawdown.pct), pc(p.spy_drawdown.pct))
+    assert perf["trips"] == str(p.closed_round_trips) and perf["edgeN"] == "30"
+    assert perf["sessions"] == str(p.sessions)
+    # the peak is the highest broker close, with SPY from the phase start to it
+    to_peak = performance.compute(
+        performance.load_records(), date.fromisoformat(perf["peakOn"][1:-1])
+    )
+    assert (perf["peakRet"], perf["peakSpy"]) == (pc(to_peak.bot_return), pc(to_peak.spy_return))
+    assert (perf["peakTrips"], perf["peakSes"]) == (
+        str(to_peak.closed_round_trips),
+        str(to_peak.sessions),
+    )
+    assert perf["peakOn"] == '"2026-06-01"'
+
+
+def test_each_review_week_has_bot_and_spy_between_the_same_broker_closes():
+    from scripts import performance
+
+    records = performance.load_records()
+    weeks = re.findall(
+        r'^\{w:"[\d/]+", end:"([\d-]+)", bb:([-\d.]+), spy:([-\d.]+), trips:(\d+),',
+        build()[2],
+        re.M,
+    )
+    assert len(weeks) == len(build()[1])
+    prev = performance.PHASE_START
+    for end, bb, spy, trips in weeks:
+        p = performance.compute(records, date.fromisoformat(end), prev)
+        assert Decimal(bb) == (p.bot_return * 100).quantize(
+            Decimal("0.01"), rounding="ROUND_HALF_UP"
+        )
+        assert Decimal(spy) == (p.spy_return * 100).quantize(
+            Decimal("0.01"), rounding="ROUND_HALF_UP"
+        )
+        assert (
+            int(trips) == performance.compute(records, date.fromisoformat(end)).closed_round_trips
+        )
+        prev = date.fromisoformat(end)
+    # relative from the unrounded returns, as the 12-04 correction prints it (−0.36 pp)
+    assert re.search(r'end:"2026-12-04", .*rel:-0\.36, ses:5, tses:154,', build()[2])
+    # the ticket's example: logged S&P +0.13% for the week to Dec 4, SPY −0.03%
+    assert weeks[-1][:3] == ("2026-12-04", "-0.40", "-0.03")
+    # a week ending on a market holiday closes on the session before it
+    assert ("2026-07-02", "2.26", "2.17") in [w[:3] for w in weeks]
+
+
+def test_weeks_past_the_broker_records_carry_no_spy_figure():
+    from scripts import performance
+
+    full = performance.load_records()
+    cut = date(2026, 11, 25)
+    records = performance.Records(
+        {d: v for d, v in full.equity.items() if d <= cut},
+        {d: v for d, v in full.spy.items() if d <= cut},
+        {d: v for d, v in full.spy_raw.items() if d <= cut},
+        full.fills,
+        full.flows,
+        date(2026, 11, 26),
+    )
+    _, weeks = build()[:2]
+    out = b.broker_weeks(weeks, records, performance.compute(records))
+    assert [w["d"] for w in out if w["bb"] is None] == ["2026-11-27", "2026-12-04"]
+    assert all(w["spy"] is None and w["end"] is None for w in out if w["bb"] is None)
+
+
+def test_eq_rows_carry_spy_over_the_same_closes():
+    from scripts import performance
+
+    records = performance.load_records()
+    rows = re.findall(
+        r'^\{d:"([\d-]+)",.*,src:"broker",spy:([-\d.]+),spyc:([-\d.]+),', build()[2], re.M
+    )
+    assert len(rows) == performance.compute(records).sessions + 1
+    start = records.spy[performance.PHASE_START]
+    for d, _, spyc in rows:
+        want = (records.spy[date.fromisoformat(d)] / start - 1) * 100
+        assert Decimal(spyc) == want.quantize(Decimal("0.01"), rounding="ROUND_HALF_UP")
+
+
+def test_no_chart_note_claims_outperformance_by_hand():
+    # "Best week: +2.24%, beat S&P" was typed by hand, with no S&P figure or sample size.
+    typed = [n for n in b.EQ_NOTES.values() if isinstance(n, str)]
+    assert not [n for n in typed if re.search(r"beat|S&P|SPY|outperform|phase high|PEAK", n)]
+    out = build()[2]
+    assert (
+        'note:"Week to Jul 2: bot +2.26% vs SPY +2.17% over 4 sessions; 13 closed trades '
+        'in 46 sessions by then (under 30): no edge claim"' in out
+    )
+
+
+def test_dashboard_derives_no_return_without_spy():
+    html = (REPO / "docs" / "dashboard" / "index.html").read_text(encoding="utf-8")
+    assert "phasePL" not in html and "DD.dd" not in html  # KPIs read PERF, not EQ
+    for figure in (
+        "PERF.spy)",
+        "PERF.peakSpy)",
+        "PERF.spyDd)",
+        "pct(w.spy)",
+        "pct(p.spy)",
+        "PERF.sessions}",
+        "PERF.peakSes}",
+        "w.tses}",
+    ):
+        assert figure in html
