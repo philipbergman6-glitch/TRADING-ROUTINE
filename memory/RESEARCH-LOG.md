@@ -9797,3 +9797,37 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-12-07 — Pre-Market Research (Monday, FOMC eve / NVDA-AI sell-off)
+
+### Account snapshot
+- **Equity $101,529.59** (`last_equity` $101,078.12) · **Cash $16,179.54** · Long MV $85,350.05 · `buying_power` $303,698 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.96% · WMT 18.00% · LLY 14.19% · TMO 10.36% · JPM 9.42% · DUK 9.13%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.592 (hwm $132.88) · JPM $296.919 (hwm $329.91) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.375 (hwm $93.75). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261207T113236Z-ee345a`.
+
+### Market context
+- **WTI ~$84.3 (+1.4%) · Brent ~$93.0 (+1.5%)**.
+- **ES ~7,299 (-0.1%)**, flat open; Nasdaq weak on AI-returns worries (NVDA -3.7% in new overnight session; delayed filing/probe). **VIX 22.1** (+2.0%).
+- Fri NFP: Nov payrolls **-6k**, unemployment 4.0% — growth worries into the Fed. Today: Census QFR 10:00; TOL AMC; BMO MOMO, NTRB. No CPI/PPI/FOMC/NFP today. Upcoming: **FOMC 12/08–09 (decision Wed 2:00 ET)**; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/06, FI Handbook): Energy +48.1% (**banned**, lifts 12/08), Health Care +35.2%, Tech +25.0%, Staples +23.7%, Materials +19.2%, Industrials +17.8%, Real Estate +17.3%, Utilities +8.6%, Financials +7.1% (**banned**, lifts 12/18), Discretionary +4.0%, Comm Svcs -8.1%. S&P ~+6.8% YTD.
+- Holdings: LLY — LoQus23 acquisition (up to $725M), ASH hematology data. TMO/WMT/JPM/DUK/XLP — no company news.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (84.06%) — ideas are **contingent on a slot opening**. SO/NEE not in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Millers Branch 512-MW solar online, raised 2026 outlook, data-center load; Barclays PT $93 (EW). 99 sh @ $95.88, **stop $86.29 (10%)**, target $115.06 (2:1). `validate_order.py --symbol SO --qty 99 --side buy --price 95.88 --stop-price 86.29 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.41%) — valid only after an exit.
+2. **Energy single name** — ban lifts 12/08 and Energy leads YTD (+48.1%); scout a leader for a freed slot after the ban lifts. Utilities momentum (+8.6%) is bottom-half — re-check rule 9 before SO.
+
+### Risk factors
+- FOMC Wed after a negative payrolls print; AI/semis sell-off could spread. VIX 22. Oil up again.
+- Concentration: Consumer Staples ~41.0% (XLP+WMT), Health Care ~24.6% (LLY+TMO), Financials ~9.4%, Utilities ~9.1%. XLP 23.0% over cap on drift only — no trim.
+- Cushions (premarket marks): WMT 6.22% (nearest), TMO 6.65%, JPM 6.84%, LLY 7.86%, XLP 9.50%, DUK 9.70%. None within 3%. Worst unrealized JPM -2.33%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **84.06**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-04. No mandate.
+
+### Decision
+**HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO (or an Energy leader post-ban) only if a stop frees a slot. No stop changes; all 6 stops active and correct.
