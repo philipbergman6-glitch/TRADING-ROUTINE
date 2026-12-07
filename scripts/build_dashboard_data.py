@@ -288,15 +288,22 @@ SPX_WEEK_ROW = "S&P 500 week"
 def spy_week(block, wk_end):
     """The logged SPY week %, or None where the review marked it unavailable."""
     raw = stats_row(block, SPY_WEEK_ROW)
-    stats_row(block, "Bot vs SPY")
-    if raw.startswith("unavailable"):
+    rel = stats_row(block, "Bot vs SPY")
+    if re.fullmatch(r"unavailable( \(.+\))?", raw):
+        if rel != "unavailable":
+            fail(f"{wk_end}: SPY week is unavailable but 'Bot vs SPY' is not: {rel!r}")
         return None
-    sm = re.match(r"([+\-−]?[\d.]+)% total return \(", raw)
+    sm = re.match(r"([+\-−]?[\d.]+)% total return \(.+ close → .+ close, \d+ sessions", raw)
     if not sm:
         fail(
             f"{wk_end}: '{SPY_WEEK_ROW}' row is neither a total return with its window "
-            f"nor 'unavailable': {raw!r}"
+            f"nor 'unavailable (<reason>)': {raw!r}"
         )
+    # the relative row as scripts/performance.py --week --markdown prints it
+    if not re.match(r"[+\-−]?[\d.]+ pp: bot [+\-−]?[\d.]+% \(broker equity .+\) vs SPY ", rel):
+        fail(f"{wk_end}: 'Bot vs SPY' row is not the performance.py --week row: {rel!r}")
+    if "closed round trips in" not in rel:
+        fail(f"{wk_end}: 'Bot vs SPY' row does not state the closed trades and sessions: {rel!r}")
     return parse_pct(sm.group(1) + "%")
 
 

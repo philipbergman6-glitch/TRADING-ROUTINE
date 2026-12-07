@@ -59,15 +59,17 @@ STEP 3 — Compute the week's metrics:
     python3 scripts/performance.py --fetch    # GET only, via scripts/alpaca.sh; exit 4 = broker unavailable
     python3 scripts/performance.py --week $DATE --markdown
   A non-zero --fetch exit → --incident "performance fetch exit <N>: <printed
-  reason>", then still run --week: it reads only the committed records and
-  states the window they hold. --week exit 0 → paste its two lines unedited as
+  reason>", then still run --week: it reads only the committed records, which
+  may already hold the window. --week exit 0 → paste its two lines unedited as
   the stats table's "SPY week" and "Bot vs SPY" rows; they replace the
-  "S&P 500 week" and "Bot vs S&P" rows of older entries. Both returns run
-  between the same two broker closes: the session before Monday and the
-  week's latest recorded session. The fetch records only sessions before
-  today, so a run on Friday afternoon ends at Thursday's close and the row
-  says so; never add Friday from a quote. --week non-zero (2 = no session of
-  this week in the records) → the figure is unavailable: write
+  "S&P 500 week" and "Bot vs S&P" rows of older entries, and the template's
+  and the Benchmark Data Errata's index-level instructions no longer apply.
+  Both returns run between the same two broker closes, fixed by $DATE alone:
+  the close before last Friday to the close before today (Thursday to
+  Thursday in a normal week; Friday's session falls in next week's window).
+  Never add Friday from a quote. The "Week return" row stays the logged
+  equity; compare only the Bot vs SPY row with SPY. --week non-zero (2 = the
+  records do not reach the window's end) → the figure is unavailable: write
     | SPY week | unavailable (performance.py --week exit <N>: <printed reason>) |
     | Bot vs SPY | unavailable |
   add --incident "SPY benchmark unavailable: <reason>", and go on. Never
@@ -117,6 +119,10 @@ must be one the parser already knows for this routine (a "## Week ending YYYY-MM
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then STEP 6
 
+This local run commits nothing: memory/WEEKLY-REVIEW.md and the data/broker/
+records the --fetch refreshed stay in the working tree, to be committed
+together.
+
 STEP 6 — Send ONE email. <= 15 lines:
 bash scripts/email.sh "Week ending MMM DD
 Portfolio: \$X (±X% week, ±X% phase)
@@ -125,6 +131,8 @@ Trades: N (W:X / L:Y / open:Z)
 Best: SYM +X%  Worst: SYM -X%
 One-line takeaway: <...>
 Grade: <letter>"
+When STEP 3 marked SPY unavailable, the vs SPY line reads
+"vs SPY: unavailable (<reason>)".
 
 LAST STEP — RUN RECORD FINISH (ADR 0012):
 python3 scripts/run_record.py --local finish \

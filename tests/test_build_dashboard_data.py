@@ -783,8 +783,8 @@ def test_the_week_markdown_rows_parse_as_a_spy_week():
     assert (w["d"], w["bm"], w["spx"], w["spxc"], w["est"]) == (
         "2026-12-11",
         "spy",
-        -0.03,
-        -0.03,
+        3.14,
+        3.14,
         False,
     )
     assert all(x["bm"] == "spx" for x in weeks[:-1])
@@ -807,6 +807,15 @@ def test_an_unavailable_spy_week_stays_null_through_to_data_js():
         ("| Bot vs SPY | +0.10 pp |", "exactly one of"),  # no benchmark row
         ("| SPY week | +0.5% (web search) |\n| Bot vs SPY | x |", "neither a total return"),
         ("| SPY week | unavailable |", "Bot vs SPY"),  # the relative row is required too
+        (  # an unavailable benchmark leaves nothing to compare with
+            "| SPY week | unavailable (fetch failed) |\n| Bot vs SPY | +0.40 pp |",
+            "is not",
+        ),
+        (  # a typed relative row, not the script's, and a claim it may not make
+            "| SPY week | +0.50% total return (Dec 4 close → Dec 11 close, 5 sessions; x) |"
+            "\n| Bot vs SPY | beat SPY by 0.4 pp |",
+            "not the performance.py --week row",
+        ),
     ],
 )
 def test_a_malformed_spy_week_hard_fails(rows, match):

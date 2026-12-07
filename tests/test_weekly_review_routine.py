@@ -64,3 +64,14 @@ def test_both_copies_carry_the_same_benchmark_step():
 
 def test_the_cloud_run_commits_the_records_its_rows_came_from():
     assert "git add memory/WEEKLY-REVIEW.md data/broker/" in flat(COPIES[0])
+
+
+@pytest.mark.parametrize("path", COPIES)
+def test_the_window_is_fixed_by_the_date_and_never_estimated(path):
+    step = benchmark_step(path)
+    assert "fixed by $DATE alone" in step and "Never add Friday from a quote" in step
+
+
+@pytest.mark.parametrize("path", COPIES)
+def test_an_unavailable_benchmark_has_an_email_form(path):
+    assert '"vs SPY: unavailable (<reason>)"' in flat(path)

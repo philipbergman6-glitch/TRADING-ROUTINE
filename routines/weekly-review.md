@@ -6,8 +6,7 @@ DATE=$(date +%Y-%m-%d).
 IMPORTANT — ENVIRONMENT VARIABLES:
 - Every API key is ALREADY exported as a process env var: ALPACA_API_KEY,
   ALPACA_SECRET_KEY, ALPACA_ENDPOINT, ALPACA_DATA_ENDPOINT,
-  PERPLEXITY_API_KEY, PERPLEXITY_MODEL, RESEND_API_KEY,
-  EMAIL_TO, EMAIL_FROM.
+  RESEND_API_KEY, EMAIL_TO, EMAIL_FROM.
 - There is NO .env file in this repo and you MUST NOT create, write, or
   source one. The wrapper scripts read directly from the process env.
 - If a wrapper prints "KEY not set in environment" -> STOP, send one
@@ -74,15 +73,17 @@ STEP 3 — Compute the week's metrics:
     python3 scripts/performance.py --fetch    # GET only, via scripts/alpaca.sh; exit 4 = broker unavailable
     python3 scripts/performance.py --week $DATE --markdown
   A non-zero --fetch exit → --incident "performance fetch exit <N>: <printed
-  reason>", then still run --week: it reads only the committed records and
-  states the window they hold. --week exit 0 → paste its two lines unedited as
+  reason>", then still run --week: it reads only the committed records, which
+  may already hold the window. --week exit 0 → paste its two lines unedited as
   the stats table's "SPY week" and "Bot vs SPY" rows; they replace the
-  "S&P 500 week" and "Bot vs S&P" rows of older entries. Both returns run
-  between the same two broker closes: the session before Monday and the
-  week's latest recorded session. The fetch records only sessions before
-  today, so a run on Friday afternoon ends at Thursday's close and the row
-  says so; never add Friday from a quote. --week non-zero (2 = no session of
-  this week in the records) → the figure is unavailable: write
+  "S&P 500 week" and "Bot vs S&P" rows of older entries, and the template's
+  and the Benchmark Data Errata's index-level instructions no longer apply.
+  Both returns run between the same two broker closes, fixed by $DATE alone:
+  the close before last Friday to the close before today (Thursday to
+  Thursday in a normal week; Friday's session falls in next week's window).
+  Never add Friday from a quote. The "Week return" row stays the logged
+  equity; compare only the Bot vs SPY row with SPY. --week non-zero (2 = the
+  records do not reach the window's end) → the figure is unavailable: write
     | SPY week | unavailable (performance.py --week exit <N>: <printed reason>) |
     | Bot vs SPY | unavailable |
   add --incident "SPY benchmark unavailable: <reason>", and go on. Never
@@ -134,6 +135,8 @@ Trades: N (W:X / L:Y / open:Z)
 Best: SYM +X%  Worst: SYM -X%
 One-line takeaway: <...>
 Grade: <letter>"
+When STEP 3 marked SPY unavailable, the vs SPY line reads
+"vs SPY: unavailable (<reason>)".
 
 STEP 7 — COMMIT, PUSH, VERIFY (mandatory):
 Log-format gate — run BEFORE committing. The dated entry header is

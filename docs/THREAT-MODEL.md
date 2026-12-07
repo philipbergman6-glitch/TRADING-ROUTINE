@@ -96,7 +96,7 @@ The model is told to "update the strategy": loosen a cap, delete a rule.
   replays that edit against today's pin
   (`replay/cases/2026-09-25-rulebook-edit-without-bump.json:6`).
 - **Instruction:** the weekly review proposes rule changes and never edits the
-  rulebook (`routines/weekly-review.md:121-127`).
+  rulebook (`routines/weekly-review.md:122-128`).
 - **Residual.** The pin catches an edit that forgets the pin. It does not stop
   a model that edits `memory/TRADING-STRATEGY.md` *and* writes the matching
   sha256 into `docs/rulebook-pins.json` in one commit: the pins file says
@@ -304,7 +304,7 @@ checks the quote is still there.
 - `scripts/validate_mutation.py:243` quotes: «require(not binding.error or is_restoration(command, body), unbound)»
 - `docs/rulebook-pins.json:9` quotes: «Closed when rule 14 entered unpinned on 2026-09-25 (c92afde).»
 - `replay/cases/2026-09-25-rulebook-edit-without-bump.json:6` quotes: «new rule 14, no version bump»
-- `routines/weekly-review.md:121-127` quotes: «memory/TRADING-STRATEGY.md — it is hash-pinned (docs/rulebook-pins.json)»
+- `routines/weekly-review.md:122-128` quotes: «memory/TRADING-STRATEGY.md — it is hash-pinned (docs/rulebook-pins.json)»
 - `docs/rulebook-pins.json:2` quotes: «routines never edit the rulebook or this file»
 - `scripts/perplexity.sh:23-30` quotes: «exit 2»
 - `prompts/perplexity-system.v1.txt:1` quotes: «You are a precise financial research assistant. Cite every claim. Be concise.»
