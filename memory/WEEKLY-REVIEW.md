@@ -144,6 +144,8 @@ the 09/04 review is the first to chain correctly on its own.
 ### Overall Grade: B+
 First week outperformed S&P by +1.58%. AMD was the standout. Discipline held. Demerits for under-deployment and NVDA drag. Binary events next week (PLTR Mon, AMD Tue) are the primary risk.
 
+> **Correction (2026-12-07, #294):** "outperformed S&P by +1.58%" above is one 4-session week against the logged S&P 500 index, with no round trip closed yet (0 closed in 4 sessions); it is not evidence of edge. Broker records for the same week (Apr 27 close to May 1 close, 4 sessions): bot +2.16% against SPY +0.77% total return, +1.39 pp. Source: `python3 scripts/performance.py --through 2026-05-01 --json` over `data/broker/` (`equity_end` and `spy_end` against the Apr 27 baseline).
+
 ---
 
 ## Week ending 2026-05-08
@@ -620,6 +622,8 @@ No strategy rule changes. Risk discipline (XOM thesis-break cut, FOMC patience) 
 
 A step up from the prior two C- weeks: capital was finally deployed, risk rules were clean (stops on entry, no bad-R:R chases, patience through two binaries), and the book beat the S&P. But the relative win was mostly cash-drag luck in a down tape, not deployed alpha, and chronic under-deployment plus late execution persist. No strategy rule changes — the deficit is execution/deployment cadence, not rule design. The standing Jun 24 deployment flag was technically hit (0% through Wed) but corrected Thu Jun 25; keep the routine firing and close the deployment gap next week.
 
+> **Correction (2026-12-07, #294):** "the book beat the S&P" above is one 5-session week against the logged S&P 500 index, and by Jun 26 the account had 12 closed round trips in 42 sessions, below the 30 closed trades an outperformance claim needs; it is not evidence of edge. Broker records for the same week (Jun 18 close to Jun 26 close; Jun 19 was a market holiday): bot −0.09% against SPY −2.38% total return, +2.29 pp. Source: `python3 scripts/performance.py --through 2026-06-18 --json` and `--through 2026-06-26 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
+
 ---
 
 ## Week ending 2026-07-03
@@ -798,6 +802,8 @@ A disciplined but flat-to-down holding week: risk rules were spotless (stops act
 ### Overall Grade: B-
 
 A disciplined week that actually beat the S&P (+0.07%, up to +0.77% on the alt print) — the first benchmark-beating week in three — on a spotless risk book: stops active/ratcheting, deployment in-band, no forced trades. But the outperformance was again the defensive-cushion mechanism working in a down tape, not repeatable deployed alpha, and GOOGL round-tripped a +10% intraweek run back to +2.85%. Above a C because it beat the benchmark with clean execution and XLP's defensive diversifier proved its worth; short of a B+ because it was a second straight zero-trade week with a static, correlated book and no independent alpha engine. No strategy rule changes: the rules performed exactly as designed, and this week the defensive tilt was an asset, not a liability — legislating it away would remove the cushion that just helped. The sole remaining deficit is discretionary (source a low-correlation leader), thrice-flagged now; act on it before the GOOGL Q2 print reshapes the book.
+
+> **Correction (2026-12-07, #294):** "actually beat the S&P" and "Above a C because it beat the benchmark" above rest on one 5-session week against the logged S&P 500 index, and by Jul 17 the account had 13 closed round trips in 56 sessions, below the 30 closed trades an outperformance claim needs; it is not evidence of edge. Broker records for the same week (Jul 10 close to Jul 17 close): bot −0.76% against SPY −1.54% total return, +0.78 pp. Source: `python3 scripts/performance.py --through 2026-07-10 --json` and `--through 2026-07-17 --json` over `data/broker/` (ratio of `equity_end` and of `spy_end`).
 
 ---
 
