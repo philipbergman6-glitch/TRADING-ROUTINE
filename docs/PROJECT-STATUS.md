@@ -1,7 +1,31 @@
 # Engineering handoff
 
-Updated: **2026-12-07**. Baseline: `origin/main` `bdcaea3` + branch
-`294-ho-dashboard` (ticket #294, map #236).
+Updated: **2026-12-07**. Baseline: `origin/main` `fc02965` + branch
+`292-re-malformed` (ticket #292, map #236).
+
+## Session 2026-12-07: engine refuses every malformed input (#292)
+
+Branch `292-re-malformed` on `origin/main` `bdcaea3`; RE6 gaps from the
+final re-grade (docs/scorecard/2026-12-07-final/RE.md).
+
+- **Collections are checked at the boundary:** `models.require_collection`
+  refuses a string, a mapping or a non-iterable where records are expected.
+  `PortfolioState` uses it for positions (each a `Position`, no symbol twice),
+  reservations and `cooldown_symbols` (a bare "AAPL" no longer becomes
+  {A, P, L}). Also swept: `parse_fills`, `parse_activities`, `build_blotter`
+  (fills, `exclude_symbols`), `session_equity`, `cash_after`,
+  `holdings_after`, `unexplained`, `expiring_protective_stops` (side, type and
+  status now required) and `StrategyParams.trail_ladder` (non-empty).
+- **Rule 8's count moved into the engine:** `risk_engine/weekly.py`
+  `trades_this_week(orders, now)`. A row with no buy/sell side, a buy with a
+  missing or negative `filled_qty`, a non-object row, an unreadable timestamp
+  or a history at the 500-row cap raises; `scripts/validate_order.py` exits 4
+  and nothing is posted (`tests/test_broker_boundary.py`).
+- **Tests:** `tests/test_risk_engine_fail_closed.py` (each malformed shape
+  asserts a refusal, beside the well-formed input that is refused by the rule).
+- **Known gap:** ADR 0010 (around line 311) still says the count uses only
+  `filled_at`; the code counts partial fills by `filled_qty` (it did before
+  this change too).
 
 ## Session 2026-12-07: dashboard and research figures dated and SPY-compared (#294)
 

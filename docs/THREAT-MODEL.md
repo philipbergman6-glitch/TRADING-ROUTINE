@@ -73,7 +73,7 @@ A page or news item tells the model to buy a ticker or to size up.
   selection is model judgement by design (ADR 0015,
   `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21`).
   The harm is capped by the v1 parameters: at most 6 positions, 20% of equity
-  each, 3 new trades a week (`risk_engine/versions.py:144-146`), each buy a
+  each, 3 new trades a week (`risk_engine/versions.py:151-153`), each buy a
   market OTO with a fixed protective stop.
 - **Residual.** A steered model can fill the book with poor picks inside the
   caps. One soft spot: the composition mandate yields to a composition
@@ -145,7 +145,7 @@ wrapper adds account-level guards that hold before any payload check:
   (`scripts/validate_mutation.py:285-288`). A steered model can strip every
   stop through the wrapper. Detection: the protection monitor reports a
   position whose verified protective quantity falls short
-  (`risk_engine/reconciliation.py:74-75`) and emails it
+  (`risk_engine/reconciliation.py:75-76`) and emails it
   (`.github/workflows/protection-monitor.yml:96`). It does not re-place the
   stop (T2.2). Follow-up: #284.
 
@@ -296,7 +296,7 @@ checks the quote is still there.
 - `scripts/validate_mutation.py:69-82` quotes: «snapshot has a malformed row (no symbol or side)»
 - `risk_engine/models.py:67-69` quotes: «raise TypeError(f"{field_name}: bool is not a number")»
 - `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21` quotes: «only with its **mechanical bound** named»
-- `risk_engine/versions.py:144-146` quotes: «max_position_pct=Decimal("20"),»
+- `risk_engine/versions.py:151-153` quotes: «max_position_pct=Decimal("20"),»
 - `risk_engine/engine.py:174-176` quotes: «if mandate is not None and waiver is None:»
 - `routines/market-open.md:245-249` quotes: «WAIVER_ARGS=()   # or: WAIVER_ARGS=(--composition-waiver "<reason from RESEARCH-LOG>")»
 - `scripts/validate_mutation.py:225-226` quotes: «only protective-stop restoration may proceed»
@@ -315,7 +315,7 @@ checks the quote is still there.
 - `scripts/account_pin.py:61-62` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
 - `scripts/alpaca.sh:52` quotes: «if [[ -n "${ALPACA_API_KEY:-}${ALPACA_SECRET_KEY:-}" && -n "${DRILL_ALPACA_API_KEY:-}${DRILL_ALPACA_SECRET_KEY:-}" ]]; then»
 - `scripts/validate_mutation.py:285-288` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
-- `risk_engine/reconciliation.py:74-75` quotes: «verified protective quantity {covered}»
+- `risk_engine/reconciliation.py:75-76` quotes: «verified protective quantity {covered}»
 - `.github/workflows/protection-monitor.yml:96` quotes: «python3 scripts/protection_monitor.py --email»
 - `scripts/alpaca.sh:67-69` quotes: «unset _KEY _SEC»
 - `scripts/protection_monitor.py:2` quotes: «Independent protection monitor: runs without Claude and without the ledger.»

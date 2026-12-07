@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Mapping
 
+from .models import require_collection
+
 __all__ = [
     "StrategyParams",
     "V1",
@@ -123,7 +125,12 @@ class StrategyParams:
             raise ValueError("entry_stop_pct must sit inside entry_stop_band")
         if low < self.min_stop_distance_pct:
             raise ValueError("entry stop band must respect the minimum distance")
-        for threshold, trail in self.trail_ladder:
+        # An empty ladder ({} or "") would leave every trail at the base: never tightened.
+        ladder = require_collection(self.trail_ladder, "trail_ladder")
+        if not ladder:
+            raise ValueError("trail_ladder must hold at least one (gain, trail) rung")
+        object.__setattr__(self, "trail_ladder", ladder)
+        for threshold, trail in ladder:
             if trail < self.min_stop_distance_pct or trail > self.base_trail_pct:
                 raise ValueError(f"ladder trail {trail} outside [min distance, base trail]")
             if threshold <= 0:
