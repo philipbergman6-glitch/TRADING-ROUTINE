@@ -18,7 +18,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Mapping
 
 from .engine import BASE_TRAIL_PCT
-from .models import to_money
+from .models import records, to_money
 
 __all__ = [
     "FixedStop",
@@ -252,8 +252,14 @@ def expiring_protective_stops(
         raise ValueError("now must be timezone-aware")
     cutoff = now + timedelta(days=window_days)
     due: list[dict[str, str]] = []
-    for order in orders:
-        if str(order.get("side", "")).lower() != "sell":
+    for order in records(orders, "orders"):
+        if not isinstance(order, Mapping):
+            raise TypeError(f"order must be an object, got {type(order).__name__}")
+        # Without a side a resting stop is not recognised as protective and
+        # would go unrenewed until it expired.
+        if str(order.get("side", "")).lower() not in ("buy", "sell"):
+            raise ValueError(f"order {order.get('id')!r} has no buy/sell side")
+        if str(order.get("side")).lower() != "sell":
             continue
         if str(order.get("type", "")).lower() not in ("stop", "trailing_stop"):
             continue

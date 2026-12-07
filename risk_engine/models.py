@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import Enum
-from typing import Any
+from typing import Any, Iterable, Mapping
 
 __all__ = [
     "Rule",
@@ -21,6 +21,7 @@ __all__ = [
     "Reservation",
     "PortfolioState",
     "OrderProposal",
+    "records",
     "to_money",
 ]
 
@@ -78,6 +79,19 @@ def to_money(value: object, field_name: str) -> Decimal:
     if not candidate.is_finite():
         raise ValueError(f"{field_name}: must be finite, got {candidate}")
     return candidate
+
+
+def records(value: object, name: str) -> tuple[Any, ...]:
+    """A collection of records, as a tuple, or a TypeError.
+
+    A string iterates as its characters and a mapping as its keys, so either
+    would be read as a garbled collection or, when empty, as an empty one: a
+    book with no positions, a week with no trades. Both are refused, as is
+    anything that is not iterable at all.
+    """
+    if isinstance(value, (str, bytes, bytearray, Mapping)) or not isinstance(value, Iterable):
+        raise TypeError(f"{name} must be a collection, got {type(value).__name__}")
+    return tuple(value)
 
 
 @dataclass(frozen=True)
@@ -204,12 +218,19 @@ class PortfolioState:
             raise TypeError("PortfolioState.trades_this_week: bool is not a number")
         if not isinstance(self.trades_this_week, int) or self.trades_this_week < 0:
             raise ValueError("PortfolioState.trades_this_week must be a non-negative int")
-        object.__setattr__(self, "positions", tuple(self.positions))
-        if isinstance(self.reservations, (str, bytes)) or not hasattr(
-            self.reservations, "__iter__"
-        ):
-            raise TypeError("PortfolioState.reservations must be a tuple of Reservation")
-        reservations = tuple(self.reservations)
+        positions = records(self.positions, "PortfolioState.positions")
+        for p in positions:
+            if not isinstance(p, Position):
+                raise TypeError(
+                    f"PortfolioState.positions holds a {type(p).__name__}, not a Position"
+                )
+        held = [p.symbol for p in positions]
+        twice = sorted({s for s in held if held.count(s) > 1})
+        if twice:
+            # position_for() would see only the first row and understate the holding.
+            raise ValueError(f"PortfolioState.positions: {', '.join(twice)} held more than once")
+        object.__setattr__(self, "positions", positions)
+        reservations = records(self.reservations, "PortfolioState.reservations")
         for r in reservations:
             if not isinstance(r, Reservation):
                 raise TypeError(
@@ -222,9 +243,9 @@ class PortfolioState:
                 f"PortfolioState.reservations: intent {', '.join(duplicates)} reserves more than once"
             )
         object.__setattr__(self, "reservations", reservations)
-        object.__setattr__(
-            self, "cooldown_symbols", frozenset(_clean_symbol(s) for s in self.cooldown_symbols)
-        )
+        # A bare "AAPL" would otherwise become {"A", "P", "L"} and lose the refusal.
+        cooldown = records(self.cooldown_symbols, "PortfolioState.cooldown_symbols")
+        object.__setattr__(self, "cooldown_symbols", frozenset(_clean_symbol(s) for s in cooldown))
 
     def position_for(self, symbol: str) -> Position | None:
         target = _clean_symbol(symbol)

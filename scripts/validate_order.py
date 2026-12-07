@@ -66,6 +66,7 @@ from risk_engine import (  # noqa: E402
     params_from_env,
     validate_order,
 )
+from risk_engine.weekly import buys_this_week, week_start  # noqa: E402
 from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -146,41 +147,20 @@ def trades_this_week(now: datetime) -> int:
     Derived from the broker rather than the markdown trade log: the broker is
     the authority on what actually executed, and the log can drift. A buy that
     partly filled and was then canceled or expired counts, matching the
-    coordinator's `filled` state (ADR 0010 section 3). Alpaca may leave
-    `filled_at` null on such an order (not confirmed, 2026-10-13), so it is
-    recognised by `filled_qty` and windowed by the time it ended.
+    coordinator's `filled` state (ADR 0010 section 3). The count itself is
+    risk_engine.weekly.buys_this_week; a history it cannot read exits 4.
     """
-    monday = (now - timedelta(days=now.weekday())).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
     # Alpaca's `after` filters on submission time. Start a week earlier so a
     # buy submitted before Monday but filled after it is still counted; the
-    # filled_at filter below does the real windowing. Unbounded history would
+    # engine windows on the time each order ended. Unbounded history would
     # eventually hit the 500-row page cap and refuse every buy forever.
-    window_start = (monday - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    window_start = (week_start(now) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     orders = adapter("orders", "closed", window_start)
-    if not isinstance(orders, list) or len(orders) >= 500:
+    try:
+        return buys_this_week(orders, now)
+    except (ValueError, TypeError) as exc:
+        print(f"weekly trade count unavailable: {exc}", file=sys.stderr)
         sys.exit(EXIT_NO_STATE)
-    count = 0
-    for order in orders:
-        if order.get("side") != "buy":
-            continue
-        if not order.get("filled_at") and Decimal(str(order.get("filled_qty") or 0)) <= 0:
-            continue
-        ended = next(
-            (
-                order[k]
-                for k in ("filled_at", "canceled_at", "expired_at", "updated_at")
-                if order.get(k)
-            ),
-            None,
-        )
-        if ended is None:  # cannot window it: count it (refuses more, never less)
-            count += 1
-            continue
-        if datetime.fromisoformat(str(ended).replace("Z", "+00:00")) >= monday:
-            count += 1
-    return count
 
 
 def read_portfolio(

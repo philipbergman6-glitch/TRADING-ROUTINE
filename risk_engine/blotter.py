@@ -19,7 +19,7 @@ from typing import Any, Iterable, Mapping
 
 from .market_calendar import session_after as _session_after
 from .market_calendar import sessions_between as _sessions_between
-from .models import to_money
+from .models import records, to_money
 
 __all__ = [
     "Fill",
@@ -93,7 +93,7 @@ class Blotter:
 def parse_fills(rows: Iterable[Mapping[str, Any]]) -> list[Fill]:
     """Activity rows -> Fills sorted by time. Non-FILL rows are rejected."""
     fills: list[Fill] = []
-    for row in rows:
+    for row in records(rows, "fill rows"):
         if not isinstance(row, Mapping):
             raise ValueError("fill row must be an object")
         if row.get("activity_type") not in (None, "FILL"):
@@ -128,6 +128,12 @@ def parse_fills(rows: Iterable[Mapping[str, Any]]) -> list[Fill]:
 
 def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = frozenset()) -> Blotter:
     """Pair sells against buys FIFO per symbol. A sell with no open lot is an error."""
+    fills = records(fills, "fills")
+    for f in fills:
+        if not isinstance(f, Fill):
+            raise TypeError(f"fills holds a {type(f).__name__}, not a Fill")
+    # A bare "AAPL" would exclude A, P and L, not AAPL.
+    exclude_symbols = frozenset(records(exclude_symbols, "exclude_symbols"))
     # Per symbol: list of [remaining_qty, price, entered, order_id]
     lots: dict[str, list[list[Any]]] = {}
     # Per symbol: accumulating round trip: entries consumed by current sells
