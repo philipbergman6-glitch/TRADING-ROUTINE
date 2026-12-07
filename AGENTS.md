@@ -41,8 +41,10 @@ If they disagree, identify the discrepancy rather than silently changing policy.
 
 - Keep `risk_engine/` pure (no network, database, or clock I/O); money uses
   `Decimal`, and float input is rejected at the boundary.
-- Paper accounts only. All broker calls use `scripts/alpaca.sh`; mutations
-  validate the exact payload. `ALPACA_RISK_OK=1` is caller intent, not approval.
+- Paper accounts only. All broker writes, and any broker call you make, use
+  `scripts/alpaca.sh` (the heartbeat's read-only calendar lookup is the one
+  call outside it); mutations validate the exact payload. `ALPACA_RISK_OK=1`
+  is caller intent, not approval.
   Protective-stop replacement uses `scripts/replace_stop.py`.
 - Keep credentials private. Use `env.template` for configuration names; avoid
   dumping `.env` or credential values into output or documentation.
