@@ -52,13 +52,13 @@ Benchmark: SPY IEX close, total-return adjustment applied by the data API
 |---|---|---|
 | Total return to 2026-09-18 | +3.28% | +7.04% |
 | Relative | −3.75 pp | |
-| Max drawdown (daily closes) | −10.32% (peak Jun 1 $114,645.67, trough Sep 16 $102,827.45) | −4.46% (Jun 2 to Jun 10) |
-| Days without a new equity high | Jun 1 to Sep 18, 77 sessions | |
-| Worst rolling 20-session return | −6.28% (ending Jun 30) | |
+| Max drawdown (daily closes) | −10.32% (peak Jun 1 $114,645.67, trough Sep 16 $102,827.45; broker close $102,811.51, see [Restated](#restated-from-committed-broker-records-2026-12-06)) | −4.46% (Jun 2 to Jun 10; −4.49% from SIP closes, see Restated) |
+| Days without a new equity high | Jun 1 to Sep 18, 77 sessions (76 after the Jun 1 close, see Restated) | 25 sessions after the Aug 13 close (added 2026-12-06, see Restated) |
+| Worst rolling 20-session return | −6.28% (Jun 1 close to Jun 30 close) | −1.30% over the same 20 sessions (added 2026-12-06, see Restated) |
 | Daily volatility | 0.94% | 0.77% |
 | Daily correlation with SPY | 0.31 | |
 | Average invested fraction (EOD log) | 62% (median 77%) | 100% |
-| Exposure-matched SPY (SPY × prior-day invested fraction) | | +4.56% |
+| Exposure-matched SPY (SPY × prior-day invested fraction) | | +5.77%, restated 2026-12-06; 1 configuration tried (see Restated) |
 
 Monthly, chained from broker closes:
 
@@ -73,10 +73,14 @@ Monthly, chained from broker closes:
 
 Two regimes:
 
-| Segment | Book | Bot | SPY |
-|---|---|---|---|
-| Apr 27 to Jun 30 | Single names (AMD, NVDA, PLTR, XOM, MU, AVGO, MSFT, GOOGL) | +7.45% | +4.67% |
-| Jun 30 to Sep 18 | Sector ETFs (XLB, XLI, XLP, XLK, XLE) plus GOOGL to Jul 23 | −3.88% | +2.26% |
+| Segment | Book | Bot | SPY | Sessions | Closed round trips |
+|---|---|---|---|---|---|
+| Apr 27 to Jun 30 | Single names (AMD, NVDA, PLTR, XOM, MU, AVGO, MSFT, GOOGL) | +7.45% | +4.67% | 44 | 13 |
+| Jun 30 to Sep 18 | Sector ETFs (XLB, XLI, XLP, XLK, XLE) plus GOOGL to Jul 23 | −3.88% | +2.26% | 56 | 2 |
+
+Sessions and closed round trips added 2026-12-06 from `scripts/performance.py`
+(see Restated), which gives SPY +4.69% and +2.25% from SIP closes. Neither segment comes near 30 closed trades: the table
+describes the two books, it is not evidence that either has an edge.
 
 ## Closed trades (broker FIFO)
 
@@ -132,11 +136,14 @@ exit price every time: AMD +1.3%, PLTR +3.5%, NVDA +3.3%, XOM +2.4%.
 
 ## Cash drag
 
-46 of 98 logged sessions closed below 75% invested. Applying the shortfall from
-an 80% target to SPY's daily return, the forgone return is 1.11% of equity over
-the period (positive in every month but June, when cash helped by 1.06%).
-This is smaller than the 3.75 pp gap to SPY: most of the gap is selection in
-the ETF phase, not cash.
+46 of 98 logged sessions closed below 75% invested.
+
+Withdrawn 2026-12-06: this section first gave a forgone-return figure for the
+shortfall below an 80% target. It does not reproduce from the committed broker
+records, and the number of configurations tried was not recorded (the original
+is in git history at `8d548a5`). The exposure-matched comparison in Restated
+replaces it: of the 3.76 pp gap to SPY, exposure accounts for 1.27 pp and
+selection for 2.49 pp. Most of the gap is still selection, not cash.
 
 ## Protection coverage from broker timestamps
 
@@ -170,3 +177,94 @@ the ETF phase, not cash.
 None of these caused a loss beyond the WMT scratch and the extra ~1.1 pp on
 MSFT. The exposure they reveal is different: for five sessions in September the
 system could not have cut a loser or renewed an expiring stop.
+
+## Restated from committed broker records (2026-12-06)
+
+Added for #267. The broker records this research pulled by hand are now
+committed in `data/broker/`: daily equity (`portfolio-history.json`), every
+account activity (`activities.json`) and SPY daily SIP bars, raw and
+dividend-adjusted (`spy-daily-bars.json`), each with its request and fetch
+time (fetched 2026-12-06). `scripts/performance.py` computes figures from them
+offline. Where it and the tables above differ, cite the script.
+
+```
+$ python3 scripts/performance.py --through 2026-09-18
+Headline performance, 2026-04-27 close → 2026-09-18 close
+Source: data/broker/ (Alpaca paper account records, fetched 2026-12-06)
+
+Bot (broker equity)  +3.28%                     $100,000.00 → $103,282.35
+SPY total return     +7.04%                     adjusted SIP close 711.57 → 761.69; price return +6.50%
+Relative             −3.76 pp
+Max drawdown         −10.32%                    2026-06-01 $114,645.67 → 2026-09-16 $102,811.51
+SPY max drawdown     −4.49%                     2026-06-02 → 2026-06-10
+Worst round trip     NVDA −$1,823.96 (−9.23%)   2026-06-03 → 2026-06-09
+Average exposure     61.8%                      (equity − cash) ÷ equity at each close
+Closed round trips   15                         test symbols excluded: F
+Sessions             100                        NYSE sessions after the 2026-04-27 close
+```
+
+Differences from the tables above:
+
+- **Drawdown trough.** This research printed $102,827.45 for Sep 16, the same
+  value as the Sep 16 EOD log entry. The broker's Sep 16 daily close in the
+  committed record is $102,811.51. The −10.32% matches the broker close
+  ($102,827.45 would give −10.31%), so only the printed trough was wrong.
+- **SPY drawdown.** −4.49% from SIP adjusted closes against −4.46% from the IEX
+  closes used above: a different price feed, same dates (Jun 2 to Jun 10).
+- **Relative return.** −3.76 pp from the unrounded returns, against −3.75 pp.
+- **Sessions.** 100 NYSE sessions after the Apr 27 close through Sep 18.
+
+Sub-window figures are ratios of two script runs. With no deposit or
+withdrawal after Apr 27, equity at close B ÷ equity at close A − 1 is the
+return over (A, B], and the same holds for the adjusted SPY closes. Each
+`--through` run's `--json` output gives `equity_end`, `spy_end`,
+`sessions` and `closed_round_trips`:
+
+| Window (close to close) | Bot | SPY | Sessions | Closed round trips by the end |
+|---|---|---|---|---|
+| Apr 27 to Apr 30 | +1.18% | +0.49% | 3 | 0 |
+| Apr 30 to May 29 | +10.57% | +5.26% | 20 | 6 |
+| May 29 to Jun 30 | −3.96% | −1.03% | 21 | 13 |
+| Jun 30 to Jul 31 | −2.26% | +0.03% | 22 | 14 |
+| Jul 31 to Aug 31 | +0.21% | +2.68% | 21 | 14 |
+| Aug 31 to Sep 18 | −1.85% | −0.45% | 13 | 15 |
+| Apr 27 to Jun 30 (single names) | +7.45% | +4.69% | 44 | 13 |
+| Jun 30 to Sep 18 (sector ETFs) | −3.88% | +2.25% | 56 | 15 (2 in the window) |
+| Jun 1 to Jun 30 (worst 20 sessions) | −6.28% | −1.30% | 20 | 13 |
+
+The bot's monthly figures match the monthly table above. The SPY figures
+differ from it by up to 0.04 pp (SIP against IEX closes).
+
+**Exposure-matched SPY: +5.77%, Apr 27 close to Sep 18 close, 100 sessions.
+Configurations tried: 1.** The one configuration is the definition in
+`docs/STRATEGY-SPEC.md` §4, on SIP rather than IEX closes: each session's SPY total return scaled by the
+invested fraction at the prior close, (equity − cash) ÷ equity, with cash
+rebuilt from the activities. No other weighting, lag or target was computed.
+This research first printed a different exposure-matched figure, with no count
+of configurations tried. It does not reproduce and is withdrawn (original at
+`8d548a5`). Against it, the 3.76 pp gap splits into exposure (SPY +7.04% less
++5.77% = 1.27 pp) and selection (+5.77% less the bot's +3.28% = 2.49 pp).
+The command, which also prints the sessions since each series' last high:
+
+```
+$ .venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from scripts.performance import PHASE_START, cash_by_session, load_records
+from risk_engine.market_calendar import is_trading_session
+r, end = load_records(), date(2026, 9, 18)
+s = [d for d in (PHASE_START + timedelta(n) for n in range((end - PHASE_START).days + 1)) if is_trading_session(d)]
+cash, em = cash_by_session(r.fills, r.flows, s), 1
+for a, b in zip(s, s[1:]):
+    em *= 1 + (r.equity[a] - cash[a]) / r.equity[a] * (r.spy[b] / r.spy[a] - 1)
+print(f"exposure-matched SPY {(em - 1) * 100:+.2f}%, {len(s) - 1} sessions")
+for name, x in (("bot", r.equity), ("SPY", r.spy)):
+    hi = max(s, key=lambda d: (x[d], d))
+    print(f"{name} last high {hi}, {sum(d > hi for d in s)} sessions since")
+PY
+exposure-matched SPY +5.77%, 100 sessions
+bot last high 2026-06-01, 76 sessions since
+SPY last high 2026-08-13, 25 sessions since
+```
+
+The first table's 77 sessions does not match the 76 that followed the Jun 1
+close; this research did not record how it counted (Jun 1 itself would make 77).
