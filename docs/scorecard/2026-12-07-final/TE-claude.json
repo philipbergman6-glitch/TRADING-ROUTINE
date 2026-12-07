@@ -1,0 +1,95 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "TE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:280-283@0017cfe5410be1bf2b587a163c5a440146e5fae4 (documented: uv sync --locked --extra dev; .venv/bin/python -m pytest -q -m 'not integration')",
+    "$ uv sync --locked --extra dev && env -u DATABASE_URL .venv/bin/python -m pytest -q -m 'not integration' -> 1409 passed, 1 skipped, 1 deselected in 219.74s"
+   ],
+   "note": "Fresh clone with no .venv and no credentials. The README's sync and pytest commands install and pass the full non-integration suite."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ pytest -q -m 'not integration' --cov --cov-branch --cov-report=json:/tmp/te_cov.json, then summing risk_engine/* from the JSON -> engine lines 1109 1132 97.97",
+    "$ ... --cov-report=term -> risk_engine/engine.py 210 0 104 0 100%"
+   ],
+   "note": "Line coverage of risk_engine/ is 97.97%, above the 70% bar."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "M0 baseline (pyc caches cleared, -B): $ pytest tests/test_risk_engine*.py tests/test_versions.py tests/test_stop_renewal.py tests/test_replay.py tests/test_mutation_validation.py -> 316 passed",
+    "M1 risk_engine/engine.py:221@0017cfe5410be1bf2b587a163c5a440146e5fae4 'if proposal.qty > held.qty:' -> 'if False:' -> FAILED tests/test_risk_engine.py::test_selling_more_than_held_is_refused; 1 failed, 315 passed",
+    "M2 risk_engine/engine.py:337@0017cfe5410be1bf2b587a163c5a440146e5fae4 'deployment_pct > params.max_deployment_pct' -> '>=' -> FAILED tests/test_risk_engine.py::test_deployment_at_the_ceiling_is_allowed; 1 failed, 315 passed",
+    "M3 risk_engine/engine.py:495@0017cfe5410be1bf2b587a163c5a440146e5fae4 'if proposed < current:' -> 'if proposed > current:' -> 6 FAILED incl. tests/test_risk_engine.py::test_lowering_a_stop_is_refused"
+   ],
+   "note": "I chose three checks: sell-more-than-held, the deployment ceiling and the never-lower-a-stop check. A removal, a boundary flip and an inversion each made the suite fail. The baseline passed again after each revert."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "commit da3cb05: 'The 2026-10-15 EOD snapshot bolded its Day P&L value ... the heartbeat exited 5, and the 2026-10-16 pre-market STOPPED' adds tests/test_build_dashboard_data.py::test_portfolio_line_tolerates_bold_wrapped_values using the live line",
+    "commit 621c92a: 'The 2026-11-27 early close ... was shifted to 11-26 ... so daily-summary stopped 11-30..12-06' adds tests/test_accounting.py::test_session_equity_dates_the_black_friday_early_close_point_to_its_own_session ('Real stamps from the 2026-12-06 incident')",
+    "commit 6eb8de1: 'The production RESEND_API_KEY can only send, so every status read answered 401 restricted_api_key and every alert ended in exit 5' adds tests/test_alert_unverified.py and changes tests/test_email_sh.py"
+   ],
+   "note": "Three commits describe live failures, and each adds a test that reproduces the failing input."
+  },
+  {
+   "id": "TE5",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python scripts/coverage_floor.py /tmp/te_cov.json -> risk_engine branch coverage 437/464 = 94.2% (floor 90%) ok; whole-codebase line coverage 5536/6587 = 84.0% (floor 70%) ok",
+    "$ summing risk_engine/* from the JSON independently -> branches 437 464 94.18; total lines 5536 6587 84.04"
+   ],
+   "note": "Engine branch coverage is 94.2% (bar 90%) and whole-codebase line coverage is 84.0% (bar 70%), measured over risk_engine, ledger and scripts."
+  },
+  {
+   "id": "TE6",
+   "met": true,
+   "evidence": [
+    "$ ls replay/cases | wc -l -> 27",
+    "tests/test_replay.py:96-100@0017cfe5410be1bf2b587a163c5a440146e5fae4 (parametrized over every case; asserts no drift)",
+    "scripts/replay.py:154-155@0017cfe5410be1bf2b587a163c5a440146e5fae4 (holds = ruling == expected and every recorded rule appears in the reason)",
+    "scripts/replay.py:488@0017cfe5410be1bf2b587a163c5a440146e5fae4 (calls the real risk_engine validate_order)",
+    "$ pytest -q tests/test_replay.py -> 78 passed in 2.84s"
+   ],
+   "note": "27 recorded proposals (one marked counterfactual, so 26 non-counterfactual) run offline through the real gates. The assertions are binary on the ruling and on which rule refused."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "run 1 $ pytest -q -m 'not integration' -> 1409 passed, 1 skipped, 1 deselected",
+    "run 2 $ pytest -q -rsx -m 'not integration' --cov ... -> 1409 passed, 1 skipped, 1 deselected; SKIPPED [1] tests/test_ledger.py:25: psycopg not installed",
+    "tests/test_ledger.py:25,31@0017cfe5410be1bf2b587a163c5a440146e5fae4 and tests/test_t4_ledger_live_path.py:636@0017cfe5410be1bf2b587a163c5a440146e5fae4 (every skip carries reason=)"
+   ],
+   "note": "Two consecutive clean full runs gave identical results. The only skip states its reason, and grep finds no xfail or reasonless skip."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "risk_engine/engine.py:444,458,528@0017cfe5410be1bf2b587a163c5a440146e5fae4 (min_stop_distance_pct comparisons)",
+    "$ flip all three '<' to '<=' then pytest -q -m 'not integration' -> 1409 passed, 1 skipped, 1 deselected in 169.45s",
+    "tests/test_risk_engine.py:124-133,171-180@0017cfe5410be1bf2b587a163c5a440146e5fae4 (only at-limit and over-limit cases, no just-inside case)"
+   ],
+   "note": "The full suite does not catch boundary flips at the 3% minimum stop distance, so 'at the limit' is untested there. Other thresholds test only at-limit and over-limit; the 'just inside' case is missing."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "TE8: add at/just-inside/just-outside tests for min_stop_distance_pct (engine.py:444, 458, 528), so that flipping < to <= fails the suite",
+  "TE8: add just-inside cases (for example 19.9% position, 84% deployment, 5th position, 2nd trade) next to the existing at-limit and over-limit tests for every numeric threshold in V1/V2",
+  "TE8: cover the entry_stop_band edges, the trail_ladder gain thresholds and the v2 sector cap with three-point boundary tests"
+ ]
+}

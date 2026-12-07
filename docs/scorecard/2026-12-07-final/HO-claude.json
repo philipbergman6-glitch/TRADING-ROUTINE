@@ -1,0 +1,94 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "HO",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": true,
+   "evidence": [
+    "README.md:187-198@0017cfe5410be1bf2b587a163c5a440146e5fae4 (results table headed 'From the 2026-04-27 close to 2026-09-18 / 2026-12-04 close'; source line names scripts/performance.py and data/broker/, fetched 2026-12-06)",
+    "docs/STRATEGY-ASSESSMENT.md:8-18@0017cfe5410be1bf2b587a163c5a440146e5fae4 (default window Apr 27 to Sep 18 close plus sources; sub-windows dated inline)",
+    "docs/LIVE-READINESS.md:22-28@0017cfe5410be1bf2b587a163c5a440146e5fae4 (window 04-27 to 09-16, source command)",
+    "docs/audits/2026-09-17/REPORT.md:54-63@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Period column and source)",
+    "docs/dashboard/index.html:284@0017cfe5410be1bf2b587a163c5a440146e5fae4 (date range and 'equity & cash from broker records (fetched ...)')"
+   ],
+   "note": "Sample: every file under README.md, docs/*.md, docs/research/0006, docs/audits/2026-09-17/REPORT.md and docs/dashboard that grep found with %/pp/drawdown/return figures. The aggregate performance figures I checked all carry a period and a source."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/dashboard/index.html:296-298@0017cfe5410be1bf2b587a163c5a440146e5fae4 (KPIs 'phase p&l', 'peak', 'max drawdown' for the whole phase, with no SPY counterpart)",
+    "$ grep -c SPY docs/dashboard/index.html -> 0",
+    "docs/dashboard/data.js:61@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Best week: +2.24%, beat S&P', with no S&P figure)",
+    "README.md:189-191@0017cfe5410be1bf2b587a163c5a440146e5fae4 (README itself does compare against SPY)"
+   ],
+   "note": "The README, the strategy assessment, LIVE-READINESS and the audit pair the figures with same-period SPY. The committed dashboard in docs/ shows phase P&L, peak and max drawdown through 2026-12-04 with no SPY figure for the same period, so 'every figure' fails."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "data/broker/portfolio-history.json (source: 'Alpaca paper account ... GET /v2/account/portfolio/history?period=1A&timeframe=1D', fetched_at 2026-12-06T13:07:35Z)",
+    "$ python3 -I -c '<read response.timestamp/equity, NY dates, ratio>' -> 100000.0 103282.35 101078.12 / 3.28 1.08",
+    "scripts/performance.py:71-73@0017cfe5410be1bf2b587a163c5a440146e5fae4 (reads the committed files; no network calls found by grep)"
+   ],
+   "note": "I recomputed the headline returns independently from the committed broker equity: +3.28% and +1.08%, matching README.md:189."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:191-192@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 -I scripts/performance.py -> 'Max drawdown −13.66% 2026-06-01 $114,645.67 → 2026-11-20 $98,990.00' / 'Worst round trip GEV −$1,905.75 (−9.76%)'"
+   ],
+   "note": "The README states max drawdown (bot and SPY) and the worst closed round trip for both windows, and they match the script output."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "README.md:193@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Average exposure (share of equity invested) | 61.8% | 66.9%')",
+    "$ python3 -I scripts/performance.py --through 2026-09-18 -> 'Average exposure 61.8% (equity − cash) ÷ equity at each close'"
+   ],
+   "note": "The README states average exposure for each window, and the script reproduces it."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:59@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Exposure-matched SPY ...; 1 configuration tried')",
+    "docs/research/0006-paper-results-reconciliation.md:61@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('1 configuration tried')",
+    "$ grep -rniE 'backtest|simulat' docs README.md -> only methodological mentions (REPORT.md:130, LIVE-READINESS.md:136), no backtest figures"
+   ],
+   "note": "The only simulated figure I found (exposure-matched SPY) states how many configurations were tried. No backtest return figures appear."
+  },
+  {
+   "id": "HO7",
+   "met": true,
+   "evidence": [
+    "README.md:194-196@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Closed round trips / sessions | 15 / 100 | 24 / 154'; 'With 24 closed round trips, fewer than 30, neither figure supports a claim of edge')",
+    "docs/STRATEGY-ASSESSMENT.md:27-31@0017cfe5410be1bf2b587a163c5a440146e5fae4 (sub-period lead stated with 13 trades and disclaimed as no edge)",
+    "docs/STRATEGY-SPEC.md:106@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Far below 30 closed trades: no edge either way')"
+   ],
+   "note": "The docs state trade and session counts, and every sub-period outperformance carries the under-30-trade disclaimer. I found no edge claim."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "README.md:186@0017cfe5410be1bf2b587a163c5a440146e5fae4 (generated block marker naming scripts/readme_numbers.py)",
+    "$ python3 -I scripts/performance.py --through 2026-09-18 -> '+3.28% ... SPY total return +7.04% ... Max drawdown −10.32% ... Closed round trips 15 ... Sessions 100' (matches README.md:189-194)",
+    "$ uv run --all-extras python scripts/readme_numbers.py --check -> rc=0"
+   ],
+   "note": "A committed script generates the headline block, and its --check passes. Without extras it fails only on the test-count collection (psycopg missing)."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "HO2: the committed dashboard (docs/dashboard/index.html:296-298) shows phase P&L, peak and max drawdown with no same-period SPY figure. Adding the SPY total return and drawdown over the same window (e.g. from scripts/performance.py), and an S&P figure for the 'beat S&P' note in data.js:61, would meet the criterion and lift the grade to A."
+ ]
+}

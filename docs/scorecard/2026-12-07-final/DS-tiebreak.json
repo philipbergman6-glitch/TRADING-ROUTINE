@@ -1,0 +1,33 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "DS",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS5",
+   "met": true,
+   "evidence": [
+    "README.md:210@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('## What this does not do' section, lines 210-225)",
+    "scripts/alpaca.sh:31@0017cfe5410be1bf2b587a163c5a440146e5fae4 (API defaults to https://paper-api.alpaca.markets/v2)",
+    "scripts/alpaca.sh:39-43@0017cfe5410be1bf2b587a163c5a440146e5fae4 (any non-paper endpoint -> 'REFUSING ... no live override is supported', exit 4)",
+    "Command: env -i PATH=\"$PATH\" HOME=/tmp ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account; echo \"exit=$?\" -> 'REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2).' / 'This deployment is paper-only; no live override is supported.' / 'exit=4'",
+    "scripts/heartbeat.py:245-247@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Python broker call refuses non-paper endpoint)",
+    "scripts/validate_order.py:244-245@0017cfe5410be1bf2b587a163c5a440146e5fae4 (_is_paper only true for paper endpoint)",
+    "Command: grep -rln \"alpaca.markets\" scripts risk_engine dispatcher replay -> only scripts/alpaca.sh, validate_order.py, heartbeat.py, setup_drill_account.sh (the last only opens app.alpaca.markets/paper dashboard URLs, lines 220,231); no live trading endpoint in code",
+    "risk_engine/engine.py:65-68@0017cfe5410be1bf2b587a163c5a440146e5fae4 (rule 9 'sector_momentum' in UNMECHANISED, Judgement class)",
+    "risk_engine/engine.py:103-106@0017cfe5410be1bf2b587a163c5a440146e5fae4 (rule 11 'patience_over_activity' in UNMECHANISED); grep -rn -i momentum scripts/*.py risk_engine/*.py finds no executable rule-9/11 check",
+    "scripts/loss_cuts.py:39@0017cfe5410be1bf2b587a163c5a440146e5fae4 (CUT_AT_PLPC = -0.07 computed by script) and routines/midday.md:222@0017cfe5410be1bf2b587a163c5a440146e5fae4 (run at midday), consistent with 'Rule 5 is late by design'",
+    "risk_engine/engine.py:114-119@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Structurally late: a scheduled check cannot fire at exactly -7%')",
+    ".github/workflows/protection-monitor.yml:34@0017cfe5410be1bf2b587a163c5a440146e5fae4 (cron '0,30 13-20 * * 1-5', i.e. configured every 30 min as README says)",
+    "docs/adr/0009-protection-monitor-is-dispatched-by-a-cloudflare-cron-worker.md:3@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Status: accepted (deployment pending the owner)'), consistent with README 'dispatcher ... not provisioned yet'"
+   ],
+   "note": "The limitations section exists (README.md:210-225). I checked each verifiable item against the code. (1) Paper-only: alpaca.sh hard-codes the paper endpoint and refuses any other one. I confirmed this by running it: exit 4. The other Python broker paths (heartbeat.py, validate_order.py) also refuse or reject non-paper endpoints. No live trading URL exists in the code. (2) Rules 9 and 11: both appear only as UNMECHANISED entries in engine.py, with no executable check. (3) Rule 5: the -7% cut is computed by scripts/loss_cuts.py and run in the midday routine. It is not a resting order. (4) Protection monitor: the cron is configured for every 30 minutes, as the README says. dispatcher/worker.js exists, but ADR 0009 says its deployment is pending, which matches 'not provisioned yet'. One comment in protection-monitor.yml:15-16 says the level 'is met by dispatcher/worker.js'. That is a design statement in a comment, not executable behaviour, and ADR 0009 qualifies it, so it does not contradict the limitation. The 'about twice a day' firing rate is a claim about the runtime. I did not verify it with gh, but no code contradicts it. Items 'no claim to beat the market', 'refusals don't prove losses avoided' and 'ideas not evaluated' are scope statements that code cannot contradict. I found no contradiction."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  ".github/workflows/protection-monitor.yml:15-16 comment says the service level 'is met by dispatcher/worker.js', which reads as stronger than README's 'not provisioned yet'; reword to match ADR 0009 status"
+ ]
+}

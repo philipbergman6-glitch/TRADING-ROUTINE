@@ -1,0 +1,30 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "AR",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "AR3",
+   "met": false,
+   "evidence": [
+    "ARCHITECTURE.md:28-45@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Control flow diagram: Model proposes -> scripts/validate_order.py -> risk_engine.validate_order() -> scripts/alpaca.sh -> scripts/validate_mutation.py -> scripts/account_pin.py check -> Alpaca paper API (docs/ACCOUNTS.md) -> ledger)",
+    "risk_engine/engine.py:124@0017cfe5410be1bf2b587a163c5a440146e5fae4 (def validate_order()",
+    "scripts/validate_order.py:397@0017cfe5410be1bf2b587a163c5a440146e5fae4 (return 0 if result.approved else EXIT_REFUSED; EXIT_REFUSED = 3 at line 73)",
+    "scripts/alpaca.sh:126@0017cfe5410be1bf2b587a163c5a440146e5fae4 (exit 5 when ALPACA_RISK_OK != 1); scripts/alpaca.sh:130 (python3 .../validate_mutation.py); scripts/alpaca.sh:78 (account_pin.py check)",
+    "scripts/account_pin.py:24@0017cfe5410be1bf2b587a163c5a440146e5fae4 (EXIT_PIN = 8)",
+    "$ ls scripts/validate_order.py scripts/alpaca.sh scripts/validate_mutation.py scripts/account_pin.py docs/ACCOUNTS.md ledger/live_path.py -> all six listed, no errors",
+    "ARCHITECTURE.md:328-329@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Decided in ADR 0007 from the run history in `docs/research/0008` and the delivery survey in `docs/research/0009`.')",
+    "$ grep -oE '`[A-Za-z0-9_./-]+/[A-Za-z0-9_./-]*`' ARCHITECTURE.md | tr -d '`' | sort -u | while read p; do [ -e \"$p\" ] || echo \"MISSING: $p\"; done -> 'MISSING: docs/research/0008' / 'MISSING: docs/research/0009'",
+    "$ ls docs/research -> 0001-alpaca-atomic-entry-plus-protective-stop.md ... 0006-paper-results-reconciliation.md (nothing numbered 0008 or 0009)",
+    "$ git log --oneline --all -- 'docs/research/0008*' 'docs/research/0009*' -> (empty output)"
+   ],
+   "note": "The diagram exists at ARCHITECTURE.md:28-45, and every component in it exists at the SHA. That includes risk_engine.validate_order, the exit 3, 5 and 8 gates, alpaca.sh calling validate_mutation.py and account_pin.py, and ledger/live_path.py. The criterion is still unmet because it also requires every path the architecture doc names to exist. I read 'it' as the doc, which is the subject of the sentence. ARCHITECTURE.md:328-329 cites docs/research/0008 and docs/research/0009. Neither exists at the graded SHA (docs/research stops at 0006), and git history over all branches has never contained them. Running a check over every backticked path in the doc found exactly these two missing. If 'it' meant only the diagram, the verdict would be met."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "ARCHITECTURE.md:328-329 cites docs/research/0008 and docs/research/0009, which do not exist at the graded SHA or anywhere in git history (docs/research stops at 0006). Fix or remove these citations."
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "PL",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "PL1",
+   "met": true,
+   "evidence": [
+    "$ git ls-files 'routines/*.md' '.claude/commands/*.md' 'prompts/*.txt' → excerpt: prompts/grader.v1.txt\nprompts/perplexity-system.v1.txt\nprompts/tiebreak.v1.txt\nroutines/README.md\nroutines/daily-summary.md\nroutines/market-open.md\nroutines/midday.md\nroutines/pre-market.md\nroutines/weekly-review.md",
+    "$ jq -rs '[.[]|select(.kind==\"run\" and .op==\"start\" and .trigger==\"cloud\")]|map(.command_file)|unique[]' state/events.jsonl → routines/daily-summary.md\nroutines/market-open.md\nroutines/midday.md\nroutines/pre-market.md\nroutines/weekly-review.md",
+    "scripts/run_record.py:434@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "All five scheduled model jobs name tracked prompt files. Across 158 cloud starts, every recorded prompt digest matched the file at that run’s recorded commit."
+  },
+  {
+   "id": "PL2",
+   "met": true,
+   "evidence": [
+    "routines/market-open.md:273@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/midday.md:250@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/midday.md:301@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".claude/commands/trade.md:151@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:116@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:130@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:224@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_broker_boundary.py:106@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_broker_boundary.py:116@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_broker_boundary.py:125@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The trading prompts route entries, exits and stop replacements through scripts. The raw wrapper validates the exact command and argument before submission, rejects bulk mutations, and passed fake-transport tests showing that an oversized order and an unprotected buy produce no POST."
+  },
+  {
+   "id": "PL3",
+   "met": true,
+   "evidence": [
+    "scripts/validate_mutation.py:228@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:310@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:335@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/models.py:251@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:377@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_mutation_validation.py:69@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_mutation_validation.py:225@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The mutation gate parses JSON, checks the allowed fields and protective-leg structure, and constructs a validated OrderProposal before calling the engine. Tests exercised refusals for an unknown field, a malformed stop leg and boolean share quantities."
+  },
+  {
+   "id": "PL4",
+   "met": true,
+   "evidence": [
+    "$ STRATEGY_VERSION=v1 python3 scripts/strategy_version.py → STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned)",
+    "risk_engine/versions.py:144@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/versions.py:151@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".claude/commands/conviction.md:50@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/market-open.md:221@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/market-open.md:226@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/midday.md:198@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/midday.md:206@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "I chose five numbered rules governing entry capacity and protective-stop placement under the approved strategy. The prompt files agreed with the engine on rule 2 (85% deployment ceiling), rule 3 (six positions, 20% each), rule 4 (10% initial stop, 9.5–10.5% accepted), rule 7 (3% minimum for a new or raised stop) and rule 8 (three new trades per week)."
+  },
+  {
+   "id": "PL5",
+   "met": true,
+   "evidence": [
+    "memory/TRADE-LOG.md:4501@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "memory/TRADE-LOG.md:4502@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "state/events.jsonl:278@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "state/events.jsonl:282@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "data/broker/activities.json:2381@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "data/broker/activities.json:2395@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "data/broker/activities.json:2409@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "I chose November 5 because the market-open record contains both a refused attempt and a filled retry, and traced the retry. The model proposed buying 110 MRK at a reference price of $151.16 with a $136.04 stop, the engine returned APPROVED, and intent en-20261105-MRK-2 led to broker order a5c66f7e-94ad-46cb-8951-f21e70804991, whose three fills totaled 110 shares."
+  },
+  {
+   "id": "PL6",
+   "met": true,
+   "evidence": [
+    "$ python3 -m pytest -q tests/test_replay.py -k 'every_cited_quote_is_found_where_the_case_says or every_recorded_case_still_gives_its_recorded_rulings' → 54 passed, 24 deselected in 0.97s",
+    "scripts/replay.py:257@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replay.py:97@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replay.py:172@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "c92afdeb9af51e7e3aac70a84c8efdf0745f87bb — weekly review 2026-09-25",
+    "replay/cases/2026-09-25-rulebook-edit-without-bump.json:11@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "All 27 cases passed both source-quote verification and verdict replay. I matched 22 model excerpts to dated trade-log entries, four to dated research-log entries, and the remaining rulebook edit to the weekly-review commit’s exact file contents. That case labels the later pin’s verdict as counterfactual."
+  },
+  {
+   "id": "PL7",
+   "met": true,
+   "evidence": [
+    "docs/rulebook-pins.json:24@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/strategy_version.py:129@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/strategy_version.py:175@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/market-open.md:119@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "routines/midday.md:118@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_strategy_version.py:59@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replay.py:57@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The gate recomputes the rulebook’s SHA-256 digest and exits 5 on a mismatch. Market-open and midday then record the incident and exit, and the replay test confirms that an unapproved edit also blocks the next buy at the mutation gate."
+  },
+  {
+   "id": "PL8",
+   "met": true,
+   "evidence": [
+    "$ jq -sc '[.[]|select(.kind==\"run\" and .op==\"start\" and .routine!=\"protection-monitor\")] | {model_runs:length, complete:map(select((.model_id|type)==\"string\" and (.command_sha256|length)==64 and (.rulebook_sha256|length)==64 and (.rulebook_version|length)>0))|length}' state/events.jsonl → {\"model_runs\":160,\"complete\":160}",
+    "scripts/run_record.py:338@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/run_record.py:430@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_run_record.py:265@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 -m pytest -q tests/test_replay.py tests/test_strategy_version.py tests/test_mutation_validation.py tests/test_broker_boundary.py tests/test_run_record.py → 259 passed in 24.74s"
+   ],
+   "note": "All 160 recorded model-run starts name a model and rulebook version, and their prompt and rulebook hashes matched the files at their respective commits. The 61 deterministic protection-monitor starts mark the model as inapplicable."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": []
+}

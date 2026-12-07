@@ -1,0 +1,105 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "SE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ git rev-parse --is-shallow-repository -> false",
+    "$ /private/tmp/se-audit.PIDE8d64/gitleaks git . --log-opts='--all --full-history -m' --redact --no-banner -> 10:39AM INF no leaks found",
+    "$ /private/tmp/se-audit.PIDE8d64/gitleaks dir . --redact --no-banner -> 10:38AM INF no leaks found"
+   ],
+   "note": "Gitleaks found no secrets in the working tree or the full reachable history, including merge diffs."
+  },
+  {
+   "id": "SE2",
+   "met": false,
+   "evidence": [
+    "scripts/_env.sh:23@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:64@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ git check-ignore -v .env .env.drill -> .gitignore:1:.env\t.env\n.gitignore:2:.env.*\t.env.drill",
+    "env.template:5@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "env.template:21@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "env.template:25@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The wrappers consume environment variables, and Git ignores both local secrets files. The committed template assigns nonempty placeholders to both Alpaca keys, the Perplexity key and the Resend key, so it fails the rubric’s empty-value requirement."
+  },
+  {
+   "id": "SE3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/secret-scan.yml:15@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:16@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:29@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:47@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "Pushes and pull requests trigger a workflow that fetches full history and runs Gitleaks."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ git grep -i -l -E 'authorization[\"[:space:]]*:|apca-api-(key-id|secret-key)[\"[:space:]]*:|bearer[[:space:]]+[[:alnum:]._-]{8,}|(api_key|secret_key|database_url|password|access_token)[\"[:space:]]*[:=][\"[:space:]]*[[:alnum:]_./+:-]{8,}|(pplx-|re_|github_pat_|gh[pousr]_)[[:alnum:]_]{20,}|[AP]K[A-Z0-9]{18}' HEAD -- memory state data/broker replay/cases docs/brain docs/dashboard/data.js; echo \"git grep exit=$?\" -> git grep exit=1"
+   ],
+   "note": "The committed logs, run records, broker snapshots, replay cases and generated views had zero matches for authorization headers, credential assignments or provider token patterns."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:39@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ env -i PATH=/usr/bin:/bin ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account; echo \"wrapper exit=$?\" -> REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2).\nThis deployment is paper-only; no live override is supported.\nwrapper exit=4"
+   ],
+   "note": "The trading wrapper defaults to the paper URL. Explicitly supplying the live URL produced exit 4 before any credential lookup or HTTP request."
+  },
+  {
+   "id": "SE6",
+   "met": true,
+   "evidence": [
+    "docs/THREAT-MODEL.md:41@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/THREAT-MODEL.md:128@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/THREAT-MODEL.md:201@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ pytest -q -p no:cacheprovider tests/test_mutation_validation.py::test_changed_payload_cannot_reuse_an_approval -> 6 passed in 0.11s",
+    "scripts/alpaca.sh:133@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/account_pin.py:61@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/email.sh:102@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "state/events.jsonl:162@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The analysis covers injected news steering an order, broker tool access and email egress. Exact-payload tests and the account-pin check verify the trading controls, while a recorded restricted-key response supports the email mitigation’s narrower claim that the send-only key limits account access."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/private/tmp/se-audit.PIDE8d64/osvdb XDG_CACHE_HOME=/private/tmp/se-audit.PIDE8d64/osvdb /private/tmp/se-audit.PIDE8d64/osv-scanner scan source --offline --offline-vulnerabilities --lockfile=uv.lock -> Loaded PyPI local db from /private/tmp/se-audit.PIDE8d64/osvdb/osv-scanner/PyPI/all.zip\nNo issues found"
+   ],
+   "note": "OSV-Scanner checked all 18 locked dependencies against the cached PyPI advisory database and reported no known vulnerability."
+  },
+  {
+   "id": "SE8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:14@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/secret-scan.yml:19@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/dashboard.yml:24@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/dashboard.yml:86@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/heartbeat.yml:28@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/heartbeat.py:278@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/heartbeat.yml:95@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/protection-monitor.yml:51@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/state_store.py:302@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alert_unverified.sh:87@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "All five workflows declare permissions. Tests and secret scanning only read contents, dashboard publication needs contents write, heartbeat reads workflow runs and opens issues, and the protection monitor pushes run records and opens delivery issues."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "SE2 is the only unmet criterion. Leave variable assignments empty in env.template and move example values into comments. With only one of two C criteria met, section 1 caps the current grade at D."
+ ]
+}

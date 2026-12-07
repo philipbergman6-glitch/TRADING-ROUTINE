@@ -1,0 +1,43 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "HO",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "README.md:187-198@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/LIVE-READINESS.md:21-27@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/audits/2026-09-17/REPORT.md:54-64@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:3@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:115@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/research/0006-paper-results-reconciliation.md:130@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 -c 'from datetime import date; from scripts.performance import load_records; r=load_records(); print([str(d) for d in sorted(r.spy) if date(2026,9,14)<d<=date(2026,9,18)])' -> ['2026-09-15', '2026-09-16', '2026-09-17', '2026-09-18']"
+   ],
+   "note": "The README, LIVE-READINESS, the audit report and STRATEGY-ASSESSMENT do give windows and sources. But research 0006 (dated 2026-09-19, using bars to Sep 18) gives the XLI exit on 09-14 as '+0.7%' at '+5 sessions' and '+20 sessions'. Only 4 sessions follow 09-14 up to Sep 18, so both figures really cover 09-14 to 09-18, and the date ranges they claim are false. Because the criterion says 'every' figure, this one failure makes it unmet."
+  },
+  {
+   "id": "HO7",
+   "met": false,
+   "evidence": [
+    "README.md:194-196@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/dashboard/data.js:61@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "docs/dashboard/index.html:340@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:205@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 scripts/performance.py --through 2026-07-02 -> Closed round trips   13                         test symbols excluded: F / Sessions             46",
+    "memory/WEEKLY-REVIEW.md:1660@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ python3 scripts/performance.py --through 2026-10-16 -> Bot (broker equity)  +7.17% ... SPY total return     +7.26% ... Relative             −0.09 pp ... Closed round trips   17"
+   ],
+   "note": "The README gives trade and session counts and disclaims edge below 30 trades. However, the dashboard linked from the README shows the tooltip 'Best week: +2.24%, beat S&P' (data.js:61, rendered at index.html:340). That outperformance claim gives no trade count, and only 13 trades had closed by then. The committed weekly review also claims a '+3.08pp relative win ... the third in a row' when only 17 trades had closed, and the broker records put the bot behind SPY to that date (−0.09 pp)."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "HO1: correct or remove research 0006's XLI '+5 sessions'/'+20 sessions' figures (only 4 sessions of data followed the 09-14 exit), and state the true window for each figure.",
+  "HO7: remove the 'beat S&P' note from docs/dashboard/data.js, or give its trade and session count with a below-30-trades disclaimer, so the dashboard's outperformance claim no longer rests on 13 trades.",
+  "HO7: label weekly-review 'relative win' claims in memory/WEEKLY-REVIEW.md as unverified single-week results with trade counts, or keep them out of presented results."
+ ]
+}
