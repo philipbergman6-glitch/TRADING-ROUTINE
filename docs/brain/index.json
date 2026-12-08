@@ -2964,7 +2964,8 @@
    ],
    "runs": [],
    "trade_log": [
-    "trade/2026-12-08/correction/1"
+    "trade/2026-12-08/correction/1",
+    "trade/2026-12-08/correction/2"
    ],
    "week": null
   }
@@ -15263,6 +15264,18 @@
    ],
    "title": "Correction (session timing after DST, #303)",
    "week": null
+  },
+  "trade/2026-12-08/correction/2": {
+   "date": "2026-12-08",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-08/correction/2",
+   "kind": "correction",
+   "line": 5485,
+   "log": "trade",
+   "note": "11-03 daily-summary run provenance, #315",
+   "symbols": [],
+   "title": "Correction (11-03 daily-summary run provenance, #315)",
+   "week": null
   }
  },
  "generated_from": {
@@ -15279,7 +15292,7 @@
     "entries": 238
    },
    "memory/TRADE-LOG.md": {
-    "entries": 351,
+    "entries": 352,
     "eod_snapshots": 151
    },
    "memory/WEEKLY-REVIEW.md": {
