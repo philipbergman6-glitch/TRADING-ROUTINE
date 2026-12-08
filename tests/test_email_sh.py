@@ -1,16 +1,24 @@
 """scripts/email.sh is delivery-verified: it captures the Resend id, reads the
 email's last_event back, and exits non-zero whenever it cannot prove the
-alert was accepted (ADR 0007). Exercised end to end against a stub Resend."""
+alert was accepted (ADR 0007). Exercised end to end against a stub Resend.
+
+Each run uses a copy of email.sh and _env.sh in a fresh directory. _env.sh
+fills any empty variable from the .env beside the scripts, so running the
+real script would let a developer's .env refill a key a test blanked and send
+a real request with it. RESEND_API_BASE defaults to a closed local port, so a
+test without a stub cannot reach Resend either."""
 
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EMAIL = ROOT / "scripts" / "email.sh"
+NO_RESEND = "http://127.0.0.1:9"  # discard port: nothing listens, nothing leaves the host
 
 
 class Stub:
@@ -60,14 +68,23 @@ def run(msg, stub=None, tmp_path=None, **extra):
             "EMAIL_STATUS_RETRY_WAIT": "0",
         }
     )
-    if stub:
-        env["RESEND_API_BASE"] = stub.base
+    env["RESEND_API_BASE"] = stub.base if stub else NO_RESEND
     if tmp_path:
         env["EMAIL_FALLBACK_FILE"] = str(tmp_path / "fallback.md")
     env.update(extra)
-    return subprocess.run(
-        ["bash", str(EMAIL), msg], env=env, capture_output=True, text=True, timeout=60
-    )
+    with tempfile.TemporaryDirectory() as root:
+        scripts = Path(root) / "scripts"
+        scripts.mkdir()
+        for name in ("email.sh", "_env.sh"):
+            shutil.copy(ROOT / "scripts" / name, scripts / name)
+        return subprocess.run(
+            ["bash", str(scripts / "email.sh"), msg],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            cwd=root,
+        )
 
 
 def test_missing_credentials_exit_non_zero_and_name_the_gap(tmp_path):
