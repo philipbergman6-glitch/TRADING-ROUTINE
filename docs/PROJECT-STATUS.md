@@ -3,6 +3,39 @@
 Updated: **2026-12-08**. Baseline: `origin/main` `31a76b7` + branch
 `303-dst-clock` (ticket #303, map #236).
 
+## Session 2026-12-08: engine refuses input that contradicts itself (#306)
+
+Branch `306-re-sign` (ticket #306, map #236). The final grading's RE6
+counterexample, a 180-share long worth −$18,000, turned a 21% refusal into an
+approval. ADR 0017 states the rule for the class: a value whose sign or range
+its meaning implies, and a snapshot whose numbers disagree, raise; raising is
+never an approval (`validate_order.py` exits 4, the mutation gate refuses).
+
+- **Engine types (`risk_engine/models.py`):** positions long and positive,
+  `market_value` = `qty × current_price` within half a cent, held symbols
+  tickers (no zero-width or Cyrillic letters, `BRK.B` not `BRK-B`), GICS
+  sector names exact, cash ≥ 0, equity = cash + positions within 1% (limits
+  measured on the lower), stop and trail ranges. `Position.from_broker`
+  requires every field the engine reads and `side == "long"`.
+- **Engine sizing (`risk_engine/engine.py`):** one `_Sizing` shared by
+  `validate_order` and `max_affordable_shares`; a held name and every
+  reservation priced at the highest price known. A held name's stop must fit
+  both the quote and the mark.
+- **Broker rows:** `check_order_row` (`risk_engine/protection.py`) for the
+  gate's stop floor, the planner and renewal: exact vocabulary, positive
+  levels, a trailing `stop_price` equal to `hwm` less the trail. The gate
+  reconciles `long_market_value` with the rows and refuses any short value.
+- **Tests:** `tests/test_risk_engine_consistency.py` (the graders' exact
+  command, one refusal test per input, a sweep from two refused books).
+  Three blind adversarial passes found 4, 2 and 6 more holes; all closed.
+  Fixtures across the suite now carry the fields the broker always sends.
+- **Checks run:** full suite, coverage floors, `make demo`,
+  `build_brain_index`/`build_dashboard_data`/`readme_numbers --check`,
+  ruff, mypy. Broker reads GET only (identity and trailing-stop arithmetic
+  checked against the paper account's history).
+- **Residual:** the engine cannot refuse a consistent falsehood; a missing
+  position row worth under 1% of the long book passes the reconciliation.
+
 ## Session 2026-12-08: routines follow the exchange clock across DST (#303)
 
 Branch `303-dst-clock` on `origin/main` `31a76b7`. The cloud triggers are UTC

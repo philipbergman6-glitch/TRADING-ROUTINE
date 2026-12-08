@@ -567,16 +567,35 @@ def test_the_gate_reads_a_consistent_broker_state(monkeypatch):
 
 # --- The sweep: every field, every inconsistent value ------------------------
 
-BASE_BOOK = dict(
-    equity=Decimal("100000"),
-    cash=Decimal("82000"),
-    is_paper=True,
-    trades_this_week=0,
-)
-BASE_POSITION = dict(
-    symbol="AAPL", qty=Decimal("180"), market_value=Decimal("18000"), current_price=Decimal("100")
-)
 BASE_RESERVATION = dict(intent_id="en-1", symbol="MSFT", qty=Decimal("1"), price=Decimal("100"))
+# Two books the engine refuses, each for one reason: the 21% top-up (rule 3b)
+# and a new name that takes deployment to 86.1% (rule 2).
+BASELINES = {
+    "position_pct": dict(
+        proposal={},
+        position=dict(
+            symbol="AAPL",
+            qty=Decimal("180"),
+            market_value=Decimal("18000"),
+            current_price=Decimal("100"),
+        ),
+        account=dict(equity=Decimal("100000"), cash=Decimal("82000"), is_paper=True),
+        refused_by=Rule.MAX_POSITION_PCT,
+        approved_with={"qty": 10},
+    ),
+    "deployment": dict(
+        proposal={"symbol": "NVDA", "qty": Decimal("160")},
+        position=dict(
+            symbol="AAPL",
+            qty=Decimal("700"),
+            market_value=Decimal("70000"),
+            current_price=Decimal("100"),
+        ),
+        account=dict(equity=Decimal("100000"), cash=Decimal("30000"), is_paper=True),
+        refused_by=Rule.MAX_DEPLOYMENT_PCT,
+        approved_with={"symbol": "NVDA", "qty": 140},
+    ),
+}
 
 
 def inconsistent(value: Decimal) -> list[Decimal]:
@@ -597,46 +616,73 @@ def judge(proposal: dict, position: dict, account: dict, reservation: dict):
         return None
 
 
-CASES = (
-    [("position", "qty", v) for v in inconsistent(BASE_POSITION["qty"])]
-    + [("position", "market_value", v) for v in inconsistent(BASE_POSITION["market_value"])]
-    + [("account", "equity", v) for v in inconsistent(BASE_BOOK["equity"])]
-    + [("account", "cash", v) for v in inconsistent(BASE_BOOK["cash"])]
-    + [("reservation", "qty", v) for v in [Decimal(-1), Decimal(0), Decimal("0.5")]]
-    + [("reservation", "price", v) for v in [Decimal(-100), Decimal(0)]]
-    + [("proposal", "qty", v) for v in [Decimal(-30), Decimal(0), Decimal("0.5")]]
-    + [("proposal", "price", v) for v in [Decimal(-100), Decimal(0), Decimal("0.01")]]
-    + [
-        ("proposal", "stop_price", v)
-        for v in [Decimal(-90), Decimal(0), Decimal(100), Decimal(200)]
-    ]
-    + [("account", "trades_this_week", v) for v in [-1]]
-    + [("position", "symbol", v) for v in ["AAPL\u200b", "\u0410APL", "AAPL260116C00150000"]]
-    + [("position", "current_price", v) for v in [Decimal(50), Decimal(200), Decimal(0)]]
-    + [("position", "sector", v) for v in ["information technology", "Tech"]]
-    + [("reservation", "symbol", v) for v in ["AAPL\u200b", "MSFT\u200b"]]
-    + [("proposal", "sector", v) for v in ["Information  Technology"]]
-)
+def cases(base: dict) -> list[tuple[str, str, object]]:
+    position, account = base["position"], base["account"]
+    return (
+        [("position", "qty", v) for v in inconsistent(position["qty"])]
+        + [("position", "market_value", v) for v in inconsistent(position["market_value"])]
+        + [("position", "current_price", v) for v in inconsistent(position["current_price"])]
+        + [("account", "equity", v) for v in inconsistent(account["equity"])]
+        + [("account", "cash", v) for v in inconsistent(account["cash"])]
+        + [("account", "trades_this_week", v) for v in [-1]]
+        + [("account", "is_paper", v) for v in [False]]
+        + [
+            ("account", "cooldown_symbols", v)
+            for v in [frozenset({"AAPL\u200b"}), frozenset({"BRK-B"})]
+        ]
+        + [("reservation", "qty", v) for v in [Decimal(-1), Decimal(0), Decimal("0.5")]]
+        + [("reservation", "price", v) for v in [Decimal(-100), Decimal(0)]]
+        + [("reservation", "symbol", v) for v in ["AAPL\u200b", "MSFT\u200b", "msft-a"]]
+        + [("proposal", "qty", v) for v in [Decimal(-30), Decimal(0), Decimal("0.5")]]
+        + [("proposal", "price", v) for v in [Decimal(-100), Decimal(0), Decimal("0.01")]]
+        + [
+            ("proposal", "stop_price", v)
+            for v in [Decimal(-90), Decimal(0), Decimal(100), Decimal(200)]
+        ]
+        + [
+            ("proposal", "trail_percent", v)
+            for v in [Decimal(-10), Decimal(0), Decimal(100), Decimal(1000), Decimal("0.5")]
+        ]
+        + [("proposal", "sector", v) for v in ["Information  Technology"]]
+        + [("position", "symbol", v) for v in ["AAPL\u200b", "\u0410APL", "AAPL260116C00150000"]]
+        + [("position", "sector", v) for v in ["information technology", "Tech"]]
+    )
 
 
-@pytest.mark.parametrize(("part", "name", "value"), CASES)
-def test_no_single_inconsistent_field_turns_the_refusal_into_an_approval(part, name, value):
-    """The graders' approach: the 21% top-up is refused; one inconsistent field
-    must leave it refused or stop it before a verdict."""
-    parts = {
-        "proposal": {},
-        "position": dict(BASE_POSITION),
-        "account": dict(BASE_BOOK),
+SWEEP = [(name, *case) for name, base in BASELINES.items() for case in cases(base)]
+
+
+def parts_for(name: str) -> dict:
+    base = BASELINES[name]
+    return {
+        "proposal": dict(base["proposal"]),
+        "position": dict(base["position"]),
+        "account": dict(base["account"]),
         "reservation": dict(BASE_RESERVATION),
     }
-    baseline = judge(**parts)
-    assert baseline is not None and not baseline.approved
-    parts[part][name] = value
+
+
+@pytest.mark.parametrize(("baseline", "part", "name", "value"), SWEEP)
+def test_no_single_inconsistent_field_turns_the_refusal_into_an_approval(
+    baseline, part, name, value
+):
+    """The graders' approach: a refused book stays refused when one field is
+    changed to a value that contradicts it, or is stopped before a verdict."""
+    parts = parts_for(baseline)
     verdict = judge(**parts)
-    assert verdict is None or not verdict.approved, (part, name, value, verdict)
+    assert verdict is not None and not verdict.approved
+    assert {v.rule for v in verdict.violations} == {BASELINES[baseline]["refused_by"]}
+    parts[part][name] = value
+    if name == "trail_percent":
+        parts["proposal"]["stop_price"] = None  # one protection type
+    verdict = judge(**parts)
+    assert verdict is None or not verdict.approved, (baseline, part, name, value, verdict)
 
 
-def test_the_sweep_has_a_reachable_approval():
-    """Guard: the sweep is not vacuous. A smaller top-up of the same book is approved."""
-    state = book(Position("AAPL", 180, 18000), reservations=(Reservation(**BASE_RESERVATION),))
-    assert validate_order(top_up(qty=10), state).approved
+@pytest.mark.parametrize("baseline", sorted(BASELINES))
+def test_the_sweep_has_a_reachable_approval(baseline):
+    """Guard: the sweep is not vacuous. A smaller buy on each book is approved."""
+    parts = parts_for(baseline)
+    parts["proposal"] = dict(BASELINES[baseline]["approved_with"])
+    verdict = judge(**parts)
+    assert verdict is not None and verdict.approved, verdict

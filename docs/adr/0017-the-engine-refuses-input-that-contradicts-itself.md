@@ -31,12 +31,17 @@ refusal.
 - **A position is a long holding.** `qty > 0` and `market_value > 0`. The
   book is long only and cash only (rule 13), so a short (negative qty), an
   empty row, or a value whose sign contradicts the shares is refused, not
-  netted: each would subtract from exposure. When the broker's
-  `current_price` is given (the production gate always passes it), the value
-  must be the shares at that price, within half a cent (rounding, no more): the mutation gate prices a
-  protective sell at `market_value / qty`, and the monitor sets a trail from
+  netted: each would subtract from exposure. A zero quantity is refused
+  outright rather than allowed with a zero value: the broker drops a closed
+  position, so an empty row is not a state it reports. Broker rows are read
+  through `Position.from_broker`, which also requires `side` to be `long`: a
+  short reported with a positive quantity and value would otherwise pass.
+  When the broker's `current_price` is given, the value must be the shares at
+  that price, within half a cent (rounding, no more): the mutation gate prices
+  a protective sell at `market_value / qty`, and the monitor sets a trail from
   `current_price`, so a row where the two disagree could place a stop on the
-  wrong side of rule 7.
+  wrong side of rule 7. The gate and the monitor always pass it; only replay
+  cases rebuilt from logs (`scripts/replay.py`) may leave it out.
 - **A held symbol is a ticker.** A position, a reservation and a cooldown
   entry must match the equity-symbol pattern (ASCII, no option contract).
   `"AAPL\u200b"` or a Cyrillic `А` would hide the holding from the lookup that
@@ -48,7 +53,8 @@ refusal.
   cap counts by name, so `information technology` would be counted apart from
   `Information Technology`.
 - **Cash is never negative.** A negative figure is a margin debit, which rule
-  13 forbids.
+  13 forbids. Buying power is not an engine input at all: rule 13 is judged on
+  cash, because a margin account's buying power runs several times equity.
 - **Equity is cash plus positions**, within `EQUITY_IDENTITY_TOLERANCE_PCT`
   (1%). The broker reports the identity exactly when account and positions
   are read together (checked 2026-12-08, GET only: gap 0, and every
@@ -57,6 +63,10 @@ refusal.
   (worst 0.92%). Inside the tolerance, percentage limits are measured on the
   lower of the two figures (`PortfolioState.sizing_equity`), so the slack can
   only tighten a limit.
+- **The account's totals agree with its rows.** The gate refuses an account
+  that reports any `short_market_value`, and one whose `long_market_value` is
+  not the positions listed, within the same 1%. A row missing from the
+  positions read would otherwise free a slot and shrink a top-up.
 - **A buy of a held name is priced at the higher of the proposal's price and
   the broker's mark** (`market_value / qty`), for the order and the holding.
   Every reservation counts at the highest price known for it: its own, the
@@ -67,7 +77,20 @@ refusal.
   (0, 100). A buy's stop at or above its price refuses (rule 7, as before). A
   sell that carries protection is placed by rule 7: a stop below the price and
   at least the minimum distance away, a trail between the minimum and the base
-  trail, one protection type.
+  trail, one protection type. For a held name a fixed stop must fit at both
+  the proposal's price and the mark: not too close to the lower, not further
+  than the band from the higher. A quote above the mark cannot lift a stop
+  above the market.
+- **A broker order row agrees with itself.** `check_order_row`
+  (`risk_engine/protection.py`) refuses a row whose symbol is not a ticker as
+  the broker spells it, whose side, type or status is outside the broker's
+  vocabulary (exact case, present), whose quantity or levels are not
+  positive, or a trailing stop whose `stop_price` is not its high-water mark
+  less the trail (a buy: plus). The broker reports that exactly (checked
+  2026-12-08 on every trailing row in the account's history). The mutation
+  gate's stop floor, the protection planner and stop renewal all read rows
+  through it, so a row cannot drop out of their exact-match filters or set a
+  floor below the real stop.
 - Elsewhere: a gain below −100% (impossible for a long) raises in
   `required_trail_percent`, and the protection monitor refuses a position
   with a non-positive quantity or a `market_value` that is not its shares at
@@ -82,7 +105,12 @@ misspelt sector, a `market_value` that disagreed with `current_price`, a
 same-name reservation priced below the mark), the second two more (`BRK-B`
 read as `BRK.B` by the engine but not by the gate's stop-floor lookup, and a
 reservation of another held name priced below its mark) and a loose
-tolerance on cheap shares. Each is closed above and has a test.
+tolerance on cheap shares, and the third six (a trailing stop's level off its
+mark and trail, order rows spelt or shaped so the floor filters skipped them,
+a short whose quantity said long, a position row missing inside the equity
+slack, and a stop judged only at a quote above the mark). Each is closed
+above and has a test. The sweep runs from two refused books, one refused by
+rule 3b and one by rule 2.
 
 ## Consequences
 
@@ -101,5 +129,11 @@ tolerance on cheap shares. Each is closed above and has a test.
 - **A short or a margin debit stops every mutation, sells included,** until a
   human resolves the account. That is the fail-closed choice: such an account
   is outside what the rules were written for. The live account has neither.
+- **A malformed order row stops the gate and the monitor**, not just the
+  order it concerns: an exact-match filter cannot tell which order a
+  misspelt row was. The monitor exits 4 (`unreadable_broker_state`), as for
+  any other broker state it cannot read.
+- **The tolerance is a boundary too.** A position row missing from the read
+  that is worth less than 1% of the long book passes the reconciliation.
 - **A missing `cash` figure is now exit 4.** It used to fall back to 0, which
   refused buys but approved sells against a book that was not read.
