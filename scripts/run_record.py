@@ -36,10 +36,11 @@ Runs before the first run record are unprovenanced. Nothing here backfills
 them: there is no record of which model or commit they used, and inventing
 one would be worse than the gap.
 
-Hard-fails on any malformed record, here and for every reader (fold). Exit
-codes: 0 recorded (provenance: nothing owed, or the log holds it) · 2 usage
-or a record that would be malformed · 3 provenance owed and missing from the
-log · 10 store unavailable or holding a malformed record
+Hard-fails on any malformed record, here and for every reader (fold).
+
+Exit codes: 0 recorded (provenance: nothing owed, or the log holds it) ·
+2 usage or a record that would be malformed · 3 provenance owed and missing
+from the log's last entry · 10 store unavailable or holding a malformed record
 (state_store.EXIT_STORE_UNAVAILABLE).
 """
 
