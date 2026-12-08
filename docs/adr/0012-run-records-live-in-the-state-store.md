@@ -20,8 +20,9 @@ from commit subjects.
 Facts this leans on:
 
 - The writers are the five Claude routines (cloud copies in `routines/`, local
-  copies in `.claude/commands/`; #78, which merges them behind
-  `scripts/preflight.sh` / `scripts/persist.sh`, is still open) and the
+  copies in `.claude/commands/`; #78, which would merge them behind shared
+  preflight and persist scripts, was open. *Update 2026-12-08:* #78 was closed as not
+  planned on 2026-12-06; both copies stay) and the
   protection monitor on GitHub Actions.
 - **No environment we run in is known to expose the model ID.** The cloud
   trigger pins `claude-opus-5` in the scheduler configuration, outside the
@@ -30,8 +31,8 @@ Facts this leans on:
   environment is unverified. The model does know its own ID: the system prompt
   states it.
 - The monitor's pushes with `GITHUB_TOKEN` trigger no workflow, and
-  `dashboard.yml` regenerates `docs/dashboard/data.js` only on `memory/**`
-  pushes; the golden check requires data.js to reproduce exactly.
+  `dashboard.yml` regenerates `docs/dashboard/data.js` on pushes that change
+  its inputs (`memory/**`, `data/broker/**`, its scripts), never on `state/**`; the golden check requires data.js to reproduce exactly.
 
 ## Decision
 
@@ -87,9 +88,9 @@ it cannot land one.
 
 `scripts/run_record.py start|finish` is the only writer. `start` remembers the
 run ID in the checkout's git directory (never committed, survives
-`git reset --hard`), so `finish` names the same run. The helper is what #78's
-`preflight.sh` and `persist.sh` call when that ticket lands; until then the
-routine files call it directly, in both copies.
+`git reset --hard`), so `finish` names the same run. The routine files call
+it directly, in both copies. (#78's shared preflight and persist scripts were
+never built: closed as not planned on 2026-12-06.)
 
 - **Claude routines**: start right after the sync, finish after the memory
   push is verified, and finish with an incident before any early STOP. Local
@@ -244,7 +245,10 @@ these runs.
   ever exposed, `env:` takes it without a schema change.
 - Read-only routines will add non-terminal intents and lease takeovers as
   incidents once the coordinator (#100) exists; the field is already there.
-- #78 moves the start and finish calls into `preflight.sh` / `persist.sh` and
-  deletes the `routines/` copies; the wiring test then follows the commands.
+  *Update 2026-12-08:* it does; pre-market, daily-summary and weekly-review read
+  `scripts/coordinator.py status` and record each unfinished intent.
+- #78 was to move the start and finish calls into shared scripts and delete
+  the `routines/` copies. *Update 2026-12-08:* #78 was closed as not planned; both
+  copies stay and the wiring test checks both.
 - `/trade` and `/conviction` are not runs of a routine and write no run
   record; adding one is a new routine name in `scripts/run_record.py`.

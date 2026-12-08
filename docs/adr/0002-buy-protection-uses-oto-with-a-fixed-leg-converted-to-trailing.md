@@ -1,6 +1,8 @@
 # A buy is protected by an OTO fixed leg, converted to a trailing stop after fill
 
-Resolves Wayfinder ticket
+Status: accepted; the conversion is amended by ADR 0013 (a fixed stop is held
+while converting would lower the floor) and, under v2, by ADR 0003 (convert at
++5%). Resolves Wayfinder ticket
 [#36](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/36).
 Rests on the empirical findings in
 [`docs/research/0001-alpaca-atomic-entry-plus-protective-stop.md`](../research/0001-alpaca-atomic-entry-plus-protective-stop.md).
@@ -55,12 +57,14 @@ Detectability beats a marginally better failure mode that is invisible.
 - **Whole shares only on the buy path.** OTO hard-rejects fractional and
   notional (`422 fractional orders must be simple orders`, verified live for
   both `qty: "1.5"` and `notional: "20"`). A proposed buy with a fractional qty
-  is a `Violation`. `Position` keeps accepting fractional `qty` — it reports
+  is refused before any rule runs: `OrderProposal` raises `ValueError` (a
+  hard failure, not a `Violation`). `Position` keeps accepting fractional `qty` — it reports
   whatever Alpaca holds — per #21.
 - **A partial fill is an incident.** The docs state legs do not activate until
   the entry fills *completely*, and are silent on what happens to a leg when a
   partially-filled entry expires. The buy path hard-fails on
-  `filled_qty != qty` rather than guessing. The empirical test is ticketed
+  `filled_qty != qty` rather than guessing (an instruction in the market-open
+  and `/trade` steps that read the fill back, not a code check). The empirical test is ticketed
   separately: forcing a partial fill needs a large order on an illiquid name, a
   materially riskier paper test than any run so far, and its answer changes only
   the edge handling, not this decision.
@@ -73,25 +77,33 @@ Detectability beats a marginally better failure mode that is invisible.
   request is unrepresentable. Detection: **read the leg back after submission**
   and assert its type and trail fields match what was asked for. A pre-POST
   assertion is deliberately omitted; it would guard a payload that cannot be
-  built wrong.
+  built wrong. *Update 2026-12-08:* the union is `TrailingStop(trail_percent)` /
+  `FixedStop(stop_price)` in `risk_engine/protection.py`, and
+  `build_oto_entry` does assert, as defence in depth, that no trail key
+  reaches `stop_loss`. The readback after submission is a routine
+  instruction (`assert_leg_matches_fixed` exists for it).
 - **Nothing retries the conversion in-process; the next routine converges it.**
   The conversion is recorded in the ledger as its own act with its own
   idempotency key, and "position protected by `stop` where `trailing_stop` was
   required" becomes a state each routine checks and fixes on entry. With five
   scheduled runs a day, the worst case is a position resting on a
-  compliant-distance fixed stop for a few hours. This is a convergence step
+  compliant-distance fixed stop for a few hours. *Update 2026-12-08:* four routines run
+  each weekday (five on Fridays), plus the protection monitor. A conversion is
+  a `replace_stop` intent in the state store (ADR 0010), not a ledger row. Since
+  ADR 0013 a fixed stop that converting would lower is held as permitted
+  protection, for as long as that holds. This is a convergence step
   inside routines that already run — **not** the reconciliation worker the map
   rules out of scope.
 - **The PDT fixed-stop fallback is repurposed, not deleted.**
-  `routines/market-open.md:56-59` places a fixed stop when Alpaca "rejects with
-  PDT error" — an error that can no longer occur, since Alpaca removed the PDT
+  `routines/market-open.md:56-59`, at the time, placed a fixed stop when Alpaca
+  "rejected with PDT error" — an error that can no longer occur, since Alpaca removed the PDT
   surface on 2026-07-06. The fallback goes; the fixed stop reappears one step
   earlier as the OTO leg on the entry call itself. It moves from the error path
   to the happy path. Answers item 2 of
   [#35](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/35).
 - **[#37](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/37) is
-  a hard dependency, not a nice-to-have.** `unprotected_orders()` already
-  miscounts a broker-rejected stop as protection. This decision's entire safety
+  a hard dependency, not a nice-to-have.** `unprotected_orders()` then
+  miscounted a broker-rejected stop as protection (fixed in #37). This decision's entire safety
   argument rests on that query being trustworthy.
 
 ### Scope boundary this fixes

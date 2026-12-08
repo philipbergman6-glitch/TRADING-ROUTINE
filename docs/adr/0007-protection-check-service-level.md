@@ -13,14 +13,15 @@ of a session lands 4.8–5.8 market hours after the open, one whole session
 (2026-10-05) had no run, and the daily heartbeat cron fires 2.7–3.8 h late.
 Alerts went through `scripts/email.sh`, which discarded the Resend id, exited
 0 when credentials were unset, and whose failures both Python callers ignored
-([research 0009](../research/0009-alert-delivery.md)). Market-open committed
+([research 0009](../research/0009-alert-delivery-confirmation.md)). Market-open committed
 nothing on a no-trade day, so the heartbeat could not tell "did not run" from
 "nothing to do".
 
 ## Decision
 
-1. **The number: 90 minutes.** While the exchange is open (09:30–16:00 ET on
-   Alpaca trading days) the newest *successful* protection check is never
+1. **The number: 90 minutes.** While the exchange is open (09:30 ET to the close,
+   13:00 on early closes, on the NYSE sessions of
+   `risk_engine/market_calendar.py`) the newest *successful* protection check is never
    older than 90 minutes. That is three 30-minute cron slots — it tolerates
    two consecutive dropped slots and is the smallest bound that separates a
    scheduler hiccup from nobody watching. It is a target the deployed
@@ -87,7 +88,9 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
   run`) and the heartbeat counts only the live title. A successful run with
   any other title (a drifted `run-name`, or a run from before 2026-10-12) is
   rejected rather than guessed, so the heartbeat fails loudly once on the day
-  this lands.
+  this lands. *Update 2026-10-13:* a scheduled run titled plain
+  `protection-monitor`, from before `run-name`, counts as live
+  (`_is_live` in `scripts/heartbeat.py`); any other unknown title still fails.
 - **Sent, unverified: a send-only Resend key is a configuration failure, not a
   lost alert** (ticket
   [#147](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/147)).
