@@ -26357,7 +26357,7 @@
    "closed_trades": [],
    "ending": "2026-05-01",
    "grade": "B+",
-   "line": 92,
+   "line": 94,
    "open_positions": [
     "AMD",
     "NVDA",
@@ -26377,7 +26377,7 @@
    ],
    "ending": "2026-05-08",
    "grade": "B+",
-   "line": 151,
+   "line": 153,
    "open_positions": [
     "AMD",
     "NVDA",
@@ -26395,7 +26395,7 @@
    "closed_trades": [],
    "ending": "2026-05-15",
    "grade": "B",
-   "line": 213,
+   "line": 217,
    "open_positions": [
     "AMD",
     "NVDA",
@@ -26413,7 +26413,7 @@
    "closed_trades": [],
    "ending": "2026-05-22",
    "grade": "C",
-   "line": 276,
+   "line": 282,
    "open_positions": [
     "NVDA",
     "PLTR",
@@ -26431,7 +26431,7 @@
    ],
    "ending": "2026-05-29",
    "grade": "B+",
-   "line": 335,
+   "line": 341,
    "open_positions": [
     "AVGO",
     "MU",
@@ -26453,7 +26453,7 @@
    ],
    "ending": "2026-06-05",
    "grade": "C+",
-   "line": 398,
+   "line": 406,
    "open_positions": [
     "MSFT",
     "NVDA"
@@ -26475,7 +26475,7 @@
    ],
    "ending": "2026-06-12",
    "grade": "C-",
-   "line": 462,
+   "line": 472,
    "open_positions": [
     "XOM"
    ],
@@ -26492,7 +26492,7 @@
    ],
    "ending": "2026-06-19",
    "grade": "C-",
-   "line": 518,
+   "line": 528,
    "open_positions": [],
    "symbols": [
     "GOOGL",
@@ -26503,7 +26503,7 @@
    "closed_trades": [],
    "ending": "2026-06-26",
    "grade": "C+",
-   "line": 571,
+   "line": 583,
    "open_positions": [
     "GOOGL",
     "XLF"
@@ -26523,7 +26523,7 @@
    ],
    "ending": "2026-07-03",
    "grade": "B+",
-   "line": 629,
+   "line": 643,
    "open_positions": [
     "GOOGL",
     "XLB",
@@ -26542,7 +26542,7 @@
    "closed_trades": [],
    "ending": "2026-07-10",
    "grade": "C+",
-   "line": 690,
+   "line": 706,
    "open_positions": [
     "GOOGL",
     "XLB",
@@ -26561,7 +26561,7 @@
    "closed_trades": [],
    "ending": "2026-07-17",
    "grade": "B-",
-   "line": 749,
+   "line": 767,
    "open_positions": [
     "GOOGL",
     "XLB",
@@ -26581,7 +26581,7 @@
    ],
    "ending": "2026-07-24",
    "grade": "C-",
-   "line": 810,
+   "line": 830,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26599,7 +26599,7 @@
    "closed_trades": [],
    "ending": "2026-07-31",
    "grade": "C-",
-   "line": 865,
+   "line": 887,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26618,7 +26618,7 @@
    "closed_trades": [],
    "ending": "2026-08-07",
    "grade": "D+",
-   "line": 922,
+   "line": 946,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26636,7 +26636,7 @@
    "closed_trades": [],
    "ending": "2026-08-14",
    "grade": "B-",
-   "line": 980,
+   "line": 1006,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26656,7 +26656,7 @@
    "closed_trades": [],
    "ending": "2026-08-21",
    "grade": "B",
-   "line": 1043,
+   "line": 1071,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26675,7 +26675,7 @@
    "closed_trades": [],
    "ending": "2026-08-28",
    "grade": "C+",
-   "line": 1106,
+   "line": 1136,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26695,7 +26695,7 @@
    "closed_trades": [],
    "ending": "2026-09-04",
    "grade": "C+",
-   "line": 1166,
+   "line": 1198,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26714,7 +26714,7 @@
    "closed_trades": [],
    "ending": "2026-09-11",
    "grade": "C-",
-   "line": 1227,
+   "line": 1261,
    "open_positions": [
     "XLB",
     "XLI",
@@ -26735,7 +26735,7 @@
    ],
    "ending": "2026-09-18",
    "grade": "C+",
-   "line": 1289,
+   "line": 1325,
    "open_positions": [
     "XLB",
     "XLE",
@@ -26755,7 +26755,7 @@
    "closed_trades": [],
    "ending": "2026-09-25",
    "grade": "C-",
-   "line": 1350,
+   "line": 1388,
    "open_positions": [
     "XLB",
     "XLE",
@@ -26776,7 +26776,7 @@
    ],
    "ending": "2026-10-02",
    "grade": "B",
-   "line": 1437,
+   "line": 1477,
    "open_positions": [
     "MPC",
     "PSX",
@@ -26798,7 +26798,7 @@
    "closed_trades": [],
    "ending": "2026-10-09",
    "grade": "A-",
-   "line": 1534,
+   "line": 1576,
    "open_positions": [
     "MPC",
     "PSX",
@@ -26823,7 +26823,7 @@
    ],
    "ending": "2026-10-16",
    "grade": "A-",
-   "line": 1631,
+   "line": 1675,
    "open_positions": [
     "MPC",
     "PSX",
@@ -26849,7 +26849,7 @@
    ],
    "ending": "2026-10-23",
    "grade": "C",
-   "line": 1728,
+   "line": 1774,
    "open_positions": [
     "PSX",
     "SLB",
@@ -26874,7 +26874,7 @@
    ],
    "ending": "2026-10-30",
    "grade": "B-",
-   "line": 1820,
+   "line": 1868,
    "open_positions": [
     "PSX",
     "SLB",
@@ -26899,7 +26899,7 @@
    ],
    "ending": "2026-11-06",
    "grade": "C-",
-   "line": 1911,
+   "line": 1961,
    "open_positions": [
     "LLY",
     "MRK",
@@ -26924,7 +26924,7 @@
    ],
    "ending": "2026-11-13",
    "grade": "C",
-   "line": 2002,
+   "line": 2054,
    "open_positions": [
     "LLY",
     "MRK",
@@ -26951,7 +26951,7 @@
    ],
    "ending": "2026-11-20",
    "grade": "C+",
-   "line": 2094,
+   "line": 2146,
    "open_positions": [
     "JPM",
     "LLY",
@@ -26975,7 +26975,7 @@
    "closed_trades": [],
    "ending": "2026-11-27",
    "grade": "C",
-   "line": 2188,
+   "line": 2242,
    "open_positions": [
     "DUK",
     "JPM",
@@ -26999,7 +26999,7 @@
    "closed_trades": [],
    "ending": "2026-12-04",
    "grade": "C-",
-   "line": 2278,
+   "line": 2334,
    "open_positions": [
     "DUK",
     "JPM",
