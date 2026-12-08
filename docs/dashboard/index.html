@@ -281,7 +281,7 @@ $('asof').innerHTML = `session ${LAST.n} · ${dLbl(FIRST.d).toUpperCase()} – $
 $('provDate').textContent = LAST.d;
 $('subEq').textContent = `${EQ.filter(p=>p.src==='broker').length} broker session closes (data/broker/, fetched ${EQ_BROKER.fetched})`
   + (EQ.some(p=>p.src==='log') ? ` · ${EQ.filter(p=>p.src==='log').length} later log snapshots, amber, unverified` : '') + ' · hover any point';
-$('subBook').textContent = `${dLbl(LAST.d)} EOD · ${BOOK.every(p=>p.pl>=0) ? 'all green' : `${BOOK.filter(p=>p.pl>=0).length}/${BOOK.length} green`}`;
+$('subBook').textContent = `${LOG_ASOF} EOD log · unrealized P&L from entry to that close, per position (attribution, not a return) · ${BOOK.every(p=>p.pl>=0) ? 'all green' : `${BOOK.filter(p=>p.pl>=0).length}/${BOOK.length} green`}`;
 $('subWk').textContent = `${WEEKS.length} review weeks through ${WEEKS.at(-1).w} · bot & SPY total return between the same broker closes (data/broker/)`
   + (WEEKS.some(w=>w.bb===null) ? ` · ${WEEKS.filter(w=>w.bb===null).length} past the records through ${EQ_BROKER.through}, not charted until the next fetch` : '');
 $('subDep').textContent = `75–85% band · ${deployed}% now, ${band}`;
@@ -296,7 +296,7 @@ $('kpis').innerHTML = [
   {l:`peak · ${lc(PERF.peakOn)} close`, v:pct(PERF.peakRet), s:`${usd0(PERF.peak)} · SPY ${pct(PERF.peakSpy)} from ${lc(PERF.start)} to the same close · ${PERF.peakTrips} closed trades in ${PERF.peakSes} sessions: no edge claim`, c:"var(--green)", kc:"var(--green)"},
   {l:`max drawdown · ${lc(PERF.start)} – ${lc(PERF.end)}`, v:pct(PERF.dd), s:`${lc(PERF.ddPk)} → ${lc(PERF.ddTr)} · SPY ${pct(PERF.spyDd)} (${lc(PERF.spyDdPk)} → ${lc(PERF.spyDdTr)}) same window`, c:"var(--red)", kc:"var(--red)"},
   {l:"deployment", v:deployed+"%", s:`mandate 75–85% · ${band}`, c:bandC==='up'?"var(--green)":"var(--amber)", kc:bandC==='up'?"var(--green)":"var(--amber)"},
-  {l:"realized p&l · broker fifo", v:usd(realized), s:`${CLOSED.length} round trips · ${wins} wins / ${CLOSED.length-wins} losses · ${OPEN.length} open`, c:realized>=0?"var(--green)":"var(--red)", kc:realized>=0?"var(--green)":"var(--red)"}
+  {l:`realized p&l · ${lc(PERF.start)} – ${lc(LOG_ASOF)} · broker fills, fifo`, v:usd(realized), s:`${CLOSED.length} round trips · ${wins} wins / ${CLOSED.length-wins} losses · ${OPEN.length} open · trade attribution, not a return: phase p&l is the one beside SPY`, c:realized>=0?"var(--green)":"var(--red)", kc:realized>=0?"var(--green)":"var(--red)"}
 ].map(k=>`<div class="kpi" style="--kc:${k.kc}"><div class="l">${k.l}</div><div class="v mono" style="color:${k.c}">${k.v}</div><div class="s">${k.s}</div></div>`).join('');
 
 // ---- Equity chart ----
@@ -461,7 +461,7 @@ $('risk').innerHTML = `
 })();
 
 // ---- Blotter (generated from broker fills; open lots first, then newest exit first) ----
-$('subBlotter').textContent = `broker fills · FIFO · ${OPEN.length} open lots then ${CLOSED.length} round trips, newest first · test fills excluded · as of ${LOG_ASOF} EOD`;
+$('subBlotter').textContent = `broker fills · FIFO · ${OPEN.length} open lots then ${CLOSED.length} round trips, newest first · realized = one position's P&L, entry → exit · test fills excluded · as of ${LOG_ASOF} EOD`;
 $('blotter').innerHTML = TRADES.map(t=>`
   <tr>
     <td class="dim">${t.d}</td>

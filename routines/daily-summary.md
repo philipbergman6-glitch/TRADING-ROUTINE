@@ -67,7 +67,7 @@ python3 scripts/blotter.py --check    # exit 4 = fills and positions disagree �
 python3 scripts/blotter.py --json | tee memory/BLOTTER.json   # round_trips[] + open_lots[]; fills are the record; the dashboard blotter is built from this file
 python3 scripts/reconcile_equity.py   # exit 4 = cash, holdings or daily equity do not reconcile → STOP, email "RECONCILIATION MISMATCH $DATE" with its output
 
-STEP 2c — BROKER RECORDS (#308): refresh data/broker/ so every day return the
+STEP 2a — BROKER RECORDS (#308): refresh data/broker/ so every day return the
 dashboard publishes sits beside SPY's over the same two closes:
 python3 scripts/performance.py --fetch   # GET only, via scripts/alpaca.sh; exit 4 = broker unavailable
 The records end at the previous session (its SIP close and 1D equity point are
@@ -123,7 +123,7 @@ Open positions:
 Tomorrow: <one-line plan>"
 
 STEP 6 — COMMIT, PUSH, VERIFY (mandatory — tomorrow's Day P&L depends on this):
-git add memory/TRADE-LOG.md memory/BLOTTER.json data/broker/   # the records STEP 2c refreshed
+git add memory/TRADE-LOG.md memory/BLOTTER.json data/broker/   # the records STEP 2a refreshed
 git commit -m "EOD snapshot $DATE"
 git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 Never force-push.

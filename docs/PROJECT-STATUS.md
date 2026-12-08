@@ -23,7 +23,7 @@ the 2026-12-08 re-grade (`docs/scorecard/2026-12-08-final/HO.md`).
   it, dated from broker fills); generated notes name window and source;
   stale 08/11 "chart plots the re-chained series" line superseded.
   `ANALYSIS_ASOF` 2026-12-08.
-- **EOD routine:** STEP 2c runs `performance.py --fetch` (GET only) in both
+- **EOD routine:** STEP 2a runs `performance.py --fetch` (GET only) in both
   copies and the cloud run commits `data/broker/`; failure is an incident,
   never an estimate. Records end at the previous session, so each day's
   return appears the session after (`tests/test_daily_summary_routine.py`).
@@ -152,7 +152,7 @@ HO7.
   cumulative returns on every broker `EQ` point, and per-week bot and SPY
   between the same broker closes (`bb`, `spy`, `rel`, `ses`, `trips`,
   `tses`). KPIs, an SPY line on the equity curve, and the weekly and day
-  charts read them; logged S&P index figures stay in tooltips. The
+  charts read them (logged S&P index figures no longer shown: #308). The
   "Best week … beat S&P" note is generated with its sample size; the false
   "PEAK +10.27%" and "Fresh phase high" notes are gone. `ANALYSIS_ASOF`
   2026-12-07.

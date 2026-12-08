@@ -962,6 +962,21 @@ def test_committed_prose_holds_no_typed_pl_figure():
             ", spyX:",
             "PERF lacks",
         ),
+        (  # ... or a null one
+            ", spy:",
+            ", spy:null, spyWas:",
+            "PERF lacks",
+        ),
+        (  # an HTML-escaped minus is still a sign
+            "after 93 days (realized P&amp;L in the blotter)",
+            "after 93 days: &minus;$947.79",
+            "no SPY, window or source",
+        ),
+        (  # "closed" is not a window: a typed figure beside the right words still fails
+            'note:"AMD leads the book, up on cost"',
+            'note:"AMD +11.96%; SPY closed higher, broker records"',
+            "no SPY, window or source",
+        ),
     ],
 )
 def test_published_figures_check_refuses(old, new, match):

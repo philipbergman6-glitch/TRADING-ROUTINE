@@ -112,6 +112,11 @@ def fmt(v, nd):
     return f"{v:.{nd}f}"
 
 
+def short_date(d):
+    """date(2026, 7, 2) -> 'Jul 2'."""
+    return d.strftime("%b %d").replace(" 0", " ")
+
+
 def js_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -811,12 +816,9 @@ def week_note(week):
     if p is None:
         fail(f"week ending {week['d']} has no broker figures for its chart note")
 
-    def label(d):
-        return d.strftime("%b %d").replace(" 0", " ")
-
     review = date.fromisoformat(week["d"])
     return (
-        f"Review {label(review)}, broker records {label(p.start)} close → {label(p.end)} "
+        f"Review {short_date(review)}, broker records {short_date(p.start)} close → {short_date(p.end)} "
         f"close: bot {performance.pct(p.bot_return)} vs SPY {performance.pct(p.spy_return)} "
         f"over {p.sessions} sessions; "
         f"{week['trips']} closed trades in {week['tses']} sessions by then "
@@ -842,13 +844,9 @@ def research_0006_result(perf):
     (scripts/performance.py) for research 0006's window, never typed."""
     if perf.end != performance.RESEARCH_0006_END:
         fail(f"research 0006 figures must end {performance.RESEARCH_0006_END}, got {perf.end}")
-
-    def label(d):
-        return d.strftime("%b %d").replace(" 0", " ")
-
     return (
         f"Bot {performance.pct(perf.bot_return)} vs SPY {performance.pct(perf.spy_return)}, "
-        f"{label(perf.start)} close → {label(perf.end)} close, broker records "
+        f"{short_date(perf.start)} close → {short_date(perf.end)} close, broker records "
         "(data/broker/, scripts/performance.py)"
     )
 
@@ -928,11 +926,11 @@ WEEK_ROW = re.compile(
 )
 PERF_KEYS = ("start", "end", "bot", "spy", "dd", "spyDd", "peakRet", "peakSpy", "trips", "sessions")
 # A signed percent or dollar figure in prose: "+1.93%", "−$947.79", "-5.6%".
-SIGNED_FIGURE = re.compile(r"(?<![\w.])[+\-−]\$?\d")
+SIGNED_FIGURE = re.compile(r"(?<![\w.])(?:[+\-−]|&minus;|&#8722;)\$?\d")
 # Free text in data.js: chart notes, the decision tape, the risk panel.
 PROSE = re.compile(r'\b(?:note|x|v):"((?:[^"\\]|\\.)*)"')
-# What a prose figure must carry: SPY, a window ending at a close, the source.
-PROSE_FIGURE_NEEDS = ("SPY", " close", "broker records")
+# What a prose figure must carry: SPY, a window from one close to another, the source.
+PROSE_FIGURE_NEEDS = ("SPY", " close → ", "broker records")
 
 
 def _block(out, name):
@@ -975,7 +973,9 @@ def check_published_figures(out):
     perf = re.search(r"^const PERF = \{(.*)\};$", out, re.M)
     if not perf:
         fail("data.js has no PERF object")
-    missing = [k for k in PERF_KEYS if not re.search(rf"(?:^|, ){k}:", perf.group(1))]
+    missing = [
+        k for k in PERF_KEYS if not re.search(rf'(?:^|, ){k}:(?!null)"?[\w.-]', perf.group(1))
+    ]
     if missing:
         fail(f"PERF lacks {missing}: no phase figure without its window, SPY and sample")
     for text in PROSE.findall(out):
@@ -1030,7 +1030,7 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         for w in weeks
     ]
 
-    book_label = date.fromisoformat(snaps[-1]["d"]).strftime("%b %d").replace(" 0", " ")
+    book_label = short_date(date.fromisoformat(snaps[-1]["d"]))
     book_rows = [
         f"{{s:{js_str(b['s'])}, q:{b['q']}, in:{fmt(b['in'], 2)}, pl:{fmt(b['pl'], 2)}, "
         f"plp:{fmt(b['plp'], 2)}, stop:{b['stop']}, protection:{js_str(b['protection'])}, w:{fmt(b['w'], 1)}}}"

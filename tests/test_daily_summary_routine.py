@@ -17,7 +17,7 @@ def flat(path: str) -> str:
 
 def records_step(path: str) -> str:
     text = flat(path)
-    return text[text.index("STEP 2c — BROKER RECORDS") : text.index("STEP 2b — Unfinished")]
+    return text[text.index("STEP 2a — BROKER RECORDS") : text.index("STEP 2b — Unfinished")]
 
 
 @pytest.mark.parametrize("path", COPIES)
@@ -29,7 +29,7 @@ def test_eod_refreshes_the_broker_records_read_only(path):
     text = flat(path)
     assert (
         text.index("python3 scripts/reconcile_equity.py")
-        < text.index("STEP 2c")
+        < text.index("STEP 2a")
         < text.index("STEP 4")
     )
 
