@@ -6,14 +6,13 @@ DATE=$(date +%Y-%m-%d).
 IMPORTANT — ENVIRONMENT VARIABLES:
 - Every API key is ALREADY exported as a process env var: ALPACA_API_KEY,
   ALPACA_SECRET_KEY, ALPACA_ENDPOINT, ALPACA_DATA_ENDPOINT,
-  PERPLEXITY_API_KEY, PERPLEXITY_MODEL, RESEND_API_KEY,
-  EMAIL_TO, EMAIL_FROM.
+  RESEND_API_KEY, EMAIL_TO, EMAIL_FROM.
 - There is NO .env file in this repo and you MUST NOT create, write, or
   source one. The wrapper scripts read directly from the process env.
 - If a wrapper prints "KEY not set in environment" -> STOP, send one
   email alert naming the missing var, and exit.
 - Verify env vars BEFORE any wrapper call:
-    for v in ALPACA_API_KEY ALPACA_SECRET_KEY PERPLEXITY_API_KEY \
+    for v in ALPACA_API_KEY ALPACA_SECRET_KEY \
              RESEND_API_KEY EMAIL_TO EMAIL_FROM; do
       [[ -n "${!v:-}" ]] && echo "$v: set" || echo "$v: MISSING"
     done
@@ -41,7 +40,8 @@ If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
 STEP 1 — Read memory for full week context:
-- memory/WEEKLY-REVIEW.md (match existing template exactly)
+- memory/WEEKLY-REVIEW.md (match existing template exactly, except the
+  benchmark rows: STEP 3 gives them)
 - ALL this week's entries in memory/TRADE-LOG.md
 - ALL this week's entries in memory/RESEARCH-LOG.md
 - memory/TRADING-STRATEGY.md
@@ -68,15 +68,32 @@ STEP 3 — Compute the week's metrics:
 - Starting portfolio (Monday AM equity)
 - Ending portfolio (today's equity)
 - Week return ($ and %)
-- S&P 500 week return:
-  bash scripts/perplexity.sh "S&P 500 weekly performance week ending $DATE"
-  MANDATORY FORMAT — the row must quote BOTH index levels, and the starting
-  level MUST equal the prior week's logged closing level (read it out of
-  WEEKLY-REVIEW.md; do NOT re-fetch it). Example:
-    | S&P 500 week | +1.71% (7,357.49 Jun 26 → 7,483.24 Jul 2) |
-  Re-fetching the start breaks the benchmark chain and silently misstates
-  "beat the S&P" — see the Benchmark Data Errata section. The dashboard build
-  hard-fails on any new break.
+- Benchmark: SPY total return from broker records, never a web search and
+  never the S&P 500 index (#300). Refresh the records, then compute the week:
+    python3 scripts/performance.py --fetch    # GET only, via scripts/alpaca.sh; exit 4 = broker unavailable
+    python3 scripts/performance.py --week $DATE --markdown
+  A non-zero --fetch exit → --incident "performance fetch exit <N>: <printed
+  reason>", then still run --week: it reads only the committed records, which
+  may already hold the window. --week exit 0 → paste its two lines unedited as
+  the stats table's "SPY week" and "Bot vs SPY" rows; they replace the
+  "S&P 500 week" and "Bot vs S&P" rows of older entries, and the template's
+  and the Benchmark Data Errata's index-level instructions no longer apply.
+  Both returns run between the same two broker closes, fixed by $DATE alone:
+  the close before last Friday to the close before today (Thursday to
+  Thursday in a normal week; Friday's session falls in next week's window).
+  Never add Friday from a quote. The "Week return" row stays the logged
+  equity; compare only the Bot vs SPY row with SPY. --week non-zero (2 = the
+  records do not reach the window's end) → the figure is unavailable: write
+    | SPY week | unavailable (performance.py --week exit <N>: <printed reason>) |
+    | Bot vs SPY | unavailable |
+  add --incident "SPY benchmark unavailable: <reason>", and go on. Never
+  estimate it, and never fill it from a search, an index level or the
+  logged equity.
+  SAMPLE RULE (docs/RUBRIC.md HO7): a one-week figure is never evidence of
+  edge. Never write "beat", "outperformed", "alpha" or "edge" about the week,
+  and make no such claim about the phase while it has fewer than 30 closed
+  round trips. State the closed-trade and session counts the Bot vs SPY row
+  prints instead. This holds in What worked, Key lessons and the grade line.
 - Closed-trade stats come from BROKER FILLS, never from TRADE-LOG prose
   (fills are the record; markdown is the narrative — docs/STRATEGY-SPEC.md):
     python3 scripts/blotter.py --check    # exit 4 = fills and positions disagree → STOP, email "BLOTTER MISMATCH $DATE"
@@ -113,11 +130,13 @@ change and bumps the version.
 STEP 6 — Send ONE email. <= 15 lines:
 bash scripts/email.sh "Week ending MMM DD
 Portfolio: \$X (±X% week, ±X% phase)
-vs S&P 500: ±X%
+vs SPY: ±X.XX pp (bot ±X.XX% vs SPY ±X.XX% total return, MMM DD → MMM DD close; N closed trades in M sessions, no edge claim)
 Trades: N (W:X / L:Y / open:Z)
 Best: SYM +X%  Worst: SYM -X%
 One-line takeaway: <...>
 Grade: <letter>"
+When STEP 3 marked SPY unavailable, the vs SPY line reads
+"vs SPY: unavailable (<reason>)".
 
 STEP 7 — COMMIT, PUSH, VERIFY (mandatory):
 Log-format gate — run BEFORE committing. The dated entry header is
@@ -125,7 +144,7 @@ machine-read (dashboard, brain index, rule-12 gate): the kind after the dash
 must be one the parser already knows for this routine (a "## Week ending YYYY-MM-DD" section with its "### Overall Grade:" line),
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then git add
-git add memory/WEEKLY-REVIEW.md
+git add memory/WEEKLY-REVIEW.md data/broker/   # the records the SPY rows came from
 git commit -m "weekly review $DATE"
 git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 Never force-push.

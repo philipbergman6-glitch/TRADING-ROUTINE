@@ -1,7 +1,35 @@
 # Engineering handoff
 
-Updated: **2026-12-07**. Baseline: `origin/main` `3099fcc` + branch
-`295-grading-clone` (ticket #295, map #236).
+Updated: **2026-12-07**. Baseline: `origin/main` `37781a4` + branch
+`300-weekly-spy` (ticket #300, map #236).
+
+## Session 2026-12-07: weekly review benchmarks against broker SPY (#300)
+
+Branch `300-weekly-spy` on `origin/main` `fc02965`; closes the #294 "Not done"
+line below.
+
+- **`scripts/performance.py --week DATE`:** the review's bot and SPY total
+  return between two broker closes fixed by the date alone (`review_window`:
+  the close before DATE − 7 to the close before DATE, Thursday to Thursday in a
+  normal week, because the review runs at the Friday close and `--fetch`
+  records only sessions before today), the closed round trips and sessions to
+  date, and `--markdown` for the two stats rows. Consecutive windows meet and
+  compound to the whole; a later rerun reproduces the row. The figures are the
+  ratio of two `--through` runs, as in #294.
+- **Dashboard weekly bars** use the same `review_window` (one definition of a
+  week), labelled by review date with the window in the tooltip and chart
+  note; a test asserts every bar equals its `--week` row.
+- **Routines (both copies):** `--fetch` then `--week $DATE --markdown`
+  replaces the Perplexity S&P search; a failed fetch is an incident, a failed
+  `--week` writes `unavailable` (stats rows and email), never an estimate; HO7
+  sample rule; email line `vs SPY`; the cloud run commits `data/broker/`.
+- **`memory/WEEKLY-REVIEW.md`:** the entry template's benchmark rows and the
+  Errata "going forward" rule now point at the SPY rows and STEP 3 (same line
+  count; brain index unchanged).
+- **Dashboard parser:** `SPY week` / `Bot vs SPY` rows (or `unavailable`)
+  from #300 on; older `S&P 500 week` rows keep their chain checks; an index
+  row after SPY rows began hard-fails. `docs/THREAT-MODEL.md` citation moved
+  to `routines/weekly-review.md:122-128`.
 
 ## Session 2026-12-07: grading clone holds no earlier grades, history included (#295)
 
