@@ -50,18 +50,24 @@ Bot figures: the committed markdown logs (`memory/TRADE-LOG.md` EOD snapshots,
 the broker's SPY daily SIP bars, dividend-adjusted, committed in
 `data/broker/spy-daily-bars.json` (fetched 2026-12-06), via
 `python3 scripts/performance.py --through 2026-09-16` and `--through 2026-09-11`.
+The SPY cells of the equity, peak, chained-benchmark and difference rows were
+added 2026-12-08 (#313) from the same records (`--through 2026-06-02` for the
+peak). Two Period cells were corrected the same day to the window each Result
+measures: the latest equity's from "Sep 16" to "Apr 27 close to Sep 16", the
+peak's from "Apr 27 to Sep 16" to "Apr 27 close to Jun 2". No Result cell
+changed.
 
 | Measurement | Period | Result | SPY, same period | Limitation |
 |---|---|---:|---:|---|
 | EOD observations | Apr 27 to Sep 16 | 97 | | Phase counter is 101; observation count is not a complete trading calendar (98 NYSE sessions followed the Apr 27 close) |
-| Starting equity, April 27 | Apr 27 close | $100,000.00 | | Markdown baseline |
-| Latest equity, September 16 | Sep 16 | $102,827.45 | | Last committed EOD, not a fresh broker read |
+| Starting equity, April 27 | Apr 27 close | $100,000.00 | 0.00% (the Apr 27 close is every window's start) | Markdown baseline |
+| Latest equity, September 16 | Apr 27 close to Sep 16 | $102,827.45 | +5.71% | Last committed EOD, not a fresh broker read |
 | Change from baseline | Apr 27 close to Sep 16 | **+2.83%** | **+5.71%** | Assumes no external cash flows |
-| Recorded EOD peak, June 2 | Apr 27 to Sep 16 | $115,135.09 | | Sparse/reconstructed portions of history remain |
+| Recorded EOD peak, June 2 | Apr 27 close to Jun 2 | $115,135.09 | +6.21% | Sparse/reconstructed portions of history remain; the broker's Jun 2 close was $113,362.76 (+13.36%) |
 | Maximum observed EOD drawdown | Apr 27 to Sep 16 | **−10.69%** | **−4.49%** | Intraday drawdown may be larger |
 | Compounded logged weekly bot returns | Apr 27 close to Sep 11 (20 reviews) | **+3.99%** | **+7.14%** | Rounded weekly inputs |
-| Compounded chained benchmark over those 20 reviews | Apr 27 close to Sep 11 | **+5.86%** | | S&P levels quoted in the logs; eight weeks flagged estimated by the parser |
-| Difference across the weekly series | Apr 27 close to Sep 11 | **−1.87 percentage points** | | Provisional, not verified investment alpha |
+| Compounded chained benchmark over those 20 reviews | Apr 27 close to Sep 11 | **+5.86%** | +7.14% | S&P levels quoted in the logs; eight weeks flagged estimated by the parser |
+| Difference across the weekly series | Apr 27 close to Sep 11 | **−1.87 percentage points** | broker bot +3.93% less SPY +7.14%: −3.22 pp | Provisional, not verified investment alpha |
 
 Restated 2026-12-06 from broker records (#267): the broker's daily equity in
 `data/broker/portfolio-history.json` gives, from the Apr 27 close to the Sep 16
@@ -71,9 +77,9 @@ Sep 11 close it gives +3.93% against SPY +7.14%, 95 sessions and 14 closed
 round trips. Same command as above. The log figures in the table stay as this
 audit's record.
 
-Do not compare September 16's +2.83% with September 11's +5.86% as if their endpoints match. September 11 EOD equity implies +3.93% from inception, while compounded weekly reports imply +3.99%; that smaller mismatch also needs explanation before presenting exact relative performance. (2026-12-06: the table now gives same-period SPY for each endpoint, +5.71% to Sep 16 and +7.14% to Sep 11.)
+Do not compare September 16's +2.83% with September 11's +5.86% as if their endpoints match. September 11 EOD equity implies +3.93% from inception, while compounded weekly reports imply +3.99%; that smaller mismatch also needs explanation before presenting exact relative performance. (2026-12-06: the table now gives same-period SPY for each endpoint, +5.71% to Sep 16 and +7.14% to Sep 11, from `data/broker/` via `scripts/performance.py`.)
 
-There are **22 differences greater than 0.025 percentage points** between adjacent logged equity changes and reported daily percentages. Some involve missing observations, so they are reconciliation flags, not 22 proven bad daily returns. A concrete adjacent-day inconsistency: June 2 equity $115,135.09 becomes June 3 $114,269.45, a **−0.75%** change, while the log reports **+0.80%**. The dashboard currently trusts the logged daily percentage.
+There are **22 differences greater than 0.025 percentage points** between adjacent logged equity changes and reported daily percentages. Some involve missing observations, so they are reconciliation flags, not 22 proven bad daily returns. A concrete adjacent-day inconsistency: June 2 equity $115,135.09 becomes June 3 $114,269.45, a **−0.75%** change, while the log reports **+0.80%** (`memory/TRADE-LOG.md` EOD snapshots). (2026-12-08, #313: from the Jun 2 close to the Jun 3 close the broker's equity rose +0.89% and SPY returned −0.70%, `scripts/performance.py`.) The dashboard currently trusts the logged daily percentage.
 
 The recovered history and benchmark chaining are useful repairs, but chaining creates internal continuity, not independent market-data verification. Reconcile cash, trades, dividends/corporate actions, and positions from broker exports; keep reconstructed observations explicitly marked. Compute returns from reconciled snapshots and cash flows. Retain the original logs as evidence.
 

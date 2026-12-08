@@ -103,7 +103,9 @@ def records(equity=None, spy=None, fills=(), flows=None, fetched_on=date(2026, 5
         zip(D, map(Decimal, ["1000", "1100", "990", "1045", "1078"]), strict=True)
     )
     spy = spy or dict(zip(D, map(Decimal, ["100", "101", "102", "99", "103"]), strict=True))
-    return perf.Records(equity, spy, dict(spy), fills_parsed, flows_parsed, fetched_on)
+    # Every synthetic fill is at 14:00 UTC; SPY's 1-minute VWAP then is its close.
+    minutes = {datetime(d.year, d.month, d.day, 14, tzinfo=timezone.utc): v for d, v in spy.items()}
+    return perf.Records(equity, spy, dict(spy), fills_parsed, flows_parsed, fetched_on, minutes)
 
 
 def test_return_drawdown_and_sessions_from_a_small_series():
@@ -228,19 +230,61 @@ def broker_reads(calls):
     return read
 
 
-def test_fetch_writes_three_verbatim_records_that_load_back(tmp_path):
+def test_fetch_writes_four_verbatim_records_that_load_back(tmp_path):
     calls = []
     counts = perf.fetch(
         broker_reads(calls), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path
     )
-    assert counts == {"equity points": 5, "activities": 1, "SPY bars": 5}
+    assert counts == {
+        "equity points": 5,
+        "activities": 1,
+        "SPY bars": 5,
+        "SPY fill minutes": 0,
+        "SPY fill minutes fetched": 0,
+    }
     assert {c[0] for c in calls} == {"portfolio-history", "activities-all", "bars", "bars-adjusted"}
     # SIP bars end at the last closed session before the fetch day (Monday -> Friday).
     assert ("bars-adjusted", "SPY", "2026-04-27", "2026-05-01") in calls
-    for name in (perf.HISTORY_FILE, perf.ACTIVITIES_FILE, perf.SPY_FILE):
+    for name in (perf.HISTORY_FILE, perf.ACTIVITIES_FILE, perf.SPY_FILE, perf.MINUTES_FILE):
         doc = json.loads((tmp_path / name).read_text())
         assert doc["fetched_at"] == "2026-05-04T15:00:00Z" and "GET " in doc["source"]
     assert perf.compute(perf.load_records(tmp_path)).bot_return == Decimal("0.078")
+
+
+def test_fetch_carries_committed_fill_minutes_over_and_gets_only_new_ones(tmp_path):
+    """A past minute's raw bar never changes: each EOD fetch GETs only the
+    fill minutes the committed record lacks, so the call count stays flat."""
+    base = broker_reads([])
+    acts = [
+        fill(1, "2026-04-28", "XOM", "buy", 10, "100"),
+        fill(2, "2026-04-29", "XOM", "sell", 10, "101"),
+    ]
+
+    def read(calls):
+        def go(*args):
+            calls.append(args)
+            if args[0] == "activities-all":
+                return [*base("activities-all"), *acts]
+            if args[0] == "bars-minute":
+                return {"bars": {"SPY": [{"t": args[2], "vw": "500.5"}]}, "next_page_token": None}
+            return base(*args)
+
+        return go
+
+    first, second = [], []
+    counts = perf.fetch(read(first), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path)
+    assert [c[2] for c in first if c[0] == "bars-minute"] == [
+        "2026-04-28T14:00:00Z",
+        "2026-04-29T14:00:00Z",
+    ]
+    assert (counts["SPY fill minutes"], counts["SPY fill minutes fetched"]) == (2, 2)
+    kept = json.loads((tmp_path / perf.MINUTES_FILE).read_text())["response"]
+    acts.append(fill(3, "2026-04-30", "XOM", "buy", 5, "102"))
+    counts = perf.fetch(read(second), datetime(2026, 5, 5, 15, tzinfo=timezone.utc), tmp_path)
+    assert [c[2] for c in second if c[0] == "bars-minute"] == ["2026-04-30T14:00:00Z"]
+    assert (counts["SPY fill minutes"], counts["SPY fill minutes fetched"]) == (3, 1)
+    again = json.loads((tmp_path / perf.MINUTES_FILE).read_text())["response"]
+    assert {k: again[k] for k in kept} == kept
 
 
 def test_a_fetch_that_does_not_load_leaves_the_committed_records_untouched(tmp_path):
@@ -257,6 +301,19 @@ def test_a_fetch_that_does_not_load_leaves_the_committed_records_untouched(tmp_p
     assert {
         f.name: f.read_bytes() for f in tmp_path.iterdir()
     } == before  # no staging dir left either
+
+
+def test_a_fetch_whose_trips_do_not_price_against_spy_replaces_nothing(tmp_path, monkeypatch):
+    perf.fetch(broker_reads([]), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path)
+    before = {f.name: f.read_bytes() for f in tmp_path.iterdir()}
+
+    def unpriced(records, through=None):
+        raise perf.RecordError("no SPY at a fill minute")
+
+    monkeypatch.setattr(perf, "closed_with_spy", unpriced)
+    with pytest.raises(perf.RecordError, match="no SPY at a fill minute"):
+        perf.fetch(broker_reads([]), datetime(2026, 5, 5, 15, tzinfo=timezone.utc), tmp_path)
+    assert {f.name: f.read_bytes() for f in tmp_path.iterdir()} == before
 
 
 def test_records_fetched_on_different_days_are_rejected(tmp_path):
@@ -337,6 +394,7 @@ def cut_at(full, cut, fetched_on):
         full.fills,
         full.flows,
         fetched_on,
+        full.spy_minutes,
     )
 
 
@@ -434,3 +492,125 @@ def test_cli_week_markdown_offline_and_exclusive_flags():
     assert run("--fetch", "--week", "2026-10-16").returncode == 2  # never a silent ignore
     missing = run("--week", "2030-01-04")
     assert missing.returncode == perf.EXIT_RECORDS and "run --fetch" in missing.stderr
+
+
+# ---- SPY over the same fills (#313, HO2) ----------------------------------
+
+
+def test_a_round_trip_is_benchmarked_on_spy_at_its_own_fill_minutes():
+    fills = [fill(1, D[1], "AAA", "buy", 10, 10), fill(2, D[3], "AAA", "sell", 10, 9)]
+    t = perf.compute(records(fills=fills)).worst_round_trip
+    # SPY's 14:00 VWAP is 101 on Apr 28 and 99 on Apr 30 in the synthetic records.
+    assert (t.spy_in, t.spy_out) == (Decimal(101), Decimal(99))
+    assert t.spy_return == Decimal(99) / Decimal(101) - 1
+    assert perf.round_trip_label(t) == "AAA −$10.00 (−10.00%); SPY −1.98% same fills"
+
+
+def test_the_dividend_factor_turns_raw_minute_prices_into_a_total_return():
+    fills = [fill(1, D[1], "AAA", "buy", 10, 10), fill(2, D[3], "AAA", "sell", 10, 9)]
+    r = records(fills=fills)
+    # Adjusted closes before an ex-date sit 1% under raw: the factor lifts the exit leg.
+    adjusted = {d: (v * Decimal("0.99") if d < D[3] else v) for d, v in r.spy.items()}
+    r = perf.Records(r.equity, adjusted, r.spy_raw, r.fills, r.flows, r.fetched_on, r.spy_minutes)
+    t = perf.with_spy(r, perf.closed_trips(r.fills, D[4])[0])
+    assert t.spy_in == Decimal(101) * Decimal("0.99") and t.spy_out == Decimal(99)
+
+
+def test_a_fill_minute_missing_from_the_record_is_an_error_not_a_close():
+    fills = [fill(1, D[1], "AAA", "buy", 10, 10), fill(2, D[3], "AAA", "sell", 10, 9)]
+    r = records(fills=fills)
+    r = perf.Records(r.equity, r.spy, r.spy_raw, r.fills, r.flows, r.fetched_on, {})
+    with pytest.raises(perf.RecordError, match="no SPY 1-minute bar for the fill minute"):
+        perf.compute(r)
+
+
+def test_a_round_trip_label_without_spy_is_refused():
+    fills = [fill(1, D[1], "AAA", "buy", 10, 10), fill(2, D[3], "AAA", "sell", 10, 9)]
+    bare = perf.closed_trips(records(fills=fills).fills, D[4])[0]
+    with pytest.raises(perf.RecordError, match="no SPY over the same fills"):
+        perf.round_trip_label(bare)
+
+
+def test_every_committed_round_trip_has_spy_at_its_fill_minutes(committed):
+    trips = perf.closed_with_spy(committed)
+    assert len(trips) == perf.compute(committed).closed_round_trips
+    wmt = next(t for t in trips if t.symbol == "WMT")
+    # The 82-second WMT round trip of 2026-05-21 gets SPY over its two fill minutes, not a close-to-close day.
+    assert (wmt.exited - wmt.entered).total_seconds() < 90
+    assert abs(wmt.spy_return) < Decimal("0.0001")
+
+
+def test_minute_records_reject_a_response_without_the_keyed_bar(tmp_path):
+    for name in (perf.HISTORY_FILE, perf.ACTIVITIES_FILE, perf.SPY_FILE, perf.MINUTES_FILE):
+        shutil.copy(perf.DATA / name, tmp_path / name)
+    doc = json.loads((tmp_path / perf.MINUTES_FILE).read_text())
+    key = next(iter(doc["response"]))
+    doc["response"][key]["bars"]["SPY"] = []
+    (tmp_path / perf.MINUTES_FILE).write_text(json.dumps(doc))
+    with pytest.raises(perf.RecordError, match=f"no SPY 1-minute bar at {key}"):
+        perf.load_records(tmp_path)
+
+
+def test_cli_trips_prints_each_trip_with_window_source_and_spy():
+    done = subprocess.run(
+        [sys.executable, "scripts/performance.py", "--trips", "--through", "2026-09-18"],
+        cwd=ROOT,
+        env={"PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    rows = [line for line in done.stdout.splitlines() if line.startswith("| NVDA | 2026-06-03")]
+    assert rows == [
+        "| NVDA | 2026-06-03 13:38 | 2026-06-09 16:40 | 90 | 219.64 | 199.37 | −$1,823.96 "
+        "| −9.23% | −4.58% | −4.65 pp |"
+    ]
+    assert "data/broker/" in done.stdout and "--trips --through 2026-09-18" in done.stdout
+    # The header and research 0006's 15 closed round trips.
+    assert sum(line.startswith("| ") for line in done.stdout.splitlines()) == 1 + 15
+
+
+def test_bars_minute_asks_for_raw_sip_one_minute_bars_and_checks_its_arguments(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    shutil.copy(ROOT / "scripts" / "alpaca.sh", tmp_path / "scripts" / "alpaca.sh")
+    (tmp_path / "scripts" / "_env.sh").write_text(":\n")
+    curl = tmp_path / "curl"
+    curl.write_text(
+        f"#!{sys.executable}\nimport json, sys\nprint(json.dumps({{'url': sys.argv[-1]}}))\n"
+    )
+    curl.chmod(0o700)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "ALPACA_API_KEY": "offline",
+        "ALPACA_SECRET_KEY": "offline",
+    }
+
+    def run(*args):
+        return subprocess.run(
+            ["/bin/bash", str(tmp_path / "scripts" / "alpaca.sh"), "bars-minute", *args],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+
+    done = run("SPY", "2026-05-21T13:37:00Z", "2026-05-21T13:37:59Z")
+    assert done.returncode == 0, done.stderr
+    url = json.loads(done.stdout)["url"]
+    assert "timeframe=1Min" in url and "adjustment=raw" in url and "feed=sip" in url
+    assert "start=2026-05-21T13:37:00Z&end=2026-05-21T13:37:59Z" in url
+    assert run("SPY", "2026-05-21", "2026-05-21T13:37:59Z").returncode == 2
+    assert run("SPY,QQQ", "2026-05-21T13:37:00Z", "2026-05-21T13:37:59Z").returncode == 2
+
+
+def test_partial_fills_in_different_minutes_are_share_weighted():
+    # One entry order filled 10 shares at 14:00 and 30 at 14:01: SPY 101 then 105.
+    second = {**fill(2, D[1], "AAA", "buy", 30, 10), "transaction_time": f"{D[1]}T14:01:00Z"}
+    second["order_id"] = "o1"
+    fills = [fill(1, D[1], "AAA", "buy", 10, 10), second, fill(3, D[3], "AAA", "sell", 40, 9)]
+    r = records(fills=fills)
+    minutes = {**r.spy_minutes, datetime(2026, 4, 28, 14, 1, tzinfo=timezone.utc): Decimal(105)}
+    r = perf.Records(r.equity, r.spy, r.spy_raw, r.fills, r.flows, r.fetched_on, minutes)
+    t = perf.compute(r).worst_round_trip
+    assert t.spy_in == (10 * Decimal(101) + 30 * Decimal(105)) / 40 and t.spy_out == Decimal(99)

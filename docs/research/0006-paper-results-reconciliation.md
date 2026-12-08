@@ -10,6 +10,11 @@ overwritten.
 
 ## Reconciliation
 
+Window: the 2026-04-27 close to the 2026-09-18 close; sources as above, now
+committed as `data/broker/activities.json` and `portfolio-history.json`. Over
+the same closes SPY returned +7.04% (`scripts/performance.py --through
+2026-09-18`). (Window, source and SPY stated here 2026-12-08, #313.)
+
 | Item | Value | Note |
 |---|---|---|
 | Equity 2026-09-18 close | $103,282.35 | `/v2/account` `last_equity`, equals the EOD log |
@@ -31,13 +36,16 @@ Cross-checks:
   31 differ by more. Most differences are under $300 and consistent with the
   snapshot being taken shortly before the official close. Largest: log
   $115,135.09 on Jun 2 vs broker $113,362.76 (the log's "phase high" was
-  taken intraday; the broker peak close was $114,645.67 on Jun 1). May 4 log
+  taken intraday; the broker peak close was $114,645.67 on Jun 1, +14.65% from
+  the Apr 27 close against SPY +6.06% over the same closes,
+  `scripts/performance.py --through 2026-06-01`). May 4 log
   equals the broker's May 1 close (a one-day shift in that recovered entry).
 - Broker trading days with no EOD log entry: Apr 28, Apr 29, May 11, Jun 15,
   Jun 16. Recovered range May 1 to Jun 10 has additional runs that wrote to
   deleted branches and were spliced back.
 - Portfolio-history timestamps are midnight UTC and hold the previous session's
   close; the series was shifted one day before comparison.
+<!-- figures-exempt: engineering test fills of the OTO entry path (symbol F), excluded from every performance figure; not a trading result -->
 - Seven F fills on 2026-08-11 (1 to 3 shares, net −$0.08) are engineering tests
   of the OTO entry path (ADR 0002) executed in the trading account. They are
   excluded from trade statistics and should not recur in a scored account.
@@ -47,11 +55,13 @@ Cross-checks:
 Baseline $100,000 at the 2026-04-27 close (first fills 2026-04-28 09:30 ET).
 Benchmark: SPY IEX close, total-return adjustment applied by the data API
 (`adjustment=all`); dividends are not reinvested in the paper account either.
+Source of the bot column: `/v2/account/portfolio/history` daily closes (now
+committed as `data/broker/portfolio-history.json`; added 2026-12-08, #313).
 
 | Metric | Bot | SPY |
 |---|---|---|
 | Total return to 2026-09-18 | +3.28% | +7.04% |
-| Relative | −3.75 pp | |
+| Relative | −3.75 pp | +7.04% (the gap is to it; added 2026-12-08, #313) |
 | Max drawdown (daily closes) | −10.32% (peak Jun 1 $114,645.67, trough Sep 16 $102,827.45; broker close $102,811.51, see [Restated](#restated-from-committed-broker-records-2026-12-06)) | −4.46% (Jun 2 to Jun 10; −4.49% from SIP closes, see Restated) |
 | Days without a new equity high | Jun 1 to Sep 18, 77 sessions (76 after the Jun 1 close, see Restated) | 25 sessions after the Aug 13 close (added 2026-12-06, see Restated) |
 | Worst rolling 20-session return | −6.28% (Jun 1 close to Jun 30 close) | −1.30% over the same 20 sessions (added 2026-12-06, see Restated) |
@@ -60,7 +70,10 @@ Benchmark: SPY IEX close, total-return adjustment applied by the data API
 | Average invested fraction (EOD log) | 62% (median 77%) | 100% |
 | Exposure-matched SPY (SPY × prior-day invested fraction) | | +5.77%, restated 2026-12-06; 1 configuration tried (see Restated) |
 
-Monthly, chained from broker closes:
+Monthly, chained from broker closes: each month from the previous month's
+last close to its own, 2026-04-27 to 2026-09-18; bot from
+`/v2/account/portfolio/history`, SPY from the IEX daily bars (window and
+source stated 2026-12-08, #313):
 
 | Month | Bot | SPY | Cum bot | Cum SPY |
 |---|---|---|---|---|
@@ -79,32 +92,43 @@ Two regimes:
 | Jun 30 to Sep 18 | Sector ETFs (XLB, XLI, XLP, XLK, XLE) plus GOOGL to Jul 23 | −3.88% | +2.26% | 56 | 2 |
 
 Sessions and closed round trips added 2026-12-06 from `scripts/performance.py`
-(see Restated), which gives SPY +4.69% and +2.25% from SIP closes. Neither segment comes near 30 closed trades: the table
+(see Restated), which gives SPY +4.69% (Apr 27 to Jun 30 close) and +2.25%
+(Jun 30 to Sep 18 close) from SIP closes. Neither segment comes near 30 closed trades: the table
 describes the two books, it is not evidence that either has an edge.
 
 ## Closed trades (broker FIFO)
 
-| Sym | In | Out | Days | Qty | Avg in | Avg out | P&L $ | P&L % | Exit |
-|---|---|---|---|---|---|---|---|---|---|
-| PLTR | 04-28 | 05-06 | 8 | 142 | 142.30 | 132.33 | −1,415.78 | −7.01 | trail 10% |
-| AMD | 04-28 | 05-06 | 8 | 62 | 314.97 | 408.93 | +5,825.49 | +29.83 | trail 5% (tightened) |
-| AMD | 05-07 | 05-18 | 11 | 49 | 414.16 | 421.44 | +356.86 | +1.76 | trail 10% |
-| WMT | 05-21 | 05-21 | 0 | 175 | 122.44 | 122.38 | −11.43 | −0.05 | market, same minute |
-| NVDA | 04-28 | 05-26 | 28 | 90 | 208.64 | 212.71 | +366.30 | +1.95 | trail 10% |
-| XOM | 05-07 | 05-27 | 20 | 140 | 145.94 | 146.62 | +95.21 | +0.47 | trail 10% |
-| PLTR | 05-07 | 06-02 | 26 | 152 | 136.96 | 152.21 | +2,317.64 | +11.13 | trail 7% (tightened) |
-| AVGO | 05-27 | 06-04 | 8 | 40 | 427.95 | 410.09 | −714.57 | −4.17 | trail 10% |
-| MU | 05-26 | 06-04 | 9 | 25 | 853.58 | 1,013.36 | +3,994.50 | +18.72 | trail 5% (tightened) |
-| NVDA | 06-03 | 06-09 | 6 | 90 | 219.64 | 199.37 | −1,823.96 | −9.23 | trail 10% |
-| MSFT | 06-03 | 06-09 | 6 | 48 | 436.20 | 401.09 | −1,685.28 | −8.05 | market (manual cut at −8.1%) |
-| XOM | 06-10 | 06-15 | 5 | 142 | 150.14 | 141.74 | −1,192.80 | −5.59 | market (thesis break) |
-| XLF | 06-25 | 06-29 | 4 | 390 | 53.97 | 53.83 | −52.85 | −0.25 | market (rotation) |
-| GOOGL | 06-25 | 07-23 | 28 | 62 | 336.36 | 322.93 | −832.73 | −3.99 | trail 10% |
-| XLI | 06-29 | 09-14 | 77 | 116 | 182.16 | 168.58 | −1,575.36 | −7.46 | trail 10% |
+Round trips FIFO from the broker fills (`/v2/account/activities`, now
+`data/broker/activities.json`); In and Out are 2026 fill dates. The last
+column was added 2026-12-08 (#313): SPY over the same fills, its 1-minute VWAP
+at each entry and exit fill, dividend-adjusted (`python3 scripts/performance.py
+--trips --through 2026-09-18`, which prints each trip's fill times). No other
+cell changed.
+
+| Sym | In | Out | Days | Qty | Avg in | Avg out | P&L $ | P&L % | Exit | SPY, same fills % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PLTR | 04-28 | 05-06 | 8 | 142 | 142.30 | 132.33 | −1,415.78 | −7.01 | trail 10% | +2.45 |
+| AMD | 04-28 | 05-06 | 8 | 62 | 314.97 | 408.93 | +5,825.49 | +29.83 | trail 5% (tightened) | +2.52 |
+| AMD | 05-07 | 05-18 | 11 | 49 | 414.16 | 421.44 | +356.86 | +1.76 | trail 10% | +0.77 |
+| WMT | 05-21 | 05-21 | 0 | 175 | 122.44 | 122.38 | −11.43 | −0.05 | market, same minute | −0.003 |
+| NVDA | 04-28 | 05-26 | 28 | 90 | 208.64 | 212.71 | +366.30 | +1.95 | trail 10% | +5.28 |
+| XOM | 05-07 | 05-27 | 20 | 140 | 145.94 | 146.62 | +95.21 | +0.47 | trail 10% | +2.20 |
+| PLTR | 05-07 | 06-02 | 26 | 152 | 136.96 | 152.21 | +2,317.64 | +11.13 | trail 7% (tightened) | +3.14 |
+| AVGO | 05-27 | 06-04 | 8 | 40 | 427.95 | 410.09 | −714.57 | −4.17 | trail 10% | +0.27 |
+| MU | 05-26 | 06-04 | 9 | 25 | 853.58 | 1,013.36 | +3,994.50 | +18.72 | trail 5% (tightened) | +0.30 |
+| NVDA | 06-03 | 06-09 | 6 | 90 | 219.64 | 199.37 | −1,823.96 | −9.23 | trail 10% | −4.58 |
+| MSFT | 06-03 | 06-09 | 6 | 48 | 436.20 | 401.09 | −1,685.28 | −8.05 | market (manual cut at −8.1%) | −3.87 |
+| XOM | 06-10 | 06-15 | 5 | 142 | 150.14 | 141.74 | −1,192.80 | −5.59 | market (thesis break) | +2.95 |
+| XLF | 06-25 | 06-29 | 4 | 390 | 53.97 | 53.83 | −52.85 | −0.25 | market (rotation) | −0.01 |
+| GOOGL | 06-25 | 07-23 | 28 | 62 | 336.36 | 322.93 | −832.73 | −3.99 | trail 10% | +0.30 |
+| XLI | 06-29 | 09-14 | 77 | 116 | 182.16 | 168.58 | −1,575.36 | −7.46 | trail 10% | +2.94 |
 
 Stats: 15 trades, 6 winners (40%), gross wins $12,956, gross losses $9,305,
 profit factor 1.39, average win $2,159, average loss $1,034. AMD and MU
-together earned $9,820; the other 13 trades net −$6,169.
+together earned $9,820; the other 13 trades net −$6,169. These are the 15
+trips above, entered 2026-04-28 to 2026-06-29 and exited by 2026-09-14, each
+beside SPY over its own fills in the last column; over the whole window
+(Apr 27 close to Sep 18 close) SPY returned +7.04% (`scripts/performance.py`).
 
 Entries by ISO week: 3, 3, 0, 1, 2, 2, 1, 0, 2, 3, then 0, 0, 0, 0, 0, 1, 0,
 0, 0, 0, 1 (Jul 6 to Sep 18). Twelve of 21 weeks had no new entry. The
@@ -138,13 +162,20 @@ dividend-adjusted SIP closes in `data/broker/spy-daily-bars.json`:
 Corrected 2026-12-07 (#294): this table first gave XLI +0.7% at "+5 sessions"
 and "+20 sessions". Only four sessions (Sep 15 to Sep 18) follow the Sep 14
 exit before the cutoff, so neither horizon had elapsed; both cells are now
-n/a, and +0.7% stands only as the move to Sep 18. Every other row's +20
+n/a, and +0.7% stands only as the move to Sep 18 (SPY +0.4% over the same
+sessions, the row's last column; IEX daily bars and `data/broker/` as above). Every other row's +20
 sessions ends by Sep 18 (GOOGL's, the latest, on Aug 20).
 
-Tightened trails (AMD 5%, PLTR 7%, MU 5%) fired at +29.8%, +11.1%, +18.7%.
+Tightened trails (AMD 5%, PLTR 7%, MU 5%) fired at +29.8%, +11.1%, +18.7%
+(round trips 2026-04-28 → 05-06, 05-07 → 06-02 and 05-26 → 06-04 in the table
+above; SPY +2.52%, +3.14% and +0.30% over the same fills).
 PLTR and MU then fell (tightening helped); AMD kept rising 28% in 20 sessions
 (tightening cost the largest winner). Re-entries after a stop paid more than the
-exit price every time: AMD +1.3%, PLTR +3.5%, NVDA +3.3%, XOM +2.4%.
+exit price every time: AMD +1.3%, PLTR +3.5%, NVDA +3.3%, XOM +2.4%. (Added
+2026-12-08, #313: SPY moved +0.71%, +0.79%, +1.22% and −2.20% from each exit's
+fills to the re-entry's, 2026-05-06 → 05-07, 05-06 → 05-07, 05-26 → 06-03 and
+05-27 → 06-10, its 1-minute VWAP at those fills in
+`data/broker/spy-fill-minutes.json`.)
 
 ## Cash drag
 
@@ -155,7 +186,8 @@ shortfall below an 80% target. It does not reproduce from the committed broker
 records, and the number of configurations tried was not recorded (the original
 is in git history at `8d548a5`). The exposure-matched comparison in Restated
 replaces it: of the 3.76 pp gap to SPY, exposure accounts for 1.27 pp and
-selection for 2.49 pp. Most of the gap is still selection, not cash.
+selection for 2.49 pp (Apr 27 close to Sep 18 close, `scripts/performance.py`;
+window and source added 2026-12-08, #313). Most of the gap is still selection, not cash.
 
 ## Protection coverage from broker timestamps
 
@@ -179,15 +211,17 @@ selection for 2.49 pp. Most of the gap is still selection, not cash.
 | May 1 to Jun 10 | Routine output written to per-session branches later deleted; recovered Aug 12 | Record loss |
 | May 18 to 20 | Log states "AMD exited sometime since Apr 30 (stopped out or cut)"; the bot did not know its own May 6 and May 18 exits | State loss |
 | May 21 | WMT bought then sold 60 s later after the gap-up condition was checked post-fill | Order before validation |
-| Jun 9 | MSFT manual cut executed at −8.1% against a −7% rule; NVDA trail hit the same session at −9.2% | Cut latency |
+| Jun 9 | MSFT manual cut executed at −8.1% against a −7% rule; NVDA trail hit the same session at −9.2% (both entered 2026-06-03; SPY −3.87% and −4.58% over the same fills, `scripts/performance.py --trips`, added 2026-12-08) | Cut latency |
 | Jun 10 to 25 | Deployment 0% to 19.5% for eleven sessions | Under-deployment |
 | Jul 23 to Aug 10 | Deployment ~60% for twelve sessions; explicit Aug 5 deadline missed | Under-deployment |
 | Aug 11 | F test trades in the scored account | Test contamination |
 | Sep 8 to 16 | `DATABASE_URL` unset and psycopg missing; every mutating order path failed closed | Execution path down |
-| Sep 14 | XLI trail filled at −7.46% before any midday cut could act | Trail/cut convergence |
+| Sep 14 | XLI trail filled at −7.46% before any midday cut could act (entered 2026-06-29; SPY +2.94% over the same fills, `scripts/performance.py --trips`, added 2026-12-08) | Trail/cut convergence |
 
 None of these caused a loss beyond the WMT scratch and the extra ~1.1 pp on
-MSFT. The exposure they reveal is different: for five sessions in September the
+MSFT (cut at −8.05% against the −7% rule, fills 2026-06-03 → 2026-06-09, SPY
+−3.87% over the same fills, `scripts/performance.py --trips`; added
+2026-12-08, #313). The exposure they reveal is different: for five sessions in September the
 system could not have cut a loser or renewed an expiring stop.
 
 ## Restated from committed broker records (2026-12-06)
@@ -215,22 +249,24 @@ Closed round trips   15                         test symbols excluded: F
 Sessions             100                        NYSE sessions after the 2026-04-27 close
 ```
 
-Differences from the tables above:
+Differences from the tables above (`scripts/performance.py --through 2026-09-18`):
 
 - **Drawdown trough.** This research printed $102,827.45 for Sep 16, the same
   value as the Sep 16 EOD log entry. The broker's Sep 16 daily close in the
   committed record is $102,811.51. The −10.32% matches the broker close
   ($102,827.45 would give −10.31%), so only the printed trough was wrong.
+  SPY's drawdown over the same window was −4.49%.
 - **SPY drawdown.** −4.49% from SIP adjusted closes against −4.46% from the IEX
   closes used above: a different price feed, same dates (Jun 2 to Jun 10).
-- **Relative return.** −3.76 pp from the unrounded returns, against −3.75 pp.
+- **Relative return.** −3.76 pp to SPY from the unrounded returns, against −3.75 pp
+  (Apr 27 close to Sep 18 close; window added 2026-12-08, #313).
 - **Sessions.** 100 NYSE sessions after the Apr 27 close through Sep 18.
 
 Sub-window figures are ratios of two script runs. With no deposit or
 withdrawal after Apr 27, equity at close B ÷ equity at close A − 1 is the
 return over (A, B], and the same holds for the adjusted SPY closes. Each
-`--through` run's `--json` output gives `equity_end`, `spy_end`,
-`sessions` and `closed_round_trips`:
+`python3 scripts/performance.py --through` run's `--json` output gives
+`equity_end`, `spy_end`, `sessions` and `closed_round_trips`:
 
 | Window (close to close) | Bot | SPY | Sessions | Closed round trips by the end |
 |---|---|---|---|---|

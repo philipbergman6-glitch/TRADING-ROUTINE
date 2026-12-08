@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -361,19 +361,23 @@ def test_trades_open_lots_first_then_newest_exit_first():
         "days": 77,
         "pl": {"v": "−1,575.36", "up": 0},
         "plp": "−7.46",
-        # SPY close to close over the same hold: 739.16 -> 771.50 in data/broker/
-        "spy": "+4.38",
-        "hold": "2026-06-26 → 2026-09-14",
+        # SPY over the same fills: its 1-minute VWAP at the entry and exit fills
+        # (data/broker/spy-fill-minutes.json), dividend-adjusted
+        "spy": "+2.94",
+        "hold": "2026-06-29 13:37 UTC → 2026-09-14 13:35 UTC",
         "pending": 0,
         "open": 0,
     }
     assert rows[3]["pl"] == {"v": "+5,825.49", "up": 1} and rows[3]["sec"] == "tech"
-    assert (rows[3]["spy"], rows[3]["hold"]) == ("+2.61", "2026-04-27 → 2026-05-06")
+    assert (rows[3]["spy"], rows[3]["hold"]) == (
+        "+2.52",
+        "2026-04-28 13:30 UTC → 2026-05-06 14:06 UTC",
+    )
 
 
-def test_a_same_day_round_trip_is_measured_against_one_spy_session():
-    """Fills are intraday and SPY is close to close: the window opens at the
-    close before the entry session, so a same-day trip still gets a session."""
+def test_a_same_day_round_trip_is_measured_against_spy_over_the_same_minutes():
+    """The 82-second WMT round trip of 2026-05-21 is compared with SPY over the
+    same two fill minutes, not the 05-20 → 05-21 close-to-close session."""
     blotter = _blotter()
     blotter["round_trips"] = [
         {
@@ -388,7 +392,42 @@ def test_a_same_day_round_trip_is_measured_against_one_spy_session():
         }
     ]
     [*_, wmt] = b.build_trades(blotter, _book("PSX", "XLP"), "2026-10-14", RECORDS, THROUGH)
-    assert (wmt["spy"], wmt["hold"], wmt["pending"]) == ("+0.20", "2026-05-20 → 2026-05-21", 0)
+    assert (wmt["spy"], wmt["hold"], wmt["pending"]) == (
+        "+0.00",
+        "2026-05-21 13:37 UTC → 2026-05-21 13:38 UTC",
+        0,
+    )
+
+
+def test_two_trips_in_one_symbol_exiting_the_same_session_join_by_pnl(monkeypatch):
+    """A same-day re-entry gives two trips one (symbol, exit session); the
+    P&L tells them apart, and only identical-to-the-cent twins are refused."""
+    from datetime import datetime, timezone
+
+    def trip(pnl, minute):
+        at = datetime(2026, 5, 21, 14, minute, tzinfo=timezone.utc)
+        return performance.SpyTrip(
+            "WMT", at, at, Decimal("1"), Decimal("1"), Decimal("1"), Decimal(pnl),
+            Decimal("0"), ("a",), ("b",), Decimal("100"), Decimal("101"),
+        )  # fmt: skip
+
+    one, two = trip("-11.43", 0), trip("5.00", 30)
+    monkeypatch.setattr(performance, "closed_with_spy", lambda records, through: [one, two])
+    by_exit = b.trips_vs_spy(RECORDS, THROUGH)
+    row = {"symbol": "WMT", "exited": "2026-05-21T14:30:00+00:00", "pnl": "5.00"}
+    assert b.trade_vs_spy(by_exit, THROUGH, row)["spy"] == Decimal("1.00")
+    monkeypatch.setattr(performance, "closed_with_spy", lambda records, through: [one, one])
+    with pytest.raises(b.ParseError, match="cannot tell them apart"):
+        b.trips_vs_spy(RECORDS, THROUGH)
+
+
+def test_a_blotter_trip_the_broker_fills_do_not_hold_is_refused():
+    blotter = _blotter()
+    blotter["round_trips"][0]["pnl"] = "-1575.00"  # not the broker fills' -1575.36
+    with pytest.raises(
+        b.ParseError, match="XLI exited 2026-09-14 for -1575.00 is not a round trip"
+    ):
+        b.build_trades(blotter, _book("PSX", "XLP"), "2026-10-14", RECORDS, THROUGH)
 
 
 def test_a_trade_exited_past_the_broker_records_publishes_no_pl_until_the_fetch():
@@ -419,7 +458,8 @@ def test_book_pl_comes_from_the_latest_snapshot_the_records_reach_beside_spy():
     [xlp] = b.book_vs_spy(book, [then, now], _blotter(), RECORDS, date(2026, 10, 14))
     # size, close and stop from the latest book; P&L from the last close with SPY's
     assert (xlp["c"], xlp["pl"], xlp["plp"]) == (91.0, 1560.0, 7.45)
-    assert (xlp["spy"], xlp["hold"]) == (Decimal("4.12"), "2026-06-29 → 2026-10-14")
+    # SPY from the XLP entry fill's minute (1-minute VWAP) to the Oct 14 close
+    assert (xlp["spy"], xlp["hold"]) == (Decimal("4.09"), "2026-06-30 13:34 UTC → 2026-10-14")
 
 
 def test_a_position_resized_since_the_records_publishes_no_pl():
@@ -683,6 +723,7 @@ def test_log_snapshots_after_the_broker_records_are_tagged_log():
         full.fills,
         full.flows,
         date(2026, 11, 28),
+        full.spy_minutes,
     )
     snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
     rows, latest = b.build_equity(snaps, records)
@@ -797,6 +838,7 @@ def test_weeks_past_the_broker_records_carry_no_spy_figure():
         full.fills,
         full.flows,
         date(2026, 11, 26),
+        full.spy_minutes,
     )
     _, weeks = build()[:2]
     out = b.broker_weeks(weeks, records, performance.compute(records))
@@ -1076,9 +1118,9 @@ def test_published_figures_check_refuses(old, new, match):
             '"spy": null',
             "TRADES row has P&L without SPY's over the same hold",
         ),
-        (  # ... or with SPY but no dated hold
-            r'"hold": "\d{4}-\d\d-\d\d → (\d{4}-\d\d-\d\d)"',
-            r'"hold": "\1"',
+        (  # ... or with SPY but no fill-to-fill window
+            r'"hold": "(\d{4}-\d\d-\d\d) \d\d:\d\d UTC → (\d{4}-\d\d-\d\d) \d\d:\d\d UTC"',
+            r'"hold": "\1 → \2"',
             "TRADES row has P&L without SPY's over the same hold",
         ),
         (  # a closed trade published and marked pending at once
@@ -1094,7 +1136,7 @@ def test_published_figures_check_refuses(old, new, match):
         (  # an open lot claiming a realized figure
             r'"pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1',
             '"pl": {"v": "+1.00", "up": 1}, "plp": "+0.10", "spy": "+0.20", '
-            '"hold": "2026-11-23 → 2026-12-04", "pending": 0, "open": 1',
+            '"hold": "2026-11-23 14:00 UTC → 2026-12-04 15:00 UTC", "pending": 0, "open": 1',
             "open lot publishes a realized figure",
         ),
     ],
@@ -1108,20 +1150,39 @@ def test_published_figures_check_refuses_trade_pl_without_spy_over_the_hold(patt
 
 def test_committed_trades_and_book_carry_spy_over_each_hold():
     """An independent read of the committed data.js: every published trade or
-    position P&L sits beside SPY's return over its dated hold, recomputed here
-    from data/broker/."""
+    position P&L sits beside SPY's return over its window, recomputed here from
+    the raw records: SPY's 1-minute VWAP at the window's first and last fill
+    minute (a trade) or to the window's close (a position), dividend-adjusted.
+    The builder share-weights every partial fill (MRK's four fills span
+    minutes), which moves its figure by under 0.2 pp from this two-minute read;
+    tests/test_performance.py checks the weighting exactly."""
     out = committed()
+    raw = json.loads((performance.DATA / performance.MINUTES_FILE).read_text())["response"]
+
+    def level(stamp):  # "2026-06-03 13:38"
+        day = date.fromisoformat(stamp[:10])
+        bar = raw[f"{stamp[:10]}T{stamp[11:16]}:00Z"]["bars"]["SPY"][0]
+        return Decimal(str(bar["vw"])) * RECORDS.spy[day] / RECORDS.spy_raw[day]
+
     trades = [json.loads(r) for r in b._block(out, "TRADES")]
     book = re.findall(r'^\{s:"([A-Z.]+)",.*?plp:([^,]+), spy:([^,]+), hold:([^,]+),', out, re.M)
     assert trades and book
-    published = [(t["spy"].replace("−", "-"), t["hold"]) for t in trades if t["pl"]]
-    published += [(spy, hold.strip('"')) for _, plp, spy, hold in book if plp != "null"]
-    assert published
-    for spy, hold in published:
-        start, end = (date.fromisoformat(d) for d in hold.split(" → "))
-        assert start < end <= max(RECORDS.spy), hold
-        want = (RECORDS.spy[end] / RECORDS.spy[start] - 1) * 100
-        assert Decimal(spy) == want.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), hold
+    checked = 0
+    for t in trades:
+        if not t["pl"]:
+            continue
+        start, end = (h.removesuffix(" UTC") for h in t["hold"].split(" → "))
+        want = (level(end) / level(start) - 1) * 100
+        assert abs(Decimal(t["spy"].replace("−", "-")) - want) < Decimal("0.2"), t["hold"]
+        checked += 1
+    for _, plp, spy, hold in book:
+        if plp == "null":
+            continue
+        start, end = hold.strip('"').split(" → ")
+        want = (RECORDS.spy[date.fromisoformat(end)] / level(start.removesuffix(" UTC")) - 1) * 100
+        assert abs(Decimal(spy) - want) < Decimal("0.2"), hold
+        checked += 1
+    assert checked > 20
     assert all(t["pending"] == 1 for t in trades if not t["open"] and not t["pl"])
 
 
