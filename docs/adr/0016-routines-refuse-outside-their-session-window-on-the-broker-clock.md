@@ -41,7 +41,8 @@ that trades or marks:
   day: after the close (early closes included), or on a day with none.
 - Both copies of both routines run it right after the run record starts
   (market-open: STEP 0d, after its STEP 0c strategy-version gate;
-  daily-summary: STEP 0c).
+  daily-summary: STEP 0c; *corrected 2026-12-08* from "after its
+  strategy-version gate, STEP 0c").
   Outside the window, the routine emails `SESSION CLOCK REFUSED`, finishes
   its run record with a `session clock:` incident, and stops. It does not
   wait for the open or write a log entry. The heartbeat then reports the

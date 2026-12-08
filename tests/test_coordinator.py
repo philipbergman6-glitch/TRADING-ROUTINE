@@ -619,12 +619,8 @@ def test_no_mutation_after_the_deadline(tmp_path, origin):
     ]
 
 
-def test_a_failed_push_2_after_acting_exits_not_recorded_and_alerts(tmp_path, origin):
-    store, broker, clock = writer_store(tmp_path, origin, "a"), Broker(), Clock()
-
-    def body(s):
-        entry_body()(s)
-
+def lose_store_after_post(monkeypatch, tmp_path, store):
+    """The broker acts, then the store's remote disappears, so push 2 fails."""
     real_post = Session.post
 
     def post_then_lose_store(self, cid, body_json):
@@ -632,11 +628,14 @@ def test_a_failed_push_2_after_acting_exits_not_recorded_and_alerts(tmp_path, or
         git("remote", "set-url", "origin", str(tmp_path / "gone.git"), cwd=store.repo)
         return result
 
-    Session.post = post_then_lose_store
-    try:
-        got = act(store, broker, clock, body)
-    finally:
-        Session.post = real_post
+    monkeypatch.setattr(Session, "post", post_then_lose_store)
+
+
+def test_a_failed_push_2_after_acting_exits_not_recorded_and_alerts(tmp_path, origin, monkeypatch):
+    store, broker, clock = writer_store(tmp_path, origin, "a"), Broker(), Clock()
+    lose_store_after_post(monkeypatch, tmp_path, store)
+
+    got = act(store, broker, clock, entry_body())
 
     assert got.code == EXIT_NOT_RECORDED and got.state == "acted_outcome_not_recorded"
     assert (
@@ -648,9 +647,12 @@ def test_a_failed_push_2_after_acting_exits_not_recorded_and_alerts(tmp_path, or
 
 
 @pytest.mark.parametrize("incident", [7, 8])
-def test_a_failed_push_2_keeps_an_incident_exit_instead_of_not_recorded(tmp_path, origin, incident):
+def test_a_failed_push_2_keeps_an_incident_exit_instead_of_not_recorded(
+    tmp_path, origin, monkeypatch, incident
+):
     """ARCHITECTURE.md "Fail closed": exit 12 unless the helper's own exit was 7 or 8."""
     store, broker, clock = writer_store(tmp_path, origin, "a"), Broker(), Clock()
+    lose_store_after_post(monkeypatch, tmp_path, store)
 
     def body(s):
         try:
@@ -658,18 +660,7 @@ def test_a_failed_push_2_keeps_an_incident_exit_instead_of_not_recorded(tmp_path
         except Outcome:
             raise Outcome(incident, "incident", intent=ENTRY) from None
 
-    real_post = Session.post
-
-    def post_then_lose_store(self, cid, body_json):
-        result = real_post(self, cid, body_json)
-        git("remote", "set-url", "origin", str(tmp_path / "gone.git"), cwd=store.repo)
-        return result
-
-    Session.post = post_then_lose_store
-    try:
-        got = act(store, broker, clock, body)
-    finally:
-        Session.post = real_post
+    got = act(store, broker, clock, body)
 
     assert (got.code, got.state) == (incident, "incident")
     assert got.detail["outcome_recorded"] is False

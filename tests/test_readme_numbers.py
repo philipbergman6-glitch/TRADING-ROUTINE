@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -242,9 +244,6 @@ BLOCK_PSYCOPG = (
 def test_the_test_count_needs_no_ledger_extra():
     """`--check` must pass in a clone set up with `uv sync --locked --extra dev` (#314, DS4):
     with psycopg unimportable, collection skips no module and counts the same tests."""
-    import subprocess
-    import sys
-
     done = subprocess.run(
         [sys.executable, "-c", BLOCK_PSYCOPG],
         capture_output=True,

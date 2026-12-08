@@ -204,7 +204,7 @@ decision died with the process and the next routine run re-decides.
 |---|---|---|
 | `recorded` (holder's lease stale) | an attempt live / filled | adopt → `acknowledged` / `filled`, then the kind's completion check |
 | | no attempt, symbol covered or not held | → `dead (holder_died)` |
-| | no attempt, held and uncovered (died between cancel and sell or place) | re-place each canceled stop as a fixed stop at its own level with `rr-<canceled id>` (the restore identity, `RESTORE_PREFIX` in `scripts/replace_stop.py`), verify coverage → `dead (restored)` |
+| | no attempt, held and uncovered (died between cancel and sell or place) | re-place each canceled stop as a fixed stop at its own level with `rr-<canceled id>` (the restore identity, `RESTORE_PREFIX` in `scripts/replace_stop.py`; *corrected 2026-12-08* from "ADR 0002 restore identity", which ADR 0002 does not define), verify coverage → `dead (restored)` |
 | `acknowledged` | still live | none, stays `acknowledged` |
 | | filled / dead | → `filled` (then `complete` check for closes) / `dead (attempts_dead)` |
 | `lost` | the attempt id now found | adopt as above |

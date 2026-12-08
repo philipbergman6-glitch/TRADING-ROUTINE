@@ -43,7 +43,7 @@ Exit codes (JSON report always on stdout):
     6  not bound to the approved strategy version: maintenance refused (replaces 0 or 5)
     7  an action failed but the prior level was restored
     8  INCIDENT: a position may be unprotected (or recovery could not restore one); rerun immediately
-    9  the alert could not be delivered (replaces 0, 5, 6 or 10; 7, 8 and 12 keep their code)
+    9  the alert could not be delivered (replaces 0, 5, 6 or 10; 4, 7, 8 and 12 keep their code)
    10  state store unavailable: recovery did not run (replaces 0, 5 or 6)
    12  an action acted but its outcome could not be recorded in the store
 """
@@ -145,7 +145,7 @@ def notify(report: dict, run=subprocess.run) -> str:
 
 def exit_code(code: int, alert_delivered: bool | None) -> int:
     """A lost alert fails the job. It replaces a clean or coverage-issue code so
-    the failure is named; a broker-state outcome (7, 8) is kept as the more
+    the failure is named; any other code (4, 7, 8, 12) is kept as the more
     urgent signal and the report still records alert_delivered."""
     if alert_delivered is False and code in (
         0,

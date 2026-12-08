@@ -54,13 +54,19 @@ ALIASES = {
     r"coordinator": ("coordinator.py",),
 }
 
+# The block's first line; "Exit codes derive from broker coverage" (the helpers'
+# prose about how codes are chosen) is not a block.
 HEADER = re.compile(r"^(?:#\s*)?Exit codes(?! derive)[^:\n]*:(.*)$", re.MULTILINE)
 INDENTED_CODE = re.compile(r"^(?:#)?\s+(\d+)\s{2,}\S")
 DOTTED_CODE = re.compile(r"(?:^|·)\s*(\d+)\s+\S")
 EXIT_MENTION = re.compile(
-    r"\b[Ee]xit(?:s|ed)?(?: code)?\s+\**(\d+)\**((?:\s*(?:,|or|/)\s*\**\d+\**)*)"
+    r"\b[Ee]xit(?:s|ed)?(?: code)?(?: (?:is|was))?\s+\**(\d+)\**((?:\s*(?:,|or|/)\s*\**\d+\**)*)"
 )
 SCRIPT_NAME = re.compile(r"\b([a-z][a-z0-9_]*\.(?:py|sh))\b")
+# Files the docs name next to an exit code that are not scripts with exits.
+NOT_SCRIPTS = ("tests", "risk_engine")
+# Scripts that bind EXIT_ constants with no "Exit codes" block yet, and why.
+UNLISTED = {"run_record.py": "owned by the parallel routines ticket #315; codes in ADR 0012"}
 
 
 def header_text(path: Path) -> str:
@@ -157,6 +163,19 @@ def implemented_codes(path: Path) -> set[int]:
     return codes
 
 
+def own_constants(path: Path) -> set[str]:
+    """EXIT_ names a script assigns at module level (not ones it imports)."""
+    names: set[str] = set()
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for t in targets:
+                for n in ast.walk(t):
+                    if isinstance(n, ast.Name) and n.id.startswith("EXIT_"):
+                        names.add(n.id)
+    return names
+
+
 def scripts_with_a_header_list() -> list[Path]:
     paths = sorted([*SCRIPTS.glob("*.py"), *SCRIPTS.glob("*.sh")])
     return [p for p in paths if documented_codes(p) is not None]
@@ -175,6 +194,16 @@ def test_the_scripts_that_document_exit_codes_are_found():
         "session_clock.py",
         "readme_numbers.py",
     } <= names
+
+
+def test_every_script_with_its_own_exit_constants_lists_its_codes():
+    missing = [
+        p.name
+        for p in sorted(SCRIPTS.glob("*.py"))
+        if own_constants(p) and documented_codes(p) is None and p.name not in UNLISTED
+    ]
+    assert missing == [], "add an 'Exit codes' block to each script's docstring"
+    assert all((SCRIPTS / name).exists() for name in UNLISTED)
 
 
 @pytest.mark.parametrize("path", scripts_with_a_header_list(), ids=lambda p: p.name)
@@ -225,6 +254,12 @@ def script_codes(name: str) -> set[int]:
     if not path.exists():
         path = ROOT / "ledger" / name
     if not path.exists():
+        # A test or engine module named beside an exit code (`tests/test_replay.py`
+        # and `make demo`) has no exits of its own; any other name is a typo or a
+        # renamed script, and fails rather than passing as "no codes".
+        assert any(next((ROOT / d).rglob(name), None) for d in NOT_SCRIPTS), (
+            f"the docs name {name}, which is not in scripts/, ledger/, tests/ or risk_engine/"
+        )
         return set()
     listed = documented_codes(path)
     return listed if listed is not None else implemented_codes(path)
@@ -257,6 +292,12 @@ def doc_violations(doc: Path, root: Path = ROOT) -> list[str]:
 @pytest.mark.parametrize("doc", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
 def test_every_exit_code_in_the_docs_is_one_its_script_lists(doc: Path):
     assert doc_violations(doc) == []
+
+
+def test_the_docs_check_reads_the_exit_codes_they_state():
+    """Guard against a regex that silently matches nothing."""
+    counts = {d.name: sum(1 for _ in mentions(d)) for d in DOCS}
+    assert counts["ARCHITECTURE.md"] >= 15 and sum(counts.values()) >= 50, counts
 
 
 def test_the_doc_check_catches_a_wrong_code_and_an_unnamed_script(tmp_path: Path):
