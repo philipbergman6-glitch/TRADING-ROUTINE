@@ -6,6 +6,7 @@
     python3 scripts/performance.py --json
     python3 scripts/performance.py --week 2026-12-04    # one review week, bot vs SPY, with the sample to date
     python3 scripts/performance.py --week 2026-12-04 --markdown  # the weekly review's two benchmark rows
+    python3 scripts/performance.py --trips              # every closed round trip beside SPY over the same fills
     python3 scripts/performance.py --fetch              # refresh data/broker/ (read-only GETs, credentials)
 
 Everything but --fetch runs offline, with no credentials: a grader recomputes
@@ -16,6 +17,8 @@ the broker sent, never floats):
 - portfolio-history.json  daily broker equity (GET /v2/account/portfolio/history, 1D)
 - activities.json         every account activity: fills, fees, the deposit (GET /v2/account/activities)
 - spy-daily-bars.json     SPY daily SIP bars, raw and adjusted for dividends (GET /v2/stocks/bars)
+- spy-fill-minutes.json   SPY's raw SIP 1-minute bar for the minute of every fill (GET /v2/stocks/bars,
+                          timeframe=1Min), one request per minute
 
 What is computed, over the sessions after the 2026-04-27 phase-start close
 through the end session (both closes are the broker's 1D equity points):
@@ -29,6 +32,13 @@ through the end session (both closes are the broker's 1D equity points):
   (risk_engine.blotter), test symbols excluded, exited in the window. A
   partial exit of a position still open is not a closed round trip. (These
   are the rubric's "worst trade" and "closed trades".)
+- SPY over the same fills, for each closed round trip (--trips, and the worst
+  round trip): SPY's level at each of the trip's fills is the volume-weighted
+  price of SPY's 1-minute SIP bar containing the fill, times that session's
+  dividend factor (adjusted close / raw close), so a ratio of levels is a
+  total return. The trip's SPY return is the share-weighted level at its exit
+  fills over that at its entry fills: the same minutes the trip was held, not
+  the surrounding closes, so an 82-second round trip gets 82 seconds of SPY.
 - average exposure: mean over the window's sessions of (equity - cash) /
   equity, cash rebuilt from the activities (risk_engine.accounting).
 - sessions: NYSE sessions in the window; each must carry a broker equity
@@ -55,7 +65,7 @@ import json
 import os
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -81,6 +91,7 @@ DATA = ROOT / "data" / "broker"
 HISTORY_FILE = "portfolio-history.json"
 ACTIVITIES_FILE = "activities.json"
 SPY_FILE = "spy-daily-bars.json"
+MINUTES_FILE = "spy-fill-minutes.json"
 PHASE_START = date(2026, 4, 27)  # baseline close; first strategy fills 2026-04-28 (research 0006)
 RESEARCH_0006_END = date(2026, 9, 18)  # last session of research 0006's hand reconciliation
 BENCHMARK = "SPY"
@@ -114,7 +125,9 @@ class Records:
     spy_raw: dict[date, Decimal]  # raw SIP close
     fills: list[Fill]
     flows: list[CashFlow]
-    fetched_on: date  # Eastern date all three records were fetched
+    fetched_on: date  # Eastern date all four records were fetched
+    # Raw SIP 1-minute VWAP of SPY by UTC minute, for the minute of each fill.
+    spy_minutes: dict[datetime, Decimal] = field(default_factory=dict)
 
 
 def _read(path: Path) -> dict:
@@ -154,10 +167,44 @@ def _closes(bars: Any, label: str) -> dict[date, Decimal]:
     return out
 
 
+def fill_minute(at: datetime) -> datetime:
+    """The UTC minute holding a fill: the start of its 1-minute bar."""
+    return at.astimezone(timezone.utc).replace(second=0, microsecond=0)
+
+
+def _minute_key(minute: datetime) -> str:
+    return minute.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _minutes(response: Any) -> dict[datetime, Decimal]:
+    """{UTC minute: raw 1-minute VWAP} from the verbatim per-minute responses."""
+    if not isinstance(response, dict):
+        raise RecordError(f"{MINUTES_FILE}: response is not an object of minutes")
+    out: dict[datetime, Decimal] = {}
+    for key, page in response.items():
+        try:
+            minute = datetime.fromisoformat(key.replace("Z", "+00:00"))
+            bars = page["bars"][BENCHMARK]
+            bar = next(b for b in bars if b["t"] == key)
+            vwap = to_money(bar["vw"], f"{MINUTES_FILE} {key} vw")
+        except (KeyError, TypeError, ValueError, StopIteration) as exc:
+            raise RecordError(f"{MINUTES_FILE}: no {BENCHMARK} 1-minute bar at {key}") from exc
+        if minute.tzinfo is None or minute != fill_minute(minute) or vwap <= 0:
+            raise RecordError(f"{MINUTES_FILE}: {key} is not a UTC minute with a positive VWAP")
+        out[minute] = vwap
+    return out
+
+
 def load_records(data: Path | None = None) -> Records:
     data = data or DATA
-    docs = {name: _read(data / name) for name in (HISTORY_FILE, ACTIVITIES_FILE, SPY_FILE)}
+    names = (HISTORY_FILE, ACTIVITIES_FILE, SPY_FILE, MINUTES_FILE)
+    docs = {name: _read(data / name) for name in names}
+    # The equity, the activities and the daily bars are cut at the same session,
+    # so they must come from one fetch. The fill minutes need not: a past
+    # minute's raw bar does not change, and with_spy refuses a fill whose
+    # minute is missing.
     fetched = {name: _fetched_on(data / name, doc) for name, doc in docs.items()}
+    fetched.pop(MINUTES_FILE)
     if len(set(fetched.values())) != 1:
         raise RecordError(
             f"records were fetched on different days {fetched}; refresh them together (--fetch)"
@@ -172,7 +219,8 @@ def load_records(data: Path | None = None) -> Records:
         raise RecordError(f"{data}: {exc}") from exc
     if set(adjusted) != set(raw):
         raise RecordError("SPY raw and adjusted bars cover different sessions")
-    return Records(equity, adjusted, raw, fills, flows, next(iter(fetched.values())))
+    minutes = _minutes(docs[MINUTES_FILE]["response"])
+    return Records(equity, adjusted, raw, fills, flows, next(iter(fetched.values())), minutes)
 
 
 # --------------------------------------------------------------------------
@@ -203,10 +251,62 @@ class Performance:
     spy_price_return: Decimal
     drawdown: Drawdown
     spy_drawdown: Drawdown
-    worst_round_trip: RoundTrip | None
+    worst_round_trip: SpyTrip | None
     closed_round_trips: int
     avg_exposure: Decimal
     sessions: int
+
+
+@dataclass(frozen=True)
+class SpyTrip(RoundTrip):
+    """A closed round trip beside SPY over the same fills (module docstring)."""
+
+    spy_in: Decimal  # share-weighted SPY level at the entry fills
+    spy_out: Decimal  # ... at the exit fills
+
+    @property
+    def spy_return(self) -> Decimal:
+        return self.spy_out / self.spy_in - 1
+
+
+def spy_level(records: Records, at: datetime) -> Decimal:
+    """SPY at a fill: its 1-minute VWAP times the session's dividend factor."""
+    minute = fill_minute(at)
+    if minute not in records.spy_minutes:
+        raise RecordError(
+            f"no {BENCHMARK} 1-minute bar for the fill minute {_minute_key(minute)} "
+            f"in {MINUTES_FILE}: run --fetch"
+        )
+    day = session_of(at)
+    if day not in records.spy or day not in records.spy_raw:
+        raise RecordError(f"no {BENCHMARK} daily bar for the fill session {day}: run --fetch")
+    return records.spy_minutes[minute] * records.spy[day] / records.spy_raw[day]
+
+
+def with_spy(records: Records, trip: RoundTrip) -> SpyTrip:
+    """`trip` beside SPY over the same fills: every fill of its entry and exit
+    orders, weighted by shares. Both legs must account for the trip's shares."""
+
+    def leg(order_ids: tuple[str, ...], side: str) -> Decimal:
+        legs = [
+            f
+            for f in records.fills
+            if f.order_id in order_ids and f.symbol == trip.symbol and f.side == side
+        ]
+        shares = sum((f.qty for f in legs), Decimal(0))
+        if shares != trip.qty:
+            raise RecordError(
+                f"{trip.symbol} round trip {trip.entered:%Y-%m-%d} → {trip.exited:%Y-%m-%d}: "
+                f"its {side} fills hold {shares} shares, not the trip's {trip.qty}"
+            )
+        return sum((f.qty * spy_level(records, f.at) for f in legs), Decimal(0)) / shares
+
+    base = {f.name: getattr(trip, f.name) for f in fields(RoundTrip)}
+    return SpyTrip(
+        **base,
+        spy_in=leg(trip.entry_order_ids, "buy"),
+        spy_out=leg(trip.exit_order_ids, "sell"),
+    )
 
 
 def max_drawdown(series: dict[date, Decimal]) -> Drawdown:
@@ -309,7 +409,7 @@ def compute(
         spy_price_return=records.spy_raw[end] / records.spy_raw[start] - 1,
         drawdown=max_drawdown(equity),
         spy_drawdown=max_drawdown(spy),
-        worst_round_trip=worst,
+        worst_round_trip=None if worst is None else with_spy(records, worst),
         closed_round_trips=len(trips),
         avg_exposure=exposure,
         sessions=len(window),
@@ -456,9 +556,55 @@ def points(fraction: Decimal) -> str:
 
 
 def round_trip_label(t: RoundTrip | None) -> str:
+    """NVDA −$1,823.96 (−9.23%); SPY −1.02% same fills. A trip without SPY
+    beside it is refused, not printed bare (HO2)."""
     if t is None:
         return "none closed"
-    return f"{t.symbol} {money(t.pnl, signed=True)} ({pct(t.pnl_pct / 100)})"
+    if not isinstance(t, SpyTrip):
+        raise RecordError(f"{t.symbol} round trip has no SPY over the same fills (with_spy)")
+    return (
+        f"{t.symbol} {money(t.pnl, signed=True)} ({pct(t.pnl_pct / 100)}); "
+        f"SPY {pct(t.spy_return)} same fills"
+    )
+
+
+def _utc(at: datetime) -> str:
+    return f"{at.astimezone(timezone.utc):%Y-%m-%d %H:%M}"
+
+
+def closed_with_spy(records: Records, through: date | None = None) -> list[SpyTrip]:
+    """Every closed round trip exited after the phase start through `through`
+    (default the last recorded session), oldest exit first, beside SPY."""
+    end = through or max(records.spy)
+    if end > max(records.spy):
+        raise RecordError(f"no SPY bar after {max(records.spy)}; {end} is past the records")
+    trips = [t for t in closed_trips(records.fills, end) if PHASE_START < session_of(t.exited)]
+    return [with_spy(records, t) for t in trips]
+
+
+def trips_markdown(records: Records, through: date | None = None) -> str:
+    """The closed round trips as a Markdown table, each with its fill-to-fill
+    window, its source and SPY over the same fills (--trips)."""
+    end = through or max(records.spy)
+    trips = closed_with_spy(records, end)
+    lines = [
+        f"Closed round trips exited {PHASE_START} close → {end} close, FIFO from the broker fills "
+        f"in data/broker/ (fetched {records.fetched_on}), test symbols excluded: "
+        f"`python3 scripts/performance.py --trips --through {end}`. Window: first entry fill → "
+        "last exit fill, UTC. SPY, same fills: SPY's 1-minute VWAP at those fills, "
+        f"dividend-adjusted ({MINUTES_FILE}, {SPY_FILE}).",
+        "",
+        "| Symbol | Entry fill (UTC) | Exit fill (UTC) | Qty | Avg in | Avg out | P&L | P&L % "
+        "| SPY, same fills | vs SPY |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for t in trips:
+        lines.append(
+            f"| {t.symbol} | {_utc(t.entered)} | {_utc(t.exited)} | {t.qty} | {t.avg_in:.2f} "
+            f"| {t.avg_out:.2f} | {money(t.pnl, signed=True)} | {pct(t.pnl_pct / 100)} "
+            f"| {pct(t.spy_return)} | {points(t.pnl_pct / 100 - t.spy_return)} |"
+        )
+    return "\n".join(lines)
 
 
 def render(p: Performance) -> str:
@@ -537,6 +683,7 @@ def to_json(p: Performance) -> dict:
             "exited": session_of(t.exited).isoformat(),
             "pnl": str(t.pnl),
             "pnl_pct": str(t.pnl_pct),
+            "spy_same_fills": str(t.spy_return.quantize(BASIS_POINT)),
         },
         "closed_round_trips": p.closed_round_trips,
         "avg_exposure": str(p.avg_exposure.quantize(BASIS_POINT)),
@@ -576,8 +723,25 @@ def _bars(read: Callable[..., Any], cmd: str, end: date) -> list[dict]:
     raise RecordError(f"more than {MAX_PAGES} {cmd} pages; refusing an unbounded read")
 
 
+def _fill_minutes(read: Callable[..., Any], activities: Any, end: date) -> dict[str, Any]:
+    """SPY's raw 1-minute bar for the minute of every fill through `end`, one
+    GET per minute, each response kept verbatim under its minute."""
+    try:
+        fills, _ = parse_activities(activities)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RecordError(f"{ACTIVITIES_FILE}: {exc}") from exc
+    minutes = sorted(
+        {fill_minute(f.at) for f in fills if f.symbol not in TEST_SYMBOLS and session_of(f.at) <= end}
+    )
+    out: dict[str, Any] = {}
+    for minute in minutes:
+        last = minute + timedelta(seconds=59)
+        out[_minute_key(minute)] = read("bars-minute", BENCHMARK, _minute_key(minute), _minute_key(last))
+    return out
+
+
 def fetch(read: Callable[..., Any], now: datetime, data: Path | None = None) -> dict[str, int]:
-    """Refresh the three records through `read` (scripts/alpaca.sh GETs). Returns row counts."""
+    """Refresh the four records through `read` (scripts/alpaca.sh GETs). Returns row counts."""
     data = data or DATA
     from scripts.reconcile_equity import fetch_activities
 
@@ -587,6 +751,7 @@ def fetch(read: Callable[..., Any], now: datetime, data: Path | None = None) -> 
     history = read("portfolio-history", period)
     activities = fetch_activities(read)
     raw, adjusted = _bars(read, "bars", end), _bars(read, "bars-adjusted", end)
+    minutes = _fill_minutes(read, activities, end)
     stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     account = os.environ.get("ALPACA_PROFILE", "production")
     note = (
@@ -617,9 +782,17 @@ def fetch(read: Callable[..., Any], now: datetime, data: Path | None = None) -> 
             "their ratio is the total return.",
             "response": {"raw": raw, "adjusted": adjusted},
         },
+        MINUTES_FILE: {
+            "source": f"Alpaca market data: GET /v2/stocks/bars?symbols={BENCHMARK}&timeframe=1Min"
+            "&start=<minute>&end=<minute+59s>&feed=sip&adjustment=raw, one request per minute "
+            "holding a fill through the last closed session (scripts/alpaca.sh bars-minute)",
+            "fetched_at": stamp,
+            "note": note + ". Keyed by the UTC minute; SPY at a fill is that bar's 'vw'.",
+            "response": minutes,
+        },
     }
     data.mkdir(parents=True, exist_ok=True)
-    # Stage all three beside the committed ones and prove they load and
+    # Stage all four beside the committed ones and prove they load and
     # compute before any committed record is replaced.
     with tempfile.TemporaryDirectory(dir=data, prefix=".fetch-") as staging:
         stage = Path(staging)
@@ -632,7 +805,13 @@ def fetch(read: Callable[..., Any], now: datetime, data: Path | None = None) -> 
         compute(fresh)
         for name in docs:
             os.replace(stage / name, data / name)
-    return {"equity points": len(fresh.equity), "activities": len(activities), "SPY bars": len(raw)}
+    closed_with_spy(fresh)  # every closed round trip has SPY at its fill minutes
+    return {
+        "equity points": len(fresh.equity),
+        "activities": len(activities),
+        "SPY bars": len(raw),
+        "SPY fill minutes": len(minutes),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -655,6 +834,11 @@ def main(argv: list[str] | None = None) -> int:
         "--markdown", action="store_true", help="with --week: the weekly review's two stats rows"
     )
     ap.add_argument(
+        "--trips",
+        action="store_true",
+        help="every closed round trip beside SPY over the same fills, as a Markdown table",
+    )
+    ap.add_argument(
         "--fetch", action="store_true", help="refresh data/broker/ from the broker (read-only)"
     )
     args = ap.parse_args(argv)
@@ -662,8 +846,10 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--week and --through are exclusive")
     if args.markdown and (not args.week or args.json):
         ap.error("--markdown needs --week and excludes --json")
-    if args.fetch and (args.week or args.through or args.json or args.markdown):
+    if args.fetch and (args.week or args.through or args.json or args.markdown or args.trips):
         ap.error("--fetch takes no other flag; compute in a second run")
+    if args.trips and (args.week or args.json or args.markdown):
+        ap.error("--trips takes only --through")
     try:
         if args.fetch:
             from scripts.validate_order import adapter  # broker reads exit 4 on any failure
@@ -678,6 +864,9 @@ def main(argv: list[str] | None = None) -> int:
                 + ", ".join(f"{n} {k}" for k, n in counts.items())
                 + f" into {DATA.relative_to(ROOT)}/"
             )
+            return EXIT_OK
+        if args.trips:
+            print(trips_markdown(load_records(), args.through))
             return EXIT_OK
         if args.week:
             wk = review_week(load_records(), args.week)
