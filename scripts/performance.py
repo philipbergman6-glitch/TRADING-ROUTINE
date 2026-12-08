@@ -83,7 +83,7 @@ from risk_engine.accounting import (  # noqa: E402
     session_equity,
     session_of,
 )
-from risk_engine.blotter import Fill, RoundTrip, build_blotter  # noqa: E402
+from risk_engine.blotter import Fill, OpenLot, RoundTrip, build_blotter  # noqa: E402
 from risk_engine.market_calendar import is_trading_session  # noqa: E402
 from risk_engine.models import to_money  # noqa: E402
 
@@ -307,6 +307,26 @@ def with_spy(records: Records, trip: RoundTrip) -> SpyTrip:
         spy_in=leg(trip.entry_order_ids, "buy"),
         spy_out=leg(trip.exit_order_ids, "sell"),
     )
+
+
+def open_lot_vs_spy(records: Records, symbol: str, day: date) -> tuple[Decimal, OpenLot]:
+    """SPY over an open position's hold to `day`'s close: the share-weighted
+    SPY level at the lot's entry fills to `day`'s adjusted close. Returns the
+    fraction and the lot as the fills through `day` build it."""
+    if day not in records.spy:
+        raise RecordError(f"no {BENCHMARK} close for {day} in {SPY_FILE}: run --fetch")
+    blotter = build_blotter([f for f in records.fills if session_of(f.at) <= day], TEST_SYMBOLS)
+    lot = next((o for o in blotter.open_lots if o.symbol == symbol), None)
+    if lot is None:
+        raise RecordError(f"the broker fills through {day} hold no open {symbol} lot")
+    legs = [
+        f
+        for f in records.fills
+        if f.order_id in lot.entry_order_ids and f.symbol == symbol and f.side == "buy"
+    ]
+    shares = sum((f.qty for f in legs), Decimal(0))
+    level = sum((f.qty * spy_level(records, f.at) for f in legs), Decimal(0)) / shares
+    return records.spy[day] / level - 1, lot
 
 
 def max_drawdown(series: dict[date, Decimal]) -> Drawdown:
@@ -568,8 +588,13 @@ def round_trip_label(t: RoundTrip | None) -> str:
     )
 
 
-def _utc(at: datetime) -> str:
+def utc_minute(at: datetime) -> str:
     return f"{at.astimezone(timezone.utc):%Y-%m-%d %H:%M}"
+
+
+def fill_window(t: RoundTrip) -> str:
+    """2026-06-03 13:38 UTC → 2026-06-09 16:40 UTC: first entry fill to last exit fill."""
+    return f"{utc_minute(t.entered)} UTC → {utc_minute(t.exited)} UTC"
 
 
 def closed_with_spy(records: Records, through: date | None = None) -> list[SpyTrip]:
@@ -600,7 +625,7 @@ def trips_markdown(records: Records, through: date | None = None) -> str:
     ]
     for t in trips:
         lines.append(
-            f"| {t.symbol} | {_utc(t.entered)} | {_utc(t.exited)} | {t.qty} | {t.avg_in:.2f} "
+            f"| {t.symbol} | {utc_minute(t.entered)} | {utc_minute(t.exited)} | {t.qty} | {t.avg_in:.2f} "
             f"| {t.avg_out:.2f} | {money(t.pnl, signed=True)} | {pct(t.pnl_pct / 100)} "
             f"| {pct(t.spy_return)} | {points(t.pnl_pct / 100 - t.spy_return)} |"
         )

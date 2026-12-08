@@ -25,7 +25,7 @@ spec.loader.exec_module(bi)
 
 @pytest.fixture(scope="module")
 def built():
-    return bi.build()
+    return bi.add_spy(bi.build(), bi.load_broker_records())
 
 
 # ---------------------------------------------------------------- golden
@@ -45,7 +45,8 @@ def test_golden_reproduces_committed_index_md(built):
 
 
 def test_json_is_deterministic_and_sorted(built):
-    once, twice = bi.render_json(built), bi.render_json(bi.build())
+    once = bi.render_json(built)
+    twice = bi.render_json(bi.add_spy(bi.build(), bi.load_broker_records()))
     assert once == twice
     data = json.loads(once)
     assert list(data) == sorted(data)
@@ -284,3 +285,48 @@ def test_parse_mode_hard_fails_on_an_unknown_header(tmp_path, monkeypatch):
 def test_every_log_writing_routine_runs_the_parse_gate_before_committing(command):
     text = command.read_text(encoding="utf-8")
     assert "python3 scripts/build_brain_index.py --parse" in text, command
+
+
+# ------------------------------------------------ SPY beside every trade (#313)
+
+
+def test_every_round_trip_row_has_its_fill_window_and_spy_or_is_pending(built):
+    md = bi.render_md(built)
+    rows = md.split("## Round trips", 1)[1].split("## Refusals", 1)[0]
+    trips = [r for r in rows.splitlines() if r.startswith("| ") and not r.startswith("| Symbol")]
+    assert trips
+    for row in trips:
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        pnl, spy = cells[5], cells[7]
+        assert (pnl == spy == "pending") or (spy.endswith("%") and spy[0] in "+-"), row
+    assert "data/broker/ through the" in rows and "scripts/performance.py --trips" in rows
+    # The 82-second WMT trip is compared with SPY over the same two minutes.
+    assert "| WMT | 2026-05-21 13:37 → 2026-05-21 13:38 | 175 |" in rows
+
+
+def test_a_trip_exited_past_the_broker_records_is_pending_not_bare(built):
+    from datetime import date
+
+    records = bi.load_broker_records()
+    cut = date(2026, 11, 19)  # GS exited 2026-11-20, a session past these records
+    short = type(records)(
+        {d: v for d, v in records.equity.items() if d <= cut},
+        {d: v for d, v in records.spy.items() if d <= cut},
+        {d: v for d, v in records.spy_raw.items() if d <= cut},
+        records.fills,
+        records.flows,
+        records.fetched_on,
+        records.spy_minutes,
+    )
+    index = bi.add_spy(bi.build(), short)
+    late = [
+        rt
+        for r in index["symbols"].values()
+        for rt in r["round_trips"]
+        if rt["exited"][:10] > cut.isoformat()
+    ]
+    assert [rt["symbol"] for rt in late] == ["GS"]
+    assert all(rt["spy_same_fills"] is None and rt["fill_window"] is None for rt in late)
+    assert "| GS | 2026-11-19 → 2026-11-20 | 11 | 884.5800 | 798.5200 | pending | pending | pending |" in (
+        bi.render_md(index)
+    )
