@@ -65,8 +65,9 @@ def test_a_drill_run_is_recorded_on_the_drill_store_never_on_main(checkout):  # 
 
 
 def test_a_drill_run_record_is_refused_outside_the_drill_profile(checkout):  # noqa: F811
-    assert drill_start(checkout, {}) == rr.EXIT_USAGE
-    assert drill_start(checkout, {"ALPACA_PROFILE": "production"}) == rr.EXIT_USAGE
+    # Refused before its provenance is known: no line to offer, so exit 4 (PL8).
+    assert drill_start(checkout, {}) == rr.EXIT_NO_PROVENANCE
+    assert drill_start(checkout, {"ALPACA_PROFILE": "production"}) == rr.EXIT_NO_PROVENANCE
     assert rr.fold(StateStore(checkout).fetch().events) == []
 
 

@@ -29,16 +29,16 @@ git fetch origin main && git reset --hard FETCH_HEAD
 The sandbox clone is often stale. Skipping this means trading on outdated
 memory. If the fetch fails, STOP, email "SYNC FAILED $DATE", and exit.
 
-STEP 0b — RUN RECORD START (ADR 0012; right after the sync, before
-anything else):
+STEP 0b — RUN RECORD START (ADR 0012; right after the sync, before anything else):
 python3 scripts/run_record.py start --routine pre-market --trigger cloud \
     --command-file routines/pre-market.md --model "<your model id>"
 --model is the exact model ID your own system prompt states; never guess one
-(no environment variable exposes it). If it exits non-zero (10 = store
-unavailable, 2 = usage), email "RUN RECORD FAILED pre-market $DATE: <printed
-reason>" and continue without a record: no broker mutation; the log is due.
-Paste the "Run provenance (no run record):" line it printed, verbatim, as the
-entry's last line; the provenance gate checks it (#315). Skip the finish step.
+(no environment variable exposes it). Exit 4 = no provenance (no model named,
+unreadable rulebook or command file). On exit 4, or any failed start that printed no
+provenance line, email "RUN RECORD FAILED pre-market $DATE: <printed reason>" and STOP:
+no log entry, no commit (#324). Exit 10 (store unavailable) or 2 (store refused the line)
+WITH that line printed: email the same and continue without a record, no broker mutation;
+paste the "Run provenance (no run record):" line it printed, verbatim, as the entry's last line (#315). Skip the finish step.
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
@@ -122,7 +122,7 @@ machine-read (dashboard, brain index, rule-12 gate): the kind after the dash
 must be one the parser already knows for this routine ("Pre-market Research"),
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then git add
-python3 scripts/run_record.py provenance --in memory/RESEARCH-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then git add
+python3 scripts/run_record.py provenance --routine pre-market --in memory/RESEARCH-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then git add; exit 4 = this run's model and rulebook are on record nowhere (no stored start, no owed line) → STOP, email "RUN RECORD FAILED pre-market $DATE: <printed reason>", no commit
 git add memory/RESEARCH-LOG.md
 git commit -m "pre-market research $DATE"
 git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
