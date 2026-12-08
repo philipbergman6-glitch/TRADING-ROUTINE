@@ -150,6 +150,13 @@ monitoring miss, not an unprotected window: the broker still holds the stops.
 _Avoid_: outage, downtime (both suggest nothing was protected)
 ### Rule enforcement
 
+**Session window**:
+The part of the exchange's day a routine must run in, read from the broker's
+clock, never the machine's: market-open while the market is open,
+daily-summary once no session remains that day. A run outside it is refused
+before it trades or marks (ADR 0016).
+_Avoid_: schedule, trigger time (the cron is how a run is started, not when it may act)
+
 **Enforcement class**:
 How a rulebook clause is held to: **Engine** (an order that breaks it is
 refused before any broker mutation), **Script** (a script computes the state

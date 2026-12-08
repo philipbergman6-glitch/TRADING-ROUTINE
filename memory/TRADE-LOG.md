@@ -5440,3 +5440,42 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 **Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
 
 **Notes:** Quiet risk-off day into FOMC (Dec 8–9); no trades, book full 6/6, deployed 83.95% (LMV $84,614.52), in band. Values are broker marks at 20:09 UTC (15:09 ET), ~50 min before the close, because the cloud run fired early; Day P&L is vs the 12/04 close $101,078.12 (broker last_equity). JPM is the laggard (-3.72%, cushion 5.49%) on financials drift; WMT cushion 4.72% is now the nearest stop. No position near -7%. Protection 6/6 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0 (161 sessions, last 12/04 diff 0.00), coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-08 — Correction (session timing after DST, #303)
+
+**Appended 2026-12-08. It corrects the entries above and edits none of them.** The cloud triggers are UTC cron, set for EDT: market-open `30 13`, daily-summary `0 20`. DST ended on 2026-11-01, so from 11-02 to 12-07 market-open fired at about 08:33 ET, before the 09:30 open, and daily-summary at about 15:10 ET, before the 16:00 close. The owner moved the triggers to `30 14` and `0 21` on 2026-12-08, and both routines now refuse to run outside their window (`scripts/session_clock.py`). Sources: the run starts in `state/events.jsonl` (`kind: run`, `op: start`) and the commit times on `main`.
+
+**Market-open ran pre-open.** Every cloud run from 11-02 to 12-07 started before the open (13:33–13:35 UTC; 14:14 UTC = 09:14 ET on 11-02), except 11-13 (15:13 UTC = 10:13 ET). On 11-26 (Thanksgiving) there was no session. These entries were written and committed before the open, so their no-trade decisions used pre-open data: 11-03, 11-04, 11-06, 11-09, 11-10, 11-16, 11-17, 11-18, 11-20, 11-23, 11-25, 11-27, 11-30, 12-01, 12-02, 12-03, 12-04 and 12-07. On 11-02, 11-05, 11-11, 11-19 and 11-24 the run waited and placed or decided after the open (commits at 09:34–09:47 ET). On 11-12 the run started at 08:33 ET and left no market-open commit.
+
+**Refusals and incidents in those runs:**
+- MRK 11-05: the pre-open run caused the stale-quote refusal. The run record (`market-open-20261105T133347Z-2a68d3`) says "submit_entry MRK 110 refused: quote must be no more than 60 seconds old (pre-open)". The entry above says the first attempt used "the stale 11/04 close" at 08:33 ET. MRK was bought after the open at $151.246909.
+- DUK 11-23: the pre-open run caused the stale-quote refusal. The run (`market-open-20261123T133401Z-9a568c`) started at 08:34 ET, and the entry above says "latest DUK quote was Friday's 21:00 UTC print". DUK was bought on 11-24, after the open.
+- JPM 11-19: the run ran pre-open (`market-open-20261119T133324Z-344116`, 08:33 ET), but the `not_landed` intent `en-20261119-JPM` is stamped 14:38:17 UTC (09:38 ET), after the open, and the entry above says the full refusal text was not captured. The record does not show that the timing caused it.
+
+**EOD snapshots were marked before the close.** Daily-summary ran at 15:09–15:12 ET on the dates below (run starts; on 11-03, which has no run record, the commit time). Their Portfolio and Day P&L lines are broker marks about 50 minutes before the close, not closing values. Notes on 11-20, 11-23 and 12-07 said so. The broker closes are from `data/broker/portfolio-history.json` (fetched 2026-12-06), and for 12-07 from GET `portfolio-history 1W` on 2026-12-08. `scripts/performance.py` and the dashboard equity curve up to 12-04 use the broker closes, not these lines.
+
+| Session | Logged Portfolio | Broker close | Logged − close |
+|---|---|---|---|
+| 11-02 | $105,111.33 | $104,772.97 | +$338.36 |
+| 11-03 | $104,569.69 | $104,295.09 | +$274.60 |
+| 11-04 | $103,847.45 | $103,983.63 | −$136.18 |
+| 11-05 | $102,367.73 | $101,834.62 | +$533.11 |
+| 11-06 | $102,059.40 | $101,756.58 | +$302.82 |
+| 11-09 | $103,329.90 | $103,292.35 | +$37.55 |
+| 11-10 | $102,863.44 | $102,949.40 | −$85.96 |
+| 11-11 | $102,815.09 | $103,001.35 | −$186.26 |
+| 11-12 | $102,752.55 | $102,504.40 | +$248.15 |
+| 11-13 | $103,074.22 | $103,216.12 | −$141.90 |
+| 11-16 | $102,829.18 | $102,709.73 | +$119.45 |
+| 11-17 | $101,901.53 | $101,948.26 | −$46.73 |
+| 11-18 | $101,182.47 | $101,210.40 | −$27.93 |
+| 11-19 | $99,706.39 | $99,725.13 | −$18.74 |
+| 11-20 | $99,321.52 | $98,990.00 | +$331.52 |
+| 11-23 | $99,843.14 | $99,839.99 | +$3.15 |
+| 11-24 | $101,188.78 | $101,260.27 | −$71.49 |
+| 11-25 | $101,164.11 | $101,062.16 | +$101.95 |
+| 12-07 | $100,794.06 | $100,885.20 | −$91.14 |
+
+Some snapshots were not marked before the close. 11-26 was Thanksgiving, with no session. 11-27 closed early at 13:00 ET, so the 15:09 ET run came after the close; its $23.15 difference from the broker is outside this correction. 11-30 to 12-03 have no snapshot. 12-04 was backfilled after the close on 12-06.

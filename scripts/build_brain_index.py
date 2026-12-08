@@ -94,6 +94,8 @@ TRADE_KINDS = [
     (r"[A-Z]+ stop-out", "stop-out"),
     (r"stop exits|stop executions at open", "stop-exits"),
     (r"stop renewal", "stop-renewal"),
+    # A dated correction appended at the end: the log is append-only (#303).
+    (r"correction", "correction"),
 ]
 RESEARCH_KINDS = [
     (r"pre-?market( research)?( \+ market-open)?", "pre-market-research"),
