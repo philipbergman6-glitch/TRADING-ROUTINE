@@ -19,16 +19,20 @@ Before classifying any refusal or pre-mutation read failure, each script reads
 the symbol's **verified coverage** through `risk_engine.reconciliation` — the
 same conservative definition `doctor.py --broker` uses (unexpired GTC stops
 resting as `new` for the full held quantity). A held position without verified
-coverage is exit 8 whichever process removed the stop. Exit 3 now means a
-verified stop rests and nothing changed; exit 4 means nothing changed and no
-uncovered position was observed. The success paths are unchanged: an OTO entry
+coverage is exit 8 whichever process removed the stop. Exit 3 now means
+nothing changed and nothing held is uncovered: a verified stop rests, or the
+symbol is not held. *Corrected 2026-12-08:* this read "a verified stop rests
+and nothing changed", but an entry refused on a flat book and a close that
+finds the position gone while a buy is live (`position_gone_buy_live`) also
+exit 3, with no stop to rest. Exit 4 means nothing changed and no uncovered
+position was observed. The success paths are unchanged: an OTO entry
 whose leg is still `held` is not an incident at submission.
 
 ## Consequences
 
 Reusing reconciliation costs two extra GET calls per replacement and makes a
-position whose stop is `held`, `pending_cancel`, expired or short exit 8 as
-well; that is the intended conservatism — a repeat 8 is escalated to a human,
+helper exit 8 for a held position whose stop is `held`, `pending_cancel`,
+expired or short as well; that is the intended conservatism — a repeat 8 is escalated to a human,
 a false 3 is not.
 
 ## Considered options

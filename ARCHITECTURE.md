@@ -113,17 +113,19 @@ push 2: outcome settled from broker state + release
   its last POST (lease superseded, or expiry + skew since the line); before
   that it keeps its reservation and a rerun resumes the same intent. A POST
   whose lookup failed is `lost`, never `dead`. A restore that cannot verify
-  coverage closes the dead intent, alerts, and makes the action exit 8, without
-  blocking later actions.
+  coverage closes the dead intent, alerts, and makes the action exit 8
+  (`scripts/coordinator.py`), without blocking later actions.
 - **Fail closed.** Store unreachable → every helper mutation refuses (exit 10) except
   a stop on a held position with none (ADR 0004 §1), which alerts. Lease wait
-  exhausted → exit 11. Broker acted but push 2 failed → exit 12 and an alert;
-  the lease goes stale and the next writer recovers the outcome.
+  exhausted → exit 11. Broker acted but push 2 failed → an alert, and exit 12
+  unless the helper's own exit was 7 or 8, which it keeps (an incident outranks
+  the missing record); the lease goes stale and the next writer recovers the
+  outcome.
 - **Who recovers**: every coordinated action first; the protection monitor on
   every live run (`--dry-run` only reports); `python3 scripts/coordinator.py
   status` is the read-only view for run records.
 - **Drill hooks** (#112): `COORDINATOR_FAULT=after_record | after_cancel |
-  after_post | before_release | after_recovery_push` kills the helper (exit 97)
+  after_post | before_release | after_recovery_push` kills the helper (exit 97, `EXIT_FAULT` in `scripts/coordinator.py`)
   at that point; `lose_response` drops the first POST answer and lookup so a
   landed order takes the lost-response path. Drill profile
   (`ALPACA_PROFILE=drill`) only; anywhere else it is a hard error. The drill
@@ -164,9 +166,11 @@ failed read (exit 4) they check the symbol's live coverage through
 an unexpired GTC stop resting as `new` for the full held quantity. A held
 position without that verified coverage is exit 8 whichever process removed
 the stop, so a rerun after an earlier run cancelled and died never reports
-"refused; the stop still protects". Exit 3 therefore means a verified stop
-rests and nothing changed; exit 4 means nothing changed and no uncovered
-position was observed.
+"refused; the stop still protects". Exit 3 therefore means nothing changed and
+nothing held is uncovered: either a verified stop rests, or the symbol is not
+held at all (an entry refused on a flat book, or a close that finds the
+position gone while another writer's buy is live). Exit 4 means nothing
+changed and no uncovered position was observed.
 
 Strategy constants are versioned in `risk_engine/versions.py` (`V1` frozen,
 `V2`). The approved version is `"active"` in `docs/rulebook-pins.json`.
@@ -246,7 +250,7 @@ Enforced on midday trail/stop *changes* via `scripts/validate_stop_change.py`
   `scripts/replace_stop.py` (resumable cancel→place). It is not atomic: an
   in-place `PATCH` was never verified
   ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
-  closed as out of scope), so none is used.
+  closed as not planned), so none is used.
 
 Deliberately **not** enforced by the engine, and named in
 `risk_engine.UNMECHANISED` rather than quietly dropped (the per-rule class,
@@ -309,7 +313,7 @@ than one described aspirationally.
   `scripts/close_position.py` (cancel→close). Collapsing trail-tighten via `PATCH`
   was never verified
   ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
-  closed as out of scope), so none is used. Idempotency is per intent: recorded in the
+  closed as not planned), so none is used. Idempotency is per intent: recorded in the
   committed state store before any POST (ADR 0004, ADR 0010) and recoverable
   from the broker by walking deterministic client ids (`en-`, `cl-` intents
   with `-rN` attempts; `rs-`, `rr-` keyed on the replaced stop).
@@ -353,7 +357,7 @@ Decided in ADR 0007 from the run history in
 | Maximum protection-check delay | **90 minutes** while the exchange is open (09:30 ET to the close, 13:00 on early closes; NYSE sessions from `risk_engine/market_calendar.py`). Three cron slots: tolerates two consecutive dropped slots. |
 | Who measures | `scripts/heartbeat.py`, once per session after the close, from the completion time of every successful live `protection-monitor` run (GitHub Actions run history; the workflow's `run-name` puts the mode in `display_title`: `protection-monitor live` or `protection-monitor dry run`). `scripts/protection_sla.py` holds the arithmetic. |
 | Miss | A **stale window**. Reported as one heartbeat issue naming each window and the total stale minutes (exit 5, email). Not a trading refusal: the broker holds the stops. Market-open re-verifies coverage itself (`protection_monitor.py --dry-run`) before any buy and places none while coverage is short. |
-| Alert delivery | `scripts/email.sh` captures the Resend id and reads `last_event` back. Exit 0 only when Resend accepted the message and has not reported a bounce or failure. A lost alert fails the calling job (exit 9) and the heartbeat workflow opens or comments a GitHub issue, the channel independent of Resend. A send-only key (401 `restricted_api_key` on the status read) leaves the email **sent, unverified**: exit 0, reported as `alert_delivery: unverified`, raised as a warning and, at most once a day, a comment on one rolling issue by `scripts/alert_unverified.sh` (tickets #147, #241). |
+| Alert delivery | `scripts/email.sh` captures the Resend id and reads `last_event` back. Exit 0 only when Resend accepted the message and has not reported a bounce or failure. A lost alert fails the calling job (`scripts/heartbeat.py` and `scripts/protection_monitor.py` exit 9; the monitor keeps 7, 8 and 12, the more urgent codes) and the heartbeat workflow opens or comments a GitHub issue, the channel independent of Resend. A send-only key (401 `restricted_api_key` on the status read) leaves the email **sent, unverified**: exit 0, reported as `alert_delivery: unverified`, raised as a warning and, at most once a day, a comment on one rolling issue by `scripts/alert_unverified.sh` (tickets #147, #241). |
 | Session window | Market-open must run while the market is open, daily-summary after the close. Both ask the broker's clock first (`scripts/session_clock.py`, GET `/v2/clock` through `scripts/alpaca.sh clock`) and refuse outside the window (exit 3, recorded as an incident), so a UTC trigger left on the wrong daylight-saving offset cannot trade pre-open or mark before the close (ADR 0016, #303). |
 | Late heartbeat | GitHub fires the heartbeat's 22:45Z slot hours late (07:52Z on 2026-12-08). A run before pre-market's 11:30Z trigger assesses the previous day, the session its slot belongs to. On a trading day whose New York UTC offset differs from `TRIGGERS_UTC_OFFSET_HOURS` (`scripts/heartbeat.py`), it reports that the cloud triggers need moving. |
 | No-trade record | Market-open commits `market-open trades <date>` or `market-open no-trade <date>` every session, so the heartbeat distinguishes "did not run" from "nothing to do". |
@@ -361,8 +365,9 @@ Decided in ADR 0007 from the run history in
 | Dispatcher credential | `GH_DISPATCH_TOKEN`: fine-grained PAT, this repository only, *Actions: read and write*. Stored as a Cloudflare Worker secret on `protection-dispatcher` — not in the repo, `.env` or GitHub secrets. Provisioned and rotated with `dispatcher/setup.sh`. |
 
 **What GitHub's scheduler alone delivered (2026-09-29 to 2026-10-09):** two
-scheduled runs per weekday, the first between 14:16 and 15:15 ET, none on
-2026-10-05; the heartbeat cron fires 2.7–3.8 h late. That breaches the level
+scheduled runs per weekday, the first between 14:16 and 15:15 ET, none that
+ran on 2026-10-05 (one was created and cancelled after 15 minutes without a
+runner); the heartbeat cron fires 2.7–3.8 h late. That breaches the level
 for roughly the first five hours of every session, which is why the monitor is
 dispatched from outside GitHub's `schedule`: `workflow_dispatch` runs start
 within seconds (research 0008, run 13). The dispatcher only starts runs; it

@@ -647,6 +647,35 @@ def test_a_failed_push_2_after_acting_exits_not_recorded_and_alerts(tmp_path, or
     assert fold(stored(origin)).holder is not None
 
 
+@pytest.mark.parametrize("incident", [7, 8])
+def test_a_failed_push_2_keeps_an_incident_exit_instead_of_not_recorded(tmp_path, origin, incident):
+    """ARCHITECTURE.md "Fail closed": exit 12 unless the helper's own exit was 7 or 8."""
+    store, broker, clock = writer_store(tmp_path, origin, "a"), Broker(), Clock()
+
+    def body(s):
+        try:
+            entry_body()(s)
+        except Outcome:
+            raise Outcome(incident, "incident", intent=ENTRY) from None
+
+    real_post = Session.post
+
+    def post_then_lose_store(self, cid, body_json):
+        result = real_post(self, cid, body_json)
+        git("remote", "set-url", "origin", str(tmp_path / "gone.git"), cwd=store.repo)
+        return result
+
+    Session.post = post_then_lose_store
+    try:
+        got = act(store, broker, clock, body)
+    finally:
+        Session.post = real_post
+
+    assert (got.code, got.state) == (incident, "incident")
+    assert got.detail["outcome_recorded"] is False
+    assert "ACTED, OUTCOME NOT RECORDED" in got.detail["alerts"][0]
+
+
 def test_fault_injection_is_refused_outside_the_drill_profile():
     with pytest.raises(ValueError, match="drill"):
         co.env_fault({"COORDINATOR_FAULT": "after_record", "ALPACA_PROFILE": "production"})

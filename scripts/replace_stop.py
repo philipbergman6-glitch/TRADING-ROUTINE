@@ -54,7 +54,8 @@ Exit codes (JSON state always on stdout):
        command now; a repeat 8 needs a human
    10  state store unavailable; nothing changed (the old stop still rests)
    11  the lease stayed held past the wait budget; nothing changed
-   12  acted, but the outcome could not be recorded in the store (alerted)
+   12  acted, but the outcome could not be recorded in the store (alerted); a 7 or
+       8 keeps its own code, which outranks the missing record
 """
 
 from __future__ import annotations

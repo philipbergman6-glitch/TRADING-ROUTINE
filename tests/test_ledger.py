@@ -22,20 +22,30 @@ from risk_engine import (
     validate_order,
 )
 
-psycopg = pytest.importorskip("psycopg", reason="psycopg not installed")
+# Collected with or without the ledger extra, so `pytest --collect-only` (and
+# the README's test count, scripts/readme_numbers.py) is the same in a clone
+# set up with only the dev extra. psycopg is needed to run them, not to count them.
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
 
 DSN = os.environ.get("DATABASE_URL")
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.skipif(psycopg is None, reason="psycopg not installed (the ledger extra)"),
     pytest.mark.skipif(not DSN, reason="DATABASE_URL unset; skipping ledger tests"),
 ]
 
-from ledger import Ledger, connect, migrate  # noqa: E402
+# `ledger.Ledger`, `connect` and `migrate` load ledger.store, which imports
+# psycopg, so they are imported inside the fixtures and tests, never at collection.
 
 
 @pytest.fixture(scope="module")
 def conn():
+    from ledger import connect, migrate
+
     connection = connect(DSN)
     migrate(connection)
     yield connection
@@ -53,6 +63,8 @@ def clean(conn):
 
 @pytest.fixture
 def ledger(conn):
+    from ledger import Ledger
+
     return Ledger(conn)
 
 
@@ -87,6 +99,8 @@ def key() -> str:
 
 
 def test_migrations_are_idempotent(conn):
+    from ledger import migrate
+
     assert migrate(conn) == ["001_init"]
     assert migrate(conn) == ["001_init"]
 

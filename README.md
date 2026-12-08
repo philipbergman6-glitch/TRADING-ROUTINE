@@ -81,9 +81,13 @@ The lesson: code the prompt has to choose to call is still prose.
 Between 04-30 and 08-11 the logs reported zero day trades 83 times. When the
 account endpoint was fetched live on 08-11, the field was not in the payload.
 
-- 37 of the 83 are the literal `Daytrade count 0` in `memory/TRADE-LOG.md`.
-  Counted at [`11eed5f`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/commit/11eed5f)`^`
-  and checked in [#245](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/245#issuecomment-7455377864).
+- 38 of the 83 are in `memory/TRADE-LOG.md` (37 of them the literal
+  `Daytrade count 0`) and 45 in `memory/RESEARCH-LOG.md`, counted at
+  [`11eed5f`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/commit/11eed5f)`^`
+  (the commit before the fix) with
+  `git show 11eed5f^:memory/TRADE-LOG.md | grep -cE '[Dd]ay ?trades?( count)?[^0-9]{0,20}\b0\b'`
+  (and the same for `RESEARCH-LOG.md`), and checked in
+  [#245](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/245#issuecomment-7455377864).
 - The live fetch is in #17, which notes the field may exist on another API
   version.
 - Statistics and P&L now come from broker fills, not from the model's account
@@ -299,6 +303,7 @@ make demo                              # the replay above; Python 3.11+
 uv sync --locked --extra dev           # same lockfile and Python as CI
 .venv/bin/python -m pytest -q -m 'not integration'
 .venv/bin/python scripts/doctor.py
+.venv/bin/python scripts/readme_numbers.py --check   # the figures at the top, recomputed
 ```
 
 `doctor.py` checks log parsing and dashboard consistency. `--broker` adds a
