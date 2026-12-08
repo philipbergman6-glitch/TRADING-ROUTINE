@@ -21,7 +21,7 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
 
 1. **The number: 90 minutes.** While the exchange is open (09:30 ET to the close,
    13:00 on early closes, on the NYSE sessions of
-   `risk_engine/market_calendar.py`) the newest *successful* protection check is never
+   `risk_engine/market_calendar.py`; *Corrected 2026-12-08.*) the newest *successful* protection check is never
    older than 90 minutes. That is three 30-minute cron slots — it tolerates
    two consecutive dropped slots and is the smallest bound that separates a
    scheduler hiccup from nobody watching. It is a target the deployed
@@ -88,7 +88,7 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
   run`) and the heartbeat counts only the live title. A successful run with
   any other title (a drifted `run-name`, or a run from before 2026-10-12) is
   rejected rather than guessed, so the heartbeat fails loudly once on the day
-  this lands. *Update 2026-10-13:* a scheduled run titled plain
+  this lands. *Update 2026-12-08:* since 2026-10-13 (#156) a scheduled run titled plain
   `protection-monitor`, from before `run-name`, counts as live
   (`_is_live` in `scripts/heartbeat.py`); any other unknown title still fails.
 - **Sent, unverified: a send-only Resend key is a configuration failure, not a

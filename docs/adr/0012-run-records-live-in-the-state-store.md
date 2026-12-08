@@ -32,7 +32,8 @@ Facts this leans on:
   states it.
 - The monitor's pushes with `GITHUB_TOKEN` trigger no workflow, and
   `dashboard.yml` regenerates `docs/dashboard/data.js` on pushes that change
-  its inputs (`memory/**`, `data/broker/**`, its scripts), never on `state/**`; the golden check requires data.js to reproduce exactly.
+  its inputs (`memory/**`, `data/broker/**`, its scripts), never on `state/**`
+  (*Corrected 2026-12-08.*); the golden check requires data.js to reproduce exactly.
 
 ## Decision
 
@@ -90,7 +91,7 @@ it cannot land one.
 run ID in the checkout's git directory (never committed, survives
 `git reset --hard`), so `finish` names the same run. The routine files call
 it directly, in both copies. (#78's shared preflight and persist scripts were
-never built: closed as not planned on 2026-12-06.)
+never built: closed as not planned on 2026-12-06. *Corrected 2026-12-08.*)
 
 - **Claude routines**: start right after the sync, finish after the memory
   push is verified, and finish with an incident before any early STOP. Local

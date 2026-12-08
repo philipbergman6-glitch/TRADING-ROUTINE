@@ -58,7 +58,7 @@ Detectability beats a marginally better failure mode that is invisible.
   notional (`422 fractional orders must be simple orders`, verified live for
   both `qty: "1.5"` and `notional: "20"`). A proposed buy with a fractional qty
   is refused before any rule runs: `OrderProposal` raises `ValueError` (a
-  hard failure, not a `Violation`). `Position` keeps accepting fractional `qty` — it reports
+  hard failure, not a `Violation`). *Corrected 2026-12-08.* `Position` keeps accepting fractional `qty` — it reports
   whatever Alpaca holds — per #21.
 - **A partial fill is an incident.** The docs state legs do not activate until
   the entry fills *completely*, and are silent on what happens to a leg when a

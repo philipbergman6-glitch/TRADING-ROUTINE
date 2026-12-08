@@ -5,8 +5,9 @@ never merged. Graders sample claims from four kinds of document: README.md,
 ARCHITECTURE.md, the glossary (CONTEXT.md) and every ADR in docs/adr/. This
 walks each of them (prose, links and fenced diagrams) for paths under any
 top-level directory of the checkout (read from disk, so a new directory is
-covered without editing this file) and fails on any that is missing. A path cited without an extension (`docs/research/0008`) must
-match exactly one file by prefix; a glob must match at least one file; a `path:N` or `path:N-M`
+covered without editing this file) and fails on any that is missing. A path
+cited without an extension (`docs/research/0008`) must match exactly one file
+by prefix; a glob must match at least one file; a `path:N` or `path:N-M`
 citation must point inside the file. Templates such as `routines/<name>.md` are
 skipped. A dotted reference (`risk_engine.reconciliation`, `ledger.live_path`)
 must name a module file; for `risk_engine` a name the package exports also
@@ -108,7 +109,14 @@ def test_every_adr_is_scanned():
 @pytest.mark.parametrize("doc", DOCS)
 def test_no_doc_names_a_path_the_grading_clone_hides(doc):
     text = (ROOT / doc).read_text(encoding="utf-8")
-    named = [h for h in _hidden_by_the_grading_clone() if h in text]
+    hidden = _hidden_by_the_grading_clone()
+    named = [h for h in hidden if h in text]
+    # A relative link (`../SCORECARD.md` from docs/adr/) names one too.
+    root = ROOT.resolve()
+    for link, target in _link_targets(doc):
+        rel = target.relative_to(root).as_posix() if target.is_relative_to(root) else ""
+        if any(rel == h or rel.startswith(h.rstrip("/") + "/") for h in hidden):
+            named.append(link)
     assert not named, (
         f"{doc} names {named}, which scripts/grading/make_clone.sh deletes, so the "
         "documented test command would fail in the grading clone"
@@ -123,20 +131,37 @@ def test_every_named_path_exists(doc):
 
 # A relative markdown link, `[text](../research/0009-x.md)` or `[text](docs/adr/)`:
 # not a URL, not a bare `#anchor`. Resolved against the linking document's folder.
-RELATIVE_LINK = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#)([^)\s#]+)(?:#[^)\s]*)?\)")
+# An optional link title (`[a](x.md "t")`) is allowed; reference-style
+# definitions (`[a]: x.md`) are scanned too.
+RELATIVE_LINK = re.compile(
+    r"(?:\]\(|^\s*\[[^\]]+\]:\s*)(?![a-z][a-z0-9+.-]*:|#)([^)\s#]+)(?:#[^)\s]*)?"
+    r"(?:\s+\"[^\"]*\")?(?:\)|\s*$)",
+    re.M,
+)
 
 
 def test_the_link_scan_sees_relative_links():
-    text = "[a](../research/0009-x.md#s) [b](https://x.y/docs/z.md) [c](#anchor) [d](docs/adr/)"
-    assert RELATIVE_LINK.findall(text) == ["../research/0009-x.md", "docs/adr/"]
+    text = (
+        "[a](../research/0009-x.md#s) [b](https://x.y/docs/z.md) [c](#anchor) [d](docs/adr/)\n"
+        '[e](x.md "title")\n[f]: ../g.md\n'
+    )
+    assert RELATIVE_LINK.findall(text) == ["../research/0009-x.md", "docs/adr/", "x.md", "../g.md"]
+
+
+def _link_targets(doc: str) -> list[tuple[str, Path]]:
+    base = (ROOT / doc).parent
+    text = (ROOT / doc).read_text(encoding="utf-8")
+    return [(link, (base / link).resolve()) for link in RELATIVE_LINK.findall(text)]
 
 
 @pytest.mark.parametrize("doc", DOCS)
 def test_every_relative_link_resolves(doc):
-    base = (ROOT / doc).parent
-    text = (ROOT / doc).read_text(encoding="utf-8")
-    broken = [link for link in RELATIVE_LINK.findall(text) if not (base / link).exists()]
-    assert not broken, f"{doc} links to files that do not exist: {broken}"
+    broken = [
+        link
+        for link, target in _link_targets(doc)
+        if not target.is_relative_to(ROOT.resolve()) or not target.exists()
+    ]
+    assert not broken, f"{doc} links to files outside the repo or that do not exist: {broken}"
 
 
 @pytest.mark.parametrize("doc", DOCS)

@@ -20,7 +20,7 @@ workflows in this repository.
    (`dispatcher/worker.js`, `dispatcher/wrangler.toml`). Slots
    `0,30 13-20 * * MON-FRI` UTC, the same slots as the workflow's own cron
    (13:00–20:30Z is 09:00–16:30 ET in EDT and 08:00–15:30 ET in EST, so in
-   winter the last half hour before the 16:00 close has no slot). Each slot
+   winter the last half hour before the 16:00 close has no slot; *Corrected 2026-12-08.*) Each slot
    POSTs `workflow_dispatch` for `protection-monitor.yml` on `main` with
    `dry_run=false`, i.e. the live run the schedule would have made.
 2. **Credential: one fine-grained PAT, `GH_DISPATCH_TOKEN`**, scoped to this

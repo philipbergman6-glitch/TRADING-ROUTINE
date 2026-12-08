@@ -84,7 +84,7 @@ releases.
 
 **A writer that finds the lease held** polls (`git fetch`, replay) every 15 s
 until it is released or stale. The wait is bounded by expiry plus skew plus
-one poll (`MAX_WAIT`), about 12 minutes. It does not mutate in the meantime, **including** placing a
+one poll (`MAX_WAIT`), about 12 minutes. *Corrected 2026-12-08.* It does not mutate in the meantime, **including** placing a
 stop on an uncovered position: a live holder may be inside a deliberate,
 bounded unprotected window (cancel-then-sell, cancel-then-place), and a
 second stop would hold the shares the holder is about to sell. The ADR 0004
@@ -126,7 +126,7 @@ budget is spent.
 
 **Push budget N = 5** attempts per push (fetch, rebase, replay, push), with
 no delay between attempts. A writer whose lease claim lost waits 1–5 s at
-random before it re-enters the wait (`scripts/coordinator.py`). Spent → fail closed with #115's exit code. Unrelated tip
+random before it re-enters the wait (`scripts/coordinator.py`). *Corrected 2026-12-08.* Spent → fail closed with #115's exit code. Unrelated tip
 moves (log and dashboard commits) cost one retry each and never void a claim.
 
 **Fit to the store as built** (`scripts/state_store.py`, #115, PR #124):

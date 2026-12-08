@@ -68,8 +68,8 @@ action** behind `scripts/coordinator.py: coordinate(body, ...)`. The helpers
 only through `replace_stop.py`) call it with their own logic as the body, so
 the routines' one-line call sites are unchanged. The lease is the helpers'
 discipline, not the adapter's: a direct `ALPACA_RISK_OK=1 alpaca.sh order`
-(still shown in the ledger-recording snippet of `routines/market-open.md`,
-`routines/midday.md` and `.claude/commands/trade.md`) takes no lease and
+(still shown in the ledger-recording snippet of both copies of market-open
+and midday, and of `.claude/commands/trade.md`) takes no lease and
 records no intent. `validate_mutation.py` still judges such a buy against the store's
 reservations and refuses it when the store is unreachable.
 
@@ -115,7 +115,7 @@ push 2: outcome settled from broker state + release
   whose lookup failed is `lost`, never `dead`. A restore that cannot verify
   coverage closes the dead intent, alerts, and makes the action exit 8, without
   blocking later actions.
-- **Fail closed.** Store unreachable → every mutation refuses (exit 10) except
+- **Fail closed.** Store unreachable → every helper mutation refuses (exit 10) except
   a stop on a held position with none (ADR 0004 §1), which alerts. Lease wait
   exhausted → exit 11. Broker acted but push 2 failed → exit 12 and an alert;
   the lease goes stale and the next writer recovers the outcome.
