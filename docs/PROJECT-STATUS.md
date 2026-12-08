@@ -32,6 +32,9 @@ pre-close every weekday until the owner moved them (`30 14`, `0 21`) on
   covers the pre-open market-open runs, MRK 11-05 and DUK 11-23 stale quotes
   as caused, JPM 11-19 as pre-open only, and 19 pre-close EOD marks vs broker
   closes.
+- **Weekly-review trigger:** the coordinator moved it from `0 21 * * 5` to
+  `0 22 * * 5` on 2026-12-08 (17:00 EST / 18:00 EDT), so it no longer fires
+  with daily-summary's EST `0 21` and reads Friday's EOD; docs updated.
 - **Owner action due:** 2027-03-14, move market-open to `30 13` and
   daily-summary to `0 20`, then set `TRIGGERS_UTC_OFFSET_HOURS = -4`.
 

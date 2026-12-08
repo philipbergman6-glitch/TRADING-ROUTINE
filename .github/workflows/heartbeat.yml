@@ -3,7 +3,7 @@ name: heartbeat
 # Did today's routines and workflows actually happen? Emails on any miss,
 # including a protection-check delay over the 90-minute service level
 # (ADR 0007, measured from the protection-monitor run history). Runs after
-# the EOD and Friday weekly review pushes (21:00Z triggers, routines/README.md),
+# the EOD (21:00Z) and Friday weekly review (22:00Z) pushes (routines/README.md),
 # and immediately whenever a watched workflow fails. GitHub fires the cron
 # 2.7-3.8 h late (docs/research/0008), once 9 h (07:52Z on 2026-12-08), so the
 # workflow_run trigger is the reliable half; heartbeat.py assesses the session

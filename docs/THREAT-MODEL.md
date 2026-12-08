@@ -22,12 +22,12 @@ It is not a sandbox. Three facts set the boundary of every leg below:
 
 1. **The model has a shell and the credentials.** The routines run with
    `ALPACA_*`, `PERPLEXITY_API_KEY` and `RESEND_API_KEY` as process
-   environment variables (`routines/README.md:58-61`). Nothing in this
+   environment variables (`routines/README.md:59-62`). Nothing in this
    repository stops the model from calling `curl` itself, or from setting an
    environment variable a wrapper reads. The cloud environment's tool and
    network policy is configured outside the repo and is not verified here.
 2. **The model can push to `main`.** The routines need `contents: write` and
-   push straight to `main` (`routines/README.md:57`). `main` has no branch
+   push straight to `main` (`routines/README.md:58`). `main` has no branch
    protection: `gh api repos/philipbergman6-glitch/TRADING-ROUTINE/branches/main/protection`
    answered `404 Branch not protected` on 2026-12-06. Tests run on that push
    (`.github/workflows/tests.yml:7-9`), after it lands, not before.
@@ -276,8 +276,8 @@ local slash commands run by the owner, where a human approves the session.
 Each entry quotes the cited range; `tests/test_threat_model_citations.py`
 checks the quote is still there.
 
-- `routines/README.md:57` quotes: «so the routine can `git push origin main` directly»
-- `routines/README.md:58-61` quotes: «`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `ALPACA_ENDPOINT`,»
+- `routines/README.md:58` quotes: «so the routine can `git push origin main` directly»
+- `routines/README.md:59-62` quotes: «`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `ALPACA_ENDPOINT`,»
 - `.github/workflows/tests.yml:7-9` quotes: «branches: [main]»
 - `routines/pre-market.md:87-96` quotes: «News on any currently-held ticker»
 - `routines/pre-market.md:98` quotes: «If Perplexity exits 3, fall back to native WebSearch»

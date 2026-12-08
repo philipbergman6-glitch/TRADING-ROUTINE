@@ -50,7 +50,8 @@ duplicate that and drift.
 pre-market, midday and weekly-review have no guard. They stay inside their
 intended windows on either offset: pre-market before the open (06:30 or 07:30
 ET), midday inside the session (12:00 or 13:00 ET, where its −7% cuts and stop
-changes act), and weekly-review after the Friday close (16:00 or 17:00 ET).
+changes act), and weekly-review after the Friday close (17:00 or 18:00 ET,
+`0 22 * * 5`, an hour after daily-summary, whose Friday EOD it reads).
 
 The trigger times still have to move at each changeover. The heartbeat
 records the offset they are set for (`TRIGGERS_UTC_OFFSET_HOURS`). On every

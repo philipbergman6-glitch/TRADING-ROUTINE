@@ -44,13 +44,14 @@ docs/RUNBOOK.md, "Outside the session window".
 | Market-open    | `30 14 * * 1-5`          | 09:30   | `30 13 * * 1-5`          | 09:30   | `market-open.md`   |
 | Midday         | `0 17 * * 1-5`           | 12:00   | `0 17 * * 1-5`           | 13:00   | `midday.md`        |
 | Daily summary  | `0 21 * * 1-5`           | 16:00   | `0 20 * * 1-5`           | 16:00   | `daily-summary.md` |
-| Weekly review  | `0 21 * * 5`             | 16:00   | `0 21 * * 5`             | 17:00   | `weekly-review.md` |
+| Weekly review  | `0 22 * * 5`             | 17:00   | `0 22 * * 5`             | 18:00   | `weekly-review.md` |
 
 Only market-open and daily-summary must move: one must run while the market
 is open, the other after the close, and both check the broker's clock first
 (`scripts/session_clock.py`), refusing outside that window. The other three
-stay inside their windows on either offset. The cloud scheduler fires a few
-minutes after the cron time (13:33Z for `30 13`).
+stay inside their windows on either offset; weekly-review moved to `0 22` on
+2026-12-08 so it reads Friday's EOD snapshot, an hour after daily-summary.
+The scheduler fires a few minutes after the cron time (13:33Z for `30 13`).
 
 ## One-time prerequisites per routine
 

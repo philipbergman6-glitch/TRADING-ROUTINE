@@ -118,7 +118,7 @@ dashboard-data or tests fails. It emails
 | market-open | 14:30 UTC (EST) / 13:30 UTC (EDT), weekdays | `routine market-open: no commit 'market-open <trades\|no-trade> <date>' on main` |
 | midday | 17:00 UTC, weekdays | `routine midday: no commit 'midday scan <date>' on main` |
 | daily-summary | 21:00 UTC (EST) / 20:00 UTC (EDT), weekdays | `routine eod: no commit 'EOD snapshot <date>' on main` |
-| weekly-review | 21:00 UTC, Fridays | `routine weekly-review: no commit 'weekly review <date>' on main` |
+| weekly-review | 22:00 UTC, Fridays | `routine weekly-review: no commit 'weekly review <date>' on main` |
 | protection-monitor | every 30 min, 13:00–20:30 UTC, weekdays | `workflow protection-monitor: no successful live run today (N run(s) seen, M dry run(s))`, or `protection check: stale X min of the Y-min session, over the 90-min level: <windows>` |
 
 The five Claude routines run on the cloud scheduler (`routines/README.md`),
@@ -210,8 +210,11 @@ claude.ai/code (scheduled tasks; the trigger config is not in this repo):
 | market-open | `30 14 * * 1-5` | `30 13 * * 1-5` |
 | daily-summary | `0 21 * * 1-5` | `0 20 * * 1-5` |
 
-pre-market (`30 11`), midday (`0 17`) and weekly-review (`0 21 * * 5`) stay
-inside their windows on either offset and do not move.
+pre-market (`30 11`), midday (`0 17`) and weekly-review (`0 22 * * 5`) stay
+inside their windows on either offset and do not move. Weekly-review runs at
+17:00 EST or 18:00 EDT, an hour after daily-summary, so Friday's EOD snapshot
+is on `main` before the review reads the week (moved from `0 21` on
+2026-12-08, when the EST daily-summary trigger also became `0 21`).
 
 **Detect.**
 
