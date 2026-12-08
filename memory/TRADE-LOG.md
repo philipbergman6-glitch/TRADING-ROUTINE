@@ -5518,3 +5518,21 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (8.44% cushion; hwm $133.1215) · JPM 10% trail $296.919 (4.07%; hwm $329.91) · LLY 10% trail $1,327.725 (7.50%) · TMO 10% trail $654.804 (8.42%) · WMT 10% trail $119.87091 (5.09%; hwm $133.1899) · XLP 10% trail $84.375 (8.54%).
 
 **Live state (17:05 UTC):** equity $100,820.03, cash $16,179.54, LMV $84,640.49 → deployed **83.95%** (in band); 6 positions.
+
+---
+
+### Dec 08 — EOD Snapshot (Day 161, Tuesday)
+**Portfolio:** $100,545.95 | **Cash:** $16,179.54 (16.09%) | **Day P&L:** -$339.25 (-0.34%) | **Phase P&L:** +$545.95 (+0.55%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $130.41 | -1.27% | +$60.20 (+0.66%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| JPM | 30 | $326.3133 | $311.22 | -1.13% | -$452.80 (-4.63%) | $296.919 (10% trail GTC, hwm $329.91) |
+| LLY | 10 | $1,400.98 | $1,423.86 | -0.33% | +$228.80 (+1.63%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | 15 | $696.57 | $707.76 | -0.22% | +$167.85 (+1.61%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | 143 | $127.2073 | $126.48 | +0.60% | -$104.00 (-0.57%) | $119.87091 (10% trail GTC, hwm $133.1899) |
+| XLP | 250 | $83.76 | $91.8379 | -0.66% | +$2,019.48 (+9.64%) | $84.375 (10% trail GTC, hwm $93.75) |
+
+**Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
+
+**Notes:** First snapshot marked after the close (21:09 UTC = 16:09 ET, session clock ok on the moved `0 21` trigger). Day P&L is vs the 12/07 broker close $100,885.20 (last_equity), not the 12/07 snapshot's pre-close $100,794.06. Mild risk-off on FOMC day 1; only WMT green. JPM remains the laggard (-4.63%, stop cushion 4.60%, now the nearest stop) after the unverified breach headline; above the -7% cut line, thesis intact. Book full 6/6, deployed 83.91% (in band), protection 6/6 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/07 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
