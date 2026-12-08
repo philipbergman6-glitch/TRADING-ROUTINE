@@ -5496,3 +5496,11 @@ The Nov 03 EOD Snapshot above says "Run record unavailable (store fetch timed ou
 | model_id | **cannot be proven** | The cloud trigger's model setting is not committed to the repo, and the run reported nothing. Every other model run that day (pre-market, market-open, midday) and the daily-summary runs on 11-02 and 11-04 self-reported `claude-opus-5-5`. The run most likely used it too, but that is an inference, not a record |
 
 Since #315 the same failure cannot lose this again: `scripts/run_record.py start` prints a "Run provenance (no run record):" line (run id, model, rulebook version and hash, command and code hashes) when the store fails, the three routines that carry on without a record paste it as the last line of their dated entry, and `run_record.py provenance --in <log>` refuses the commit until that entry holds it.
+
+---
+
+### 2026-12-08 — Market-Open (Day 161, Tuesday)
+
+**No trades.** HOLD per today's research — book full (6/6 positions, max per rule 3), deployed 83.93% (in band), no rule-12 mandate (`deployment_status.py` exit 0, sessions_under_band 0, last_eod 2026-12-07). FOMC day 1 (decision Wed). STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:32 ET, first run on the moved `30 14` trigger). All six required vars set; no `.env`. Run record `market-open-20261208T143215Z-a9c223`. Week of 2026-12-07 trade count: **0/3**.
+
+**Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 14:33 UTC: equity $100,687.68, cash $16,179.54, LMV $84,508.14. Stops: DUK $119.809 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC). Worst unrealized JPM -3.54%, above -7% cut line; no stop within 3% (nearest WMT 4.20%).
