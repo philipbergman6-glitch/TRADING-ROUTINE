@@ -1,0 +1,26 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "RE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'from risk_engine import OrderProposal, PortfolioState, Position, validate_order; p=OrderProposal(\"AAPL\",30,\"buy\",100,stop_price=90); print([(mv,validate_order(p,PortfolioState(100000,82000,True,(),(Position(\"AAPL\",180,mv),))).approved) for mv in (18000,-18000)])' -> [(18000, False), (-18000, True)]  (well-formed book refused with 'max_position_pct: AAPL would be 21.00% of equity, max is 20%'; a long position with a negative market value is accepted and the same order is approved)",
+    "risk_engine/models.py:144@31a76b79c6cc463cde1a710b2a61447d0b28ff03 Position.__post_init__ runs market_value through to_money only; risk_engine/models.py:58-81@31a76b79c6cc463cde1a710b2a61447d0b28ff03 to_money rejects float/bool/non-finite values but has no sign check, and nothing ties the sign of market_value to the sign of qty",
+    "risk_engine/engine.py:262-266@31a76b79c6cc463cde1a710b2a61447d0b28ff03 resulting_value adds existing.market_value, so a negative value reduces position_pct to below max_position_pct",
+    "scripts/validate_order.py:194-198@31a76b79c6cc463cde1a710b2a61447d0b28ff03 the broker's market_value goes straight into Position(market_value=str(p[\"market_value\"])) with no sign check, so the production gate can reach this path",
+    "$ grep -rn \"market_value\" tests/ | grep \"\\-[0-9]\" -> (no output): no test feeds a negative or sign-inconsistent market_value",
+    "$ uv run --frozen pytest -q tests/test_risk_engine_fail_closed.py tests/test_mutation_validation.py tests/test_coordinated_helpers.py tests/test_risk_engine_inputs.py tests/test_broker_boundary.py -> 252 passed in 21.62s (the cited fail-closed tests exist and pass, e.g. tests/test_risk_engine_fail_closed.py:115,121@31a76b79c6cc463cde1a710b2a61447d0b28ff03 and 179-249 for non-collection positions, reservations and order history)"
+   ],
+   "note": "Checked out the graded SHA first; the clone's HEAD had been 13fcbd0. Much of the fail-closed behaviour is real and tested: exceptions inside checks propagate or become refusals, the wrong types, non-finite money and bools are refused, sideless order history is refused, and an unreachable store refuses buys. But the criterion says malformed input must never yield an approval, and I reproduced a counterexample. A Position with qty=180 and market_value=-18000 has a sign that does not match its quantity. The engine accepts it, and it turns a max_position_pct refusal into an approval. The production gate passes broker values through unchecked, and no test covers this input. One malformed input that leads to an approval is enough to make this criterion unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "RE6: Position accepts a market_value whose sign does not match qty (for example qty 180, market_value -18000), and that flips a max_position_pct refusal into an approval. There is no sign or consistency check in risk_engine/models.py:144 or scripts/validate_order.py:194, and no test for it."
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "DS",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:5-6@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (what it does: a Claude agent trades an Alpaca paper account through scheduled routines)",
+    "README.md:287-297@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"None of these needs credentials\"; uv sync --locked --extra dev; .venv/bin/python -m pytest -q -m 'not integration')",
+    "$ uv sync --locked --extra dev -> sync=0; $ .venv/bin/python -m pytest -q -m 'not integration' (no ALPACA/ANTHROPIC/DATABASE env vars set) -> \"1 failed, 1562 passed, 1 skipped, 1 deselected in 187.53s\"",
+    "$ pytest tests/test_doc_paths.py -> \"README.md names paths that do not resolve: ['docs/SCORECARD.md: does not exist']\"; $ touch docs/SCORECARD.md && pytest tests/test_doc_paths.py -> \"5 passed in 0.01s\" (placeholder removed afterwards)"
+   ],
+   "note": "The documented credential-free command runs and passes. Its one failure comes from the grading protocol's required deletion of docs/SCORECARD.md (§4 step 2), not from a defect in the repo; with a placeholder in its place the failing test passes."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:283@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ([Architecture](ARCHITECTURE.md) · [Strategy spec](docs/STRATEGY-SPEC.md))",
+    "README.md:166@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (link to docs/STRATEGY-SPEC.md §2.1)",
+    "$ ls -> ARCHITECTURE.md present; docs/STRATEGY-SPEC.md present"
+   ],
+   "note": "The README links both the architecture doc and the strategy/rule spec, and both targets exist."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"The LLM proposes; deterministic Python disposes.\")",
+    "README.md:8-13@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (problem: the model rewrote the rulebook, misreported a broker value, and skipped the engine; decision: every checkable rule runs in code between the model and the broker)",
+    "README.md:287@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (first installation section, 'Run it locally')"
+   ],
+   "note": "The first 13 lines state both the problem and the key design decision. Installation steps don't start until line 287."
+  },
+  {
+   "id": "DS4",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python scripts/readme_numbers.py --check -> rc=0 (generated blocks README.md:24-30 and 196-209 are current)",
+    "$ pytest --collect-only -q -> \"1584 tests collected\"; -m integration -> \"21/1584 tests collected\" (README 1,584 tests, 21 need Postgres)",
+    "$ python3 -I (fold state/events.jsonl) -> \"runs 226 finished 225\", \"refusals total 56\", \"monitor refusals 29 other 27\", date range 2026-10-12..2026-12-08; through 12-04: 218 finished, \"no-trade 142\" (README:27-29, 211-213)",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> \"+3.28%\", \"SPY total return +7.04%\", \"−10.32%\", \"NVDA −$1,823.96 (−9.23%)\", \"61.8%\", \"15\", \"100\" (README:197-206)",
+    "$ git log -1 --date=short f45a763/2d52cda/a9d41b0/6d1fc06/a9f1f5c/c92afde/445ff83/ae380d5 -> 2026-04-19/07-28/08-11/08-07/09-17/09-25/09-29/09-16 (README:40-73,151); 04-19→08-11 = 114 days, 08-11→09-17 = 37 days",
+    "$ git show 11eed5f^:memory/TRADE-LOG.md | grep -c 'Daytrade count 0' -> 37; day-trade lines with 0 in memory/ at 11eed5f^ = 92, of which 9 are 'forced midday trade' text -> 83 (README:79-82)",
+    "memory/TRADE-LOG.md:3113@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"Rule-14 entry\" for MPC 09-28)",
+    "$ git grep validate_order 41fe823 -- routines .claude -> only .claude/commands/trade.md, out of 5 order-placing paths (market-open ×2, midday ×2, trade) -> 4 of 5 (README:71)",
+    "state/events.jsonl: version-binding incidents 2026-10-12..10-16 (README:152-154); daily-summary reconcile STOPs 2026-11-30..12-04 (README:155-157); commits d482561 (#248), fac240d (#233), d1c1630 (#65)",
+    "risk_engine/versions.py:150-165@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (V1: 6 positions, 20%, 3/week, 85%, 3%, band 9.5–10.5, ladder 15→7, 20→5); scripts/loss_cuts.py:39 (-0.07); scripts/deployment_status.py:41,44 (75, 3 sessions); risk_engine/blotter.py:41 (20 sessions)",
+    "scripts/coordinator.py:85-97@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (5 min deadline, 2 min skew, POLL_S=15, exits 8/11/12/97); scripts/state_store.py:32 (exit 10); scripts/validate_mutation.py:58,64 (15 min, 60 s); scripts/execution_identity.py:32 (MAX_RETRIES=5) (ARCHITECTURE.md:74-137)",
+    "docs/research/0008-protection-monitor-cadence.md:95-127@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (first successful in-hours runs 18:16–19:15Z = 14:16–15:15 ET, none on 10-05; heartbeat 2.7–3.8 h late) vs ARCHITECTURE.md:351-353; .github/workflows/protection-monitor.yml:36 cron \"0,30 13-20 * * 1-5\"; dispatcher/wrangler.toml:18"
+   ],
+   "note": "I checked every README and ARCHITECTURE number: the generated tables, test and run counts, incident counts and dates, rule thresholds, and coordinator constants. Each reconciles with a command or with a file at the graded SHA. I found no mismatch."
+  },
+  {
+   "id": "DS5",
+   "met": true,
+   "evidence": [
+    "README.md:220-237@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"## What this does not do\")",
+    "scripts/alpaca.sh:39-40@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (refuses any ALPACA_ENDPOINT other than https://paper-api.alpaca.markets/v2); scripts/heartbeat.py:246 (paper-prefix check)",
+    "$ grep -rlE 'urllib|requests\\.|http\\.client|curl ' scripts risk_engine ledger dispatcher .github -> only alpaca.sh, email.sh, heartbeat.py, perplexity.sh, dispatcher/setup.sh, secret-scan.yml (no other broker caller)",
+    "risk_engine/engine.py:65-107@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (rules 9 and 11 listed as UNMECHANISED Judgement)",
+    "scripts/loss_cuts.py:39@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (rule 5 is a computed cut list, not a resting order)",
+    "scripts/accounts.json -> ['production', 'drill']"
+   ],
+   "note": "The limitations section exists. I checked each claim in it (paper only, one scored account plus a drill account, rules 9 and 11 unchecked, rule 5 late, monitor cadence) against the code, and nothing contradicts it."
+  },
+  {
+   "id": "DS6",
+   "met": true,
+   "evidence": [
+    "README.md:241-244@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"The code is agent-written and human-directed. AI coding agents, Claude Code and Codex, wrote it. I directed the work...\")"
+   ],
+   "note": "The README states the authorship explicitly and honestly."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "$ env -i PATH=... sandbox-exec -p '(version 1)(allow default)(deny network*)' make demo -> rc=0, 35 lines; ends \"No network, no credentials: every broker answer above is read from replay/cases/.\"",
+    "$ make demo -> \"[2/5] ... broker gate @ live ask  REFUSED   stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%\"; \"[3/5] ... REFUSED   max_positions: would open position 7, max is 6; max_deployment_pct: ...\"; \"[5/5] ... Tue 09:32 ET broker gate  APPROVED  every gate cleared\"",
+    "$ diff <(sed -n 17,21p README.md) <(grep -A4 '^\\[2/5\\]' demo-output) -> identical (README excerpt matches)",
+    "README.md:133-139@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (table of 5 cases and refusing rules matches the demo output for cases 1–5)",
+    "scripts/replay.py:60-72@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (imports the real risk_engine, validate_mutation and strategy_version.bind)"
+   ],
+   "note": "One command runs with network denied and an empty environment. It shows recorded proposals approved or refused, with the rule and reason, through the real gates. The output matches both the README excerpt and the README table."
+  },
+  {
+   "id": "DS8",
+   "met": true,
+   "evidence": [
+    "Sample: 10 claims, chosen to cover all four doc types and to favour checkable mechanics:",
+    "1 README.md:96-97 paper-only adapter -> scripts/alpaca.sh:39-40 ✓",
+    "2 README.md:97-99 heartbeat calendar is the only other broker call and checks the paper host -> scripts/heartbeat.py:246 plus the grep of network callers ✓",
+    "3 README.md:105 floats rejected -> $ to_money(0.1,'x') -> \"TypeError x: float is not accepted for money\" ✓",
+    "4 README.md:122-124 run records hold code SHA, rulebook version, model, outcome, refusals -> state/events.jsonl line 1-2 fields code_sha, rulebook_version, model_id, outcome, refusals ✓",
+    "5 ARCHITECTURE.md:74-82 poll 15 s, stale at expiry + 2 min, 5-min deadline -> scripts/coordinator.py:85-88 ✓",
+    "6 ARCHITECTURE.md:114 store unreachable -> exit 10 -> scripts/state_store.py:32 ✓",
+    "7 ARCHITECTURE.md:187 risk_engine does no I/O -> $ grep datetime.now|open(|os.environ|urllib|socket risk_engine/ -> no matches ✓",
+    "8 ADR docs/adr/0011:50-58 submit_entry/close_position/replace_stop refuse with version_binding_refused; validate_mutation says 'strategy version binding failed'; monitor exits 6 -> scripts/submit_entry.py:228, close_position.py:330, replace_stop.py:214, validate_mutation.py:225, protection_monitor.py:80 ✓",
+    "9 CONTEXT.md:209-213 refusals of the model's proposals are counted apart from the monitor's -> scripts/demo.py output \"27 refusals ... the protection monitor's 29 are counted apart\" ✓",
+    "10 CONTEXT.md:302-306 make demo shows five cases and the golden replay runs them all -> demo shows [1/5]..[5/5]; $ pytest tests/test_replay.py -> \"78 passed\" over 27 files in replay/cases/ ✓"
+   ],
+   "note": "All 10 sampled claims across the README, the architecture doc, an ADR and the glossary hold against the code."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "README.md:35-88@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (prose-era history, then incidents A/B/C, each with commit links)",
+    "$ git show --stat c92afde -> memory/TRADING-STRATEGY.md | 16 + (silent rule-14 edit, 2026-09-25)",
+    "$ git show --stat 445ff83 -> docs/rulebook-pins.json +15, scripts/strategy_version.py, tests/test_strategy_version.py (pin, 2026-09-29)",
+    "$ git show --stat a9d41b0 -> risk_engine/engine.py +345 (engine lands 2026-08-11)",
+    "$ git show a9f1f5c -- scripts/alpaca.sh -> '+    python3 \"$(dirname \"$0\")/validate_mutation.py\" ...' (check moved into the adapter, 2026-09-17)",
+    "README.md:147-157@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (costs of failing closed, linked to ae380d5 / PRs #233 and #248 / run records)"
+   ],
+   "note": "The README tells how and why rules moved from prompt to engine, then to the adapter, then to the pin. Each step links a commit that exists, has the stated date, and makes the stated change."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "DS1 (fragile, not unmet): tests/test_doc_paths.py fails in a grading-prepared clone because README links docs/SCORECARD.md, which the protocol deletes. Exempting that path, or skipping it with a stated reason when it is absent, would make the documented command pass cleanly as-is.",
+  "DS4 (fragile): README:71 'Four of five order paths' cites only issue #15, which graders cannot see. Citing a commit or file that lists the five paths would make it reconcilable without reconstructing history.",
+  "DS4 (fragile): README:211 '218 runs' counts finished runs while the events file has 219 started through 12-04. Saying 'finished runs', or generating the sentence in scripts/readme_numbers.py, would remove the ambiguity."
+ ]
+}

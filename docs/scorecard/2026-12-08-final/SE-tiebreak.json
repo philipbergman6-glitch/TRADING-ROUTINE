@@ -1,0 +1,32 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "SE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "scripts/_env.sh:20-26@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (loads .env only for keys not already set: `[[ -n \"${!key:-}\" ]] && continue  # process env wins`)",
+    "scripts/alpaca.sh:62-64@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (`_KEY=\"$ALPACA_API_KEY\"; _SEC=\"$ALPACA_SECRET_KEY\"`, refuses with exit 6 if unset)",
+    "scripts/email.sh:47@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (`for v in RESEND_API_KEY EMAIL_TO EMAIL_FROM; do` checks the env vars)",
+    "env.template:5@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (ALPACA_API_KEY=<your_alpaca_api_key_here>)",
+    "env.template:6@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (ALPACA_SECRET_KEY=your_alpaca_secret_key_here)",
+    "env.template:21@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (PERPLEXITY_API_KEY=<your_perplexity_api_key_here>)",
+    "env.template:25@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (RESEND_API_KEY=<enterithere>)",
+    "env.template:12-13@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (DRILL_ALPACA_API_KEY=... / DRILL_ALPACA_SECRET_KEY=..., commented out)",
+    "env.template:34@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (DATABASE_URL= empty)",
+    "$ git check-ignore -v .env .env.drill -> .gitignore:1:.env\t.env / .gitignore:2:.env.*\t.env.drill",
+    "$ git ls-tree -r --name-only 31a76b79c6cc463cde1a710b2a61447d0b28ff03 | grep -E '(^|/)\\.env' -> (no output; no .env file is tracked)"
+   ],
+   "note": "Secrets are read from the process environment, which wins over .env: _env.sh fills only variables that are unset, alpaca.sh reads ALPACA_API_KEY/ALPACA_SECRET_KEY, and email.sh checks RESEND_API_KEY. The template is committed. Every credential variable in it (ALPACA_API_KEY, ALPACA_SECRET_KEY, PERPLEXITY_API_KEY, RESEND_API_KEY, the DRILL_* pair, DATABASE_URL) is either an obvious placeholder, '...', or empty, so no real credential is committed. The local secrets files .env and .env.drill are git-ignored, and none is tracked. I read 'no values' as 'no real secret values': placeholder text carries no credential. A literal reading that forbids any right-hand side would fail lines 5, 6, 21 and 25. The non-secret config values in the template (endpoints, model, STRATEGY_VERSION, EMAIL_FROM) are not secrets, so they don't count against it. Side note: env.template:26 commits a personal email address as EMAIL_TO. That is not a credential, but it is PII. The checked-out HEAD is 13fcbd0, so I read every file at 31a76b7 with git show; `git diff --stat 31a76b7 13fcbd0` was empty, so the two trees are identical."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "env.template:5,6,21,25 put placeholder strings in secret variables instead of leaving them empty, so a strict reading of 'no values' would fail it.",
+  "env.template:26 commits a personal email address (EMAIL_TO), which is not a credential but is PII."
+ ]
+}

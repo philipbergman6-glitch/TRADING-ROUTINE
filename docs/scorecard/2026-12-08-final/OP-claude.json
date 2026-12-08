@@ -1,0 +1,101 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "OP",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP1",
+   "met": true,
+   "evidence": [
+    "$ git log --format='%ad|%s' --date=short --reverse | grep -iE 'pre-market research|EOD snapshot' | head -3 -> '2026-04-30|pre-market research 2026-04-30', '2026-05-01|pre-market research 2026-05-01 (#2)', '2026-04-30|EOD snapshot 2026-04-30'",
+    "$ git log ... | grep -iE 'pre-market research|EOD snapshot|midday scan|market-open' | awk '{print date}' | sort -u | wc -l -> 139 distinct dates",
+    "commit 13fcbd0 parent chain: 'Claude EOD snapshot 2026-12-07', 'Claude pre-market research 2026-12-07' (2026-12-07)"
+   ],
+   "note": "Dated routine commits span 2026-04-30 to 2026-12-07 on 139 distinct dates, well over 30 days of scheduled paper runs. The checked-out HEAD 13fcbd0 has the same tree (09494c8) as 31a76b79."
+  },
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "scripts/run_record.py:1-30@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (start/finish records of kind 'run' in the state store)",
+    "state/events.jsonl:595@31a76b79c6cc463cde1a710b2a61447d0b28ff03 -> {\"op\":\"finish\",\"run\":\"protection-monitor-20261208T025041Z-71653d\",\"outcome\":\"no-trade\",...}",
+    "$ gh run list --workflow protection-monitor.yml (26 runs since 2026-11-06) compared with the protection-monitor starts in state/events.jsonl -> the host_ref run ids match one-to-one (e.g. 47974059170, 47428332034, 42283546787)",
+    ".github/workflows/protection-monitor.yml 'Run record start' / 'Run record finish' steps@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "Since 2026-10-12 every routine and every monitor run writes a parseable start and finish line to state/events.jsonl. Every actual monitor run in GitHub Actions has a matching record. Before that date, dated commit subjects serve as the record, and heartbeat.py checks them."
+  },
+  {
+   "id": "OP3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/heartbeat.yml@31a76b79c6cc463cde1a710b2a61447d0b28ff03: cron '45 22 * * 1-5' plus a workflow_run trigger on failure that calls scripts/email.sh 'WORKFLOW FAILED: ...', and a 'gh issue create' step titled 'ALERT PATH FAILED' when the alert path fails",
+    "scripts/heartbeat.py:184@31a76b79c6cc463cde1a710b2a61447d0b28ff03 -> f\"routine {routine}: no commit '...' on main\" (missing-run detection); scripts/heartbeat.py:216 send_alert via scripts/email.sh",
+    "$ uv run --frozen pytest -q tests/test_heartbeat.py tests/test_run_record.py tests/test_protection_monitor.py -> 156 passed in 20.14s"
+   ],
+   "note": "A missing routine commit or a missing or failed monitor run produces an email. If the email cannot be delivered, a GitHub issue is opened. This is code, not a log line."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "README.md:48-58@31a76b79c6cc463cde1a710b2a61447d0b28ff03 incident A (routine edited the rulebook without a version bump) -> fix commit 445ff83 'feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)'",
+    "README.md:60-71@31a76b79c6cc463cde1a710b2a61447d0b28ff03 incident B (cloud routines never called the engine) -> fix commit a9f1f5c 'fix(safety): implement 2026-09-17 audit findings'",
+    "README.md:149-151@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ledger crash (PR #65 required Postgres, which the cloud lacks) -> commit ae380d5 'fix(ledger): make ledger optional so orders unblock'",
+    "memory/WEEKLY-REVIEW.md:2366@31a76b79c6cc463cde1a710b2a61447d0b28ff03 root cause of the 11/30-12/04 EOD stoppage (11-27 early-close point mis-dated) -> commits fac240d (PR #233) and d482561 (PR #248)"
+   ],
+   "note": "At least four production incidents are written up with a root cause, and each fix commit exists in history with a matching subject."
+  },
+  {
+   "id": "OP5",
+   "met": true,
+   "evidence": [
+    "scripts/submit_entry.py:2-34@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (client_order_id derived from the intent id; a rerun looks up the existing attempt and reports already_submitted or already_filled)",
+    "tests/test_submit_entry.py:118@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_rerun_finds_the_earlier_buy_and_does_not_submit asserts broker.submitted == []",
+    "tests/test_replace_stop.py:195 test_rerun_after_crash_post_cancel_resumes_without_duplicates",
+    "$ uv run --frozen pytest -q tests/test_submit_entry.py tests/test_replace_stop.py tests/test_close_position.py -k 'rerun or resume' -> 16 passed, 98 deselected"
+   ],
+   "note": "A deterministic client order id for each intent, plus a lookup before each POST, makes reruns idempotent. Tests prove that no duplicate submission occurs for an entry, a stop replacement or a close."
+  },
+  {
+   "id": "OP6",
+   "met": true,
+   "evidence": [
+    "docs/RUNBOOK.md:32-44@31a76b79c6cc463cde1a710b2a61447d0b28ff03 index table with a recovery script for each failure mode",
+    "docs/RUNBOOK.md:48 Broker unavailable -> alpaca.sh verify-account, coordinator.py recover, rerun_routine.py; :107 Missed scheduled run -> rerun_routine.py; :224 Unprotected position -> coordinator.py recover, replace_stop.py, close_position.py",
+    "scripts/alpaca.sh:141@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'verify-account)' case; scripts/rerun_routine.py:8,39 handles protection-monitor via 'gh workflow run protection-monitor.yml --ref main -f dry_run=false'"
+   ],
+   "note": "All three required failure modes have entries, and each entry names recovery scripts that exist and implement the steps it cites."
+  },
+  {
+   "id": "OP7",
+   "met": false,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml@31a76b79c6cc463cde1a710b2a61447d0b28ff03 cron '0,30 13-20 * * 1-5' (16 expected runs each weekday)",
+    "$ python3 script over state/events.jsonl, protection-monitor starts 2026-11-06..2026-12-08 -> 26 runs in total (about 1 per weekday); no monitor record dated 2026-11-23, 2026-11-30 or 2026-12-07",
+    "$ gh run list --workflow protection-monitor.yml -> the same 26 runs; the other cron slots produced no run",
+    "docs/research/0008-protection-monitor-cadence.md:15-17 (a generic, dated 2026-10-12 explanation of GitHub cron dropping slots; not an incident record for the gaps inside the window)",
+    "state/events.jsonl: market-open-20261112T133336Z-668c3c has a start and no finish; memory/TRADE-LOG.md:4731 notes it with no cause"
+   ],
+   "note": "All five Claude routines have records on every weekday from 2026-11-09 to 2026-12-07. However, about 15 of the 16 expected monitor runs each weekday never ran and have no record. Those gaps are covered only by a general research note, not by incident records."
+  },
+  {
+   "id": "OP8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml@31a76b79c6cc463cde1a710b2a61447d0b28ff03 schedule cron '0,30 13-20 * * 1-5' running python3 scripts/protection_monitor.py --email",
+    "scripts/protection_monitor.py:2,51-77@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'Independent protection monitor: runs without Claude'; imports only the stdlib, risk_engine and scripts modules; no anthropic or LLM import",
+    "scripts/protection_monitor.py:202 Plan(coverage=reconcile_protection(positions, orders, now))",
+    "state/events.jsonl:594 protection-monitor start with \"model_id\":null,\"model_source\":\"not-applicable\",\"trigger\":\"schedule\""
+   ],
+   "note": "Position-protection coverage is checked by a scheduled GitHub Actions job that uses deterministic code only. The job really runs, but at about one run a day."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "OP7: about 15 of the 16 expected protection-monitor cron runs each weekday, including whole days such as 2026-11-23, 2026-11-30 and 2026-12-07, have no run record and no incident record. To satisfy it, provision the dispatcher (ADR 0009) so the expected slots actually run, or write an incident record for each gap (and give the dead 11-12 market-open run a finish/incident record with its cause).",
+  "OP8 (fragile): the invariant check is scheduled, but in practice it runs about once a day, late; a reliable intraday cadence would make this robust.",
+  "OP2 (fragile): runs before 2026-10-12 have only dated commit subjects as their record; machine-checkable start/finish records begin with ADR 0012."
+ ]
+}

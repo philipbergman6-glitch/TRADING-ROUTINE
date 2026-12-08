@@ -1,0 +1,106 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "CI",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "CI1",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:7@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:94@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:103@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:133@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "The workflow triggers on pull requests and pushes to main without path filters. It runs pytest, dispatcher tests, and Postgres integration tests. On pushes, the pytest selector excludes the dashboard freshness check."
+  },
+  {
+   "id": "CI2",
+   "met": true,
+   "evidence": [
+    "$ gh run list --repo philipbergman6-glitch/TRADING-ROUTINE --workflow tests.yml --branch main --commit 31a76b79c6cc463cde1a710b2a61447d0b28ff03 --limit 1 --json databaseId,headSha,status,conclusion -> [{\"conclusion\":\"success\",\"databaseId\":48018312925,\"headSha\":\"31a76b79c6cc463cde1a710b2a61447d0b28ff03\",\"status\":\"completed\"}]"
+   ],
+   "note": "The test workflow succeeded on the exact graded commit."
+  },
+  {
+   "id": "CI3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:31@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:33@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ .venv/bin/ruff check . -> All checks passed!",
+    "$ .venv/bin/ruff format --check . -> 107 files already formatted"
+   ],
+   "note": "CI runs both Ruff checks, and both passed locally using the locked dependencies."
+  },
+  {
+   "id": "CI4",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:46@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "pyproject.toml:47@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "pyproject.toml:48@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ .venv/bin/mypy -> Success: no issues found in 11 source files"
+   ],
+   "note": "CI invokes mypy in strict mode over the entire risk_engine package. All 11 source files passed."
+  },
+  {
+   "id": "CI5",
+   "met": true,
+   "evidence": [
+    "$ gh run list --repo philipbergman6-glitch/TRADING-ROUTINE --workflow tests.yml --branch main --limit 30 --json conclusion --jq 'group_by(.conclusion)[] | {conclusion: .[0].conclusion, count: length}' -> {\"conclusion\":\"success\",\"count\":30}"
+   ],
+   "note": "All 30 of the latest test workflow runs on main passed, a 100% pass rate against the 90% threshold."
+  },
+  {
+   "id": "CI6",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:61@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:96@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/coverage_floor.py:28@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/coverage_floor.py:89@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/replay.py:155@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/replay.py:488@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_replay.py:96@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_replay.py:215@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ git ls-files 'replay/cases/*.json' | wc -l -> 27",
+    "$ .venv/bin/pytest -q tests/test_replay.py tests/test_coverage_floor.py -> 88 passed in 1.84s"
+   ],
+   "note": "CI fails below 90% risk-engine branch coverage or 70% whole-codebase line coverage. A dedicated job replays all 27 cases offline through the real gates and checks each verdict and refusal reason."
+  },
+  {
+   "id": "CI7",
+   "met": true,
+   "evidence": [
+    "$ git ls-files .python-version uv.lock -> .python-version\nuv.lock",
+    ".python-version:1@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:26@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:43@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:59@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:80@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:131@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ uv sync --locked --extra dev -> Using CPython 3.12.13"
+   ],
+   "note": "All five test workflow jobs install from the committed uv.lock with --locked. The local install selected the pinned Python version, 3.12.13."
+  },
+  {
+   "id": "CI8",
+   "met": false,
+   "evidence": [
+    "$ git ls-files -z | xargs -0 stat -f '%z %N' | awk '$1 > 500000' -> 791041 docs/brain/index.json\n993530 memory/RESEARCH-LOG.md\n722130 memory/TRADE-LOG.md",
+    ".github/workflows/dashboard.yml:53@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/dashboard.yml:84@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "replay/README.md:54@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/adr/0012-run-records-live-in-the-state-store.md:239@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "Three tracked files exceed 500 KB, including the index that CI regenerates and commits. I found no rotation or archive policy covering those files. The replay guide describes how rotation affects citations, and the ADR’s size trigger applies to the separate state store."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "CI8 is the only unmet criterion. Document how the two logs and the generated index are retained or archived, including how replay citations survive rotation. Publishing the generated index outside the tracked tree would also remove it from the large-file inventory."
+ ]
+}
