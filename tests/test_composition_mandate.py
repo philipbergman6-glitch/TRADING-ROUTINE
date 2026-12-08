@@ -40,7 +40,7 @@ WAIVER = "no single name passed the entry checklist (RESEARCH-LOG 2026-10-13)"
 def book(*symbols, reservations=()):
     return PortfolioState(
         equity="100000",
-        cash="100000",
+        cash=str(100000 - 1000 * len(symbols)),
         is_paper=True,
         reservations=tuple(reservations),
         positions=tuple(Position(symbol=s, qty="10", market_value="1000") for s in symbols),

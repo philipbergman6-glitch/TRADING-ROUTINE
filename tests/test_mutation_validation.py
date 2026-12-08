@@ -46,7 +46,11 @@ def check(body, snapshot, **state):
         read=lambda *args: snapshot[args],
         now=NOW,
         portfolio=PortfolioState(
-            equity="100000", cash="100000", is_paper=True, reservations=(), **state
+            equity="100000",
+            cash=str(100000 - sum(p.market_value for p in state.get("positions", ()))),
+            is_paper=True,
+            reservations=(),
+            **state,
         ),
     )
 

@@ -38,7 +38,12 @@ def portfolio(**overrides) -> PortfolioState:
         positions=(),
         trades_this_week=0,
     )
-    return PortfolioState(**{**defaults, **overrides})
+    merged = {**defaults, **overrides}
+    if "cash" not in overrides:
+        # A consistent book: equity is cash plus what is held (ADR 0017).
+        held = sum((Decimal(p.market_value) for p in merged["positions"]), Decimal(0))
+        merged["cash"] = Decimal(merged["equity"]) - held
+    return PortfolioState(**merged)
 
 
 def buy(**overrides) -> OrderProposal:
@@ -202,7 +207,7 @@ def test_v2_fallback_is_exempt_from_slots_sector_and_weekly_count():
 
 def test_v2_fallback_still_needs_cash_and_deployment_headroom():
     spy = buy(symbol="SPY", qty=Decimal("90"), price=Decimal("100"), sector=None)
-    result = validate_order(spy, portfolio(cash=Decimal("8000")), V2)
+    result = validate_order(spy, portfolio(positions=(pos("XOM", "Energy", "2000"),)), V2)
     assert result.broke(Rule.SUFFICIENT_CASH) and result.broke(Rule.MAX_DEPLOYMENT_PCT)
 
 

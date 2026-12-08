@@ -35,7 +35,12 @@ def portfolio(**overrides) -> PortfolioState:
         positions=(),
         trades_this_week=0,
     )
-    return PortfolioState(**{**defaults, **overrides})
+    merged = {**defaults, **overrides}
+    if "cash" not in overrides:
+        # A consistent book: equity is cash plus what is held (ADR 0017).
+        held = sum((Decimal(p.market_value) for p in merged["positions"]), Decimal(0))
+        merged["cash"] = Decimal(merged["equity"]) - held
+    return PortfolioState(**merged)
 
 
 def buy(**overrides) -> OrderProposal:
@@ -155,12 +160,18 @@ def test_fourth_trade_of_the_week_is_refused():
 # --- Cash --------------------------------------------------------------------
 
 
+# Equity is cash plus positions (ADR 0017), so cash is short only when the
+# book is deployed past rule 2's ceiling: rule 13 never binds alone, and stays
+# as the backstop that names the margin.
+
+
 def test_order_within_cash_is_allowed():
-    assert not validate_order(buy(), portfolio(cash=Decimal("10000"))).broke(Rule.SUFFICIENT_CASH)
+    held = positions(1, value="90000")  # $10,000 cash left, the order's cost
+    assert not validate_order(buy(), portfolio(positions=held)).broke(Rule.SUFFICIENT_CASH)
 
 
 def test_order_exceeding_cash_is_refused():
-    result = validate_order(buy(), portfolio(cash=Decimal("9999")))
+    result = validate_order(buy(), portfolio(positions=positions(1, value="90001")))
     assert not result
     assert result.broke(Rule.SUFFICIENT_CASH)
 
@@ -280,8 +291,10 @@ def test_max_affordable_shares_respects_the_20pct_cap():
     assert max_affordable_shares(portfolio(), price="100") == 200
 
 
-def test_max_affordable_shares_respects_cash():
-    assert max_affordable_shares(portfolio(cash=Decimal("5000")), price="100") == 50
+@pytest.mark.parametrize("deployed", ["0", "20000", "80000", "84000", "99000"])
+def test_max_affordable_shares_never_spends_more_than_cash(deployed):
+    state = portfolio(positions=positions(1, value=deployed) if deployed != "0" else ())
+    assert max_affordable_shares(state, price="100") * 100 <= state.cash
 
 
 def test_max_affordable_shares_respects_existing_holding():
@@ -385,7 +398,7 @@ def test_validate_order_rejects_wrong_types():
 def test_every_violated_rule_is_reported_not_just_the_first():
     result = validate_order(
         buy(qty=Decimal("500"), trail_percent=None),  # oversized AND unprotected
-        portfolio(trades_this_week=5, cash=Decimal("1000")),
+        portfolio(trades_this_week=5, positions=positions(1, value="99000")),
     )
     broken = {v.rule for v in result.violations}
     assert Rule.MAX_POSITION_PCT in broken

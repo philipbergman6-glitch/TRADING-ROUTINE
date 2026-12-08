@@ -134,6 +134,14 @@ class ValidationResult:
 
 @dataclass(frozen=True)
 class Position:
+    """A long holding, as the broker reports it.
+
+    The book is long only and cash only (rule 13), so a holding has positive
+    shares and a positive value. A short (negative qty), an empty row, or a
+    value whose sign contradicts the shares is refused: each would subtract
+    from exposure and could turn a size or deployment refusal into an approval.
+    """
+
     symbol: str
     qty: Decimal
     market_value: Decimal
@@ -148,6 +156,16 @@ class Position:
         object.__setattr__(
             self, "market_value", to_money(self.market_value, "Position.market_value")
         )
+        if self.qty <= 0:
+            raise ValueError(
+                f"Position {self.symbol}: qty must be positive (long-only, cash-only book), "
+                f"got {self.qty}"
+            )
+        if self.market_value <= 0:
+            raise ValueError(
+                f"Position {self.symbol}: market_value must be positive for {self.qty} shares "
+                f"held, got {self.market_value}"
+            )
 
 
 @dataclass(frozen=True)
@@ -186,6 +204,14 @@ class Reservation:
         return self.qty * self.price
 
 
+# How far broker equity may sit from cash plus the positions' market value
+# before the snapshot is refused as self-contradictory. The broker reports the
+# identity exactly (account and positions read together, 2026-12-08); the slack
+# covers a price tick between the two reads and replay inputs rebuilt from logs
+# (worst recorded: 0.92%). Inside it the engine sizes on the lower figure.
+EQUITY_IDENTITY_TOLERANCE_PCT = Decimal("1")
+
+
 @dataclass(frozen=True)
 class PortfolioState:
     """A snapshot of the account, as read from the broker.
@@ -195,6 +221,11 @@ class PortfolioState:
     `reservations` is not defaulted for the same reason: they are the one part
     that is not broker fact, and a buy decision that forgot them would permit
     capacity another intent already holds (ADR 0010 §6). Pass () when none.
+
+    The numbers must agree with each other (ADR 0017): cash is never negative
+    (no margin debit), and equity is cash plus the positions' market value,
+    within EQUITY_IDENTITY_TOLERANCE_PCT. A snapshot that contradicts itself
+    is refused; the engine cannot know which figure is the wrong one.
     """
 
     equity: Decimal
@@ -214,6 +245,10 @@ class PortfolioState:
             raise TypeError("PortfolioState.is_paper must be an explicit bool")
         if self.equity <= 0:
             raise ValueError(f"PortfolioState.equity must be positive, got {self.equity}")
+        if self.cash < 0:
+            raise ValueError(
+                f"PortfolioState.cash must not be negative (rule 13: cash only), got {self.cash}"
+            )
         if isinstance(self.trades_this_week, bool):
             raise TypeError("PortfolioState.trades_this_week: bool is not a number")
         if not isinstance(self.trades_this_week, int) or self.trades_this_week < 0:
@@ -246,6 +281,12 @@ class PortfolioState:
         # A bare "AAPL" would otherwise become {"A", "P", "L"} and lose the refusal.
         cooldown = require_collection(self.cooldown_symbols, "PortfolioState.cooldown_symbols")
         object.__setattr__(self, "cooldown_symbols", frozenset(_clean_symbol(s) for s in cooldown))
+        implied = self.cash + self.deployed_value
+        if abs(implied - self.equity) > self.equity * EQUITY_IDENTITY_TOLERANCE_PCT / 100:
+            raise ValueError(
+                f"PortfolioState: equity {self.equity} is not cash {self.cash} plus positions "
+                f"{self.deployed_value} (= {implied}) within {EQUITY_IDENTITY_TOLERANCE_PCT}%"
+            )
 
     def position_for(self, symbol: str) -> Position | None:
         target = _clean_symbol(symbol)
@@ -254,6 +295,13 @@ class PortfolioState:
     @property
     def deployed_value(self) -> Decimal:
         return sum((p.market_value for p in self.positions), Decimal(0))
+
+    @property
+    def sizing_equity(self) -> Decimal:
+        """The equity percentage limits are measured against: the lower of the
+        broker's figure and cash plus positions, so the identity's tolerance
+        can only tighten a limit, never loosen it."""
+        return min(self.equity, self.cash + self.deployed_value)
 
 
 @dataclass(frozen=True)
@@ -285,12 +333,20 @@ class OrderProposal:
             object.__setattr__(
                 self, "stop_price", to_money(self.stop_price, "OrderProposal.stop_price")
             )
+            if self.stop_price <= 0:
+                raise ValueError(
+                    f"OrderProposal.stop_price must be positive, got {self.stop_price}"
+                )
         if self.trail_percent is not None:
             object.__setattr__(
                 self,
                 "trail_percent",
                 to_money(self.trail_percent, "OrderProposal.trail_percent"),
             )
+            if not 0 < self.trail_percent < 100:
+                raise ValueError(
+                    f"OrderProposal.trail_percent must be in (0, 100), got {self.trail_percent}"
+                )
 
     @property
     def notional(self) -> Decimal:

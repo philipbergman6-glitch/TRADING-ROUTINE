@@ -22,7 +22,8 @@ Exit codes:
     0  approved -- safe to submit (ledger_order_id printed with --json)
     3  refused  -- one or more rules broken (reasons on stderr; still ledgered)
     2  usage error
-    4  could not establish broker state (never assume; refuse to guess)
+    4  could not establish broker state, or it contradicts itself (never
+       assume; refuse to guess)
     6  ledger configured but record failed (fail closed)
    10  buy, and the state store is unreachable: its reservations are unknown
 
@@ -180,30 +181,36 @@ def read_portfolio(
         sys.exit(EXIT_NO_STATE)
     sectors = load_sectors()
 
+    trades = override_trades if override_trades is not None else trades_this_week(now)
+    cooldown = cooldown_from_fills(now, params)
     # The adapter refuses non-paper endpoints outright (see alpaca.sh), but the
     # engine re-checks rather than trusting that upstream guard held.
-    return PortfolioState(
-        equity=str(account["equity"]),
-        # Rule 13 is cash-only: this must stay "cash" and never become
-        # "buying_power", which is ~4x equity on a margin account. Missing key
-        # falls back to 0, which fails closed (every buy refused).
-        cash=str(account.get("cash", "0")),
-        is_paper=_is_paper(),
-        reservations=tuple(reservations),
-        positions=tuple(
-            Position(
-                symbol=p["symbol"],
-                qty=str(p["qty"]),
-                market_value=str(p["market_value"]),
-                sector=sectors.get(str(p["symbol"]).upper()),
-            )
-            for p in raw_positions
-        ),
-        trades_this_week=(
-            override_trades if override_trades is not None else trades_this_week(now)
-        ),
-        cooldown_symbols=cooldown_from_fills(now, params),
-    )
+    try:
+        return PortfolioState(
+            equity=str(account["equity"]),
+            # Rule 13 is cash-only: this must stay "cash" and never become
+            # "buying_power", which is ~4x equity on a margin account.
+            cash=str(account["cash"]),
+            is_paper=_is_paper(),
+            reservations=tuple(reservations),
+            # The engine refuses a row it cannot read as a long holding (a
+            # short, a value whose sign contradicts the shares) and a snapshot
+            # whose equity is not cash plus positions (ADR 0017).
+            positions=tuple(
+                Position(
+                    symbol=p["symbol"],
+                    qty=str(p["qty"]),
+                    market_value=str(p["market_value"]),
+                    sector=sectors.get(str(p["symbol"]).upper()),
+                )
+                for p in raw_positions
+            ),
+            trades_this_week=trades,
+            cooldown_symbols=cooldown,
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"broker state is inconsistent; refusing to judge: {exc!r}", file=sys.stderr)
+        sys.exit(EXIT_NO_STATE)
 
 
 def buy_reservations(exclude: str | None = None):

@@ -77,8 +77,11 @@ def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal
     ]
     if missing:
         raise ValueError(f"position {position.get('symbol')!r} missing {missing}")
+    qty = to_money(str(position["qty"]), "qty")
     price = to_money(str(position["current_price"]), "current_price")
     entry = to_money(str(position["avg_entry_price"]), "avg_entry_price")
+    if qty <= 0:
+        raise ValueError(f"{position['symbol']}: qty must be positive (long-only book), got {qty}")
     if price <= 0 or entry <= 0:
         raise ValueError(f"{position['symbol']}: prices must be positive")
     gain = ((price - entry) / entry * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

@@ -57,7 +57,7 @@ def buy(**changes):
 def book(*positions):
     return PortfolioState(
         equity="100000",
-        cash="60000",
+        cash=str(100000 - sum(p.market_value for p in positions)),
         is_paper=True,
         reservations=(),
         positions=positions,
@@ -82,7 +82,7 @@ def test_a_refused_buy_leaves_inputs_that_replay_to_the_same_refusal(checkout):
 
     state = PortfolioState(
         equity="100000",
-        cash="60000",
+        cash="95000",
         is_paper=True,
         trades_this_week=1,
         positions=(Position("MSFT", 10, "5000", "Information Technology"),),

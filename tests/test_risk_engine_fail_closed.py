@@ -29,8 +29,14 @@ from risk_engine.weekly import trades_this_week as weekly_count
 
 
 def book(**overrides) -> PortfolioState:
+    rows = overrides.get("positions", ())
+    # Equity is cash plus positions (ADR 0017); a malformed `positions` is
+    # left for the constructor to refuse.
+    valued = isinstance(rows, tuple) and all(isinstance(p, Position) for p in rows)
+    held = sum(p.market_value for p in rows) if valued else 0
+    cash = overrides.pop("cash", str(100000 - held))
     return PortfolioState(
-        **{"equity": "100000", "cash": "100000", "is_paper": True, "reservations": (), **overrides}
+        **{"equity": "100000", "cash": cash, "is_paper": True, "reservations": (), **overrides}
     )
 
 
@@ -122,7 +128,7 @@ def test_an_exception_reading_the_book_is_raised_not_approved(side):
     proposal = replace(buy(), side=side)
     broken = BrokenBook(
         equity="100000",
-        cash="100000",
+        cash="99000",
         is_paper=True,
         reservations=(),
         positions=(Position("AAPL", 10, "1000"),),

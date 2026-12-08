@@ -196,6 +196,9 @@ Money is `Decimal` throughout, and **floats are rejected at the boundary rather
 than converted**. Accepting `0.1` as a float means storing
 `0.1000000000000000055511151231257827021181583404541015625`, and a position-size
 check that is off by a cent is a bug you find in production rather than review.
+Values must also agree with each other: a long position has positive shares and
+value, cash is never negative, and equity is cash plus positions; input that
+contradicts itself raises rather than reaching a verdict ([ADR 0017](docs/adr/0017-the-engine-refuses-input-that-contradicts-itself.md)).
 
 A refusal returns **every** violated rule, not the first one — so a refusal is
 auditable, not a bare `False`.
