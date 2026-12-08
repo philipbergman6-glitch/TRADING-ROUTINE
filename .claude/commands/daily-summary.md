@@ -26,7 +26,8 @@ You are running the daily summary workflow. Resolve today's date via:
 DATE=$(date +%Y-%m-%d).
 
 STEP 0c — SESSION CLOCK (before STEP 1). The snapshot marks the close, so
-it must run after it (#303). Ask the broker's clock, never `date`:
+it must run after it (#303). The broker's clock decides,
+not the machine's (ADR 0016):
     DATE=$(date +%Y-%m-%d); REASON=$(python3 scripts/session_clock.py daily-summary 2>&1) || { echo "$REASON"; bash scripts/email.sh "SESSION CLOCK REFUSED daily-summary $DATE: $REASON"; python3 scripts/run_record.py --local finish --incident "session clock: ${REASON:0:400}"; exit 1; }; echo "$REASON"
 Exit 3 = the session is still open or has not opened, exit 4 = clock
 unreadable. Either way STOP: no snapshot, no commit. Rerun after the close.

@@ -55,6 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts import alert_delivery  # noqa: E402
 from scripts.protection_sla import MAX_DELAY, session_window, staleness_breaches  # noqa: E402
+from scripts.session_clock import WINDOW_TARGET_ET  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXIT_OK, EXIT_NO_STATE, EXIT_ISSUES, EXIT_ALERT_FAILED = 0, 4, 5, 9
@@ -92,8 +93,6 @@ NEXT_SESSION_STARTS_UTC = time(11, 30)
 # triggers are UTC cron and DST moves the exchange under them (#303); the owner moved
 # them to EST on 2026-12-08. Change this when the triggers move again.
 TRIGGERS_UTC_OFFSET_HOURS = -5
-# Each guarded routine's New York target (scripts/session_clock.py enforces the window).
-TRIGGER_TARGET_ET = {"market-open": time(9, 30), "daily-summary": time(16, 0)}
 
 
 def assessment_date(now: datetime) -> date:
@@ -112,11 +111,12 @@ def _cron(target: time, offset_hours: int) -> str:
 def trigger_offset_issue(day: date) -> str | None:
     """The cloud triggers assume one New York offset; say so when `day` is on the other."""
     offset = datetime.combine(day, time(12), tzinfo=EXCHANGE_TZ).utcoffset()
-    assert offset is not None
+    if offset is None:
+        raise RuntimeError(f"{EXCHANGE_TZ} gave no UTC offset for {day}")
     hours = int(offset.total_seconds() // 3600)
     if hours == TRIGGERS_UTC_OFFSET_HOURS:
         return None
-    moves = " and ".join(f"{r} to {_cron(t, hours)}" for r, t in TRIGGER_TARGET_ET.items())
+    moves = " and ".join(f"{r} to {_cron(t, hours)}" for r, t in WINDOW_TARGET_ET.items())
     return (
         f"cloud triggers: set for UTC{TRIGGERS_UTC_OFFSET_HOURS:+d} but New York is on "
         f"UTC{hours:+d} on {day}. Move {moves}, then set TRIGGERS_UTC_OFFSET_HOURS in "
@@ -324,7 +324,10 @@ def main(now: datetime | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--no-email", action="store_true")
-    parser.add_argument("--date", help="YYYY-MM-DD to assess; default today in New York")
+    parser.add_argument(
+        "--date",
+        help="YYYY-MM-DD to assess; default the session the 22:45Z slot belongs to (the previous day before 11:30Z)",
+    )
     args = parser.parse_args()
     now = now or datetime.now(timezone.utc)
     today = date.fromisoformat(args.date) if args.date else assessment_date(now)

@@ -126,8 +126,8 @@ TRADE-LOG entry.
 
 STEP 0d — SESSION CLOCK (hard gate; after STEP 0c, before STEP 1). The
 cloud trigger is UTC cron and daylight saving moves the open under it (#303):
-from 2026-11-02 to 12-07 this routine fired at 08:3x ET, before the open. Ask
-the broker's clock, never `date`:
+from 2026-11-02 to 12-07 this routine fired at 08:3x ET, before the open. The broker's clock decides,
+not the machine's (ADR 0016):
 REASON=$(python3 scripts/session_clock.py market-open 2>&1) || { echo "$REASON"; bash scripts/email.sh "SESSION CLOCK REFUSED market-open $DATE: $REASON"; python3 scripts/run_record.py finish --incident "session clock: ${REASON:0:400}" || bash scripts/email.sh "RUN RECORD FINISH FAILED market-open $DATE"; exit 1; }; echo "$REASON"
 Exit 3 = outside the window (pre-open, or no session), exit 4 = clock
 unreadable. Either way STOP: no order, no wait for the open, no TRADE-LOG

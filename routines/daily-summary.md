@@ -44,7 +44,8 @@ STEP 0c — SESSION CLOCK (hard gate; after STEP 0b, before STEP 1). The
 snapshot marks the close, so it must run after it. The cloud trigger is UTC
 cron and daylight saving moves the close under it (#303): from 2026-11-02 to
 12-07 this routine fired at 15:0x ET and marked ~50 min before the close.
-Ask the broker's clock, never `date`:
+The broker's clock decides,
+not the machine's (ADR 0016):
 REASON=$(python3 scripts/session_clock.py daily-summary 2>&1) || { echo "$REASON"; bash scripts/email.sh "SESSION CLOCK REFUSED daily-summary $DATE: $REASON"; python3 scripts/run_record.py finish --incident "session clock: ${REASON:0:400}" || bash scripts/email.sh "RUN RECORD FINISH FAILED daily-summary $DATE"; exit 1; }; echo "$REASON"
 (If STEP 0b failed there is no run to finish; the finish call fails and its
 email says so.) Exit 3 = the session is still open or has not opened, exit 4
