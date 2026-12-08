@@ -1,0 +1,100 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "TE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:300@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ uv sync --locked --extra dev → Installed 14 packages in 20ms",
+    "$ env -u DATABASE_URL .venv/bin/python -m pytest -q -m 'not integration' → 1949 passed, 1 skipped, 1 deselected in 225.81s (0:03:45)"
+   ],
+   "note": "The documented offline test command passed from the clean checkout with no credentials. The skipped module requires the optional PostgreSQL driver."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ COVERAGE_FILE=/private/tmp/te-grade.8YDlJ3/withdb.coverage .venv/bin/python -m coverage json --include='risk_engine/*' -o /private/tmp/te-grade.8YDlJ3/engine.json → Wrote JSON report to /private/tmp/te-grade.8YDlJ3/engine.json",
+    "$ jq '.totals | {covered_lines,num_statements,percent_statements_covered}' /private/tmp/te-grade.8YDlJ3/engine.json → \"percent_statements_covered\": 97.97904191616766"
+   ],
+   "note": "The suite covered 1,309 of 1,336 executable risk-engine lines, or 97.98%."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "Paper-account check disabled at risk_engine/engine.py:148@38209e98c871b68d3ff4ba4ac87500264166fd7e. $ python -m pytest -q -x tests/test_risk_engine.py tests → FAILED tests/test_risk_engine.py::test_live_account_is_refused - assert not V...",
+    "Position-count check disabled at risk_engine/engine.py:267@38209e98c871b68d3ff4ba4ac87500264166fd7e. $ python -m pytest -q -x tests/test_risk_engine.py tests → FAILED tests/test_demo.py::test_demo_prints_a_receipt_per_scene_and_exits_zero",
+    "Stop-lowering check disabled at risk_engine/engine.py:563@38209e98c871b68d3ff4ba4ac87500264166fd7e. $ python -m pytest -q -x tests/test_risk_engine.py tests → FAILED tests/test_audit_regressions.py::test_tightening_must_not_lower_actual_resting_stop"
+   ],
+   "note": "I chose one check each for account eligibility, position sizing and protective stops. I replaced each condition with `False` in a disposable checkout, ran the suite to its first failure, and restored the original code before the next mutation."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "621c92a76600bd86b2241cfea6254d847b983dbb — “day) was shifted to 11-26, which SIP cannot price, so daily-summary stopped”. The changed test checks that the Black Friday close reconciles to November 27. tests/test_reconcile_equity.py:256@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "4a66583980ea929ea95b74e1c60c2251b9b9815b — “(#103) the heartbeat saw zero protection-monitor runs every day.” The added test feeds recorded workflow runs to the heartbeat and asserts the exact live-check timestamp. tests/test_heartbeat.py:390@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "6eb8de1f0c96677ca2035ce39a4005126f4e4a7c — “401 restricted_api_key and every alert ended in exit 5 plus a duplicate”. The added test reproduces the send-only key’s status-read response and checks the exit code and delivery classification. tests/test_email_sh.py:142@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "Each incident commit changed or added its regression test. All three tests passed at their fixing commits and failed when I restored the corresponding faulty behavior."
+  },
+  {
+   "id": "TE5",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python scripts/coverage_floor.py /private/tmp/te-grade.8YDlJ3/dbcoverage2.json → risk_engine branch coverage 541/572 = 94.6% (floor 90%) ok\nwhole-codebase line coverage 6161/7168 = 86.0% (floor 70%) ok",
+    "$ .venv/bin/python /private/tmp/te-grade.8YDlJ3/coverage_bound.py /private/tmp/te-grade.8YDlJ3/dbcoverage1.json → Additional lines charged as missed: 1490. Conservative coverage: 6161/8658 = 71.16%"
+   ],
+   "note": "Both floors passed. Line coverage also clears 70% when the omitted audit Python, shell, SQL, Makefile, worker and inline dashboard code are conservatively counted as entirely missed."
+  },
+  {
+   "id": "TE6",
+   "met": true,
+   "evidence": [
+    "scripts/replay.py:476@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/replay.py:493@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_replay.py:97@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_replay.py:103@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_replay.py:199@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ jq -rs '[.[] | select(.counterfactual|not) | select(any(.steps[]; .gate==\"validate_order\" or .gate==\"validate_stop_change\"))] | length' replay/cases/*.json → 23",
+    "$ .venv/bin/python -m pytest -q tests/test_replay.py → 78 passed in 7.33s"
+   ],
+   "note": "I verified 23 recorded proposals with direct engine calls, matching source quotations, outcomes and refusal rules. The replay tests also reject a refusal naming the wrong rule and run the set with sockets and subprocesses disabled."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ pytest -q -rs --cov --cov-report=json:/private/tmp/te-grade.8YDlJ3/dbcoverage1.json --junitxml=/private/tmp/te-grade.8YDlJ3/db1.xml → 1970 passed in 203.26s (0:03:23)",
+    "$ pytest -q -rs --cov --cov-report=json:/private/tmp/te-grade.8YDlJ3/dbcoverage2.json --junitxml=/private/tmp/te-grade.8YDlJ3/db2.xml → 1970 passed in 197.19s (0:03:17)",
+    "$ node --test dispatcher/worker.test.js → # pass 19\n# fail 0\n# cancelled 0\n# skipped 0",
+    "$ .venv/bin/python /private/tmp/te-grade.8YDlJ3/compare_runs.py → Python: 1970 named cases, 1970 passed, identical outcomes: True\nDispatcher: 19 named cases, identical outcomes: True",
+    "tests/test_ledger.py:25@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_ledger.py:31@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_t4_ledger_live_path.py:636@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "Two consecutive full runs produced identical outcomes for every named test, including the ledger tests against an isolated PGlite PostgreSQL instance. All three conditional skip sites specify a reason, and I found no xfails."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "risk_engine/versions.py:177@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:514@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_versions.py:115@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "Instrumented the v2 fixed-stop comparison in a disposable checkout and ran both test partitions. $ sort -n /private/tmp/te-grade.8YDlJ3/v2dist | uniq -c →    1 6.00 6.00\n   1 6.500 6.500\n  41 7.00 7.00\n   1 7.500 7.500\n   1 10.0 10.0"
+   ],
+   "note": "The engine accepts v2 fixed stops from 6.5% through 7.5% below entry. Tests hit both endpoints, but none exercises a one-cent price change immediately inside or outside either endpoint on a $100 entry."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "TE8 — Add explicit verdict and rule assertions at 6.49%, 6.50%, 6.51%, 7.49%, 7.50% and 7.51% stop distances, then verify equivalent three-point coverage for every other numeric engine threshold."
+ ]
+}

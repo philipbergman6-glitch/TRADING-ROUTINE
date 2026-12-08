@@ -10,21 +10,23 @@ The final pass:
 [`scorecard/2026-12-07-final/README.md`](scorecard/2026-12-07-final/README.md).
 The second final pass:
 [`scorecard/2026-12-08-final/README.md`](scorecard/2026-12-08-final/README.md).
+The third final pass:
+[`scorecard/2026-12-08-final3/README.md`](scorecard/2026-12-08-final3/README.md).
 Rubric calibration (dimension RE on the first commit `f45a763`, which had
 to come out C or below) graded **F**:
 [`scorecard/calibration/RE.md`](scorecard/calibration/RE.md).
 
-| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) | Final 2 (`31a76b7`, 2026-12-08) |
-|---|---|---|---|---|
-| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) | [A-](scorecard/2026-12-08-final/RE.md) |
-| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) | [A-](scorecard/2026-12-08-final/AR.md) |
-| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) | [A-](scorecard/2026-12-08-final/TE.md) |
-| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) | [A-](scorecard/2026-12-08-final/CI.md) |
-| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) | [A-](scorecard/2026-12-08-final/OP.md) |
-| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) | [A](scorecard/2026-12-08-final/PL.md) |
-| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) | [A](scorecard/2026-12-08-final/SE.md) |
-| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) | [A-](scorecard/2026-12-08-final/DS.md) |
-| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) | [F](scorecard/2026-12-08-final/HO.md) |
+| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) | Final 2 (`31a76b7`, 2026-12-08) | Final 3 (`38209e9`, 2026-12-08) |
+|---|---|---|---|---|---|
+| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) | [A-](scorecard/2026-12-08-final/RE.md) | [A](scorecard/2026-12-08-final3/RE.md) |
+| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) | [A-](scorecard/2026-12-08-final/AR.md) | [A-](scorecard/2026-12-08-final3/AR.md) |
+| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) | [A-](scorecard/2026-12-08-final/TE.md) | [A-](scorecard/2026-12-08-final3/TE.md) |
+| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) | [A-](scorecard/2026-12-08-final/CI.md) | [A-](scorecard/2026-12-08-final3/CI.md) |
+| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) | [A-](scorecard/2026-12-08-final/OP.md) | [A-](scorecard/2026-12-08-final3/OP.md) |
+| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) | [A](scorecard/2026-12-08-final/PL.md) | [A-](scorecard/2026-12-08-final3/PL.md) |
+| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) | [A](scorecard/2026-12-08-final/SE.md) | [A](scorecard/2026-12-08-final3/SE.md) |
+| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) | [A-](scorecard/2026-12-08-final/DS.md) | [B-](scorecard/2026-12-08-final3/DS.md) |
+| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) | [F](scorecard/2026-12-08-final/HO.md) | [F](scorecard/2026-12-08-final3/HO.md) |
 
 Once published, the baseline column is never edited. Interim re-grades live
 only in their own run folders under `docs/scorecard/`.
@@ -161,3 +163,49 @@ TE, CI, OP, PL and SE meet their targets.
   repeatable") and `:1150` ("The prior two weeks proved deployment fixes the
   level of correlation"). Codex's fix: a dated correction stating the
   14-trade, 86-session sample and calling the pattern an observation.
+
+## Gaps to target (final 3)
+
+One line per dimension still below target, in the same form as above. RE,
+AR, TE, CI, OP and SE meet their targets; RE moved from A- to A.
+
+- **PL (A- → A):** PL8. PL was A in the earlier final passes; PL8 was met
+  in the second final pass.
+  Codex and the tie-break found that the 2026-11-03 daily-summary run
+  (commit `87d2c6e`, "EOD snapshot 2026-11-03") has no run record in
+  `state/events.jsonl`, so no recorded model or rulebook version:
+  `memory/TRADE-LOG.md:4439` logs "Run record unavailable (store fetch timed
+  out; alert emailed)", and `routines/daily-summary.md:37-39` says to
+  continue without a record when `run_record start` fails. Their fix: when a
+  routine continues through a state-store outage, write its model ID and
+  rulebook version into the dated output (the TRADE-LOG entry), and test
+  that this provenance survives the November 3 failure.
+- **DS (B- → A):** DS4, DS8. DS was A- in the second final pass, where DS4
+  was met. DS4 failed for each grader on a
+  different number. Claude could not reconcile the README's 1,970-test and
+  21-Postgres counts, because `scripts/readme_numbers.py --check` exits 2
+  without the ledger extra installed ("1949/1950 tests collected"). Codex
+  found that `ARCHITECTURE.md:120` says a failed outcome write after broker
+  action gives exit 12, while `scripts/coordinator.py` keeps exits 7 and 8
+  on that path. DS8: Codex and the tie-break failed one of ten sampled
+  claims. `ARCHITECTURE.md:167` says "Exit 3 therefore means a verified stop
+  rests and nothing changed", but `scripts/submit_entry.py:207-220` returns
+  exit 3 for a refused entry on a symbol that is not held, where no stop
+  exists, and `tests/test_submit_entry.py:254-256` asserts it. The
+  tie-break's fix: "a verified stop rests, or the symbol is not held, and
+  nothing changed", and the same in ADR 0006 if it repeats the claim.
+- **HO (F → A-):** HO1, HO2. Both are C-bar criteria, so either one unmet
+  makes HO an F. HO7 is now met by both graders. HO1: the tie-break found the GS
+  loss-cut figures (−4.14%, −9.64%, cut at −9.73%) in
+  `docs/STRATEGY-SPEC.md:132-133` and `docs/PROJECT-STATUS.md:277` with no
+  entry date and no source. Codex flagged the XOM "peaked at +7.8%" in
+  `docs/STRATEGY-ASSESSMENT.md:138`, which its cited FIFO table does not
+  support (a dated snapshot in the same hold shows +11.38%). HO2: the
+  tie-break found performance figures with no same-period SPY: the
+  round-trip table in `docs/brain/INDEX.md:48` and the closed-trades table in
+  `docs/research/0006-paper-results-reconciliation.md:87` (the dashboard
+  already computes SPY over each hold), the NVDA+MSFT −$3,509 in
+  `docs/STRATEGY-ASSESSMENT.md:96`, the GS cut, and the empty "SPY, same
+  period" cells for the equity rows in `docs/audits/2026-09-17/REPORT.md:58,60`.
+  Codex flagged WMT's 82-second −0.05% round trip on May 21, which the
+  dashboard compares with SPY's May 20 to May 21 close-to-close +0.20%.

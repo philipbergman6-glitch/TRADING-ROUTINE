@@ -1,0 +1,28 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "SE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "scripts/_env.sh:20-25@38209e98c871b68d3ff4ba4ac87500264166fd7e (reads .env only for vars not already set: `[[ -n \"${!key:-}\" ]] && continue  # process env wins`, then `export`)",
+    "scripts/alpaca.sh:62-64@38209e98c871b68d3ff4ba4ac87500264166fd7e (keys taken from ${ALPACA_API_KEY}/${ALPACA_SECRET_KEY}, refuses with exit 6 if unset)",
+    "scripts/email.sh:47@38209e98c871b68d3ff4ba4ac87500264166fd7e (`for v in RESEND_API_KEY EMAIL_TO EMAIL_FROM; do` env check; used as `Bearer $RESEND_API_KEY` at :75)",
+    "env.template:5-6,21,25@38209e98c871b68d3ff4ba4ac87500264166fd7e (ALPACA_API_KEY=<your_alpaca_api_key_here>, ALPACA_SECRET_KEY=your_alpaca_secret_key_here, PERPLEXITY_API_KEY=<your_perplexity_api_key_here>, RESEND_API_KEY=<enterithere>; drill keys at :12-13 are commented `=...`)",
+    "$ git ls-files .env .env.drill env.template -> env.template",
+    "$ git check-ignore -v .env .env.drill -> .gitignore:1:.env\t.env / .gitignore:2:.env.*\t.env.drill",
+    "$ git grep -nE '(re_[A-Za-z0-9]{20,}|pplx-[A-Za-z0-9]{20,}|PK[A-Z0-9]{18})' 38209e98c871b68d3ff4ba4ac87500264166fd7e -> (no output)",
+    "$ git rev-parse HEAD^{tree} 38209e98c871b68d3ff4ba4ac87500264166fd7e^{tree} -> dc82300d… for both (working tree matches pinned SHA)"
+   ],
+   "note": "Secrets are read from the process environment, with .env only filling unset variables. The committed env.template is the only tracked env file, and .env/.env.drill are git-ignored. The secret variables in the template hold only obvious placeholders like your_*_here and enterithere, with no credential values, so I read 'no values' as met. The non-empty placeholders are a literal-reading nit, not a leaked secret."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "SE2 (nit): leave the secret variables in env.template empty (e.g. `ALPACA_API_KEY=`) instead of using placeholder strings, which would satisfy a strict reading of 'no values'"
+ ]
+}

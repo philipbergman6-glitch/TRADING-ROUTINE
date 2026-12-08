@@ -1,0 +1,120 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "AR",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": true,
+   "evidence": [
+    "routines/README.md:23@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/market-open.md:261@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_order.py:346@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/perplexity.sh:27@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ PATH=\"$PWD/.venv/bin:$PATH\" .venv/bin/python -m pytest -q tests/test_perplexity_prompt.py tests/test_grading_prompts.py → 16 passed in 15.53s"
+   ],
+   "note": "The prompt inventory identifies the cloud routines, local commands, research prompt and grader templates. The market-open routine calls a Python validator, and the prompt tests verify that the scripts read their instructions from separate files."
+  },
+  {
+   "id": "AR2",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:24@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ python3 - <<'PY'\nimport ast, graphlib, pathlib\ng={}\nfor p in [*pathlib.Path('risk_engine').glob('*.py'), *pathlib.Path('ledger').glob('*.py')]:\n    pkg=p.parent.name\n    g[(pkg+'.'+p.stem).removesuffix('.__init__')]={d for n in ast.walk(ast.parse(p.read_text())) if isinstance(n,(ast.Import,ast.ImportFrom)) for d in ([a.name for a in n.names] if isinstance(n,ast.Import) else [pkg+'.'+(n.module or a.name) if n.level else n.module for a in n.names])}\nprint(len(tuple(graphlib.TopologicalSorter({m:g[m]&g.keys() for m in g}).static_order())), 'core modules sorted without a cycle')\nPY\n→ 14 core modules sorted without a cycle"
+   ],
+   "note": "The import graph covers every Python module in the two packaged components, including imports inside functions and type-checking blocks. The ledger depends on the engine in one direction."
+  },
+  {
+   "id": "AR3",
+   "met": true,
+   "evidence": [
+    "ARCHITECTURE.md:29@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ PATH=\"$PWD/.venv/bin:$PATH\" .venv/bin/python -m pytest -q tests/test_doc_paths.py -k ARCHITECTURE → 4 passed, 79 deselected in 0.03s",
+    "scripts/validate_order.py:346@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:388@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:78@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:130@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:259@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/record_broker_response.py:109@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ .venv/bin/python -m pytest -q tests/test_broker_boundary.py → 11 passed in 11.15s"
+   ],
+   "note": "The diagram traces the proposal through engine preflight, exact-payload validation, account pinning, paper submission and optional ledger recording. The offline broker-boundary tests confirm that an approved body reaches the simulated transport unchanged and an oversized order never reaches it."
+  },
+  {
+   "id": "AR4",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:122@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:543@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/monitor.py:94@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/reconciliation.py:15@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/weekly.py:29@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_order.py:327@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "Order and stop decisions compute from the supplied proposal, portfolio, prices and strategy parameters. Time-sensitive functions take an explicit clock value, and the CLI reads the clock and gathers portfolio state before calling the engine."
+  },
+  {
+   "id": "AR5",
+   "met": true,
+   "evidence": [
+    "$ git ls-files 'docs/adr/[0-9]*.md' | cut -c10-13 | sort | uniq -c →    1 0001\n   1 0002\n   1 0003\n   1 0004\n   1 0005\n   1 0006\n   1 0007\n   1 0008\n   1 0009\n   1 0010\n   1 0011\n   1 0012\n   1 0013\n   1 0014\n   1 0015\n   1 0016\n   1 0017",
+    "$ for heading in Context Decision Consequences; do rg -l \"^## $heading\\b\" docs/adr | awk -v h=\"$heading\" 'END{print h, NR}'; done → Context 17\nDecision 17\nConsequences 17",
+    "docs/adr/0009-protection-monitor-is-dispatched-by-a-cloudflare-cron-worker.md:17@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "dispatcher/worker.js:73@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/adr/0017-the-engine-refuses-input-that-contradicts-itself.md:21@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/models.py:211@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "All 17 ADRs have unique numbers and populated context, decision and consequences sections. Implemented decisions include dispatching the protection monitor from a cron worker and rejecting position values inconsistent with quantity and price."
+  },
+  {
+   "id": "AR6",
+   "met": true,
+   "evidence": [
+    "README.md:274@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_order.py:346@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_order.py:376@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "ledger/live_path.py:63@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "dispatcher/wrangler.toml:18@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ node --test dispatcher/worker.test.js → ok 1 - dispatches a live (dry_run=false) protection-monitor run on main",
+    ".github/workflows/protection-monitor.yml:96@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/heartbeat.yml:77@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/dashboard.yml:50@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/grading/run_pass.sh:23@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/demo.py:164@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The validator reaches both packaged Python components, including Postgres when configured. The worker cron, workflow definitions, grading harness and demo each lead to executable entry points for their respective subsystems."
+  },
+  {
+   "id": "AR7",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:6@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "pyproject.toml:9@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "ledger/store.py:21@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "ledger/store.py:37@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "dispatcher/package.json:1@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "dispatcher/worker.js:36@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The base Python installation has zero runtime dependencies. The optional ledger imports and uses its sole runtime dependency, psycopg, and the dispatcher uses platform fetch with no package dependencies or orchestration framework."
+  },
+  {
+   "id": "AR8",
+   "met": false,
+   "evidence": [
+    "pyproject.toml:38@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/tests.yml:46@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_replay.py:206@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "In a temporary copy of the graded tree with `import socket as socket` added to risk_engine/engine.py: `$ ruff check risk_engine` → All checks passed!",
+    "Same copy: `$ mypy risk_engine` → Success: no issues found in 11 source files",
+    "Same copy: `$ python -m pytest -q tests/test_risk_engine*.py tests/test_replay.py` → 552 passed in 1.59s"
+   ],
+   "note": "The replay test blocks network operations during replay. A network-module import added to the engine passed lint, type checking and all 552 selected tests, and inspection found no separate rule enforcing the import boundary."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "AR8 — Add a CI-run import check covering every risk_engine module and verify that introducing a broker, network or storage import makes it fail."
+ ]
+}

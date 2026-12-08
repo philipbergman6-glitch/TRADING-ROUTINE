@@ -1,0 +1,101 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "CI",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "CI1",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:7-11@38209e98c871b68d3ff4ba4ac87500264166fd7e (on: push: branches: [main]; pull_request:; workflow_dispatch:)",
+    ".github/workflows/tests.yml:94@38209e98c871b68d3ff4ba4ac87500264166fd7e (pytest -v -m \"$MARKERS\" --cov ...)",
+    ".github/workflows/tests.yml:133@38209e98c871b68d3ff4ba4ac87500264166fd7e (pytest -v -m integration)"
+   ],
+   "note": "The tests workflow runs on every pull request and on every push to main. Its jobs run pytest, both the non-integration suite and the integration suite against real Postgres."
+  },
+  {
+   "id": "CI2",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --commit 38209e98c871b68d3ff4ba4ac87500264166fd7e -> completed\tsuccess\tMerge pull request #311 ...\ttests\tmain\tpush\t48044335951",
+    "$ gh run view 48044335951 --json headSha,conclusion -> {\"conclusion\":\"success\",\"event\":\"push\",\"headBranch\":\"main\",\"headSha\":\"38209e98c871b68d3ff4ba4ac87500264166fd7e\"}",
+    "$ gh run view 48044335951 -> ✓ typecheck, ✓ ledger, ✓ golden-replay, ✓ risk-engine, ✓ lint"
+   ],
+   "note": "The test workflow ran on the graded SHA itself and passed, with all five jobs green."
+  },
+  {
+   "id": "CI3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:30-33@38209e98c871b68d3ff4ba4ac87500264166fd7e (ruff check; ruff format --check)",
+    "$ gh run view --job=147401463612 --log | grep 'already formatted' -> lint\truff format --check\t... 111 files already formatted",
+    "$ .venv/bin/ruff check . -> All checks passed!",
+    "$ .venv/bin/ruff format --check . -> 111 files already formatted"
+   ],
+   "note": "CI runs the ruff linter and the ruff format check. Both passed in the run on the graded SHA and both pass locally."
+  },
+  {
+   "id": "CI4",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:45-46@38209e98c871b68d3ff4ba4ac87500264166fd7e (mypy)",
+    "pyproject.toml:45-48@38209e98c871b68d3ff4ba4ac87500264166fd7e (files = [\"risk_engine\"], strict = true)",
+    "$ gh run view --job=147401463031 --log -> typecheck\tmypy\t... Success: no issues found in 11 source files",
+    "$ .venv/bin/mypy -> Success: no issues found in 11 source files"
+   ],
+   "note": "CI runs mypy --strict over risk_engine/. It passed in CI and passes locally."
+  },
+  {
+   "id": "CI5",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --branch main --limit 30 -> 30 rows, all 'completed\tsuccess' (from 48044335951 on 2026-12-08T10:53:45Z back to 47639261921 on 2026-12-06T10:35:28Z)"
+   ],
+   "note": "All of the last 30 test-workflow runs on main passed (30 of 30, 100%). They span only about two days."
+  },
+  {
+   "id": "CI6",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:95-96@38209e98c871b68d3ff4ba4ac87500264166fd7e (python scripts/coverage_floor.py coverage.json)",
+    "scripts/coverage_floor.py:28-29,89@38209e98c871b68d3ff4ba4ac87500264166fd7e (ENGINE_BRANCH_FLOOR = 90.0; TOTAL_LINE_FLOOR = 70.0; return 1 if missed else 0)",
+    "$ gh run view --job=147401463581 --log -> risk_engine branch coverage 541/572 = 94.6% (floor 90%) ok / whole-codebase line coverage 6051/7168 = 84.4% (floor 70%) ok",
+    ".github/workflows/tests.yml:48-64@38209e98c871b68d3ff4ba4ac87500264166fd7e (golden-replay job: pytest -v tests/test_replay.py; make demo)",
+    "$ gh run view --job=147401463526 --log -> ============================== 78 passed in 1.32s ==============================",
+    "$ ls replay/cases | wc -l -> 27"
+   ],
+   "note": "CI enforces two coverage floors through a script that exits non-zero when one is missed. It also runs the offline golden replay (27 case files) as its own job, which passed."
+  },
+  {
+   "id": "CI7",
+   "met": true,
+   "evidence": [
+    "$ git ls-files | grep lock -> uv.lock",
+    ".github/workflows/tests.yml:26,43,59,80,131@38209e98c871b68d3ff4ba4ac87500264166fd7e (uv sync --locked ...)",
+    ".python-version:1@38209e98c871b68d3ff4ba4ac87500264166fd7e (3.12.13)",
+    "$ gh run view --job=147401463581 --log | grep CPython -> Downloading cpython-3.12.13-linux-x86_64-gnu ... Using CPython 3.12.13",
+    "$ uv sync --locked --extra dev -> succeeded (lock is current)"
+   ],
+   "note": "uv.lock is committed and every CI job installs from it with --locked. Python is pinned to 3.12.13 in .python-version, and the CI logs show that exact interpreter."
+  },
+  {
+   "id": "CI8",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -E '(__pycache__|\\.pyc$|\\.egg-info|\\.coverage|coverage\\.json|htmlcov|\\.pytest_cache|\\.mypy_cache|\\.ruff_cache|node_modules|dist/|build/|\\.DS_Store|\\.venv)' -> (no output)",
+    "$ git ls-files -z | xargs -0 stat -f '%z %N' | awk '$1>512000' -> 993530 memory/RESEARCH-LOG.md / 791698 docs/brain/index.json / 726277 memory/TRADE-LOG.md",
+    "$ grep -rnIi -E 'rotation policy|archive policy|large files|500 ?KB|tracked file' (excluding memory/, index.json) -> only docs/RUBRIC.md:100",
+    "$ grep -rnI -E 'RESEARCH-LOG\\.md|TRADE-LOG\\.md|brain/index\\.json' README.md ARCHITECTURE.md docs AGENTS.md CONTEXT.md scripts | grep -iE 'rotat|archiv|size|KB|grow|large|500' -> no policy hits"
+   ],
+   "note": "No build or cache artifacts are tracked. Three tracked files are over 500 KB, and I found no stated rotation or archive policy for any of them. memory/RESEARCH-LOG.md is about 1 MB and still growing."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "CI8: memory/RESEARCH-LOG.md (993 KB), docs/brain/index.json (792 KB) and memory/TRADE-LOG.md (726 KB) are tracked with no documented rotation or archive policy. Fix: document a policy for each (for example, yearly archive to memory/archive/ with a size cap), or rotate them under 500 KB. Doing this would raise the grade to A.",
+  "CI5: met, but the 30-run window covers only about two days (2026-12-06 to 2026-12-08). A longer green history would make it more robust.",
+  "CI1/CI3: met, but actions/checkout@v4 and setup-node@v4 are flagged for Node.js 20 deprecation in run annotations. Pinning updated action versions avoids future breakage."
+ ]
+}

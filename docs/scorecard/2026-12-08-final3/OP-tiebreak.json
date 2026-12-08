@@ -1,0 +1,29 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "OP",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "$ git log -1 --format=%T 38209e98c871b68d3ff4ba4ac87500264166fd7e ; git log -1 --format=%T HEAD -> dc82300dca48c5bd91fe70b3b4b51ac7b8743881 (both). The clone's HEAD dda5334 has the same tree as the graded SHA",
+    "state/events.jsonl:1@38209e98c871b68d3ff4ba4ac87500264166fd7e ({\"kind\":\"run\",\"op\":\"start\",\"run\":\"daily-summary-20261012T201439Z-fe1f5e\",\"routine\":\"daily-summary\",\"trigger\":\"cloud\",\"code_sha\":\"968c7f6...\",...})",
+    "state/events.jsonl:2@38209e98c871b68d3ff4ba4ac87500264166fd7e ({\"op\":\"finish\",\"run\":\"daily-summary-20261012T201439Z-fe1f5e\",\"outcome\":\"incident\",...})",
+    "routines/market-open.md:105@38209e98c871b68d3ff4ba4ac87500264166fd7e (run_record.py start --routine market-open --trigger cloud) and :393 (run_record.py finish). The other cloud routines have the same start/finish pair: pre-market.md:34/138, midday.md:104/355, daily-summary.md:32/139, weekly-review.md:31/160",
+    "routines/market-open.md:119@38209e98c871b68d3ff4ba4ac87500264166fd7e (early-exit paths call run_record.py finish --incident)",
+    ".github/workflows/protection-monitor.yml:86@38209e98c871b68d3ff4ba4ac87500264166fd7e (run_record.py start) and :107 (run_record.py finish, if: always() && steps.run_start.outcome == 'success')",
+    "$ python3 -c \"...fold(replay(Path('state/events.jsonl').read_text()))...\" -> 226 runs; 225 finished ['market-open-20261112T133336Z-668c3c']",
+    "$ python3 per-day fold of run starts -> first 2026-10-12, last 2026-12-08, 45 days; Counter({'run': 451, 'lease': 74, 'intent': 70})",
+    "tests/test_rerun_routine.py:126@38209e98c871b68d3ff4ba4ac87500264166fd7e (test_a_run_that_started_and_never_finished_is_refused_and_named: a start without a finish is detected as unfinished_run)",
+    "docs/RUNBOOK.md:265@38209e98c871b68d3ff4ba4ac87500264166fd7e (names market-open-20261112T133336Z-668c3c as having no finish line)",
+    "$ uv run --offline pytest -q tests/test_run_record.py tests/test_rerun_routine.py -> 128 passed in 39.90s"
+   ],
+   "note": "Every scheduled routine (the five cloud routines and the protection-monitor cron) writes a start and a finish to the committed event store, and the finish is written on failure paths too. Folding the store gives 226 runs and 225 finished. The one run with no finish is still a machine-checkable record: a start with no finish is detected by code that a test covers, and RUNBOOK.md names the run. The heartbeat watchdog writes no run record of its own; it was not counted as a scheduled run of the system."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": []
+}

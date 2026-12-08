@@ -1,0 +1,109 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "HO",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:138@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/STRATEGY-ASSESSMENT.md:16@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/research/0006-paper-results-reconciliation.md:94@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ sed -n '583p' memory/TRADE-LOG.md -> | XOM | 140 | $145.94 | $162.55 | +1.28% | +$2,325.64 (+11.38%) | $146.99 |"
+   ],
+   "note": "The strategy assessment says XOM peaked at +7.8%. Its cited FIFO table establishes the May 7–27 holding period and the +0.47% exit return, but contains no peak observation, and a dated snapshot during that holding period already shows +11.38%."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "data/broker/activities.json:444@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "data/broker/activities.json:514@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/build_dashboard_data.py:505@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/dashboard/data.js:270@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/build_brain_index.py:574@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/brain/INDEX.md:70@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "WMT’s −0.05% round trip lasted about 82 seconds on May 21. The dashboard compares it with SPY’s +0.20% from the May 20 close to the May 21 close, and the Fund Brain publishes the same trade return without a benchmark."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "data/broker/portfolio-history.json:260@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/performance.py:168@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/performance.py:305@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> Bot (broker equity)  +3.28%                     $100,000.00 → $103,282.35",
+    "$ python3 scripts/performance.py -> Bot (broker equity)  +1.08%                     $100,000.00 → $101,078.12",
+    "$ git rev-parse HEAD 'HEAD^{tree}' '38209e98c871b68d3ff4ba4ac87500264166fd7e^{tree}' -> dda533494a504317523dcd4e685c547b49b1f68f\ndc82300dca48c5bd91fe70b3b4b51ac7b8743881\ndc82300dca48c5bd91fe70b3b4b51ac7b8743881"
+   ],
+   "note": "Both README returns reproduce offline from the committed paper-account equity series using the April 27 closing balance of $100,000. The prepared clone had a different HEAD commit ID, and Git verified that its file tree was identical to the requested SHA’s tree."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:202@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/performance.py:219@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/performance.py:298@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ python3 scripts/performance.py -> Max drawdown         −13.66%                    2026-06-01 $114,645.67 → 2026-11-20 $98,990.00",
+    "$ python3 scripts/performance.py -> Worst round trip     GEV −$1,905.75 (−9.76%)    2026-10-19 → 2026-10-22"
+   ],
+   "note": "The README places maximum drawdown and worst closed trade in the same table as the gains for both reporting windows. The full-period drawdown and GEV loss reproduce from the records."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "scripts/performance.py:239@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/performance.py:296@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:206@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> Average exposure     61.8%                      (equity − cash) ÷ equity at each close",
+    "$ python3 scripts/performance.py -> Average exposure     66.9%                      (equity − cash) ÷ equity at each close"
+   ],
+   "note": "The script rebuilds cash from fills and cash flows, calculates the invested share at each session close, and averages those shares. Both published exposure figures reproduce."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:251@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/research/0006-paper-results-reconciliation.md:270@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/STRATEGY-ASSESSMENT.md:59@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ sed -n '263,274p' docs/research/0006-paper-results-reconciliation.md | python3 -> exposure-matched SPY +5.77%, 100 sessions"
+   ],
+   "note": "The retrospective exposure-matched SPY result discloses one configuration. Its calculation applies the prior close’s invested share to each subsequent SPY return and reproduces +5.77% over 100 sessions."
+  },
+  {
+   "id": "HO7",
+   "met": true,
+   "evidence": [
+    "scripts/readme_numbers.py:251@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:207@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "memory/WEEKLY-REVIEW.md:1672@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ python3 scripts/performance.py --through 2026-10-09 | tail -2 -> Closed round trips   16                         test symbols excluded: F\nSessions             115                        NYSE sessions after the 2026-04-27 close",
+    "$ python3 scripts/performance.py -> Closed round trips   24                         test symbols excluded: F\nSessions             154                        NYSE sessions after the 2026-04-27 close"
+   ],
+   "note": "The headline reports 24 closed round trips in 154 sessions and explicitly declines to infer an edge. The October 9 review’s claim that portfolio composition explained outperformance was withdrawn, and its corrected sample of 16 trades in 115 sessions reproduces."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "scripts/readme_numbers.py:229@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/readme_numbers.py:331@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ python3 -m pytest -q tests/test_readme_numbers.py::test_readme_returns_block_is_the_scripts_output_from_the_committed_records -> 1 passed in 0.11s",
+    "$ python3 scripts/build_dashboard_data.py --check -> OK: data.js reproduces committed values"
+   ],
+   "note": "The committed generator calculates both README columns from broker records. The generated returns block matched the README exactly, and the dashboard regeneration check also passed."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "HO1: Give the XOM peak a dated price observation and entry basis that reproduce the percentage, or remove the peak figure.",
+  "HO2: Use SPY prices aligned to the entry and exit times for fill-to-fill returns, and include the comparison wherever those returns are published. If only daily SPY closes are available, compare returns calculated over identical closes."
+ ]
+}
