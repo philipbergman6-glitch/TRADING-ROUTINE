@@ -7,6 +7,8 @@ Subcommands:
   prompt TEMPLATE KEY=VALUE...  a prompts/ template with every {{KEY}} filled
   render RUN_DIR RUBRIC DEST DIM...  publish raw JSON + DIM.md under DEST
   escape FILE...            wrap literal values after key=/token: so the secret scan passes
+  redact-grades             stdin commit message -> stdout, letter grades replaced
+  graded-commits            stdin `git log --format=%H%x1f%B%x1e` -> SHAs whose message states a grade
 
 A criterion is met only if both graders mark it met with evidence, or the
 tie-break does. A verdict of "met" with no evidence counts as unmet (section 1).
@@ -241,6 +243,40 @@ ESCAPE = re.compile(
 )
 
 
+# Letter grades as commit messages state them: a dimension ID and its letter
+# ("CI A-"), runs of those ("RE A-, AR B-, ..."), or "graded F". Criterion IDs
+# ("RE6"), tickers and prose don't match. make_clone.sh redacts these from the
+# grader's clone (rubric section 4: no grader sees earlier grades).
+DIMENSIONS = ("RE", "AR", "TE", "CI", "OP", "PL", "SE", "DS", "HO")
+_LETTER = r"[ABCDF][+-]?(?![\w+-])"
+_DIM_GRADE = rf"\b(?:{'|'.join(DIMENSIONS)})[ \t]+{_LETTER}"
+GRADE_TEXT = re.compile(rf"{_DIM_GRADE}(?:\s*,\s*(?:and\s+)?{_DIM_GRADE})*|\bgraded\s+{_LETTER}")
+GRADES_REDACTED = "[grades redacted]"
+
+
+def redact_grades(message):
+    return GRADE_TEXT.sub(GRADES_REDACTED, message)
+
+
+def graded_commits(log):
+    """SHAs of the records in `git log --format=%H%x1f%B%x1e` output whose message states a grade."""
+    out = []
+    for record in log.split("\x1e"):
+        record = record.lstrip("\n")
+        if not record:
+            continue
+        sha, sep, message = record.partition("\x1f")
+        if not sep or not re.fullmatch(r"[0-9a-f]{40,64}", sha):
+            raise SystemExit(f"graded-commits: malformed log record {record[:60]!r}")
+        if GRADE_TEXT.search(message):
+            out.append(sha)
+    return out
+
+
+def _stdin_text():
+    return sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
+
+
 def escape(paths):
     """Quoted placeholders (KEY=your_key_here) trip the pre-commit secret scan; wrap them as KEY=<...>."""
     for p in paths:
@@ -267,6 +303,11 @@ def main(argv):
         render(args[0], args[1], args[2], args[3:])
     elif cmd == "escape":
         escape(args)
+    elif cmd == "redact-grades":
+        sys.stdout.buffer.write(redact_grades(_stdin_text()).encode("utf-8", "surrogateescape"))
+    elif cmd == "graded-commits":
+        for sha in graded_commits(_stdin_text()):
+            print(sha)
     else:
         raise SystemExit(__doc__)
 
