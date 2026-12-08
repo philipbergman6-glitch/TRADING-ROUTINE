@@ -39,8 +39,8 @@ whole rule is Advisory.
 ## Consequences
 
 - Rule 5 stays structurally late in v1: a scheduled check cannot fire at
-  exactly −7%. GS gapped through it between the 2026-11-19 and 2026-11-20
-  middays and was cut at −9.73% (fills 2026-11-19 14:36 UTC → 2026-11-20
+  exactly −7%. (Restated 2026-12-08, #313, with fills and SPY.) GS gapped
+  through it between the 2026-11-19 and 2026-11-20 middays and was cut at −9.73% (fills 2026-11-19 14:36 UTC → 2026-11-20
   17:05 UTC, SPY −5.06% over the same fills, `scripts/performance.py --trips`;
   the midday readings are in `docs/STRATEGY-SPEC.md` §2.3). The misses since the engine arrived
   were timing, not the model ignoring the rule. The fix is v2 rule 5's resting −7% stop, a strategy

@@ -399,6 +399,28 @@ def test_a_same_day_round_trip_is_measured_against_spy_over_the_same_minutes():
     )
 
 
+def test_two_trips_in_one_symbol_exiting_the_same_session_join_by_pnl(monkeypatch):
+    """A same-day re-entry gives two trips one (symbol, exit session); the
+    P&L tells them apart, and only identical-to-the-cent twins are refused."""
+    from datetime import datetime, timezone
+
+    def trip(pnl, minute):
+        at = datetime(2026, 5, 21, 14, minute, tzinfo=timezone.utc)
+        return performance.SpyTrip(
+            "WMT", at, at, Decimal("1"), Decimal("1"), Decimal("1"), Decimal(pnl),
+            Decimal("0"), ("a",), ("b",), Decimal("100"), Decimal("101"),
+        )  # fmt: skip
+
+    one, two = trip("-11.43", 0), trip("5.00", 30)
+    monkeypatch.setattr(performance, "closed_with_spy", lambda records, through: [one, two])
+    by_exit = b.trips_vs_spy(RECORDS, THROUGH)
+    row = {"symbol": "WMT", "exited": "2026-05-21T14:30:00+00:00", "pnl": "5.00"}
+    assert b.trade_vs_spy(by_exit, THROUGH, row)["spy"] == Decimal("1.00")
+    monkeypatch.setattr(performance, "closed_with_spy", lambda records, through: [one, one])
+    with pytest.raises(b.ParseError, match="cannot tell them apart"):
+        b.trips_vs_spy(RECORDS, THROUGH)
+
+
 def test_a_blotter_trip_the_broker_fills_do_not_hold_is_refused():
     blotter = _blotter()
     blotter["round_trips"][0]["pnl"] = "-1575.00"  # not the broker fills' -1575.36

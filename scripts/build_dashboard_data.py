@@ -495,17 +495,22 @@ def session_on(ts):
 
 
 def trips_vs_spy(records, through):
-    """{(symbol, exit session): performance.SpyTrip} for every round trip the
-    broker fills close through `through`, each beside SPY over the same fills."""
+    """{(symbol, exit session, P&L): performance.SpyTrip} for every round trip
+    the broker fills close through `through`, each beside SPY over the same
+    fills. The P&L is in the key so two trips in one symbol that exit the same
+    session (a same-day re-entry) still join; two identical to the cent cannot."""
     try:
         trips = performance.closed_with_spy(records, through)
     except performance.RecordError as exc:
         fail(f"broker records (data/broker/): {exc}")
     out = {}
     for t in trips:
-        key = (t.symbol, performance.session_of(t.exited))
+        key = (t.symbol, performance.session_of(t.exited), t.pnl)
         if key in out:
-            fail(f"two {t.symbol} round trips exit on {key[1]}; the blotter join needs one")
+            fail(
+                f"two {t.symbol} round trips exit on {key[1]} for {t.pnl}; "
+                "the blotter join cannot tell them apart"
+            )
         out[key] = t
     return out
 
@@ -513,18 +518,21 @@ def trips_vs_spy(records, through):
 def trade_vs_spy(by_exit, through, r):
     """A BLOTTER.json round trip's SPY over the same fills (performance.with_spy):
     SPY's 1-minute VWAP at its entry fills to that at its exit fills, so the
-    82-second WMT trip gets 82 seconds of SPY. None when it exited past the
+    82-second WMT trip gets SPY over its two fill minutes. None when it exited past the
     broker records (`through`): its P&L then waits for the next fetch (HO2)."""
     exited_on = session_on(r["exited"])
     if exited_on > through:
         return None
-    t = by_exit.get((r["symbol"], exited_on))
-    if t is None or t.pnl != Decimal(r["pnl"]):
+    t = by_exit.get((r["symbol"], exited_on, Decimal(r["pnl"])))
+    if t is None:
         fail(
             f"BLOTTER.json round trip {r['symbol']} exited {exited_on} for {r['pnl']} is not a "
             "round trip of the broker fills in data/broker/: refresh the blotter or the records"
         )
-    return {"spy": _q(t.spy_return * 100, "0.01"), "hold": performance.fill_window(t)}
+    spy = _q(t.spy_return * 100, "0.01")
+    # WMT's −0.003% rounds to −0.00; print it as 0.00 everywhere, not −0.00 here
+    # and +0.00 there.
+    return {"spy": abs(spy) if spy == 0 else spy, "hold": performance.fill_window(t)}
 
 
 def build_trades(blotter, book, log_asof, records, through):

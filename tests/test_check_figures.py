@@ -100,6 +100,56 @@ def test_non_figures_are_not_flagged(text):
     assert verdicts(text) == []
 
 
+@pytest.mark.parametrize(
+    ("text", "figure"),
+    [
+        ("GS took a 9.7% loss.\n", "9.7%"),
+        ("NVDA and MSFT were a $3,509 loss.\n", "$3,509"),
+        ("AMD fell 10% after the cut.\n", "10%"),
+        ("Re-entries cost 1.3% per round trip.\n", "1.3%"),
+        ("The bot made $9,820.\n", "$9,820"),
+        ("The book rose another\n27.9% that month.\n", "27.9%"),
+        ("The gap was 3.76 pp.\n", "3.76 pp"),
+        ("## GS fell 9.73%\n\nIt was cut.\n", "9.73%"),
+    ],
+)
+def test_other_phrasings_of_a_result_are_figures(text, figure):
+    found = verdicts(text)
+    assert found and figure in found[0][0] and found[0][1], found
+
+
+def test_points_gap_naming_spy_is_measured_against_it():
+    text = "The bot trailed SPY by 3.76 pp, 2026-04-27 → 2026-09-18 (scripts/performance.py).\n"
+    assert verdicts(text) == [("3.76 pp", ())]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Pause new entries at $1,000 net loss.\n",
+        "Cost: $0 (Workers Free).\n",
+    ],
+)
+def test_thresholds_and_prices_are_not_results(text):
+    assert verdicts(text) == []
+
+
+def test_a_spy_cell_holding_a_date_is_not_spy():
+    text = (
+        TABLE_CAPTION + "| Metric | Period | Result | SPY |\n|---|---|---|---|\n"
+        "| Change | Apr 27 to Sep 16 | +2.83% | SPY's Apr 27 close |\n"
+    )
+    assert verdicts(text) == [("+2.83%", ("SPY",))]
+
+
+def test_a_paragraph_under_a_table_reads_its_header_window_and_next_source():
+    text = (
+        "| | 2026-04-27 → 2026-09-18 | SPY |\n|---|---|---|\n| Bot | +3.28% | +7.04% |\n\n"
+        "The bot trailed SPY by 3.76 pp.\n\n<sub>From data/broker/ by scripts/performance.py.</sub>\n"
+    )
+    assert ("3.76 pp", ()) in verdicts(text)
+
+
 def test_perf_word_figure_is_detected():
     assert verdicts("The book returned 4.09% last month.\n") == [
         ("4.09%", ("window", "source", "SPY"))
@@ -108,6 +158,11 @@ def test_perf_word_figure_is_detected():
 
 def test_fenced_code_is_skipped():
     assert verdicts("```\nGS −9.73% −$946.66\n```\n") == []
+
+
+def test_an_unclosed_fence_is_refused_not_skipped():
+    with pytest.raises(cf.ScanError, match="line 2: code fence never closed"):
+        cf.scan_text("x.md", "Intro.\n```\nGS fell −9.73%.\n")
 
 
 # --- tables -----------------------------------------------------------------
@@ -182,3 +237,7 @@ def test_cli_exit_codes(tmp_path, capsys, monkeypatch):
     assert cf.main([str(bad)]) == cf.EXIT_FINDINGS
     assert "bad.md:1: −9.73% — missing window, source, SPY" in capsys.readouterr().out
     assert cf.main([str(tmp_path / "absent.md")]) == cf.EXIT_USAGE
+    unclosed = tmp_path / "unclosed.md"
+    unclosed.write_text("```\nGS fell −9.73%.\n", encoding="utf-8")
+    assert cf.main([str(unclosed)]) == cf.EXIT_USAGE
+    assert "unclosed.md: line 1: code fence never closed" in capsys.readouterr().err

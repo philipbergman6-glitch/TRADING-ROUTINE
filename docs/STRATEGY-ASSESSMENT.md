@@ -110,7 +110,9 @@ operations):
   closes, see Figures), versus SPY +2.25% (`scripts/performance.py`). This is the
   single largest cause of the lag.
 - Re-entering names higher after a stop (AMD, PLTR, NVDA, XOM) cost 1.3% to
-  3.5% per round trip in re-entry price alone.
+  3.5% per round trip in re-entry price alone (exit fills to re-entry fills,
+  2026-05-06 → 05-07 to 2026-05-27 → 06-10; SPY moved −2.20% to +1.22% over
+  the same gaps; research 0006, from `data/broker/spy-fill-minutes.json`).
 - Entering NVDA and MSFT on Jun 3 into a falling tape; within six sessions
   NVDA was stopped and MSFT cut, for −$3,509 combined (fills 2026-06-03 →
   2026-06-09: NVDA −$1,823.96, −9.23% against SPY −4.58% over the same fills;
@@ -153,7 +155,7 @@ each is a mode in which real capital would sit unprotected or double-ordered.
 | # | Current rule | Evidence | Recommendation |
 |---|---|---|---|
 | 1 | No options | — | **Keep** |
-| 2 | 75–85% deployed | Exposure gap 1.3 pp (SPY less exposure-matched SPY, Apr 27–Sep 18, 1 configuration); band was met only by buying ETFs | **Modify**: keep the band as a target, but define what fills it when there is no signal (see rule 12) |
+| 2 | 75–85% deployed | Exposure gap 1.3 pp (SPY less exposure-matched SPY, Apr 27–Sep 18, 1 configuration; research 0006 Restated); band was met only by buying ETFs | **Modify**: keep the band as a target, but define what fills it when there is no signal (see rule 12) |
 | 3 | 5–6 positions, max 20% each | Never violated; concentration in 4×20% correlated ETFs was within the rule and still the main loss | **Keep**, add a correlation limit: at most two positions in the same sector, and sector ETFs count as their sector |
 | 4 | 10% GTC protective stop at all times, OTO entry | Every position covered; worst round trip NVDA −$1,823.96 (−9.23%, fills 2026-06-03 → 2026-06-09, against SPY −4.58% over the same fills; worst of the 15 closed Apr 27–Sep 18; `scripts/performance.py --trips`); stops absorbed the June and September stress without intervention | **Keep** as written |
 | 5 | Cut losers at −7% manually | Fired late (MSFT −8.05%, fills 2026-06-03 → 2026-06-09, SPY −3.87% over the same fills) or was preempted by the trail (XLI −7.46%, 2026-06-29 → 2026-09-14, SPY +2.94%; `scripts/performance.py --trips`); redundant with the 10% trail on a drift | **Modify**: replace the manual check with a resting stop. v2 candidate: initial fixed stop at −7% converting to a 10% trail once the position is +5%. Score against v1 |

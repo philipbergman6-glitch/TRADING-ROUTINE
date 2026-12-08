@@ -20,22 +20,29 @@ peak, a drawdown or a beat/trail against a benchmark. Detected as:
   ("worth −$18,000", "market value of −$18,000"),
 - a signed percent with decimals (−9.73%, +0.47%); whole signed percents
   (−7%, +15%) are rule thresholds, not results,
-- a percent or dollar amount within a few words after a performance word
-  (P&L, return, drawdown, peak, gain, loss, profit, rose, fell, beat, trail…),
+- a decimal percent, points gap or dollar amount within a few words after a
+  performance word (P&L, return, drawdown, peak, gain, loss, profit, rose,
+  fell, beat, trail, made, earned…) or just before a performance noun ("a
+  9.7% loss", "a $3,509 loss"; "at $1,000 net loss" is a threshold),
+- a whole percent after a past-tense move ("fell 10%"), a decimal percent
+  after "cost", a decimal gap in points ("3.76 pp"),
 - a signed, dollar or decimal number in a table column headed P&L, Return,
   Gain, Drawdown, Peak, Result or Profit ("97" or "422" there is a count or a
   status code).
 
-Each figure is judged in its unit (a paragraph, one list item, or one table
-row) and the unit's caption (the paragraph just before the list or table, and
-for a table the paragraph just after it). It passes when:
+Each figure is judged in its unit (a paragraph, one list item, one table row
+or a heading) and the unit's caption (the paragraph just before a list or
+table, and for a table the paragraph just after it; for a paragraph right
+under a table, that table's header and the paragraph after; for a heading, the
+paragraph under it). It passes when:
 
 - window: the unit or caption holds two dates (2026-05-21, May 21, or 05-21 in
   a table) or one date and a time of day (13:37);
 - source: the unit or caption names a record or script (data/broker/,
   scripts/performance.py, memory/TRADE-LOG.md, a .json file, …);
-- SPY: the unit itself (a table row: its own cells) gives SPY a figure, or
-  says "no same-period SPY" and why. A caption's SPY counts for a table row
+- SPY: the unit itself (a table row: its own cells) gives SPY a figure (a
+  SPY cell holds a return, not a date or a price), or says "no same-period
+  SPY" and why. A gap in points that names SPY is measured against it. A caption's SPY counts for a table row
   only when the row has no date of its own, so takes the caption's window
   with it; a row with its own window needs its own SPY. In a table whose
   columns are the windows, a row headed SPY holds SPY for every row's figure
@@ -64,12 +71,33 @@ SIGNED_PCT = re.compile(rf"(?<![\w.]){MINUS}\d+\.\d+\s?%")
 NUMBER = r"\$?\d[\d,]*(?:\.\d+)?"
 PERF_WORD = (
     r"P&L|P&amp;L|returns?|returned|drawdowns?|peak(?:ed)?|gains?|gained|loss(?:es)?|lost|"
-    r"profits?|rose|fell|beat|outperform\w*|underperform\w*|trail(?:ed|s)\s+(?:SPY|the)"
+    r"profits?|rose|fell|beat|outperform\w*|underperform\w*|trail(?:ed|s)\s+(?:SPY|the)|"
+    r"made|earned"
 )
+DECIMAL_PCT = rf"{MINUS}?\d[\d,]*\.\d+\s?(?:%|pp\b|percentage points?)"
+MONEY = rf"{MINUS}?\$\d[\d,]*(?:\.\d+)?"
+# A figure after a performance word, across a line break but not a sentence.
 WORD_FIGURE = re.compile(
-    rf"\b(?:{PERF_WORD})\b[^.;|\n]{{0,40}}?(?<![\w.])({MINUS}?\d[\d,]*\.\d+\s?%|{MINUS}?\$\d[\d,]*(?:\.\d+)?)",
+    rf"\b(?:{PERF_WORD})\b[^.;|]{{0,40}}?(?<![\w.])({DECIMAL_PCT}|{MONEY})",
     re.IGNORECASE,
 )
+# ... or just before a performance noun: "a 9.7% loss", "a $3,509 loss"
+# ("at $1,000 net loss" is a threshold).
+FIGURE_WORD = re.compile(
+    rf"(?<!at )(?<![\w.])({DECIMAL_PCT}|{MONEY})\s+(?:\w+\s+)?(?:loss|gain|drawdown|return|profit)\b",
+    re.IGNORECASE,
+)
+# A cost in percent is a result: "cost 1.3% to 3.5% per round trip".
+COST_FIGURE = re.compile(rf"\bcosts?\b[^.;|]{{0,20}}?(?<![\w.])({DECIMAL_PCT})", re.IGNORECASE)
+# Whole percents are thresholds in rules ("cut at −7%"), but after a verb in
+# the past tense they are outcomes: "fell 10%", "rose 12%".
+VERB_WHOLE_PCT = re.compile(
+    rf"\b(?:rose|fell|gained|lost|returned|peaked|dropped|climbed)\b[^.;|]{{0,20}}?"
+    rf"(?<![\w.])({MINUS}?\d+\s?%)",
+    re.IGNORECASE,
+)
+# A gap to a benchmark in percentage points is a performance figure too.
+POINTS = re.compile(rf"(?<![\w.]){MINUS}?\d+\.\d+\s?(?:pp\b|percentage points?)", re.IGNORECASE)
 PERF_COLUMN = re.compile(r"P&L|P&amp;L|return|gain|drawdown|peak|result|profit", re.IGNORECASE)
 # A cell figure carries a sign, a $, a % or decimals: "422" or "97" is a count or a code.
 CELL_NUMBER = re.compile(
@@ -85,7 +113,8 @@ SOURCE = re.compile(
     r"data/broker|scripts/[\w./-]+|memory/[\w.-]+|[\w./-]+\.(?:json|py|sh|jsonl)\b|"
     r"docs/[\w./-]+\.md|research 00\d\d|ADR 00\d\d|/v2/[\w/]+|IEX daily bars"
 )
-SPY_FIGURE = re.compile(rf"SPY[^|\n]{{0,80}}?{MINUS}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
+SPY_FIGURE = re.compile(rf"SPY[^|]{{0,80}}?{MINUS}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
+SPY_CELL = re.compile(rf"{MINUS}?\d+(?:\.\d+)?\s?(?:%|pp\b)")
 NO_SPY = re.compile(r"no same-period SPY", re.IGNORECASE)
 # A position's value ("a long worth −$18,000", "market value of −$18,000") is
 # a holding, not a result: the engine's input-validation docs quote such values.
@@ -95,6 +124,10 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
 HEADING = re.compile(r"^#{1,6}\s")
 TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
+
+
+class ScanError(ValueError):
+    """A file the scanner cannot read soundly (exit 2)."""
 
 
 @dataclass(frozen=True)
@@ -142,11 +175,17 @@ def blocks(lines: list[str]) -> list[tuple[str, int, int]]:
             j = i + 1
             while j < n and not FENCE.match(lines[j]):
                 j += 1
-            out.append(("code", i, min(j, n - 1)))
+            if j == n:
+                # Everything below would be skipped as code, unchecked.
+                raise ScanError(f"line {i + 1}: code fence never closed")
+            out.append(("code", i, j))
             i = j + 1
             continue
-        if HEADING.match(line) or EXEMPT.fullmatch(line.strip()):
-            # A heading, or an exemption marker for the unit below it.
+        if EXEMPT.fullmatch(line.strip()):
+            out.append(("marker", i, i))  # an exemption for the unit below it
+            i += 1
+            continue
+        if HEADING.match(line):
             out.append(("heading", i, i))
             i += 1
             continue
@@ -194,12 +233,21 @@ def units(lines: list[str]) -> list[Unit]:
         return ""
 
     for k, (kind, a, b) in enumerate(bl):
-        if kind == "heading":
+        if kind in ("code", "marker"):
             continue
-        if kind == "code":
+        if kind == "heading":
+            # A figure in a heading is captioned by the paragraph under it.
+            out.append(
+                Unit(kind, a + 1, a + 1, lines[a], neighbour(k, +1), exempt=exemption(lines, a))
+            )
             continue
         if kind == "paragraph":
-            out.append(Unit(kind, a + 1, b + 1, text(a, b), exempt=exemption(lines, a)))
+            # A paragraph right under a table reads it: the table's header
+            # (its windows) and the paragraph after (its source) caption it.
+            caption = ""
+            if k > 0 and bl[k - 1][0] == "table":
+                caption = lines[bl[k - 1][1]] + "\n" + neighbour(k, +1)
+            out.append(Unit(kind, a + 1, b + 1, text(a, b), caption, exempt=exemption(lines, a)))
         elif kind == "list":
             caption = neighbour(k, -1)
             starts = [i for i in range(a, b + 1) if LIST_ITEM.match(lines[i])]
@@ -256,9 +304,11 @@ def figures_in(unit: Unit) -> list[str]:
                     found.append(m.group(0))
     for rx in (SIGNED_MONEY, SIGNED_PCT):
         found += [m.group(0) for m in rx.finditer(body) if not VALUE.search(body[: m.start()])]
-    found += [m.group(1) for m in WORD_FIGURE.finditer(body)]
+    for rx in (WORD_FIGURE, FIGURE_WORD, VERB_WHOLE_PCT, COST_FIGURE):
+        found += [m.group(1) for m in rx.finditer(body)]
+    found += [m.group(0) for m in POINTS.finditer(body)]
     # A figure that is SPY's own is the benchmark, not a figure to benchmark.
-    spy_own = {m.group(0) for m in re.finditer(rf"SPY[^|\n]{{0,25}}?({MINUS}?{NUMBER}\s?%)", body)}
+    spy_own = {m.group(0) for m in re.finditer(rf"SPY[^|]{{0,25}}?({MINUS}?{NUMBER}\s?%)", body)}
     out = []
     for f in dict.fromkeys(found):
         if any(s.endswith(f) for s in spy_own) and not SIGNED_MONEY.fullmatch(f):
@@ -279,7 +329,10 @@ def has_window(text: str, in_table: bool) -> bool:
     return dates >= 2 or (dates >= 1 and bool(TIME_OF_DAY.search(text)))
 
 
-def has_spy(unit: Unit) -> bool:
+def has_spy(unit: Unit, figs: list[str]) -> bool:
+    if all(POINTS.fullmatch(f) for f in figs) and re.search(r"\bSPY\b", unit.text):
+        # A gap in points to SPY is already measured against SPY.
+        return True
     if unit.kind == "row" and unit.spy_row:
         return True
     if unit.kind == "row" and not dates_in(unit.text, True) and SPY_FIGURE.search(unit.caption):
@@ -287,21 +340,24 @@ def has_spy(unit: Unit) -> bool:
         return True
     if unit.kind == "row":
         for name, cell in zip(unit.header, unit.cells, strict=False):
-            if "SPY" in name.upper() and (re.search(r"\d", cell) or NO_SPY.search(cell)):
+            # SPY's cell gives a return (its own % or a column in %), not
+            # just a date or a price.
+            pct = SPY_CELL.search(cell) or ("%" in name and CELL_NUMBER.search(cell))
+            if "SPY" in name.upper() and (pct or NO_SPY.search(cell)):
                 return True
         row = unit.text
         return bool(SPY_FIGURE.search(row) or NO_SPY.search(row))
     return bool(SPY_FIGURE.search(unit.text) or NO_SPY.search(unit.text))
 
 
-def judge(unit: Unit) -> tuple[str, ...]:
+def judge(unit: Unit, figs: list[str]) -> tuple[str, ...]:
     context = unit.text + "\n" + unit.caption
     missing = []
     if not has_window(context, unit.kind == "row"):
         missing.append("window")
     if not SOURCE.search(context):
         missing.append("source")
-    if not has_spy(unit):
+    if not has_spy(unit, figs):
         missing.append("SPY")
     return tuple(missing)
 
@@ -313,7 +369,7 @@ def scan_text(path: str, text: str) -> list[Figure]:
         figs = figures_in(u)
         if not figs:
             continue
-        missing = judge(u)
+        missing = judge(u, figs)
         first = u.start
         for i in range(u.start, u.end + 1):
             if any(f in lines[i - 1] for f in figs):
@@ -333,8 +389,11 @@ def scan(paths: list[Path], root: Path | None = None) -> list[Figure]:
     root = root or ROOT
     out: list[Figure] = []
     for p in paths:
-        rel = str(p.resolve().relative_to(root)) if p.is_absolute() else str(p)
-        out += scan_text(rel, (root / rel).read_text(encoding="utf-8"))
+        rel = str(p.resolve().relative_to(root))
+        try:
+            out += scan_text(rel, p.read_text(encoding="utf-8"))
+        except ScanError as exc:
+            raise ScanError(f"{rel}: {exc}") from exc
     return out
 
 
@@ -355,7 +414,11 @@ def main(argv: list[str] | None = None) -> int:
         if not p.is_relative_to(ROOT):
             print(f"not in the repo: {p}", file=sys.stderr)
             return EXIT_USAGE
-    figs = scan(paths)
+    try:
+        figs = scan(paths)
+    except ScanError as exc:
+        print(exc, file=sys.stderr)
+        return EXIT_USAGE
     bad = findings(figs)
     for f in figs if args.list else bad:
         if f.exempt:

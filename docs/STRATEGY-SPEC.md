@@ -131,9 +131,13 @@ These are frozen with the version. They are inputs to v2, not v1 patches.
   and midday must act on it, but a scheduled check cannot fire at exactly −7%:
   a position can gap through the line between middays. GS read −4.14% at the
   2026-11-19 midday and −9.64% at the 2026-11-20 one (`unrealized_plpc` as the
-  runs logged it, `memory/TRADE-LOG.md:4988` and `:5040`; intraday readings,
-  so no same-period SPY: the broker records hold SPY only at fill minutes and
-  closes). It was cut at −9.73%, −$946.66 (fills 2026-11-19 14:36 UTC →
+  runs logged it, `memory/TRADE-LOG.md:4988` and `:5040`). Same-period SPY,
+  from the GS entry fill (SPY 1-minute VWAP 738.81 at 2026-11-19 14:36 UTC,
+  `data/broker/spy-fill-minutes.json`) to the run's read: −2.5% to −2.8% at
+  the first (SPY VWAPs over 17:04-17:10 UTC, the run started 17:04;
+  `scripts/alpaca.sh bars-minute SPY 2026-11-19T17:04:00Z 2026-11-19T17:10:59Z`,
+  fetched 2026-12-08) and −5.06% at the second (the run started 17:04, the
+  exit filled 17:05). It was cut at −9.73%, −$946.66 (fills 2026-11-19 14:36 UTC →
   2026-11-20 17:05 UTC; SPY −5.06% over the same fills; `python3
   scripts/performance.py --trips`). Since the engine arrived, the
   misses were timing, not the model ignoring the rule. The fix is v2 rule 5's

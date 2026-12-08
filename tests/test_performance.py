@@ -235,7 +235,13 @@ def test_fetch_writes_four_verbatim_records_that_load_back(tmp_path):
     counts = perf.fetch(
         broker_reads(calls), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path
     )
-    assert counts == {"equity points": 5, "activities": 1, "SPY bars": 5, "SPY fill minutes": 0}
+    assert counts == {
+        "equity points": 5,
+        "activities": 1,
+        "SPY bars": 5,
+        "SPY fill minutes": 0,
+        "SPY fill minutes fetched": 0,
+    }
     assert {c[0] for c in calls} == {"portfolio-history", "activities-all", "bars", "bars-adjusted"}
     # SIP bars end at the last closed session before the fetch day (Monday -> Friday).
     assert ("bars-adjusted", "SPY", "2026-04-27", "2026-05-01") in calls
@@ -243,6 +249,42 @@ def test_fetch_writes_four_verbatim_records_that_load_back(tmp_path):
         doc = json.loads((tmp_path / name).read_text())
         assert doc["fetched_at"] == "2026-05-04T15:00:00Z" and "GET " in doc["source"]
     assert perf.compute(perf.load_records(tmp_path)).bot_return == Decimal("0.078")
+
+
+def test_fetch_carries_committed_fill_minutes_over_and_gets_only_new_ones(tmp_path):
+    """A past minute's raw bar never changes: each EOD fetch GETs only the
+    fill minutes the committed record lacks, so the call count stays flat."""
+    base = broker_reads([])
+    acts = [
+        fill(1, "2026-04-28", "XOM", "buy", 10, "100"),
+        fill(2, "2026-04-29", "XOM", "sell", 10, "101"),
+    ]
+
+    def read(calls):
+        def go(*args):
+            calls.append(args)
+            if args[0] == "activities-all":
+                return [*base("activities-all"), *acts]
+            if args[0] == "bars-minute":
+                return {"bars": {"SPY": [{"t": args[2], "vw": "500.5"}]}, "next_page_token": None}
+            return base(*args)
+
+        return go
+
+    first, second = [], []
+    counts = perf.fetch(read(first), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path)
+    assert [c[2] for c in first if c[0] == "bars-minute"] == [
+        "2026-04-28T14:00:00Z",
+        "2026-04-29T14:00:00Z",
+    ]
+    assert (counts["SPY fill minutes"], counts["SPY fill minutes fetched"]) == (2, 2)
+    kept = json.loads((tmp_path / perf.MINUTES_FILE).read_text())["response"]
+    acts.append(fill(3, "2026-04-30", "XOM", "buy", 5, "102"))
+    counts = perf.fetch(read(second), datetime(2026, 5, 5, 15, tzinfo=timezone.utc), tmp_path)
+    assert [c[2] for c in second if c[0] == "bars-minute"] == ["2026-04-30T14:00:00Z"]
+    assert (counts["SPY fill minutes"], counts["SPY fill minutes fetched"]) == (3, 1)
+    again = json.loads((tmp_path / perf.MINUTES_FILE).read_text())["response"]
+    assert {k: again[k] for k in kept} == kept
 
 
 def test_a_fetch_that_does_not_load_leaves_the_committed_records_untouched(tmp_path):
@@ -259,6 +301,19 @@ def test_a_fetch_that_does_not_load_leaves_the_committed_records_untouched(tmp_p
     assert {
         f.name: f.read_bytes() for f in tmp_path.iterdir()
     } == before  # no staging dir left either
+
+
+def test_a_fetch_whose_trips_do_not_price_against_spy_replaces_nothing(tmp_path, monkeypatch):
+    perf.fetch(broker_reads([]), datetime(2026, 5, 4, 15, tzinfo=timezone.utc), tmp_path)
+    before = {f.name: f.read_bytes() for f in tmp_path.iterdir()}
+
+    def unpriced(records, through=None):
+        raise perf.RecordError("no SPY at a fill minute")
+
+    monkeypatch.setattr(perf, "closed_with_spy", unpriced)
+    with pytest.raises(perf.RecordError, match="no SPY at a fill minute"):
+        perf.fetch(broker_reads([]), datetime(2026, 5, 5, 15, tzinfo=timezone.utc), tmp_path)
+    assert {f.name: f.read_bytes() for f in tmp_path.iterdir()} == before
 
 
 def test_records_fetched_on_different_days_are_rejected(tmp_path):
@@ -480,7 +535,7 @@ def test_every_committed_round_trip_has_spy_at_its_fill_minutes(committed):
     trips = perf.closed_with_spy(committed)
     assert len(trips) == perf.compute(committed).closed_round_trips
     wmt = next(t for t in trips if t.symbol == "WMT")
-    # The 82-second WMT round trip of 2026-05-21 gets 82 seconds of SPY, not a close-to-close day.
+    # The 82-second WMT round trip of 2026-05-21 gets SPY over its two fill minutes, not a close-to-close day.
     assert (wmt.exited - wmt.entered).total_seconds() < 90
     assert abs(wmt.spy_return) < Decimal("0.0001")
 

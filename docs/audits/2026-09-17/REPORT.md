@@ -52,12 +52,15 @@ the broker's SPY daily SIP bars, dividend-adjusted, committed in
 `python3 scripts/performance.py --through 2026-09-16` and `--through 2026-09-11`.
 The SPY cells of the equity, peak, chained-benchmark and difference rows were
 added 2026-12-08 (#313) from the same records (`--through 2026-06-02` for the
-peak); no Result cell changed.
+peak). Two Period cells were corrected the same day to the window each Result
+measures: the latest equity's from "Sep 16" to "Apr 27 close to Sep 16", the
+peak's from "Apr 27 to Sep 16" to "Apr 27 close to Jun 2". No Result cell
+changed.
 
 | Measurement | Period | Result | SPY, same period | Limitation |
 |---|---|---:|---:|---|
 | EOD observations | Apr 27 to Sep 16 | 97 | | Phase counter is 101; observation count is not a complete trading calendar (98 NYSE sessions followed the Apr 27 close) |
-| Starting equity, April 27 | Apr 27 close | $100,000.00 | baseline: SPY's Apr 27 close | Markdown baseline |
+| Starting equity, April 27 | Apr 27 close | $100,000.00 | 0.00% (the Apr 27 close is every window's start) | Markdown baseline |
 | Latest equity, September 16 | Apr 27 close to Sep 16 | $102,827.45 | +5.71% | Last committed EOD, not a fresh broker read |
 | Change from baseline | Apr 27 close to Sep 16 | **+2.83%** | **+5.71%** | Assumes no external cash flows |
 | Recorded EOD peak, June 2 | Apr 27 close to Jun 2 | $115,135.09 | +6.21% | Sparse/reconstructed portions of history remain; the broker's Jun 2 close was $113,362.76 (+13.36%) |

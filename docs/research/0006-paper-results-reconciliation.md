@@ -61,7 +61,7 @@ committed as `data/broker/portfolio-history.json`; added 2026-12-08, #313).
 | Metric | Bot | SPY |
 |---|---|---|
 | Total return to 2026-09-18 | +3.28% | +7.04% |
-| Relative | −3.75 pp | |
+| Relative | −3.75 pp | +7.04% (the gap is to it; added 2026-12-08, #313) |
 | Max drawdown (daily closes) | −10.32% (peak Jun 1 $114,645.67, trough Sep 16 $102,827.45; broker close $102,811.51, see [Restated](#restated-from-committed-broker-records-2026-12-06)) | −4.46% (Jun 2 to Jun 10; −4.49% from SIP closes, see Restated) |
 | Days without a new equity high | Jun 1 to Sep 18, 77 sessions (76 after the Jun 1 close, see Restated) | 25 sessions after the Aug 13 close (added 2026-12-06, see Restated) |
 | Worst rolling 20-session return | −6.28% (Jun 1 close to Jun 30 close) | −1.30% over the same 20 sessions (added 2026-12-06, see Restated) |
@@ -186,7 +186,8 @@ shortfall below an 80% target. It does not reproduce from the committed broker
 records, and the number of configurations tried was not recorded (the original
 is in git history at `8d548a5`). The exposure-matched comparison in Restated
 replaces it: of the 3.76 pp gap to SPY, exposure accounts for 1.27 pp and
-selection for 2.49 pp. Most of the gap is still selection, not cash.
+selection for 2.49 pp (Apr 27 close to Sep 18 close, `scripts/performance.py`;
+window and source added 2026-12-08, #313). Most of the gap is still selection, not cash.
 
 ## Protection coverage from broker timestamps
 
@@ -218,7 +219,9 @@ selection for 2.49 pp. Most of the gap is still selection, not cash.
 | Sep 14 | XLI trail filled at −7.46% before any midday cut could act (entered 2026-06-29; SPY +2.94% over the same fills, `scripts/performance.py --trips`, added 2026-12-08) | Trail/cut convergence |
 
 None of these caused a loss beyond the WMT scratch and the extra ~1.1 pp on
-MSFT. The exposure they reveal is different: for five sessions in September the
+MSFT (cut at −8.05% against the −7% rule, fills 2026-06-03 → 2026-06-09, SPY
+−3.87% over the same fills, `scripts/performance.py --trips`; added
+2026-12-08, #313). The exposure they reveal is different: for five sessions in September the
 system could not have cut a loser or renewed an expiring stop.
 
 ## Restated from committed broker records (2026-12-06)
@@ -255,7 +258,8 @@ Differences from the tables above (`scripts/performance.py --through 2026-09-18`
   SPY's drawdown over the same window was −4.49%.
 - **SPY drawdown.** −4.49% from SIP adjusted closes against −4.46% from the IEX
   closes used above: a different price feed, same dates (Jun 2 to Jun 10).
-- **Relative return.** −3.76 pp from the unrounded returns, against −3.75 pp.
+- **Relative return.** −3.76 pp to SPY from the unrounded returns, against −3.75 pp
+  (Apr 27 close to Sep 18 close; window added 2026-12-08, #313).
 - **Sessions.** 100 NYSE sessions after the Apr 27 close through Sep 18.
 
 Sub-window figures are ratios of two script runs. With no deposit or
