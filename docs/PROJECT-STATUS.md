@@ -479,9 +479,9 @@ Remaining before the 30-session $10,000 v2 paper run:
    accepts the buy.
 4. **Segment start.** Move test orders out of the scored account, record the
    model ID per run, run the segment-start checklist in spec section 5.
-5. Still open by design: the cancel→place window is recoverable, not atomic
-   (#40); validate↔submit token binding stays #19/#26; the state brief that
-   replaces log tails in routines is map #69.
+5. By design, closed as not planned: the cancel→place window is recoverable,
+   not atomic (#40); there is no validate↔submit token binding (#19/#26); the
+   state brief that would replace log tails in routines (map #69, 2026-12-06).
 
 Session notes below are in reverse order of when they were written, newest
 first, then the sessions of 2026-10-12 and 2026-10-13 and the September work.
