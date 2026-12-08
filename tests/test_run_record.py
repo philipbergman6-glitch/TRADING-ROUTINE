@@ -1,6 +1,7 @@
 """Run records (ADR 0012): one start and one finish line per run in the
 committed state store, folded into runs; anything malformed hard-fails."""
 
+import hashlib
 import json
 import subprocess
 
@@ -615,3 +616,269 @@ def test_read_only_routines_report_unfinished_intents_in_their_run_record(routin
         assert incident in step, f"{path}: lacks {incident}"
     assert "coordinator.py recover" not in text
     assert "every STEP 2b incident" in text[text.rindex("LAST STEP") :]
+
+
+# --- provenance through a store outage (#315) -----------------------------------
+#
+# 2026-11-03: the daily summary's run-record start hit a store fetch timeout,
+# the routine carried on (it makes no broker mutation), and its EOD entry said
+# only "Run record unavailable (store fetch timed out; alert emailed)". The
+# model and rulebook version of that run were lost. These tests replay that
+# failure and check the provenance reaches the dated log instead.
+
+EOD_ENTRY = """
+### Nov 03 — EOD Snapshot (Day 136, Tuesday)
+**Portfolio:** $104,569.69 | **Cash:** $22,311.20 (21.34%) | **Day P&L:** -$203.28 (-0.19%) | **Phase P&L:** +$4,569.69 (+4.57%)
+
+**Notes:** Quiet session. Run record unavailable (store fetch timed out; alert emailed).
+"""
+
+
+def fetch_times_out(self):
+    raise rr.StoreUnavailable(
+        "fetch origin/main failed: Command '['git', 'fetch']' timed out after 60 seconds"
+    )
+
+
+def start_daily_summary(work, model="claude-opus-5-5"):
+    (work / "routines" / "daily-summary.md").write_text("STEP 4 — EOD snapshot\n")
+    return cli(
+        work,
+        "start",
+        "--routine",
+        "daily-summary",
+        "--trigger",
+        "cloud",
+        "--command-file",
+        "routines/daily-summary.md",
+        "--model",
+        model,
+    )
+
+
+def test_a_store_fetch_timeout_leaves_the_runs_provenance_for_its_log(
+    checkout, monkeypatch, capsys
+):
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    assert start_daily_summary(checkout) == rr.EXIT_STORE_UNAVAILABLE
+    out = capsys.readouterr().out.strip()
+    assert out.startswith(rr.PROVENANCE_LABEL)
+    monkeypatch.undo()
+    assert runs_on_origin(checkout) == []  # no record: the store never saw the run
+
+    (owed,) = rr.parse_provenance(out)
+    assert (owed["model_id"], owed["model_source"]) == ("claude-opus-5-5", "self-reported")
+    assert (owed["rulebook_version"], owed["rulebook_pinned"]) == ("v1.1", True)
+    assert owed["rulebook_sha256"] == hashlib.sha256(RULEBOOK.encode()).hexdigest()
+    assert owed["command_file"] == "routines/daily-summary.md"
+    assert owed["code_sha"] == git("rev-parse", "HEAD", cwd=checkout).strip()
+
+    # The same start against a reachable store stores exactly these fields.
+    assert start_daily_summary(checkout) == rr.EXIT_OK
+    (run,) = runs_on_origin(checkout)
+    assert {k: run.start[k] for k in rr.PROVENANCE_FIELDS if k != "run"} == {
+        k: v for k, v in owed.items() if k != "run"
+    }
+
+
+def test_the_provenance_gate_refuses_the_log_until_the_entry_carries_the_line(
+    checkout, monkeypatch, capsys
+):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    line = capsys.readouterr().out.strip()
+
+    # The 11-03 entry as written: no provenance, so the gate refuses it and
+    # prints the line again for the routine to paste.
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+    assert capsys.readouterr().out.strip() == line
+
+    log.write_text(EOD_ENTRY + line + "\n")
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_OK
+    (read_back,) = rr.parse_provenance(log.read_text())
+    assert read_back["model_id"] == "claude-opus-5-5"
+    assert read_back["rulebook_version"] == "v1.1"
+
+
+def test_the_provenance_line_leaves_the_entry_machine_readable():
+    """The EOD entry still parses for the brain index (the log-format gate),
+    and the line names no ticker the index would attach to the entry."""
+    from scripts import build_brain_index as bbi
+
+    run = "daily-summary-20261103T200500Z-0a1b2c"
+    line = rr.provenance_line(
+        start(run, routine="daily-summary", command_file="routines/daily-summary.md")
+    )
+    symbols = {"F", "T", "Z", "XLP", "LLY"}
+    (plain,) = bbi.parse_log(EOD_ENTRY, "trade", symbols)
+    (with_line,) = bbi.parse_log(EOD_ENTRY + line + "\n", "trade", symbols)
+    assert {**with_line, "symbols": plain["symbols"]} == plain
+    assert set(with_line["symbols"]) <= set(plain["symbols"]) | {"T", "Z"}
+
+
+def test_a_stored_start_owes_no_provenance_and_clears_an_earlier_owed_line(
+    checkout, monkeypatch, capsys
+):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    monkeypatch.undo()
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+    capsys.readouterr()
+    assert start_daily_summary(checkout) == rr.EXIT_OK
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_OK
+
+
+def test_an_unreachable_origin_also_leaves_the_provenance(checkout, capsys):
+    git("remote", "set-url", "origin", str(checkout.parent / "gone.git"), cwd=checkout)
+    assert start_market_open(checkout) == rr.EXIT_STORE_UNAVAILABLE
+    (owed,) = rr.parse_provenance(capsys.readouterr().out)
+    assert owed["routine"] == "market-open" and owed["model_id"] == "claude-opus-5"
+
+
+def test_a_start_refused_before_its_provenance_is_known_owes_no_line(checkout, capsys):
+    """No model named: the routine must fix the call, and nothing half-known
+    is offered as provenance."""
+    assert start_market_open(checkout, "<your model id>") == rr.EXIT_USAGE
+    assert capsys.readouterr().out == ""
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_OK
+
+
+def test_the_provenance_gate_hard_fails_on_an_unreadable_log(checkout, monkeypatch):
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    missing = checkout / "memory" / "NO-SUCH-LOG.md"
+    assert cli(checkout, "provenance", "--in", str(missing)) == rr.EXIT_USAGE
+
+
+def test_a_local_store_that_fails_to_open_still_leaves_this_runs_provenance(
+    checkout, monkeypatch, capsys
+):
+    """The local copies start with --local: the dedicated clone can fail to
+    open before any fetch. An earlier run's owed line is never the one printed."""
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    earlier = capsys.readouterr().out.strip()
+
+    def clone_fails(*args, **kwargs):
+        raise rr.StoreUnavailable("local clone: no origin")
+
+    monkeypatch.setattr(rr, "local_store", clone_fails)
+    (checkout / "routines" / "pre-market.md").write_text("STEP 4 — research\n")
+    args = ("--local", "start", "--routine", "pre-market", "--trigger", "local")
+    args += ("--command-file", "routines/pre-market.md", "--model", "claude-opus-5-5")
+    assert cli(checkout, *args) == rr.EXIT_STORE_UNAVAILABLE
+    printed = capsys.readouterr().out.strip()
+    (owed,) = rr.parse_provenance(printed)
+    assert printed != earlier and owed["routine"] == "pre-market"
+    assert owed["trigger"] == "local" and owed["model_id"] == "claude-opus-5-5"
+
+
+def test_the_line_counts_only_in_the_last_entry(checkout, monkeypatch, capsys):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    line = capsys.readouterr().out.strip()
+    log.write_text(EOD_ENTRY + line + "\n\n### 2026-11-04 — Market-Open\nNo trades.\n")
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+
+
+@pytest.mark.parametrize("log", ["research", "trade", "weekly"])
+def test_every_log_parser_reads_the_real_log_the_same_with_the_line_appended(log):
+    """The three logs a routine may carry on into, read by the brain index and
+    the dashboard: appending the line changes none of their parsed content,
+    except that a research entry's free-text Decision excerpt (its last
+    section) quotes it. No symbol, idea or decision ticker changes."""
+    from scripts import build_brain_index as bbi
+    from scripts import build_dashboard_data as bdd
+
+    line = rr.provenance_line(start())
+    name = {"research": "RESEARCH-LOG", "trade": "TRADE-LOG", "weekly": "WEEKLY-REVIEW"}[log]
+    text = (REPO / "memory" / f"{name}.md").read_text(encoding="utf-8")
+    symbols = set(bbi.read_sectors())
+    if log == "weekly":
+        parsers = [lambda t: bbi.parse_weeks(t, symbols), bdd.parse_weekly_review]
+    elif log == "trade":
+        parsers = [lambda t: bbi.parse_log(t, "trade", symbols), bdd.parse_trade_log]
+    else:
+
+        def research(t):
+            entries = bbi.parse_log(t, "research", symbols)
+            entries[-1].pop("decision_text")
+            return entries
+
+        parsers = [research]
+    for parse in parsers:
+        assert parse(text + "\n" + line + "\n") == parse(text)
+
+
+GOOD_LINE = rr.provenance_line(start())
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        GOOD_LINE.replace("model_id=claude-opus-5", "model_id=<your"),
+        GOOD_LINE.replace("rulebook_version=v1.1", "rulebook_version=latest"),
+        GOOD_LINE.replace("rulebook_pinned=true", "rulebook_pinned=yes"),
+        GOOD_LINE.replace(" command_sha256=" + "b" * 64, ""),
+        GOOD_LINE.replace("`run=", "`model_id=x run="),
+        GOOD_LINE.replace("run=market-open", "run=market_open"),
+        GOOD_LINE.replace("model_source=self-reported", "model_source=guessed"),
+    ],
+)
+def test_a_malformed_provenance_line_hard_fails(bad):
+    with pytest.raises(rr.MalformedRunRecord):
+        rr.parse_provenance(bad)
+
+
+def test_a_provenance_line_round_trips_every_field():
+    line = start(code_dirty=True, rulebook_pinned=False)
+    (back,) = rr.parse_provenance(f"text\n{rr.provenance_line(line)}\nmore")
+    assert back == {k: line[k] for k in rr.PROVENANCE_FIELDS}
+
+
+CONTINUES = {
+    "pre-market": "memory/RESEARCH-LOG.md",
+    "daily-summary": "memory/TRADE-LOG.md",
+    "weekly-review": "memory/WEEKLY-REVIEW.md",
+}
+
+
+def failed_start_branch(text: str) -> str:
+    """What a routine copy says to do when its run-record start exits non-zero."""
+    branch = text[text.index("If it exits non-zero (10 = store") :]
+    return branch[: branch.index("If the run STOPs")]
+
+
+@pytest.mark.parametrize("routine, trigger, path", [c for c in COPIES if c[0] in CONTINUES])
+def test_a_routine_that_continues_without_a_record_logs_its_provenance(routine, trigger, path):
+    """Each copy that carries on through a failed start pastes the printed
+    provenance line into its dated entry, and gates its log on it next to
+    the log-format gate, before any commit."""
+    text = flat(path)
+    failed = failed_start_branch(text)
+    assert "continue without a record" in failed
+    assert f'Paste the "{rr.PROVENANCE_LABEL}" line it printed, verbatim' in failed
+    gate = f"python3 scripts/run_record.py provenance --in {CONTINUES[routine]}"
+    assert text.count(gate) == 1, path
+    parse = "python3 scripts/build_brain_index.py --parse"
+    assert text.index(parse) < text.index(gate)
+    if "git commit" in text:
+        assert text.index(gate) < text.index("git commit")
+
+
+@pytest.mark.parametrize("routine, trigger, path", [c for c in COPIES if c[0] not in CONTINUES])
+def test_a_routine_that_stops_without_a_record_mails_its_provenance(routine, trigger, path):
+    """market-open and midday never continue without a record: no broker
+    mutation, no log entry. The alert carries the provenance line."""
+    assert set(rr.CLAUDE_ROUTINES) - set(CONTINUES) == {"market-open", "midday"}
+    text = flat(path)
+    failed = failed_start_branch(text)
+    assert "continue without a record" not in failed
+    assert "and STOP" in failed and f'"{rr.PROVENANCE_LABEL}" line it printed' in failed

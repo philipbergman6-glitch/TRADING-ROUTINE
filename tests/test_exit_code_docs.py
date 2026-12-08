@@ -65,8 +65,6 @@ EXIT_MENTION = re.compile(
 SCRIPT_NAME = re.compile(r"\b([a-z][a-z0-9_]*\.(?:py|sh))\b")
 # Files the docs name next to an exit code that are not scripts with exits.
 NOT_SCRIPTS = ("tests", "risk_engine")
-# Scripts that bind EXIT_ constants with no "Exit codes" block yet, and why.
-UNLISTED = {"run_record.py": "owned by the parallel routines ticket #315; codes in ADR 0012"}
 
 
 def header_text(path: Path) -> str:
@@ -200,10 +198,9 @@ def test_every_script_with_its_own_exit_constants_lists_its_codes():
     missing = [
         p.name
         for p in sorted(SCRIPTS.glob("*.py"))
-        if own_constants(p) and documented_codes(p) is None and p.name not in UNLISTED
+        if own_constants(p) and documented_codes(p) is None
     ]
     assert missing == [], "add an 'Exit codes' block to each script's docstring"
-    assert all((SCRIPTS / name).exists() for name in UNLISTED)
 
 
 @pytest.mark.parametrize("path", scripts_with_a_header_list(), ids=lambda p: p.name)

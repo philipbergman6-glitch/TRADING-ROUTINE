@@ -18,13 +18,30 @@ drill with neither --model nor ANTHROPIC_MODEL, so no stored model run has a
 null model id (ADR 0012, amended 2026-12-06). Only the protection monitor,
 which runs no model, records `not-applicable`.
 
+A run that cannot reach the store still leaves its provenance in the repo
+(#315). The start line is built before the store is touched, so when the
+store fails, or refuses the line, `start` saves that provenance as one line
+in the checkout's git directory and prints it. A routine that carries on
+without a record pastes it into its dated log entry, and
+`run_record.py provenance --in <log>` refuses the commit until the entry
+holds it; `parse_provenance` reads it back. On 2026-11-03 the daily summary
+ran through a store fetch timeout and its model and rulebook were lost; this
+is the path that run would now take. market-open and midday never carry on
+without a record: they STOP before any broker call and mail the line. A start
+refused before its provenance is known (no model named, an unreadable
+rulebook, a missing command file) owes no line: the checkout or the call is
+wrong, and the printed reason says which.
+
 Runs before the first run record are unprovenanced. Nothing here backfills
 them: there is no record of which model or commit they used, and inventing
 one would be worse than the gap.
 
-Hard-fails on any malformed record, here and for every reader (fold). Exit
-codes: 0 recorded · 2 usage or a record that would be malformed · 10 store
-unavailable or holding a malformed record (state_store.EXIT_STORE_UNAVAILABLE).
+Hard-fails on any malformed record, here and for every reader (fold).
+
+Exit codes: 0 recorded (provenance: nothing owed, or the log holds it) ·
+2 usage or a record that would be malformed · 3 provenance owed and missing
+from the log's last entry · 10 store unavailable or holding a malformed record
+(state_store.EXIT_STORE_UNAVAILABLE).
 """
 
 from __future__ import annotations
@@ -40,7 +57,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts import refusal_inputs  # noqa: E402
@@ -55,10 +72,13 @@ from scripts.state_store import (  # noqa: E402
     validate,
 )
 
-EXIT_OK, EXIT_USAGE = 0, 2
+EXIT_OK, EXIT_USAGE, EXIT_PROVENANCE_MISSING = 0, 2, 3
 # The run id `start` minted, kept in the checkout's git directory: never
 # committed, and survives the routines' `git reset --hard`.
 CURRENT_RUN = refusal_inputs.CURRENT_RUN  # "trading-routine-run.json"
+# The provenance of a run whose start never reached the store (#315), kept
+# beside CURRENT_RUN until the run's dated log entry carries it.
+UNRECORDED_RUN = "trading-routine-unrecorded-run.txt"
 
 KIND = "run"
 CLAUDE_ROUTINES = frozenset(
@@ -214,11 +234,17 @@ def validate_line(event: dict) -> dict:
             )
         return event
 
+    return _validate_start(event, m)
+
+
+def _validate_start(event: dict, run_match: re.Match) -> dict:
+    """The provenance checks every start line (and every provenance line read
+    back from a log) must pass. `run_match` is the run id's RUN_ID match."""
     routine, trigger = event["routine"], event["trigger"]
     if routine not in ROUTINES:
         _bad(event, f"unknown routine {routine!r}")
-    if m.group(1) != routine:
-        _bad(event, f"run id names {m.group(1)!r}, line names {routine!r}")
+    if run_match.group(1) != routine:
+        _bad(event, f"run id names {run_match.group(1)!r}, line names {routine!r}")
     if trigger not in TRIGGERS[routine]:
         _bad(event, f"trigger {trigger!r} is not one of {sorted(TRIGGERS[routine])} for {routine}")
     checks = [
@@ -234,7 +260,9 @@ def validate_line(event: dict) -> dict:
         ("host_ref", lambda v: v is None or (isinstance(v, str) and v.strip() and len(v) <= 200)),
     ]
     for field, ok in checks:
-        if not ok(event[field]):
+        # validate_line has already required every field; a provenance line
+        # carries all but code_subject and host_ref (PROVENANCE_FIELDS).
+        if field in event and not ok(event[field]):
             _bad(event, f"invalid {field!r}: {event[field]!r}")
     model, source = event["model_id"], event["model_source"]
     has_model = isinstance(model, str) and MODEL_ID.fullmatch(model) is not None
@@ -247,6 +275,60 @@ def validate_line(event: dict) -> dict:
             event, f"model_source {source!r} is wrong for {routine}: only the monitor runs no model"
         )
     return event
+
+
+# --- provenance of a run the store never recorded (#315) -------------------------
+
+# The start fields a provenance line carries: everything but the free-text
+# commit subject and the host reference, so each value is one space-free token.
+PROVENANCE_FIELDS = tuple(f for f in START_FIELDS if f not in ("op", "code_subject", "host_ref"))
+PROVENANCE_LABEL = "Run provenance (no run record):"
+PROVENANCE_LINE = re.compile(re.escape(PROVENANCE_LABEL) + r" `([^`\n]+)`")
+
+
+def _provenance_token(value) -> str:
+    if value is None:
+        return "null"
+    if type(value) is bool:
+        return "true" if value else "false"
+    return str(value)
+
+
+def provenance_line(start_line: dict) -> str:
+    """The one line a routine pastes into its dated log entry when its start
+    never reached the store: the start's provenance, readable by parse_provenance."""
+    pairs = " ".join(f"{f}={_provenance_token(start_line[f])}" for f in PROVENANCE_FIELDS)
+    return f"{PROVENANCE_LABEL} `{pairs}`"
+
+
+def parse_provenance(text: str) -> list[dict]:
+    """Every provenance line in a log's text, as start fields, in order. Raises
+    MalformedRunRecord on a line that is not exactly what provenance_line writes."""
+    found = []
+    for match in PROVENANCE_LINE.finditer(text):
+        event: dict = {"op": "start"}
+        for pair in match.group(1).split(" "):
+            key, sep, raw = pair.partition("=")
+            if not sep or key not in PROVENANCE_FIELDS or key in event:
+                _bad(event, f"provenance line has a bad or repeated field: {pair!r}")
+            value: object = raw
+            if key in ("code_dirty", "rulebook_pinned"):
+                if raw not in ("true", "false"):
+                    _bad(event, f"provenance {key} must be true or false, got {raw!r}")
+                value = raw == "true"
+            elif key == "model_id" and raw == "null":
+                value = None
+            event[key] = value
+        missing = set(PROVENANCE_FIELDS) - set(event)
+        if missing:
+            _bad(event, f"provenance line lacks {sorted(missing)}")
+        run = event["run"]
+        m = RUN_ID.fullmatch(run) if isinstance(run, str) else None
+        if m is None:
+            _bad(event, f"provenance 'run' is not a run id: {run!r}")
+        _validate_start(event, m)
+        found.append({k: event[k] for k in PROVENANCE_FIELDS})
+    return found
 
 
 def fold(events: list[dict]) -> list[Run]:
@@ -374,8 +456,47 @@ def monitor_lists(path: Path) -> dict[str, list[str]]:
     }
 
 
+def _git_dir(repo: Path) -> Path:
+    return Path(_git(repo, "rev-parse", "--absolute-git-dir").strip())
+
+
 def _current_file(repo: Path) -> Path:
-    return Path(_git(repo, "rev-parse", "--absolute-git-dir").strip()) / CURRENT_RUN
+    return _git_dir(repo) / CURRENT_RUN
+
+
+def _unrecorded_file(repo: Path) -> Path:
+    return _git_dir(repo) / UNRECORDED_RUN
+
+
+def owed_provenance(repo: Path) -> str | None:
+    """The provenance line this checkout's last start could not store, or None."""
+    try:
+        return _unrecorded_file(repo).read_text(encoding="utf-8").strip() or None
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise Usage(f"unreadable {UNRECORDED_RUN}: {exc}") from None
+
+
+def check_provenance(repo: Path, log: Path) -> str | None:
+    """None when nothing is owed, or when the log's last entry holds the owed
+    line as a line of its own; else the line. The last entry is everything
+    after the log's last header line (a dated header or a section of it)."""
+    owed = owed_provenance(repo)
+    if owed is None:
+        return None
+    try:
+        lines = Path(log).read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise Usage(f"cannot read {log}: {exc}") from None
+    headers = [i for i, line in enumerate(lines) if line.startswith("#")]
+    last_entry = lines[headers[-1] + 1 :] if headers else lines
+    return None if owed in (line.strip() for line in last_entry) else owed
+
+
+def _clear_owed(repo: Path) -> None:
+    """Forget an earlier start's owed line before this start can fail."""
+    _unrecorded_file(repo).unlink(missing_ok=True)
 
 
 def _checked(line: dict, prior: list[dict]) -> dict:
@@ -397,7 +518,7 @@ def _stored(store: StateStore) -> tuple:
 
 
 def start(
-    store: StateStore,
+    open_store: Callable[[], StateStore],
     repo: Path,
     *,
     routine: str,
@@ -406,6 +527,10 @@ def start(
     model: str | None,
     environ: Mapping[str, str],
 ) -> dict:
+    # A provenance line left by an earlier start in this checkout is not this
+    # run's; a start that fails once its provenance is known writes its own.
+    _clear_owed(repo)
+    unrecorded = _unrecorded_file(repo)
     if routine not in ROUTINES:
         raise Usage(f"unknown routine {routine!r}; one of {sorted(ROUTINES)}")
     if routine == DRILL and environ.get("ALPACA_PROFILE") != "drill":
@@ -436,8 +561,23 @@ def start(
         model_source=source,
         host_ref=_host_ref(environ),
     )
-    snap = _stored(store)
-    store.commit(snap, [_checked(line, snap.events)], writer=run, intent="run-start")
+    # A line that is malformed on its own (a placeholder model id) is refused
+    # here, so no provenance line is ever written for it.
+    try:
+        validate_line(validate(line))
+    except ValueError as exc:
+        raise Usage(str(exc)) from None
+    try:
+        # The store is opened only now, after the provenance is known: opening
+        # it can fail too (the --local clone), and that must not lose it.
+        store = open_store()
+        snap = _stored(store)
+        store.commit(snap, [_checked(line, snap.events)], writer=run, intent="run-start")
+    except (StoreUnavailable, Usage):
+        # The run may carry on without a record (pre-market, daily-summary,
+        # weekly-review): its provenance must still reach the repo (#315).
+        unrecorded.write_text(provenance_line(line) + "\n", encoding="utf-8")
+        raise
     _current_file(repo).write_text(json.dumps({"run": run}), encoding="utf-8")
     return line
 
@@ -514,6 +654,11 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         help="model id, as the agent's own system prompt states it; "
         "required for every routine but the protection monitor (or ANTHROPIC_MODEL)",
     )
+    prov = sub.add_parser(
+        "provenance",
+        help="exit 3 until the log holds the provenance line a failed start owes (#315)",
+    )
+    prov.add_argument("--in", dest="log", required=True, help="the run's dated log file")
     f = sub.add_parser("finish", help="record what the run did; outcome is derived")
     f.add_argument("--run", help="run id (default: the one start remembered in this checkout)")
     f.add_argument(
@@ -533,16 +678,20 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     )
     args = parser.parse_args(argv)
     repo = Path(args.repo)
-    try:
+    if args.command == "provenance":
+        return _provenance_main(repo, Path(args.log))
+
+    def open_store() -> StateStore:
         if args.local:
-            store = local_store(
+            return local_store(
                 _git(repo, "remote", "get-url", "origin").strip(), branch=store_branch(environ)
             )
-        else:
-            store = StateStore(repo, branch=store_branch(environ))
+        return StateStore(repo, branch=store_branch(environ))
+
+    try:
         if args.command == "start":
             line = start(
-                store,
+                open_store,
                 repo,
                 routine=args.routine,
                 trigger=args.trigger,
@@ -555,7 +704,7 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
             if args.monitor_report:
                 report = monitor_lists(Path(args.monitor_report))
                 lists = {k: lists[k] + report[k] for k in LISTS}
-            line = finish(store, repo, run=args.run, intents=args.intent, **lists)
+            line = finish(open_store(), repo, run=args.run, intents=args.intent, **lists)
         print(
             json.dumps(
                 {
@@ -568,18 +717,48 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         )
         return EXIT_OK
     except StoreUnavailable as exc:
-        print(
-            json.dumps(
-                {"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE, "reason": str(exc)}
-            ),
-            file=sys.stderr,
-        )
-        return EXIT_STORE_UNAVAILABLE
+        _report("store_unavailable", EXIT_STORE_UNAVAILABLE, str(exc))
+        return _print_owed(repo, args.command, EXIT_STORE_UNAVAILABLE)
     except (Usage, ValueError, GitError) as exc:
-        print(
-            json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr
-        )
+        _report("usage", EXIT_USAGE, str(exc))
+        return _print_owed(repo, args.command, EXIT_USAGE)
+
+
+def _report(state: str, code: int, reason: str) -> None:
+    print(json.dumps({"state": state, "exit": code, "reason": reason}), file=sys.stderr)
+
+
+def _print_owed(repo: Path, command: str, code: int) -> int:
+    """After a failed start, print the provenance line the run's log now owes.
+    An owed line that cannot be read is reported, never skipped silently."""
+    if command != "start":
+        return code
+    try:
+        owed = owed_provenance(repo)
+    except (Usage, GitError) as exc:
+        _report("provenance_unreadable", code, str(exc))
+        return code
+    if owed:
+        print(owed)
+    return code
+
+
+def _provenance_main(repo: Path, log: Path) -> int:
+    try:
+        owed = check_provenance(repo, log)
+    except (Usage, GitError) as exc:
+        _report("usage", EXIT_USAGE, str(exc))
         return EXIT_USAGE
+    if owed is None:
+        print(json.dumps({"state": "provenance_ok", "log": str(log)}))
+        return EXIT_OK
+    _report(
+        "provenance_missing",
+        EXIT_PROVENANCE_MISSING,
+        f"the last entry of {log} lacks this run's provenance line; append it as its own line",
+    )
+    print(owed)
+    return EXIT_PROVENANCE_MISSING
 
 
 if __name__ == "__main__":
