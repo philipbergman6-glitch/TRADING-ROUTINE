@@ -325,6 +325,8 @@ def test_refused_add_to_a_held_position_with_no_verified_stop_is_an_incident():
             "filled_qty": "0",
             "status": "new",
             "stop_price": "90",
+            "trail_percent": "10",
+            "hwm": "100",
             "time_in_force": "gtc",
             "expires_at": "2026-12-18T21:00:00Z",
         }

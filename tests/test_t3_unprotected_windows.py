@@ -243,24 +243,38 @@ def test_is_leftover_fixed_stop_detects_fixed_sell() -> None:
         {
             "side": "sell",
             "type": "stop",
+            "filled_qty": "0",
             "status": "new",
             "stop_price": "12.57",
             "trail_percent": None,
         }
     )
     assert not is_leftover_fixed_stop(
-        {"side": "sell", "type": "trailing_stop", "status": "new", "trail_percent": "10"}
+        {
+            "side": "sell",
+            "type": "trailing_stop",
+            "filled_qty": "0",
+            "status": "new",
+            "trail_percent": "10",
+        }
     )
     assert not is_leftover_fixed_stop(
-        {"side": "buy", "type": "stop", "status": "new", "stop_price": "12.57"}
-    )
-    assert not is_leftover_fixed_stop(
-        {"side": "sell", "type": "stop", "status": "canceled", "stop_price": "12.57"}
+        {"side": "buy", "type": "stop", "filled_qty": "0", "status": "new", "stop_price": "12.57"}
     )
     assert not is_leftover_fixed_stop(
         {
             "side": "sell",
             "type": "stop",
+            "filled_qty": "0",
+            "status": "canceled",
+            "stop_price": "12.57",
+        }
+    )
+    assert not is_leftover_fixed_stop(
+        {
+            "side": "sell",
+            "type": "stop",
+            "filled_qty": "0",
             "status": "new",
             "stop_price": "12.57",
             "trail_percent": "10",
@@ -383,6 +397,7 @@ def _open_stop(**over: object) -> dict[str, object]:
         "qty": "412",
         "side": "sell",
         "type": "trailing_stop",
+        "filled_qty": "0",
         "status": "new",
         "stop_price": "48.771",
         "hwm": "54.19",
@@ -404,7 +419,13 @@ def test_expiring_stops_flags_within_window_and_rounds_level_up() -> None:
             _open_stop(),
             _open_stop(id="o2", symbol="XLK", expires_at="2026-11-06T21:00:00Z"),
             _open_stop(id="o3", side="buy", hwm="44.34", stop_price="48.774"),
-            _open_stop(id="o4", status="filled"),
+            _open_stop(
+                id="o4",
+                status="filled",
+                filled_qty="412",
+                filled_avg_price="40.10",
+                filled_at="2026-10-30T15:00:00Z",
+            ),
             _open_stop(id="o5", type="limit", trail_percent=None, hwm=None),
         ],
         now,

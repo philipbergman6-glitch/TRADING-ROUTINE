@@ -39,6 +39,8 @@ __all__ = [
     "check_order_row",
     "trailing_level",
     "ORDER_STATUSES",
+    "UNFILLED_STATUSES",
+    "broker_time",
     "ORDER_TYPES",
 ]
 
@@ -265,6 +267,23 @@ ORDER_STATUSES = frozenset(
         "held",
     }
 )
+# What each status says about the fill, from Alpaca's order lifecycle
+# (docs.alpaca.markets/us/docs/orders-at-alpaca and the trade_updates events).
+# `filled` is done with every share filled; `partially_filled` has filled some,
+# not all. Nothing has executed on an order that is still being accepted or
+# routed, held as an OTO leg, or rejected. Every other status (canceled,
+# expired, done_for_day, replaced, pending_cancel, pending_replace, stopped,
+# suspended, calculated) may end or pause with part of the order filled.
+UNFILLED_STATUSES = frozenset(
+    {"new", "accepted", "pending_new", "accepted_for_bidding", "held", "rejected"}
+)
+# Still resting at the broker: the readers take these as live orders, so a
+# resting row may not also say it ended.
+_RESTING_STATUSES = frozenset(
+    {"new", "accepted", "pending_new", "accepted_for_bidding", "held", "partially_filled"}
+)
+# When an order stopped resting. None of them precedes its submission.
+END_TIMES = ("filled_at", "canceled_at", "expired_at", "failed_at", "replaced_at")
 # A trailing stop's stop_price is its high-water mark less the trail (a buy:
 # its low-water mark plus the trail). The broker reported it exactly on every
 # trailing row in the account's history (checked 2026-12-08); one cent allows
@@ -307,6 +326,7 @@ def check_order_row(row: object) -> Mapping[str, Any]:
     for key in ("qty", "stop_price", "hwm", "trail_price"):
         if _present(row, key) and to_money(str(row[key]), f"order {key}") <= 0:
             raise ValueError(f"order {oid!r}: {key} must be positive, got {row[key]!r}")
+    _check_fill_state(row, oid)
     trails = [k for k in ("trail_percent", "trail_price") if _present(row, k)]
     if row["type"] != "trailing_stop":
         # The broker echoes a trail it dropped on a fixed leg (docs/research
@@ -336,6 +356,71 @@ def check_order_row(row: object) -> Mapping[str, Any]:
                 f"{'less' if sign < 0 else 'plus'} the trail ({implied})"
             )
     return row
+
+
+def _check_fill_state(row: Mapping[str, Any], oid: object) -> None:
+    """The row's status agrees with what it says filled, and when (ADR 0017).
+
+    Each reader trusts one of these fields: the weekly count reads
+    `filled_qty`, the protection readers read `status`, the stop floor reads
+    `canceled_at`. A row where they disagree would be counted, or trusted, on
+    whichever field the reader happens to read: a buy marked filled with
+    nothing filled would drop out of the weekly count, and a stop marked new
+    that was canceled would stand as live protection.
+    """
+    status = row["status"]
+    if not _present(row, "filled_qty"):
+        raise ValueError(f"order {oid!r}: status {status!r} with no filled_qty")
+    filled = to_money(row["filled_qty"], f"order {oid!r} filled_qty")
+    if filled < 0:
+        raise ValueError(f"order {oid!r}: filled_qty must not be negative, got {filled}")
+    qty = to_money(str(row["qty"]), "order qty") if _present(row, "qty") else None
+    if qty is not None and filled > qty:
+        raise ValueError(f"order {oid!r}: filled_qty {filled} exceeds qty {qty}")
+    if filled == 0 and _present(row, "filled_at"):
+        raise ValueError(f"order {oid!r}: a filled_at with nothing filled")
+    if filled > 0 and not (
+        _present(row, "filled_avg_price")
+        and to_money(str(row["filled_avg_price"]), "order filled_avg_price") > 0
+    ):
+        raise ValueError(f"order {oid!r}: {filled} filled with no positive filled_avg_price")
+    if status == "filled" and (
+        filled == 0 or not _present(row, "filled_at") or (qty is not None and filled != qty)
+    ):
+        raise ValueError(
+            f"order {oid!r}: status filled with filled_qty {filled} of {qty} "
+            f"and filled_at {row.get('filled_at')!r}"
+        )
+    if status == "partially_filled" and (filled == 0 or (qty is not None and filled == qty)):
+        raise ValueError(
+            f"order {oid!r}: status partially_filled with filled_qty {filled} of {qty}"
+        )
+    if status in UNFILLED_STATUSES and filled > 0:
+        raise ValueError(f"order {oid!r}: status {status!r} with filled_qty {filled}")
+    ended = [k for k in END_TIMES if _present(row, k)]
+    if status in _RESTING_STATUSES and [k for k in ended if k != "filled_at"]:
+        raise ValueError(f"order {oid!r}: status {status!r} but it has {ended}")
+    if status == "filled" and ended != ["filled_at"]:
+        raise ValueError(f"order {oid!r}: status filled but it has {ended}")
+    start_key = "submitted_at" if _present(row, "submitted_at") else "created_at"
+    if _present(row, start_key):
+        start = broker_time(row[start_key], f"order {oid!r} {start_key}")
+        for key in ended:
+            if broker_time(row[key], f"order {oid!r} {key}") < start:
+                raise ValueError(f"order {oid!r}: {key} {row[key]!r} precedes {start_key}")
+
+
+def broker_time(value: object, what: str) -> datetime:
+    """A broker timestamp: an ISO-8601 string with its timezone, or an error."""
+    if not isinstance(value, str):
+        raise TypeError(f"{what}: timestamp must be a string, got {value!r}")
+    try:
+        at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{what}: unreadable timestamp {value!r}") from exc
+    if at.tzinfo is None:
+        raise ValueError(f"{what}: timestamp must be timezone-aware, got {value!r}")
+    return at
 
 
 def trailing_level(row: Mapping[str, Any], price: Decimal) -> Decimal | None:

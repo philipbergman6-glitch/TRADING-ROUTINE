@@ -402,6 +402,7 @@ GOOD_TRAIL = {
     "symbol": "AAPL",
     "side": "sell",
     "type": "trailing_stop",
+    "filled_qty": "0",
     "status": "new",
     "qty": "180",
     "stop_price": "99",

@@ -295,21 +295,23 @@ def test_the_monitor_reports_an_unreachable_store_and_still_runs(monkeypatch):
 
 
 def test_a_buy_partly_filled_then_canceled_counts_as_a_trade_this_week(monkeypatch):
+    def buy(status, filled_qty, **times):
+        return {
+            "symbol": "AMD",
+            "side": "buy",
+            "type": "limit",
+            "status": status,
+            "qty": "10",
+            "filled_qty": filled_qty,
+            "filled_avg_price": "150" if filled_qty != "0" else None,
+            **times,
+        }
+
     orders = [
-        {
-            "side": "buy",
-            "filled_at": None,
-            "filled_qty": "4",
-            "canceled_at": "2026-10-13T15:30:00Z",
-        },
-        {
-            "side": "buy",
-            "filled_at": None,
-            "filled_qty": "0",
-            "canceled_at": "2026-10-13T15:30:00Z",
-        },
-        {"side": "buy", "filled_at": "2026-10-09T15:00:00Z", "filled_qty": "10"},  # last week
-        {"side": "buy", "filled_at": "2026-10-12T14:00:00Z", "filled_qty": "10"},
+        buy("canceled", "4", filled_at=None, canceled_at="2026-10-13T15:30:00Z"),
+        buy("canceled", "0", filled_at=None, canceled_at="2026-10-13T15:30:00Z"),
+        buy("filled", "10", filled_at="2026-10-09T15:00:00Z"),  # last week
+        buy("filled", "10", filled_at="2026-10-12T14:00:00Z"),
     ]
     monkeypatch.setattr(validate_order, "adapter", lambda *a: orders)
     assert validate_order.trades_this_week(NOW) == 2

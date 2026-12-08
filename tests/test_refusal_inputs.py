@@ -132,6 +132,7 @@ def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checko
                 "symbol": "XLP",
                 "side": "sell",
                 "type": "stop",
+                "filled_qty": "0",
                 "status": "new",
                 "stop_price": "79.91",
             }

@@ -64,6 +64,7 @@ from risk_engine import (  # noqa: E402
     validate_order,
     validate_stop_change,
 )
+from risk_engine.protection import UNFILLED_STATUSES  # noqa: E402
 from risk_engine.versions import VERSIONS  # noqa: E402
 from scripts import refusal_inputs  # noqa: E402
 from scripts.run_record import Run, fold  # noqa: E402
@@ -463,7 +464,7 @@ def _portfolio(step: dict, case: Case) -> PortfolioState:
 
 
 def _fake_broker(reads: list[dict]) -> Callable[..., Any]:
-    table = {tuple(r["args"]): r["result"] for r in reads}
+    table = {tuple(r["args"]): _as_broker_rows(r["args"], r["result"]) for r in reads}
 
     def read(*args):
         if args not in table:
@@ -471,6 +472,24 @@ def _fake_broker(reads: list[dict]) -> Callable[..., Any]:
         return table[args]
 
     return read
+
+
+def _as_broker_rows(args: list, result: Any) -> Any:
+    """An order read as the broker sends it. The logs record which stops
+    rested, not their fill counters: a recorded row whose status says nothing
+    has executed (`new`, `held`, ...) is given the broker's `filled_qty` of 0.
+    Any other row is served as recorded, and the gate refuses it if it is
+    incomplete (ADR 0017)."""
+    if not (args and args[0] == "orders" and isinstance(result, list)):
+        return result
+    return [
+        {**row, "filled_qty": "0"}
+        if isinstance(row, dict)
+        and row.get("status") in UNFILLED_STATUSES
+        and "filled_qty" not in row
+        else row
+        for row in result
+    ]
 
 
 def _engine(step, case, binding):

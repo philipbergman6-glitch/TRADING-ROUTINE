@@ -126,12 +126,25 @@ def test_changed_quantity_never_reaches_post(broker):
     assert (path / "status").read_text() == "000"
 
 
-def week_of_buys(*, third_side="buy"):
+def week_of_buys(*, third_side="buy", **third):
+    """Three filled buys this week, as the broker sends them; `third` rewrites the last."""
     filled = datetime.now(timezone.utc).isoformat()
     rows = [
-        {"id": f"b{i}", "side": "buy", "filled_at": filled, "filled_qty": "1"} for i in (1, 2, 3)
+        {
+            "id": f"b{i}",
+            "symbol": "AAPL",
+            "side": "buy",
+            "type": "market",
+            "status": "filled",
+            "qty": "1",
+            "filled_qty": "1",
+            "filled_avg_price": "100",
+            "submitted_at": filled,
+            "filled_at": filled,
+        }
+        for i in (1, 2, 3)
     ]
-    rows[2]["side"] = third_side
+    rows[2].update(side=third_side, **third)
     return json.dumps(rows)
 
 
@@ -150,6 +163,17 @@ def test_a_sideless_closed_order_never_turns_a_refusal_into_a_post(broker, side)
     result = run("order", payload("1"), FAKE_CLOSED_ORDERS=week_of_buys(third_side=side))
     assert result.returncode == 4, result.stderr
     assert "no buy/sell side" in result.stderr
+    assert not (path / "posts").exists()
+
+
+def test_a_buy_marked_filled_with_nothing_filled_never_turns_a_refusal_into_a_post(broker):
+    # The graders' row (RE6 at b1e5d47): skipped, it lowered the count to 2 and
+    # this fourth buy was POSTed.
+    run, path = broker
+    rewritten = week_of_buys(filled_qty="0", filled_at=None)
+    result = run("order", payload("1"), FAKE_CLOSED_ORDERS=rewritten)
+    assert result.returncode == 4, result.stderr
+    assert "status filled with filled_qty 0" in result.stderr
     assert not (path / "posts").exists()
 
 

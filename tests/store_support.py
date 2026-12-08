@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from scripts.state_store import STATE_FILE, StateStore, replay
@@ -150,6 +151,10 @@ class Broker:
             "time_in_force": "gtc",
             "expires_at": EXPIRES,
         }
+        if type == "trailing_stop":
+            # The broker reports a trailing level with its mark and trail (ADR 0017).
+            hwm = Decimal(str(stop_price)) / Decimal("0.9")
+            self.orders[oid].update(trail_percent="10", hwm=str(hwm))
         return oid
 
     def by_client(self, cid):

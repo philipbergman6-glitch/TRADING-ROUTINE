@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 from .models import to_money
+from .protection import check_order_row
 from .weekly import MAX_ORDER_ROWS
 
 
@@ -58,6 +59,9 @@ def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime)
             if order.get("status") != "new" or order.get("time_in_force") != "gtc":
                 continue
             try:
+                # A row marked new that also says it was canceled, expired or
+                # filled is not live coverage (ADR 0017).
+                check_order_row(order)
                 expiry = datetime.fromisoformat(str(order["expires_at"]).replace("Z", "+00:00"))
                 if expiry.tzinfo is None or expiry <= now:
                     raise ValueError("expired or ambiguous expiry")
