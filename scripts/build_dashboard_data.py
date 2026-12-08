@@ -26,7 +26,8 @@ Parses:
                               daily summary from broker fills: FIFO round
                               trips and open lots; open lots must equal the
                               latest EOD book or the build fails; each closed
-                              trip beside SPY's over the same hold)
+                              trip beside SPY's over the same fills,
+                              from data/broker/spy-fill-minutes.json)
 
 FEED / RISK and per-date chart notes are curated, not derivable
 from the logs — they are written below and dated by ANALYSIS_ASOF, which the
@@ -493,28 +494,50 @@ def session_on(ts):
     return datetime.fromisoformat(ts).astimezone(performance.EASTERN).date()
 
 
-def spy_over_hold(records, through, entered_on, end_on):
-    """SPY total return % (adjusted SIP closes, data/broker/) over the sessions a
-    position was held in: the close before its entry session to `end_on`'s close.
-    Fills are intraday and SPY is close to close, so the window covers the whole
-    hold and a little either side; a same-day round trip still gets one session.
-    None when `end_on` is past the broker records (`through`): the position's
-    P&L then waits for the next fetch, like a log point's day return (HO2)."""
-    if end_on > through:
+def trips_vs_spy(records, through):
+    """{(symbol, exit session, P&L): performance.SpyTrip} for every round trip
+    the broker fills close through `through`, each beside SPY over the same
+    fills. The P&L is in the key so two trips in one symbol that exit the same
+    session (a same-day re-entry) still join; two identical to the cent cannot."""
+    try:
+        trips = performance.closed_with_spy(records, through)
+    except performance.RecordError as exc:
+        fail(f"broker records (data/broker/): {exc}")
+    out = {}
+    for t in trips:
+        key = (t.symbol, performance.session_of(t.exited), t.pnl)
+        if key in out:
+            fail(
+                f"two {t.symbol} round trips exit on {key[1]} for {t.pnl}; "
+                "the blotter join cannot tell them apart"
+            )
+        out[key] = t
+    return out
+
+
+def trade_vs_spy(by_exit, through, r):
+    """A BLOTTER.json round trip's SPY over the same fills (performance.with_spy):
+    SPY's 1-minute VWAP at its entry fills to that at its exit fills, so the
+    82-second WMT trip gets SPY over its two fill minutes. None when it exited past the
+    broker records (`through`): its P&L then waits for the next fetch (HO2)."""
+    exited_on = session_on(r["exited"])
+    if exited_on > through:
         return None
-    start = performance.last_closed_session(entered_on)
-    spy = records.spy
-    if start not in spy or end_on not in spy:
-        fail(f"no SPY close for the hold {start} → {end_on} in data/broker/")
-    return {
-        "spy": _q((spy[end_on] / spy[start] - 1) * 100, "0.01"),
-        "hold": f"{start.isoformat()} → {end_on.isoformat()}",
-    }
+    t = by_exit.get((r["symbol"], exited_on, Decimal(r["pnl"])))
+    if t is None:
+        fail(
+            f"BLOTTER.json round trip {r['symbol']} exited {exited_on} for {r['pnl']} is not a "
+            "round trip of the broker fills in data/broker/: refresh the blotter or the records"
+        )
+    spy = _q(t.spy_return * 100, "0.01")
+    # WMT's −0.003% rounds to −0.00; print it as 0.00 everywhere, not −0.00 here
+    # and +0.00 there.
+    return {"spy": abs(spy) if spy == 0 else spy, "hold": performance.fill_window(t)}
 
 
 def build_trades(blotter, book, log_asof, records, through):
     """BLOTTER.json -> TRADES rows, open lots first, then newest exit first.
-    A closed trade's P&L carries SPY over the same hold (spy_over_hold); one
+    A closed trade's P&L carries SPY over the same fills (trade_vs_spy); one
     that exited past the broker records is published without P&L, pending."""
     sectors = json.loads(SECTORS.read_text(encoding="utf-8"))
     asof = date.fromisoformat(log_asof)
@@ -529,6 +552,7 @@ def build_trades(blotter, book, log_asof, records, through):
             "refresh the blotter with the EOD snapshot"
         )
 
+    by_exit = trips_vs_spy(records, through)
     rows = []
     for o in sorted(opens, key=lambda o: o["entered"], reverse=True):
         entered = date.fromisoformat(o["entered"][:10])
@@ -556,7 +580,7 @@ def build_trades(blotter, book, log_asof, records, through):
         exited = date.fromisoformat(r["exited"][:10])
         chip, label = sector_chip(r["symbol"], sectors)
         pnl = float(r["pnl"])
-        vs = spy_over_hold(records, through, session_on(r["entered"]), session_on(r["exited"]))
+        vs = trade_vs_spy(by_exit, through, r)
         rows.append(
             {
                 "d": entered.isoformat(),
@@ -945,10 +969,23 @@ def build_equity(snaps, records):
     return rows, latest
 
 
+def lot_vs_spy(records, symbol, close_on):
+    """SPY over an open position's hold: its entry fills (1-minute VWAP) to the
+    `close_on` close, the same window as the snapshot's unrealized P&L."""
+    try:
+        ret, lot = performance.open_lot_vs_spy(records, symbol, close_on)
+    except performance.RecordError as exc:
+        fail(f"broker records (data/broker/): {exc}")
+    return {
+        "spy": _q(ret * 100, "0.01"),
+        "hold": f"{performance.utc_minute(lot.entered)} UTC → {close_on.isoformat()}",
+    }
+
+
 def book_vs_spy(book, snaps, blotter, records, through):
-    """Each open position's unrealized P&L beside SPY over the same hold: the
-    close before its entry session (broker fills) to the close of the latest
-    EOD snapshot the broker records reach. The EOD fetch ends one session back,
+    """Each open position's unrealized P&L beside SPY over the same hold: its
+    entry fills (broker fills, SPY at their 1-minute VWAP) to the close of the
+    latest EOD snapshot the broker records reach. The EOD fetch ends one session back,
     so that is usually the session before the book's; a position the latest
     book holds that snapshot didn't (or held at another size or cost) publishes
     no P&L until the next fetch. Position, close, stop and weight stay current."""
@@ -971,13 +1008,7 @@ def book_vs_spy(book, snaps, blotter, records, through):
             fail(f"{pos['s']} is in the EOD book but has no open lot in BLOTTER.json")
         held = then.get(pos["s"])
         same_lot = held is not None and (held["q"], held["in"]) == (pos["q"], pos["in"])
-        vs = (
-            spy_over_hold(
-                records, through, session_on(entered[pos["s"]]), date.fromisoformat(asof["d"])
-            )
-            if same_lot
-            else None
-        )
+        vs = lot_vs_spy(records, pos["s"], date.fromisoformat(asof["d"])) if same_lot else None
         out.append(
             {
                 **pos,
@@ -1016,11 +1047,12 @@ PROSE = re.compile(r'\b(?:note|x|v):"((?:[^"\\]|\\.)*)"')
 PROSE_FIGURE_NEEDS = ("SPY", " close → ", "broker records")
 BOOK_ROW = re.compile(
     rf'\{{s:"[A-Z.]+", q:\d+, in:{_NUM}, c:{_NUM}, pl:(?P<pl>{_OPT}), plp:(?P<plp>{_OPT}), '
-    rf'spy:(?P<spy>{_OPT}), hold:(?P<hold>null|"\d{{4}}-\d\d-\d\d → \d{{4}}-\d\d-\d\d"), '
+    rf'spy:(?P<spy>{_OPT}), hold:(?P<hold>null|"\d{{4}}-\d\d-\d\d \d\d:\d\d UTC → \d{{4}}-\d\d-\d\d"), '
     rf'stop:{_NUM}, protection:"[^"]*", w:{_NUM}\}}'
 )
 TRADE_FIGURES = ("pl", "plp", "spy", "hold")
-HOLD = re.compile(r"\d{4}-\d\d-\d\d → \d{4}-\d\d-\d\d")
+# A closed trade's window: first entry fill to last exit fill (SPY over the same fills).
+HOLD = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d UTC → \d{4}-\d\d-\d\d \d\d:\d\d UTC")
 
 
 def _block(out, name):

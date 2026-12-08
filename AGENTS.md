@@ -32,6 +32,7 @@ If they disagree, identify the discrepancy rather than silently changing policy.
 | Ledger / database | `ledger/live_path.py`, `ledger/store.py`, `ledger/migrations/`; `tests/test_ledger.py`, `tests/test_t4_ledger_live_path.py` |
 | Routine or command behavior | Relevant `routines/<name>.md` and `.claude/commands/<name>.md`; `tests/test_t1_*` through `tests/test_t4_*` check their wiring |
 | Prompts a script sends to another model | `prompts/`: `perplexity-system.v1.txt` (research model's system message, read by `scripts/perplexity.sh`, exit 2 if missing or empty) and `grader.v1.txt` / `tiebreak.v1.txt` (scorecard graders, read by `scripts/grading/`); `tests/test_perplexity_prompt.py`, `tests/test_grading_prompts.py`. Where every prompt lives: `routines/README.md` |
+| Performance figures in docs (window, source, same-period SPY) | `scripts/check_figures.py` (`--list` shows every figure found), `scripts/performance.py --trips --through DAY` (each round trip against SPY over the same fills); `tests/test_check_figures.py` |
 | README numbers (first-screen figures) | `scripts/readme_numbers.py` (writes the marked block; `.github/workflows/dashboard.yml` refreshes it), `tests/test_readme_numbers.py` |
 | Dashboard and log parsing | `scripts/build_dashboard_data.py`, `scripts/deployment_status.py`, `docs/dashboard/index.html`; corresponding tests |
 | Audit findings and remaining proof | `docs/audits/2026-09-17/IMPLEMENTATION.md` first; `docs/audits/2026-09-17/REPORT.md` is the earlier diagnosis |

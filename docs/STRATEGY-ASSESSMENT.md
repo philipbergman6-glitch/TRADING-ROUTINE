@@ -17,13 +17,24 @@ Trade-level figures come from research 0006's FIFO table of broker fills.
 Per-ETF returns were computed for this assessment from the IEX daily bars
 pulled for 0006 on 2026-09-19; those bars are not in the committed records.
 
+Annotated 2026-12-08 (#313): every figure now states its own window, source
+and same-period SPY where it stands; a round trip's SPY is SPY over the same
+fills (`python3 scripts/performance.py --trips`: SPY's 1-minute VWAP at the
+trip's entry and exit fills, dividend-adjusted). Two corrections: the XOM peak in
+§4 rule 6 was not what the records show, and MSFT was cut by the midday
+routine, not stopped (§3). Nothing else in the text changed.
+
 ## Verdict in one paragraph
 
 The risk machinery works and should be kept. The selection engine does not
 beat the benchmark and should be changed before any real money. Over 100
 sessions (15 closed round trips) the account returned +3.28% against +7.04% for
-SPY on identical dates, with a −10.3% maximum drawdown against −4.5% for SPY.
-Two trades (AMD, MU) made $9,820; the other thirteen lost $6,169. The
+SPY on identical dates, with a −10.3% maximum drawdown against −4.5% for SPY
+(Apr 27 close to Sep 18 close, `scripts/performance.py --through 2026-09-18`).
+Two trades (AMD, MU) made $9,820 (+29.83% and +18.72% against SPY +2.52% and
++0.30% over the same fills, 2026-04-28 → 2026-05-06 and 2026-05-26 →
+2026-06-04); the other thirteen lost $6,169 net, each beside its own SPY in
+research 0006's closed-trades table. The
 single-name phase (Apr 27 to Jun 30 close, 44 sessions, 13 closed round trips)
 returned +7.45% against SPY's +4.69%; the sector-ETF phase since (Jun 30 to
 Sep 18 close, 56 sessions, 2 closed round trips) returned −3.88% against
@@ -38,7 +49,10 @@ controls finished, and revisit the funding decision on a predeclared criterion.
 Yes for P&L, with stated gaps for the narrative.
 
 - Broker fills, fees and the single deposit reconcile to the Sep 18 equity of
-  $103,282.35 exactly: realized +$3,651.24, unrealized −$368.35, fees −$0.46.
+  $103,282.35 exactly: from the 2026-04-27 close to the 2026-09-18 close,
+  realized +$3,651.24, unrealized −$368.35, fees −$0.46 (research 0006, from
+  `data/broker/activities.json`). Together they are the +3.28% return, against
+  SPY +7.04% over the same closes.
 - Every logged entry and exit exists at the broker at the logged quantity.
   Prices in the "reconstructed" May–June range match the broker within $0.05.
 - The EOD log's equity differs from the broker's official close on 31 of 96
@@ -53,11 +67,15 @@ Yes for P&L, with stated gaps for the narrative.
 
 ## 2. Performance versus the S&P 500
 
+Each row covers the Apr 27 close to the Sep 18 close unless it names another
+window; source `python3 scripts/performance.py --through 2026-09-18` over
+`data/broker/`, or research 0006 where a row says so.
+
 | Metric | Bot | SPY |
 |---|---|---|
 | Return, Apr 27 close to Sep 18 close | +3.28% | +7.04% |
-| Exposure-matched SPY (SPY scaled by the bot's prior-close invested fraction; 1 configuration tried) | | +5.77% |
-| Max drawdown | −10.32% | −4.49% (0006: −4.46% from IEX closes) |
+| Exposure-matched SPY (SPY scaled by the bot's prior-close invested fraction; 1 configuration tried), Apr 27 close to Sep 18 close | | +5.77% |
+| Max drawdown, Apr 27 close to Sep 18 close | −10.32% | −4.49% (0006: −4.46% from IEX closes) |
 | Sessions since last equity high (at Sep 18) | 76 (high Jun 1) | 25 (high Aug 13) |
 | Daily volatility (research 0006, IEX closes) | 0.94% | 0.77% |
 | Correlation of daily returns with SPY (research 0006) | 0.31 | |
@@ -65,7 +83,7 @@ Yes for P&L, with stated gaps for the narrative.
 The bot took more risk than SPY and earned less. Exposure explains about
 1.3 pp of the 3.76 pp gap (SPY +7.04% less exposure-matched SPY +5.77%). The
 remaining ~2.5 pp is selection (exposure-matched +5.77% less the bot's
-+3.28%), concentrated in the ETF phase. Exposure-matched SPY was computed once,
++3.28%, both Apr 27 close to Sep 18 close), concentrated in the ETF phase. Exposure-matched SPY was computed once,
 with the one definition in `docs/STRATEGY-SPEC.md` §4 (on SIP rather than IEX
 closes); the command is in
 research 0006's restatement. That restatement also withdraws 0006's earlier
@@ -75,7 +93,8 @@ Weekly reviews graded 21 weeks: 14 of 21 underperformed the S&P, and every
 week since Aug 28 has. Eight of those weekly benchmarks (May 1 to Jun 19) were
 estimates with no index level in the log; the SPY figures in this document come
 from daily bars and supersede them. Broker closes confirm May's lead (Apr 30
-to May 29 close: +10.57% against SPY +5.26%, 20 sessions), but only six round
+to May 29 close: +10.57% against SPY +5.26%, 20 sessions, `scripts/performance.py`
+ratio of two `--through` runs), but only six round
 trips had closed by May 29, too few to tell skill from luck. The reviews attributed the lag to a missing "leadership
 single-name" for seven consecutive weeks without sourcing one, which is a
 process finding in itself: the routine can diagnose but not act on a
@@ -91,9 +110,13 @@ operations):
   closes, see Figures), versus SPY +2.25% (`scripts/performance.py`). This is the
   single largest cause of the lag.
 - Re-entering names higher after a stop (AMD, PLTR, NVDA, XOM) cost 1.3% to
-  3.5% per round trip in re-entry price alone.
-- Entering NVDA and MSFT on Jun 3 into a falling tape; both were stopped
-  within six sessions for −$3,509 combined.
+  3.5% per round trip in re-entry price alone (exit fills to re-entry fills,
+  2026-05-06 → 05-07 to 2026-05-27 → 06-10; SPY moved −2.20% to +1.22% over
+  the same gaps; research 0006, from `data/broker/spy-fill-minutes.json`).
+- Entering NVDA and MSFT on Jun 3 into a falling tape; within six sessions
+  NVDA was stopped and MSFT cut, for −$3,509 combined (fills 2026-06-03 →
+  2026-06-09: NVDA −$1,823.96, −9.23% against SPY −4.58% over the same fills;
+  MSFT −$1,685.28, −8.05% against SPY −3.87%; `scripts/performance.py --trips`).
 - Tightening AMD's trail to 5% at +20%: exited May 6 at +29.8%; AMD rose another
   27.9% from the $408.93 exit fill to the Jun 4 close, the next 20 sessions
   (research 0006, IEX closes), while SPY returned +3.17% from the May 6 close
@@ -111,8 +134,9 @@ correct operations):
   "stopped out or cut" ten days later. Decisions were made from stale memory.
 - WMT: bought, then the entry condition was checked, then sold 60 seconds
   later. Validation must precede submission, always.
-- Manual −7% cuts executed late (MSFT −8.1%) or were preempted by the trail on
-  a gap (XLI −7.46%). The manual cut is a scheduled human-style check, not a
+- Manual −7% cuts executed late (MSFT −8.05%, fills 2026-06-03 → 2026-06-09,
+  SPY −3.87% over the same fills) or were preempted by the trail on a gap (XLI
+  −7.46%, 2026-06-29 → 2026-09-14, SPY +2.94%; both `scripts/performance.py --trips`). The manual cut is a scheduled human-style check, not a
   resting order, so it structurally cannot fire at −7%.
 - Protection coverage is only checked by `scripts/doctor.py`, which no routine
   runs. "Protection at all times" is enforced at entry and observed by the
@@ -131,14 +155,14 @@ each is a mode in which real capital would sit unprotected or double-ordered.
 | # | Current rule | Evidence | Recommendation |
 |---|---|---|---|
 | 1 | No options | — | **Keep** |
-| 2 | 75–85% deployed | Exposure gap 1.3 pp (SPY less exposure-matched SPY, Apr 27–Sep 18, 1 configuration); band was met only by buying ETFs | **Modify**: keep the band as a target, but define what fills it when there is no signal (see rule 12) |
+| 2 | 75–85% deployed | Exposure gap 1.3 pp (SPY less exposure-matched SPY, Apr 27–Sep 18, 1 configuration; research 0006 Restated); band was met only by buying ETFs | **Modify**: keep the band as a target, but define what fills it when there is no signal (see rule 12) |
 | 3 | 5–6 positions, max 20% each | Never violated; concentration in 4×20% correlated ETFs was within the rule and still the main loss | **Keep**, add a correlation limit: at most two positions in the same sector, and sector ETFs count as their sector |
-| 4 | 10% GTC protective stop at all times, OTO entry | Every position covered; worst round trip NVDA −$1,823.96 (−9.23%, Jun 3–9; worst of the 15 closed Apr 27–Sep 18); stops absorbed the June and September stress without intervention | **Keep** as written |
-| 5 | Cut losers at −7% manually | Fired late (−8.1%) or was preempted by the trail (−7.46%); redundant with the 10% trail on a drift | **Modify**: replace the manual check with a resting stop. v2 candidate: initial fixed stop at −7% converting to a 10% trail once the position is +5%. Score against v1 |
-| 6 | Tighten trail to 7% at +15%, 5% at +20% | Helped PLTR and MU, cost AMD's largest run. The engine only checks a proposed change; nothing triggers it, and XOM peaked at +7.8% and exited at +0.5% because it never reached +15% | **Keep in v1**; v2 tests 7%/7% (no 5% step) and makes the tighten a triggered action |
+| 4 | 10% GTC protective stop at all times, OTO entry | Every position covered; worst round trip NVDA −$1,823.96 (−9.23%, fills 2026-06-03 → 2026-06-09, against SPY −4.58% over the same fills; worst of the 15 closed Apr 27–Sep 18; `scripts/performance.py --trips`); stops absorbed the June and September stress without intervention | **Keep** as written |
+| 5 | Cut losers at −7% manually | Fired late (MSFT −8.05%, fills 2026-06-03 → 2026-06-09, SPY −3.87% over the same fills) or was preempted by the trail (XLI −7.46%, 2026-06-29 → 2026-09-14, SPY +2.94%; `scripts/performance.py --trips`); redundant with the 10% trail on a drift | **Modify**: replace the manual check with a resting stop. v2 candidate: initial fixed stop at −7% converting to a 10% trail once the position is +5%. Score against v1 |
+| 6 | Tighten trail to 7% at +15%, 5% at +20% | Helped PLTR and MU, cost AMD's largest run. The engine only checks a proposed change; nothing triggers it, and XOM closed as high as +11.38% ($162.55 at the 2026-05-19 close, `memory/TRADE-LOG.md:583`; SPY −0.10% from the entry fill to that close, `performance.open_lot_vs_spy`) and exited at +0.47% (fills 2026-05-07 → 2026-05-27, SPY +2.20% over the same fills, `scripts/performance.py --trips`) because it never reached +15%. Corrected 2026-12-08 (#313): this cell gave a lower peak that no record supports | **Keep in v1**; v2 tests 7%/7% (no 5% step) and makes the tighten a triggered action |
 | 7 | Stop never within 3%, never lowered | Never violated by an action. Violated as standing state now: XLB's renewed fixed stop of $48.78 sits 2.4% below the Sep 18 close of $49.99 and cannot ratchet | **Keep**, and monitor the standing condition, not only the change |
 | 8 | Max 3 new trades per week | Bound only in weeks 1–2; 12 of 21 weeks had zero entries | **Keep** (harmless); the problem is too few qualifying entries, not too many |
-| 9 | Follow sector momentum | As a filter for single names (Apr 27–Jun 30 close, 13 closed round trips): +7.45% vs SPY +4.69%. As the position itself (ETFs, Jun 30–Sep 18 close, 2 closed): −3.88% vs +2.25%. Both samples are far below 30 closed trades: a reason to test the change, not proof either way | **Modify**: sector momentum is an entry filter, not a holding. Sector ETFs are not eligible as conviction positions |
+| 9 | Follow sector momentum | As a filter for single names (Apr 27–Jun 30 close, 13 closed round trips): +7.45% vs SPY +4.69%. As the position itself (ETFs, Jun 30–Sep 18 close, 2 closed): −3.88% vs +2.25% (both ratios of `scripts/performance.py --through` runs). Both samples are far below 30 closed trades: a reason to test the change, not proof either way | **Modify**: sector momentum is an entry filter, not a holding. Sector ETFs are not eligible as conviction positions |
 | 10 | Exit a sector after 2 failed trades | Tech had three consecutive losers in June (NVDA, MSFT, AVGO); the rule was not invoked. The trade log has no sector field, so it cannot be computed | **Keep**, but record sector per trade and compute it from fills so it actually triggers |
 | 11 | Patience > activity | Used to justify 0%–60% deployment for weeks; the reviews called it non-compliance | **Discontinue** as a rule. Replace with explicit conditions under which cash is acceptable (rule 12) |
 | 12 | Deployment backstop: force a "leadership" add after 3 under-band sessions | Fired twice. XLK +0.95% from its Aug 10 entry to the Sep 18 close vs SPY −1.22% from the Aug 10 close; XLE +0.59% from its Sep 17 entry vs SPY +0.13% from the Sep 17 close (ETF figures from entry fills and IEX closes, see Figures; SPY from `scripts/performance.py`). Restored the band, but both adds were low-conviction ETFs chosen because something had to be bought | **Discontinue in this form**. Replace with a fallback: capital below the band with no qualifying signal is held in SPY, not cash and not a sector bet. Cash is acceptable only under a declared market-wide risk condition with a dated expiry |

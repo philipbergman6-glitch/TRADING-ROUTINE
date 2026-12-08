@@ -17,6 +17,10 @@ Sources and what is taken from each:
   memory/TRADE-LOG.md      dated entry headers (both "## <date> — Kind" and
                            "### <Mon D> — Kind (Day N, …)" styles); symbols
   memory/BLOTTER.json      round trips and open lots (symbol F excluded by name)
+  data/broker/             SPY over the same fills for each closed round trip
+                           (scripts/performance.py), so no trade P&L stands
+                           without its benchmark (docs/RUBRIC.md HO2); not
+                           read by --parse, the routines' log gate
   memory/WEEKLY-REVIEW.md  the "## Week ending" section covering each date
   state/events.jsonl       run records (refusals, actions, incidents, intents)
                            and intent lines, started before the latest EOD
@@ -51,10 +55,13 @@ from scripts.build_dashboard_data import (  # noqa: E402
     WEEKLY_REVIEW,
     ParseError,
     fail,
+    load_broker_records,
     parse_header_date,
     parse_trade_log,
     read_blotter,
     read_state,
+    trade_vs_spy,
+    trips_vs_spy,
 )
 from scripts.run_record import MalformedRunRecord, fold  # noqa: E402
 
@@ -538,6 +545,24 @@ def query_refusals(index, month):
 # --------------------------------------------------------------------------
 
 
+def add_spy(index, records):
+    """Put SPY over the same fills beside each round trip's P&L: the window
+    from its first entry fill to its last exit fill and SPY's return over it,
+    from data/broker/. A trip exited past the records gets None for both, and
+    the Markdown index shows its P&L as pending."""
+    through = max(records.spy)
+    by_exit = trips_vs_spy(records, through)
+    for rec in index["symbols"].values():
+        for rt in rec["round_trips"]:
+            vs = trade_vs_spy(by_exit, through, rt)
+            rt["spy_same_fills"] = None if vs is None else f"{vs['spy']:+}"
+            rt["fill_window"] = None if vs is None else vs["hold"]
+    index["generated_from"]["broker_records"] = (
+        f"data/broker/ through the {through} close, fetched {records.fetched_on}"
+    )
+    return index
+
+
 def render_json(index):
     return json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
@@ -571,7 +596,13 @@ def render_md(index):
         "",
         "## Round trips",
         "",
-        "| Symbol | Entered | Exited | Qty | Avg in | Avg out | P&L | P&L % |",
+        "Each closed round trip from `memory/BLOTTER.json` (broker fills, FIFO), its window "
+        "from the first entry fill to the last exit fill, and SPY over the same fills: SPY's "
+        "1-minute VWAP at those fills, dividend-adjusted, from "
+        f"{g['broker_records']} (`scripts/performance.py --trips`). A trip exited after "
+        "the records shows its P&L as pending until the next fetch.",
+        "",
+        "| Symbol | Window (fills, UTC) | Qty | Avg in | Avg out | P&L | P&L % | SPY, same fills |",
         "|---|---|---|---|---|---|---|---|",
     ]
     trips = sorted(
@@ -580,9 +611,16 @@ def render_md(index):
         reverse=True,
     )
     for rt in trips:
+        if rt["spy_same_fills"] is None:
+            window = f"{rt['entered'][:10]} → {rt['exited'][:10]}"
+            figures = "pending | pending | pending"
+        else:
+            window = rt["fill_window"].replace(" UTC", "")
+            pnl_pct = rt["pnl_pct"] if rt["pnl_pct"].startswith("-") else "+" + rt["pnl_pct"]
+            figures = f"{rt['pnl']} | {pnl_pct}% | {rt['spy_same_fills']}%"
         out.append(
-            f"| {rt['symbol']} | {rt['entered'][:10]} | {rt['exited'][:10]} | {rt['qty']} | "
-            f"{rt['avg_in']} | {rt['avg_out']} | {rt['pnl']} | {rt['pnl_pct']} |"
+            f"| {rt['symbol']} | {window} | {rt['qty']} | "
+            f"{rt['avg_in']} | {rt['avg_out']} | {figures} |"
         )
     out += [
         "",
@@ -618,6 +656,7 @@ def main(argv=None):
             f"latest EOD {index['generated_from']['trade_log_asof']}; nothing written"
         )
         return 0
+    index = add_spy(index, load_broker_records())
     if "--symbol" in argv:
         print(
             json.dumps(
