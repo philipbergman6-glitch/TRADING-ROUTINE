@@ -278,16 +278,16 @@ def test_a_model_run_that_names_no_model_is_refused_and_never_stored(checkout, r
             "--command-file",
             f"routines/{routine}.md",
         )
-        == rr.EXIT_USAGE
+        == rr.EXIT_NO_PROVENANCE
     )
-    assert "--model" in json.loads(capsys.readouterr().err)["reason"]
+    assert "--model" in capsys.readouterr().err
     assert runs_on_origin(checkout) == []
     assert cli(checkout, "finish") == rr.EXIT_USAGE  # and remembers no run
 
 
 @pytest.mark.parametrize("model", ["<your model id>", "", " "])
 def test_a_placeholder_or_blank_model_id_is_refused(checkout, model):
-    assert start_market_open(checkout, model) == rr.EXIT_USAGE
+    assert start_market_open(checkout, model) == rr.EXIT_NO_PROVENANCE
     assert runs_on_origin(checkout) == []
 
 
@@ -346,7 +346,7 @@ def test_a_github_run_is_referenced_by_its_run_id(checkout):
     ],
 )
 def test_a_start_that_would_be_malformed_never_reaches_the_store(checkout, args):
-    assert cli(checkout, "start", *args) == rr.EXIT_USAGE
+    assert cli(checkout, "start", *args) == rr.EXIT_NO_PROVENANCE
     assert runs_on_origin(checkout) == []
 
 
@@ -692,11 +692,11 @@ def test_the_provenance_gate_refuses_the_log_until_the_entry_carries_the_line(
 
     # The 11-03 entry as written: no provenance, so the gate refuses it and
     # prints the line again for the routine to paste.
-    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+    assert gate(checkout, log) == rr.EXIT_PROVENANCE_MISSING
     assert capsys.readouterr().out.strip() == line
 
     log.write_text(EOD_ENTRY + line + "\n")
-    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_OK
+    assert gate(checkout, log) == rr.EXIT_OK
     (read_back,) = rr.parse_provenance(log.read_text())
     assert read_back["model_id"] == "claude-opus-5-5"
     assert read_back["rulebook_version"] == "v1.1"
@@ -726,10 +726,10 @@ def test_a_stored_start_owes_no_provenance_and_clears_an_earlier_owed_line(
     monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
     start_daily_summary(checkout)
     monkeypatch.undo()
-    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+    assert gate(checkout, log) == rr.EXIT_PROVENANCE_MISSING
     capsys.readouterr()
     assert start_daily_summary(checkout) == rr.EXIT_OK
-    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_OK
+    assert gate(checkout, log) == rr.EXIT_OK
 
 
 def test_an_unreachable_origin_also_leaves_the_provenance(checkout, capsys):
@@ -739,21 +739,89 @@ def test_an_unreachable_origin_also_leaves_the_provenance(checkout, capsys):
     assert owed["routine"] == "market-open" and owed["model_id"] == "claude-opus-5"
 
 
-def test_a_start_refused_before_its_provenance_is_known_owes_no_line(checkout, capsys):
-    """No model named: the routine must fix the call, and nothing half-known
-    is offered as provenance."""
-    assert start_market_open(checkout, "<your model id>") == rr.EXIT_USAGE
-    assert capsys.readouterr().out == ""
+def gate(work, log, routine="daily-summary"):
+    return cli(work, "provenance", "--routine", routine, "--in", str(log))
+
+
+@pytest.mark.parametrize(
+    "breaks",
+    ["placeholder model", "no model", "unreadable rulebook", "missing command file"],
+)
+def test_a_start_refused_before_its_provenance_is_known_stops_the_run(
+    checkout, monkeypatch, capsys, breaks
+):
+    """PL8 forward: a failed start that leaves no provenance line exits 4, so
+    the routine STOPs, and the gate refuses its commit even if it carried on.
+    Nothing half-known is offered as provenance."""
     log = checkout / "memory" / "TRADE-LOG.md"
     log.write_text(EOD_ENTRY)
-    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_OK
+    model = "claude-opus-5-5"
+    if breaks == "placeholder model":
+        model = "<your model id>"
+    elif breaks == "unreadable rulebook":
+        (checkout / "docs" / "rulebook-pins.json").write_text("{not json")
+    elif breaks == "missing command file":
+        monkeypatch.setattr(rr, "_sha256", lambda path: (_ for _ in ()).throw(rr.Usage("gone")))
+    args = ["start", "--routine", "daily-summary", "--trigger", "cloud"]
+    args += ["--command-file", "routines/daily-summary.md"]
+    (checkout / "routines" / "daily-summary.md").write_text("STEP 4 — EOD snapshot\n")
+    if breaks != "no model":
+        args += ["--model", model]
+    assert cli(checkout, *args) == rr.EXIT_NO_PROVENANCE
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert json.loads(err.strip().splitlines()[-1])["state"] == "no_provenance"
+    assert runs_on_origin(checkout) == []
+    assert gate(checkout, log) == rr.EXIT_NO_PROVENANCE
+    assert gate(checkout, log) == rr.EXIT_NO_PROVENANCE  # pasting nothing never satisfies it
+
+
+def test_a_failed_start_forgets_the_run_an_earlier_start_stored(checkout, capsys):
+    """An earlier run's stored start is not this run's provenance: a start
+    that fails before its own is known leaves the gate nothing to accept."""
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    assert start_daily_summary(checkout) == rr.EXIT_OK
+    assert gate(checkout, log) == rr.EXIT_OK
+    assert start_daily_summary(checkout, "<your model id>") == rr.EXIT_NO_PROVENANCE
+    assert gate(checkout, log) == rr.EXIT_NO_PROVENANCE
+    assert cli(checkout, "finish") == rr.EXIT_USAGE  # and no run to finish
+    (run,) = runs_on_origin(checkout)
+    assert run.outcome is None  # the earlier run stays unfinished, never this one's
+
+
+def test_the_gate_refuses_a_run_that_never_started(checkout, capsys):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    assert gate(checkout, log) == rr.EXIT_NO_PROVENANCE
+    assert "never ran" in capsys.readouterr().err
+
+
+def test_the_gate_accepts_only_this_routines_provenance(checkout, monkeypatch, capsys):
+    """A stored start or an owed line of another routine is not this run's."""
+    log = checkout / "memory" / "RESEARCH-LOG.md"
+    log.write_text(EOD_ENTRY)
+    assert start_daily_summary(checkout) == rr.EXIT_OK
+    assert gate(checkout, log, "pre-market") == rr.EXIT_NO_PROVENANCE
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    assert start_daily_summary(checkout) == rr.EXIT_STORE_UNAVAILABLE
+    line = capsys.readouterr().out.strip()
+    log.write_text(EOD_ENTRY + line + "\n")
+    assert gate(checkout, log, "pre-market") == rr.EXIT_NO_PROVENANCE
+    assert gate(checkout, log) == rr.EXIT_OK
+
+
+def test_the_gate_names_a_model_routine(checkout):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    assert gate(checkout, log, "protection-monitor") == rr.EXIT_USAGE
 
 
 def test_the_provenance_gate_hard_fails_on_an_unreadable_log(checkout, monkeypatch):
     monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
     start_daily_summary(checkout)
     missing = checkout / "memory" / "NO-SUCH-LOG.md"
-    assert cli(checkout, "provenance", "--in", str(missing)) == rr.EXIT_USAGE
+    assert gate(checkout, missing) == rr.EXIT_USAGE
 
 
 def test_a_local_store_that_fails_to_open_still_leaves_this_runs_provenance(
@@ -785,7 +853,7 @@ def test_the_line_counts_only_in_the_last_entry(checkout, monkeypatch, capsys):
     start_daily_summary(checkout)
     line = capsys.readouterr().out.strip()
     log.write_text(EOD_ENTRY + line + "\n\n### 2026-11-04 — Market-Open\nNo trades.\n")
-    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+    assert gate(checkout, log) == rr.EXIT_PROVENANCE_MISSING
 
 
 @pytest.mark.parametrize("log", ["research", "trade", "weekly"])
@@ -852,7 +920,7 @@ CONTINUES = {
 
 def failed_start_branch(text: str) -> str:
     """What a routine copy says to do when its run-record start exits non-zero."""
-    branch = text[text.index("If it exits non-zero (10 = store") :]
+    branch = text[text.index("(no environment variable exposes it).") :]
     return branch[: branch.index("If the run STOPs")]
 
 
@@ -863,10 +931,21 @@ def test_a_routine_that_continues_without_a_record_logs_its_provenance(routine, 
     the log-format gate, before any commit."""
     text = flat(path)
     failed = failed_start_branch(text)
-    assert "continue without a record" in failed
-    assert f'Paste the "{rr.PROVENANCE_LABEL}" line it printed, verbatim' in failed
-    gate = f"python3 scripts/run_record.py provenance --in {CONTINUES[routine]}"
+    # PL8 forward: only a start that printed its provenance line carries on.
+    no_provenance, carries_on = failed.split("If it exits 10 (store unavailable) or 2")
+    assert no_provenance.startswith(
+        f"(no environment variable exposes it). Exit {rr.EXIT_NO_PROVENANCE} = no provenance"
+    )
+    assert "and STOP: no log entry, no commit" in no_provenance
+    assert "continue without a record" in carries_on
+    assert f'Paste the "{rr.PROVENANCE_LABEL}" line it printed, verbatim' in carries_on
+    gate = f"python3 scripts/run_record.py provenance --routine {routine} --in {CONTINUES[routine]}"
     assert text.count(gate) == 1, path
+    (gate_note,) = [
+        line for line in (REPO / path).read_text(encoding="utf-8").splitlines() if gate in line
+    ]
+    assert f"exit {rr.EXIT_NO_PROVENANCE} = this run's model and rulebook" in gate_note
+    assert "STOP" in gate_note.split(f"exit {rr.EXIT_NO_PROVENANCE} =")[1]
     parse = "python3 scripts/build_brain_index.py --parse"
     assert text.index(parse) < text.index(gate)
     if "git commit" in text:
@@ -881,4 +960,5 @@ def test_a_routine_that_stops_without_a_record_mails_its_provenance(routine, tri
     text = flat(path)
     failed = failed_start_branch(text)
     assert "continue without a record" not in failed
+    assert f"{rr.EXIT_NO_PROVENANCE} = no provenance" in failed
     assert "and STOP" in failed and f'"{rr.PROVENANCE_LABEL}" line it printed' in failed

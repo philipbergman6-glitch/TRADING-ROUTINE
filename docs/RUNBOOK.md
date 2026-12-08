@@ -37,6 +37,7 @@ narrower: the coordinator settling unfinished intents
 | [Missed scheduled run](#missed-scheduled-run) | `HEARTBEAT <date>: N missed expectation(s)` email | `rerun_routine.py <routine or protection-monitor>` |
 | [Outside the session window](#outside-the-session-window) | `SESSION CLOCK REFUSED <routine> <date>` email; heartbeat line `cloud triggers: set for UTC-5 but New York is on UTC-4` | owner moves the trigger, then `rerun_routine.py <routine> --after <run id>` |
 | [Run started, never finished](#run-started-never-finished) | `rerun_routine.py` exit 3 `unfinished_run` | `run_record.py --local finish --run <id>`, then `rerun_routine.py --after <id>` |
+| [Run record start refused](#run-record-start-refused) | `RUN RECORD FAILED <routine> <date>` email; `run_record.py` exit 4 `no_provenance` | fix the call or the checkout, then `rerun_routine.py <routine>` |
 | [Unprotected position](#unprotected-position) | monitor or helper exit 8; `UNPROTECTED <SYM>` email | `coordinator.py recover`, `replace_stop.py`, `close_position.py` |
 | [Stale quote](#stale-quote) | exit 3 `quote must be no more than 60 seconds old` | rerun the same `submit_entry.py` command |
 | [Rulebook pin mismatch](#rulebook-pin-mismatch) | `strategy_version.py` exit 5; helpers refuse `version_binding_refused`; monitor exit 6 | fix the variable or the rulebook, then `strategy_version.py` |
@@ -297,6 +298,49 @@ session) no longer exits 3. The run's finish line is on `origin/main` in
 
 ---
 
+## Run record start refused
+
+`run_record.py start` failed before it knew the run's provenance: no model
+named, a placeholder model, an unreadable rulebook or `docs/rulebook-pins.json`,
+or a missing command file (ADR 0012, amended 2026-12-08, #324). Nothing records
+which model or rulebook the run would have used, so every routine STOPs,
+read-only ones included. It writes no log entry and makes no commit.
+
+**Detect.** A `RUN RECORD FAILED <routine> <date>` email whose reason starts
+`start failed before its model and rulebook were known`. On stderr:
+
+```json
+{"state": "no_provenance", "exit": 4, "reason": "start failed before its model and rulebook were known: daily-summary runs a model: pass --model <the model id your system prompt states>; STOP: fix the call or the checkout, then rerun"}
+```
+
+The heartbeat then reports the session missed, because no dated commit lands.
+If a routine carried on anyway, its provenance gate refuses the commit with
+the same exit 4:
+
+```bash
+python3 scripts/run_record.py provenance --routine daily-summary --in memory/TRADE-LOG.md
+```
+
+**Recover.** Fix what the reason names. A model fault is in the prompt: the
+routine's STEP 0b passes `--model` with the ID its own system prompt states. A
+rulebook fault is in [Rulebook pin mismatch](#rulebook-pin-mismatch). A missing
+command file means the checkout is not `main`; sync it. Then rerun the
+session:
+
+```bash
+python3 scripts/rerun_routine.py <routine>
+```
+
+Exit 10 or 2 from `run_record.py start` is a different case. It prints a `Run provenance (no
+run record):` line, and a read-only routine carries on with it (see [State
+store unavailable](#state-store-unavailable)).
+
+**Verify.** The rerun's start line is on `origin/main` in `state/events.jsonl`
+with `model_id` and `rulebook_sha256`, and `rerun_routine.py <routine>
+--dry-run` exits 0 `already_ran`.
+
+---
+
 ## Unprotected position
 
 A held position without a verified protective stop: an unexpired GTC stop
@@ -491,8 +535,10 @@ uncovered <SYM> without the state store`. A routine whose run record cannot
 start emails `RUN RECORD FAILED <routine> <date>`; market-open and midday then
 stop. pre-market, daily-summary and weekly-review carry on and paste the
 `Run provenance (no run record):` line that `run_record.py start` printed as
-the last line of their dated entry; `run_record.py provenance --in <log>`
-exits **3** until they do (ADR 0012, amended 2026-12-08). Exit **11**
+the last line of their dated entry; `run_record.py provenance --routine <r>
+--in <log>` exits **3** until they do (ADR 0012, amended 2026-12-08). A start
+that printed no such line exits **4**, and every routine stops: see [Run
+record start refused](#run-record-start-refused). Exit **11**
 (`lease_wait_exhausted`) means another writer held the lease past the wait
 budget, and nothing changed.
 

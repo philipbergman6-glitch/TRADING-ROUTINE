@@ -258,6 +258,51 @@ named, an unreadable rulebook, a missing command file) owes no line;
 `run_record.py` prints the reason and exits 2. Provenance from a stopped
 market-open or midday run reaches the email, not the repo.
 
+### No routine carries on without its provenance (amended 2026-12-08, #324)
+
+**Context.** After #315, a `run_record.py start` refused before its
+provenance was known exited 2, the same code as a store that refused a known
+line. The three read-only routines read "2" as "continue without a record", and the
+provenance gate passed a log when nothing was owed. So a pre-market,
+daily-summary or weekly-review run whose start never named a model, could not
+read the rulebook or lacked its command file could still write and commit its
+dated entry with no model or rulebook version anywhere in the repo. That is
+the same loss as 2026-11-03, by a different cause (PL8, final grading pass 4).
+The #315 "Remaining gap" above treated this as acceptable; it is not.
+
+**Decision.** A routine carries on only once its model ID and rulebook
+version are in the store or in a line the run itself printed.
+
+- `run_record.py start` exits **4** (`no_provenance`) whenever it fails
+  without a provenance line to print: no model named, a placeholder model, an
+  unreadable rulebook or pin file, a missing or out-of-repo command file, an
+  unknown routine, a git failure before the line is built, or an owed line it
+  cannot read back. Exit 2 from
+  `start` now always comes with a printed line (the store refused it), and so
+  does exit 10. A failed start with no line is a misconfigured call or
+  checkout, not a store outage, so every routine, read-only ones included,
+  emails `RUN RECORD FAILED <routine> <date>` and STOPs: no log entry, no
+  commit.
+- `start` also forgets the run an earlier start stored in this checkout
+  before it can fail, as it already forgot an earlier owed line. A failed
+  start never inherits another run's record, and `finish` (and the gates'
+  refusal inputs) can no longer land on that earlier run.
+- The provenance gate takes the routine: `run_record.py provenance --routine
+  <r> --in <log>`. It exits 0 only when this checkout holds a stored start of
+  `<r>` or the log's last entry holds the line `<r>`'s failed start printed.
+  It exits 4 when neither exists (start never ran, or failed before its
+  provenance was known) or when the stored start or owed line belongs to
+  another routine. The routine then STOPs before `git add`. The STOP rule in
+  STEP 0b is prose, but this exit is a second check on the same rule, at the
+  commit.
+- market-open and midday already STOP on any failed start. Their copies now
+  list `run_record.py` exit 4 next to 10 and 2.
+
+**Not changed.** Section 4 stands: the 2026-11-03 run's missing record is
+history, and nothing backfills it. A model that skips both STEP 0b and the
+gate is outside what a script can stop. The scheduled runs on `main` and the
+heartbeat's missed-run check still catch a run that never recorded a start.
+
 ## Considered and rejected
 
 - **A separate committed JSONL for runs.** A second file with the same

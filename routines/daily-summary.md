@@ -27,16 +27,16 @@ git fetch origin main && git reset --hard FETCH_HEAD
 The sandbox clone is often stale. Skipping this means trading on outdated
 memory. If the fetch fails, STOP, email "SYNC FAILED $DATE", and exit.
 
-STEP 0b — RUN RECORD START (ADR 0012; right after the sync, before
-anything else):
+STEP 0b — RUN RECORD START (ADR 0012; right after the sync, before anything else):
 python3 scripts/run_record.py start --routine daily-summary --trigger cloud \
     --command-file routines/daily-summary.md --model "<your model id>"
 --model is the exact model ID your own system prompt states; never guess one
-(no environment variable exposes it). If it exits non-zero (10 = store
-unavailable, 2 = usage), email "RUN RECORD FAILED daily-summary $DATE: <printed
-reason>" and continue without a record: no broker mutation; the log is due.
-Paste the "Run provenance (no run record):" line it printed, verbatim, as the
-entry's last line; the provenance gate checks it (#315). Skip the finish step.
+(no environment variable exposes it). Exit 4 = no provenance (no model named,
+unreadable rulebook or command file): email "RUN RECORD FAILED daily-summary $DATE:
+<printed reason>" and STOP: no log entry, no commit (PL8). If it exits 10 (store
+unavailable) or 2 (store refused the line), email the same and continue without a
+record: no broker mutation; the log is due. Paste the "Run provenance (no run record):"
+line it printed, verbatim, as the entry's last line (#315). Skip the finish step.
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
@@ -112,7 +112,7 @@ The Portfolio line is machine-read (dashboard, brain index, rule-12 gate):
 only the four labels are bold, the values are plain — no **bold** or other
 markup around a number. Emphasis belongs in Notes. Then, BEFORE committing:
 python3 scripts/build_brain_index.py --parse   # exit 1 = the snapshot you just wrote (Portfolio line or "### <date> — EOD Snapshot" header) does not parse → fix the line, re-run, only then STEP 5
-python3 scripts/run_record.py provenance --in memory/TRADE-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then git add
+python3 scripts/run_record.py provenance --routine daily-summary --in memory/TRADE-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then git add; exit 4 = this run's model and rulebook are on record nowhere (no stored start, no owed line) → STOP, email "RUN RECORD FAILED daily-summary $DATE: <printed reason>", no commit
 
 STEP 5 — Send ONE email (always, even on no-trade days). <= 15 lines:
 bash scripts/email.sh "EOD MMM DD
