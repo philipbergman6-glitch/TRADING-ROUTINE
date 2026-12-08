@@ -2915,13 +2915,46 @@
    "fills": [],
    "intents": [],
    "research": [],
-   "runs": [],
+   "runs": [
+    "protection-monitor-20261204T085406Z-47bb08",
+    "pre-market-20261204T113248Z-e3a9d3",
+    "market-open-20261204T133316Z-6db8ca",
+    "midday-20261204T170359Z-16b28a",
+    "daily-summary-20261204T200926Z-0fb30f",
+    "weekly-review-20261204T210214Z-a5d884",
+    "protection-monitor-20261204T212440Z-0d5554"
+   ],
    "trade_log": [
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
     "trade/2026-12-04/eod-snapshot/1"
    ],
    "week": "2026-12-04"
+  },
+  "2026-12-06": {
+   "fills": [],
+   "intents": [],
+   "research": [],
+   "runs": [
+    "daily-summary-20261206T092329Z-11edc1",
+    "daily-summary-20261206T093002Z-bc3f79"
+   ],
+   "trade_log": [],
+   "week": null
+  },
+  "2026-12-07": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-07/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
+   ],
+   "week": null
   }
  },
  "entries": {
@@ -9042,7 +9075,7 @@
   "research/2026-12-02/pre-market-research/1": {
    "date": "2026-12-02",
    "decision": [],
-   "decision_text": "**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.",
+   "decision_text": "**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-02/pre-market-research/1",
    "ideas": [],
@@ -9061,6 +9094,29 @@
    ],
    "title": "Pre-Market Research (Wednesday, ADP / CRM-SNOW AMC)",
    "week": "2026-12-04"
+  },
+  "research/2026-12-07/pre-market-research/1": {
+   "date": "2026-12-07",
+   "decision": [],
+   "decision_text": "**HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO (or an Energy leader post-ban) only if a stop frees a slot. No stop changes; all 6 stops active and correct.",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-07/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 9803,
+   "log": "research",
+   "note": "Monday, FOMC eve / NVDA-AI sell-off",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "Pre-Market Research (Monday, FOMC eve / NVDA-AI sell-off)",
+   "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
    "date": "2026-04-27",
@@ -15098,10 +15154,67 @@
    ],
    "title": "Midday Scan (Day 159, Friday)",
    "week": "2026-12-04"
+  },
+  "trade/2026-12-07/eod-snapshot/1": {
+   "date": "2026-12-07",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-07/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5428,
+   "log": "trade",
+   "note": "Day 160, Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "EOD Snapshot (Day 160, Monday)",
+   "week": null
+  },
+  "trade/2026-12-07/market-open-trades/1": {
+   "date": "2026-12-07",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-07/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5404,
+   "log": "trade",
+   "note": "Day 160, Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "Market-Open (Day 160, Monday)",
+   "week": null
+  },
+  "trade/2026-12-07/midday-scan/1": {
+   "date": "2026-12-07",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-07/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5414,
+   "log": "trade",
+   "note": "Day 160, Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "Midday Scan (Day 160, Monday)",
+   "week": null
   }
  },
  "generated_from": {
-  "run_cutoff": "started before 2026-12-04 (UTC)",
+  "run_cutoff": "started before 2026-12-07 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
     "excluded_symbols": [
@@ -15111,21 +15224,21 @@
     "round_trips": 24
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 236
+    "entries": 237
    },
    "memory/TRADE-LOG.md": {
-    "entries": 347,
-    "eod_snapshots": 150
+    "entries": 350,
+    "eod_snapshots": 151
    },
    "memory/WEEKLY-REVIEW.md": {
     "weeks": 32
    },
    "state/events.jsonl": {
     "intents": 35,
-    "runs": 212
+    "runs": 221
    }
   },
-  "trade_log_asof": "2026-12-04"
+  "trade_log_asof": "2026-12-07"
  },
  "intents": {
   "cl-20261118-MRK": {
@@ -17488,6 +17601,71 @@
    ],
    "trigger": "cloud"
   },
+  "daily-summary-20261204T200926Z-0fb30f": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "a728e318d3c08807f81fc2d1542dba9ef9f1bc4b",
+   "ended_at": "2026-12-04T20:10:00+00:00",
+   "incidents": [
+    "STOP at STEP 2: reconcile_equity.py exit 4 — no close for DUK on 2026-11-26 (Thanksgiving holiday listed as a session in portfolio history); no EOD snapshot written"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261204T200926Z-0fb30f",
+   "started_at": "2026-12-04T20:09:26+00:00",
+   "symbols": [
+    "DUK"
+   ],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261206T092329Z-11edc1": {
+   "actions": [],
+   "code_dirty": true,
+   "code_sha": "fac240d6da88f0008a37f6d2d9bf525f4e820669",
+   "ended_at": "2026-12-06T09:24:57+00:00",
+   "incidents": [
+    "STOP at STEP 2: reconcile_equity.py exit 4 — 2026-11-26 diff -416.87; the 2026-11-27 early-close portfolio-history point (stamped 22:00Z same day) is mis-dated to 11-26 by stamp-minus-one-day"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261206T092329Z-11edc1",
+   "started_at": "2026-12-06T09:23:29+00:00",
+   "symbols": [],
+   "trigger": "local"
+  },
+  "daily-summary-20261206T093002Z-bc3f79": {
+   "actions": [],
+   "code_dirty": true,
+   "code_sha": "d482561cd93c97373f24d94a8de54f15c8a183dd",
+   "ended_at": "2026-12-06T09:31:22+00:00",
+   "incidents": [
+    "alert not delivered: EOD email delivery=unverified (RESEND_API_KEY send-only, #147)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261206T093002Z-bc3f79",
+   "started_at": "2026-12-06T09:30:02+00:00",
+   "symbols": [],
+   "trigger": "local"
+  },
   "market-open-20261015T133553Z-a47d04": {
    "actions": [],
    "code_dirty": false,
@@ -18275,6 +18453,27 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "market-open-20261204T133316Z-6db8ca": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "53dfbe53b5679145bcd481bd7b58c4991cb5442c",
+   "ended_at": "2026-12-04T13:33:55+00:00",
+   "incidents": [
+    "STOP at STEP 2c: deployment_status.py exit 4 (latest EOD snapshot 2026-11-27 is 7 days old)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261204T133316Z-6db8ca",
+   "started_at": "2026-12-04T13:33:16+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "midday-20261019T171051Z-67d107": {
    "actions": [],
    "code_dirty": false,
@@ -18957,6 +19156,25 @@
    "rulebook_version": "v1.3",
    "run": "midday-20261203T170509Z-74ddd8",
    "started_at": "2026-12-03T17:05:09+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261204T170359Z-16b28a": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "e669603a4af8f094314a70b4f7b53e2aa66293b6",
+   "ended_at": "2026-12-04T17:04:27+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261204T170359Z-16b28a",
+   "started_at": "2026-12-04T17:03:59+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -19727,6 +19945,27 @@
    "rulebook_version": "v1.3",
    "run": "pre-market-20261203T113313Z-a99dbf",
    "started_at": "2026-12-03T11:33:13+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261204T113248Z-e3a9d3": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "4e6d70e6214c0fe3b405e1ecbf6dca49995adb87",
+   "ended_at": "2026-12-04T11:33:05+00:00",
+   "incidents": [
+    "STOP at STEP 2c: deployment_status.py exit 4 — latest EOD snapshot 2026-11-27 is 7 days from 2026-12-04 (max 5); emailed DEPLOYMENT STATE UNAVAILABLE 2026-12-04"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261204T113248Z-e3a9d3",
+   "started_at": "2026-12-04T11:32:48+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -20965,6 +21204,44 @@
    "symbols": [],
    "trigger": "schedule"
   },
+  "protection-monitor-20261204T085406Z-47bb08": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "66bea5665c7dc5c7e45fde918aade96a095ea3c9",
+   "ended_at": "2026-12-04T08:54:08+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261204T085406Z-47bb08",
+   "started_at": "2026-12-04T08:54:06+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261204T212440Z-0d5554": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "42ba6bc0d4b59c65cbbbc19f0fb7be6fd00c087c",
+   "ended_at": "2026-12-04T21:24:43+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261204T212440Z-0d5554",
+   "started_at": "2026-12-04T21:24:40+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
   "weekly-review-20261016T210306Z-6aa915": {
    "actions": [],
    "code_dirty": false,
@@ -21101,6 +21378,28 @@
    "rulebook_version": "v1.3",
    "run": "weekly-review-20261127T210246Z-52aa45",
    "started_at": "2026-11-27T21:02:46+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "weekly-review-20261204T210214Z-a5d884": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "4884da60c9f10dbdbef7bf887defe754d4d746c7",
+   "ended_at": "2026-12-04T21:03:42+00:00",
+   "incidents": [
+    "daily-summary wrote no EOD snapshot 2026-11-30..12-04; review rebuilt from broker last_equity",
+    "weekly email delivery unverified: restricted RESEND_API_KEY"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "weekly-review",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "weekly-review-20261204T210214Z-a5d884",
+   "started_at": "2026-12-04T21:02:14+00:00",
    "symbols": [],
    "trigger": "cloud"
   }
@@ -21486,7 +21785,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -21495,7 +21795,8 @@
     "daily-summary-20261130T200952Z-c85213",
     "daily-summary-20261201T201017Z-44cad2",
     "daily-summary-20261202T200943Z-bdcd28",
-    "daily-summary-20261203T200953Z-fbb8a2"
+    "daily-summary-20261203T200953Z-fbb8a2",
+    "daily-summary-20261204T200926Z-0fb30f"
    ],
    "sector": "Utilities",
    "trade_log": [
@@ -21522,7 +21823,10 @@
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
-    "trade/2026-12-04/eod-snapshot/1"
+    "trade/2026-12-04/eod-snapshot/1",
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -22009,7 +22313,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22047,7 +22352,10 @@
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
-    "trade/2026-12-04/eod-snapshot/1"
+    "trade/2026-12-04/eod-snapshot/1",
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-20",
@@ -22121,7 +22429,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22211,7 +22520,10 @@
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
-    "trade/2026-12-04/eod-snapshot/1"
+    "trade/2026-12-04/eod-snapshot/1",
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -22897,7 +23209,8 @@
     "research/2026-11-17/pre-market-research/1",
     "research/2026-11-18/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -23567,7 +23880,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -23677,7 +23991,10 @@
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
-    "trade/2026-12-04/eod-snapshot/1"
+    "trade/2026-12-04/eod-snapshot/1",
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -23766,7 +24083,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -23846,7 +24164,10 @@
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
-    "trade/2026-12-04/eod-snapshot/1"
+    "trade/2026-12-04/eod-snapshot/1",
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-06",
@@ -25415,7 +25736,8 @@
     "research/2026-11-27/pre-market-research/1",
     "research/2026-11-30/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
-    "research/2026-12-02/pre-market-research/1"
+    "research/2026-12-02/pre-market-research/1",
+    "research/2026-12-07/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -25699,7 +26021,10 @@
     "trade/2026-12-03/midday-scan/1",
     "trade/2026-12-04/market-open-trades/1",
     "trade/2026-12-04/midday-scan/1",
-    "trade/2026-12-04/eod-snapshot/1"
+    "trade/2026-12-04/eod-snapshot/1",
+    "trade/2026-12-07/market-open-trades/1",
+    "trade/2026-12-07/midday-scan/1",
+    "trade/2026-12-07/eod-snapshot/1"
    ],
    "weeks": [
     "2026-07-03",
