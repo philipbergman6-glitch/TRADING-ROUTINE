@@ -50,7 +50,7 @@ Only market-open and daily-summary must move: one must run while the market
 is open, the other after the close, and both check the broker's clock first
 (`scripts/session_clock.py`), refusing outside that window. The other three
 stay inside their windows on either offset; weekly-review moved to `0 22` on
-2026-12-08 so it reads Friday's EOD snapshot, an hour after daily-summary.
+2026-12-08 to run after Friday's EOD snapshot: 1 h after daily-summary's `0 21` in EST, 2 h after `0 20` in EDT.
 The scheduler fires a few minutes after the cron time (13:33Z for `30 13`).
 
 ## One-time prerequisites per routine

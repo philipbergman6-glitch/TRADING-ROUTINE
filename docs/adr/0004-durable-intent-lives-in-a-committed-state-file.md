@@ -6,9 +6,10 @@ on map [#93](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/93)
 
 ## Context
 
-The v1 audit (`docs/audits/2026-10-12/V1-FOUNDATION.md`, package 2) requires
-one durable, account-wide owner that "serializes competing writers, reserves
-capacity, persists intent before submission and reconciles outcomes", and
+The v1 audit of 2026-10-12 ([`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md) package 2 and
+[`READINESS.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/READINESS.md) item 1; commit `180a10c` on an audit branch never merged to `main`) requires one
+durable, account-wide owner that serializes competing writers, reserves
+capacity, persists intent before submission and reconciles outcomes, and
 says a process-local lock is insufficient. Today nothing is shared across
 runs: no lock, lease, reservation or intent store exists. The only cross-run
 protection is deterministic client order IDs (`ARCHITECTURE.md`: "not a
@@ -58,7 +59,10 @@ writer's own claim is no longer the winning one.
 When the store is unreachable, a writer **refuses every broker mutation that
 adds risk or removes protection**: buys, sells and closes, cancels of a
 protective order, and cancel-then-place stop replacements (renew, convert,
-tighten). It exits with a distinct non-zero code and alerts. Refusal is
+tighten). It exits with a distinct non-zero code and alerts. (*Update 2026-12-08:* this
+holds for the three coordinated helpers. A raw `alpaca.sh` order, cancel or
+close reads the store only to judge a buy, so the routines send sells,
+closes and stop changes through the helpers.) Refusal is
 silent-failure-proof by construction: there is no "continue without the
 store" flag.
 

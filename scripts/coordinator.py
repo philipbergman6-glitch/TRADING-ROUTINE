@@ -3,11 +3,11 @@
 the broker sees them, reservations derived from those intents, and recovery
 that only restores coverage.
 
-Every broker mutation goes through `coordinate(body, ...)`. The entry, exit and
-stop-change helpers (`submit_entry.py`, `close_position.py`,
+Every mutation the entry, exit and stop-change helpers make goes through
+`coordinate(body, ...)`. Those helpers (`submit_entry.py`, `close_position.py`,
 `replace_stop.py`; the protection monitor acts only through `replace_stop.py`)
-call it with their own logic as `body(session)`. One call is one
-**coordinated action**:
+call it with their own logic as `body(session)`; a direct `alpaca.sh` order
+takes no lease. One call is one **coordinated action**:
 
   1. Acquire. Fetch and replay `state/events.jsonl`. A live holder is waited
      on (poll every 15 s, never mutating meanwhile); a lease past
