@@ -310,15 +310,22 @@ than one described aspirationally.
   **scan open orders on entry** for leftover fixed legs and convert them
   via `scripts/replace_stop.py` — not wishful "next routine" prose. A
   recoverable window without a stop remains on replacement and on
-  `scripts/close_position.py` (cancel→close). While the writer lives it is
-  the time between the cancel and the next POST, under a second. If the
+  `scripts/close_position.py` (cancel→close). While the writer lives it runs
+  from the cancel to the replacement's POST: seconds, since the writer polls
+  the cancel once a second (up to 20 times, `scripts/replace_stop.py`) and
+  re-POSTs a lost response up to 3 times, 5 s apart (`LOST_REPOSTS`,
+  `LOST_WAIT_S`). A writer that cannot confirm the cancel, or cannot place
+  the replacement or restore the old stop, exits 8 (`cancel_unconfirmed`,
+  `replacement_and_restore_failed`) instead of claiming coverage. If the
   writer dies after the cancel, the shares stay uncovered until another
-  coordinated run takes over its lease and re-places the canceled stop as
-  `rr-<id>` before anything else. A takeover comes no sooner than 12 minutes
-  after the dead writer took the lease (its `expires_at`, `LEASE_TTL`
-  10 min on, plus `SKEW` 2 min, `scripts/coordinator.py`), and only when
-  the next routine or the protection monitor's next 30-minute dispatch
-  runs (`tests/test_coordinated_helpers.py`, crash after the cancel).
+  coordinated writer (market-open, midday, a helper run by hand, or the
+  protection monitor) takes over its lease and re-places the canceled stop
+  as `rr-<id>` before anything else. A takeover comes no sooner than 12
+  minutes after the dead writer took the lease (its `expires_at`,
+  `LEASE_TTL` 10 min on, plus `SKEW` 2 min, `scripts/coordinator.py`), and
+  only when such a writer next runs (`tests/test_coordinated_helpers.py`,
+  crash after the cancel). The monitor's 30-minute schedule is not yet
+  delivered ("Monitoring service level"), so that wait can run to hours.
   Collapsing trail-tighten via `PATCH` was never verified
   ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
   closed as not planned), so none is used. Idempotency is per intent: recorded in the

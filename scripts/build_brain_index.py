@@ -583,7 +583,8 @@ def without_figures(node):
     return node
 
 
-def published(index):
+def redacted_for_publication(index):
+    """The index as published: every figure in a quoted excerpt replaced (without_figures)."""
     out = without_figures(index)
     out["generated_from"]["excerpts"] = (
         f"log and run-record text quoted verbatim, each figure replaced by "
@@ -697,7 +698,7 @@ def main(argv=None):
         for r in query_refusals(index, argv[argv.index("--refusals") + 1]):
             print(f"{r['at']}  {r['routine']}  {r['symbol'] or '-'}  {r['text']}")
         return 0
-    index = published(index)
+    index = redacted_for_publication(index)
     js, md = render_json(index), render_md(index)
     if "--check" in argv:
         cur_js = OUT_JSON.read_text(encoding="utf-8") if OUT_JSON.exists() else None

@@ -299,3 +299,16 @@ def test_cli_exit_codes(tmp_path, capsys, monkeypatch):
     unclosed.write_text("```\nGS fell −9.73%.\n", encoding="utf-8")
     assert cf.main([str(unclosed)]) == cf.EXIT_USAGE
     assert "unclosed.md: line 1: code fence never closed" in capsys.readouterr().err
+
+
+def test_a_figure_after_spy_and_another_ticker_is_that_tickers():
+    text = "Compared with SPY: NVDA -4.85% 2026-05-04 to 2026-05-08 (data/broker/).\n"
+    assert verdicts(text) == [("-4.85%", ("SPY",))]
+
+
+def test_a_figure_equal_to_spys_is_still_a_figure():
+    text = (
+        "NVDA +1.20% from its entry fill 2026-05-04 to the 2026-05-08 close vs SPY +1.20% "
+        "from the May 4 close (data/broker/).\n"
+    )
+    assert verdicts(text) == [("+1.20%", ("SPY",))]

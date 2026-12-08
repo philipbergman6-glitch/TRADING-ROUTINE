@@ -72,6 +72,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -130,7 +131,8 @@ SOURCE = re.compile(
     r"data/broker|scripts/[\w./-]+|memory/[\w.-]+|[\w./-]+\.(?:json|py|sh|jsonl)\b|"
     r"docs/[\w./-]+\.md|research 00\d\d|ADR 00\d\d|/v2/[\w/]+|IEX daily bars"
 )
-SPY_FIGURE = re.compile(rf"SPY[^|]{{0,80}}?{MINUS}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
+# SPY given a return: no other ticker between SPY and the percent.
+SPY_FIGURE = re.compile(rf"SPY(?:(?!\b[A-Z]{{2,5}}\b)[^|]){{0,80}}?{MINUS}?\d+(?:\.\d+)?\s?%")
 SPY_CELL = re.compile(rf"{MINUS}?\d+(?:\.\d+)?\s?(?:%|pp\b)")
 NO_SPY = re.compile(r"no same-period SPY", re.IGNORECASE)
 # A figure measured from an entry fill and SPY measured from a close cover two
@@ -141,8 +143,11 @@ SPY_FROM_CLOSE = re.compile(
     re.IGNORECASE,
 )
 # SPY's own return: a signed or decimal percent ("≥ 75%" is a threshold).
+# Another ticker between SPY and the figure makes it that ticker's ("Compared
+# with SPY: NVDA -4.85%").
 SPY_OWN = re.compile(
-    rf"SPY[^|]{{0,25}}?(?<![\w.])({MINUS}\d[\d,]*(?:\.\d+)?\s?%|\d[\d,]*\.\d+\s?%)"
+    r"SPY(?:(?!\b[A-Z]{2,5}\b)[^|]){0,25}?"
+    rf"(?<![\w.])({MINUS}\d[\d,]*(?:\.\d+)?\s?%|\d[\d,]*\.\d+\s?%)"
 )
 # A position's value ("a long worth −$18,000", "market value of −$18,000") is
 # a holding, not a result: the engine's input-validation docs quote such values.
@@ -314,18 +319,31 @@ def units(lines: list[str]) -> list[Unit]:
     return out
 
 
+def own_body(unit: Unit) -> str:
+    """The text whose figures are the unit's own: a table row without its SPY
+    or benchmark columns, which hold the benchmark, not a figure to benchmark."""
+    if unit.kind != "row":
+        return unit.text
+    return " | ".join(cell for _, cell in own_cells(unit))
+
+
+def own_cells(unit: Unit) -> list[tuple[str, str]]:
+    return [
+        (name, cell)
+        for name, cell in zip(unit.header, unit.cells, strict=False)
+        if not re.search("SPY|benchmark", name, re.I)
+    ]
+
+
+def occurrences(figure: str, text: str) -> int:
+    return len(re.findall(rf"(?<![\w.]){re.escape(figure)}(?!\d)", text))
+
+
 def figures_in(unit: Unit) -> list[str]:
     found: list[str] = []
-    body = unit.text
+    body = own_body(unit)
     if unit.kind == "row":
-        # A SPY or benchmark column holds the benchmark, not a figure to benchmark.
-        own = [
-            (name, cell)
-            for name, cell in zip(unit.header, unit.cells, strict=False)
-            if not re.search("SPY|benchmark", name, re.I)
-        ]
-        body = " | ".join(cell for _, cell in own)
-        for name, cell in own:
+        for name, cell in own_cells(unit):
             if PERF_COLUMN.search(name):
                 m = CELL_NUMBER.search(cell)
                 if m:
@@ -335,23 +353,21 @@ def figures_in(unit: Unit) -> list[str]:
     for rx in (WORD_FIGURE, FIGURE_WORD, VERB_WHOLE_PCT, COST_FIGURE):
         found += [m.group(1) for m in rx.finditer(body)]
     found += [m.group(0) for m in POINTS.finditer(body)]
-    # A figure that is SPY's own is the benchmark, not a figure to benchmark.
-    spy_own = set(benchmark_figures(unit))
-    return [f for f in dict.fromkeys(found) if f not in spy_own or SIGNED_MONEY.fullmatch(f)]
+    # A figure that is SPY's own is the benchmark, not a figure to benchmark;
+    # the same value standing elsewhere in the unit is still a figure.
+    spy_own = Counter(m.group(1) for m in SPY_OWN.finditer(body))
+    return [
+        f
+        for f in dict.fromkeys(found)
+        if SIGNED_MONEY.fullmatch(f) or occurrences(f, body) > spy_own[f]
+    ]
 
 
 def benchmark_figures(unit: Unit) -> list[str]:
     """SPY's own returns in the unit ("SPY −0.003%"): the benchmark, so they
     need no SPY beside them, but a window and a source like any figure. A
     table row's SPY column is judged with the row, not here."""
-    body = unit.text
-    if unit.kind == "row":
-        body = " | ".join(
-            cell
-            for name, cell in zip(unit.header, unit.cells, strict=False)
-            if not re.search("SPY|benchmark", name, re.I)
-        )
-    return list(dict.fromkeys(m.group(1) for m in SPY_OWN.finditer(body)))
+    return list(dict.fromkeys(m.group(1) for m in SPY_OWN.finditer(own_body(unit))))
 
 
 def dates_in(text: str, in_table: bool) -> int:
@@ -453,7 +469,9 @@ def redact(text: str, mark: str = OMITTED) -> str:
         if not figs:
             return text
         for f in sorted(set(figs), key=len, reverse=True):
-            # Whole figures first: "0.5%" is not replaced inside "10.5%".
+            # Whole figures first: "0.5%" is not replaced inside "10.5%". A
+            # figure the bounded pattern cannot reach is replaced wherever it
+            # stands: an excerpt may lose a digit, never keep a figure.
             text, n = re.subn(rf"(?<![\w.]){re.escape(f)}(?!\d)", mark, text)
             if not n:
                 text = text.replace(f, mark)

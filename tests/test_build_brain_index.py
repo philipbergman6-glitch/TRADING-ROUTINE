@@ -33,7 +33,9 @@ def built():
 
 @pytest.mark.golden
 def test_golden_reproduces_committed_index_json(built):
-    assert bi.render_json(bi.published(built)) == bi.OUT_JSON.read_text(encoding="utf-8"), (
+    assert bi.render_json(bi.redacted_for_publication(built)) == bi.OUT_JSON.read_text(
+        encoding="utf-8"
+    ), (
         "regenerated index.json differs from committed docs/brain/index.json — "
         "run scripts/build_brain_index.py and commit, or fix the parser"
     )
@@ -41,7 +43,7 @@ def test_golden_reproduces_committed_index_json(built):
 
 @pytest.mark.golden
 def test_golden_reproduces_committed_index_md(built):
-    assert bi.render_md(bi.published(built)) == bi.OUT_MD.read_text(encoding="utf-8")
+    assert bi.render_md(bi.redacted_for_publication(built)) == bi.OUT_MD.read_text(encoding="utf-8")
 
 
 def test_json_is_deterministic_and_sorted(built):
@@ -59,7 +61,7 @@ def test_published_index_quotes_no_figure_without_window_source_or_spy(built):
     the nightly rebuild cannot fail scripts/check_figures.py (#323, HO1)."""
     from scripts import check_figures as cf
 
-    pub = bi.published(built)
+    pub = bi.redacted_for_publication(built)
     for path, text in (
         ("docs/brain/index.json", bi.render_json(pub)),
         ("docs/brain/INDEX.md", bi.render_md(pub)),
