@@ -68,7 +68,7 @@ from risk_engine import (  # noqa: E402
     validate_order,
     weekly,
 )
-from risk_engine.models import EQUITY_IDENTITY_TOLERANCE_PCT, to_money  # noqa: E402
+from risk_engine.models import to_money  # noqa: E402
 from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -165,20 +165,32 @@ def trades_this_week(now: datetime) -> int:
         sys.exit(EXIT_NO_STATE)
 
 
-def _check_rows_add_up(account: dict, state: PortfolioState) -> None:
+# Alpaca reports each row's market_value and the account's long_market_value
+# from the same marks (gap 0 on 2026-12-08); a cent a row covers rounding.
+ROW_ROUNDING = Decimal("0.01")
+
+
+def _check_rows_add_up(before: dict, after: object, state: PortfolioState) -> None:
     """The account's own totals must agree with the rows: no short value, and
-    long_market_value within the equity tolerance of the positions listed. A
-    row missing from the positions read would otherwise free a slot and the
-    size of a top-up (ADR 0017)."""
-    short = to_money(str(account["short_market_value"]), "short_market_value")
-    if short != 0:
-        raise ValueError(f"account reports short_market_value {short}; the book is long-only")
-    long_value = to_money(str(account["long_market_value"]), "long_market_value")
-    slack = max(long_value, state.deployed_value) * EQUITY_IDENTITY_TOLERANCE_PCT / 100
-    if abs(long_value - state.deployed_value) > slack:
+    the positions listed must sum to long_market_value as read just before and
+    just after them (a cent a row for rounding). A price that moves between
+    the reads widens the band by that move alone; a row missing from the read
+    falls outside it however small it is, so it cannot free a slot or shrink a
+    top-up (ADR 0017)."""
+    if not isinstance(after, dict):
+        raise ValueError("account could not be read again after the positions")
+    longs = []
+    for account in (before, after):
+        short = to_money(str(account["short_market_value"]), "short_market_value")
+        if short != 0:
+            raise ValueError(f"account reports short_market_value {short}; the book is long-only")
+        longs.append(to_money(str(account["long_market_value"]), "long_market_value"))
+    slack = ROW_ROUNDING * max(1, len(state.positions))
+    listed = state.deployed_value
+    if not min(longs) - slack <= listed <= max(longs) + slack:
         raise ValueError(
-            f"account long_market_value {long_value} is not the positions listed "
-            f"({state.deployed_value}) within {EQUITY_IDENTITY_TOLERANCE_PCT}%"
+            f"account long_market_value {' then '.join(map(str, longs))} is not the "
+            f"positions listed ({listed})"
         )
 
 
@@ -197,6 +209,7 @@ def read_portfolio(
     raw_positions = adapter("positions")
     if not isinstance(raw_positions, list):
         sys.exit(EXIT_NO_STATE)
+    account_after = adapter("account")
     sectors = load_sectors()
 
     trades = override_trades if override_trades is not None else trades_this_week(now)
@@ -222,7 +235,7 @@ def read_portfolio(
             trades_this_week=trades,
             cooldown_symbols=cooldown,
         )
-        _check_rows_add_up(account, state)
+        _check_rows_add_up(account, account_after, state)
         return state
     except (KeyError, TypeError, ValueError) as exc:
         print(f"broker state is inconsistent; refusing to judge: {exc!r}", file=sys.stderr)

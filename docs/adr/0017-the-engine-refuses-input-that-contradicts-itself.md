@@ -63,10 +63,13 @@ refusal.
   (worst 0.92%). Inside the tolerance, percentage limits are measured on the
   lower of the two figures (`PortfolioState.sizing_equity`), so the slack can
   only tighten a limit.
-- **The account's totals agree with its rows.** The gate refuses an account
-  that reports any `short_market_value`, and one whose `long_market_value` is
-  not the positions listed, within the same 1%. A row missing from the
-  positions read would otherwise free a slot and shrink a top-up.
+- **The account's totals agree with its rows.** The gate reads the account
+  before and after the positions, refuses any `short_market_value`, and
+  requires the rows to sum to `long_market_value` within a cent a row, the
+  band widened only by what the account itself moved between the two reads.
+  A row missing from the read, however small, would otherwise free a slot
+  and shrink a top-up; the broker reports the two figures from the same
+  marks.
 - **A buy of a held name is priced at the higher of the proposal's price and
   the broker's mark** (`market_value / qty`), for the order and the holding.
   Every reservation counts at the highest price known for it: its own, the
@@ -86,11 +89,19 @@ refusal.
   the broker spells it, whose side, type or status is outside the broker's
   vocabulary (exact case, present), whose quantity or levels are not
   positive, or a trailing stop whose `stop_price` is not its high-water mark
-  less the trail (a buy: plus). The broker reports that exactly (checked
-  2026-12-08 on every trailing row in the account's history). The mutation
-  gate's stop floor, the protection planner and stop renewal all read rows
-  through it, so a row cannot drop out of their exact-match filters or set a
-  floor below the real stop.
+  less the trail (a buy: plus), within one cent for the broker's rounding.
+  A sell trailing stop's level is never read below the trail from the
+  current price (`trailing_level`): its `hwm` is at least that price, so an
+  `hwm` stated below the market cannot lower the floor. One not yet
+  activated may come without an `hwm`; it is accepted on that bound, and
+  renewal refuses it. A fixed stop may echo the
+  trail the broker dropped (the OTO downgrade, docs/research 0001); it stands
+  at its `stop_price`. The mutation gate's stop floor, the protection planner
+  and stop renewal all read rows through it, so a row cannot drop out of
+  their exact-match filters or set a floor below the real stop. Before
+  merging, every row both paper accounts hold (122 orders, 44 of them
+  trailing stops, 6 positions, 2 accounts; GET only, 2026-12-08) passed the
+  new contracts with no refusal.
 - Elsewhere: a gain below −100% (impossible for a long) raises in
   `required_trail_percent`, and the protection monitor refuses a position
   with a non-positive quantity or a `market_value` that is not its shares at
@@ -133,7 +144,11 @@ rule 3b and one by rule 2.
   order it concerns: an exact-match filter cannot tell which order a
   misspelt row was. The monitor exits 4 (`unreadable_broker_state`), as for
   any other broker state it cannot read.
-- **The tolerance is a boundary too.** A position row missing from the read
-  that is worth less than 1% of the long book passes the reconciliation.
+- **A price that whipsaws between two reads can refuse.** The rows must sit
+  between the two account reads, and a sell trail's floor follows the price
+  read with the position. Within a fraction of a second either can, rarely,
+  disagree with the order rows by a tick; the gate then exits 4 and nothing
+  is placed until a later read agrees. That is the fail-closed side of the
+  trade.
 - **A missing `cash` figure is now exit 4.** It used to fall back to 0, which
   refused buys but approved sells against a book that was not read.

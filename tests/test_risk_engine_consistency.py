@@ -415,9 +415,9 @@ GOOD_TRAIL = {
     [
         (changed(GOOD_TRAIL, stop_price="50"), "is not hwm 110 less the trail"),
         (changed(GOOD_TRAIL, hwm="200"), "is not hwm 200 less the trail"),
+        (changed(GOOD_TRAIL, stop_price="98.98"), "is not hwm 110 less the trail"),
         (changed(GOOD_TRAIL, trail_percent="40"), "less the trail"),
-        (changed(GOOD_TRAIL, hwm=DROP), "comes with its hwm and trail"),
-        (changed(GOOD_TRAIL, trail_percent=DROP), "comes with its hwm and trail"),
+        (changed(GOOD_TRAIL, trail_percent=DROP), "comes with its trail"),
         (changed(GOOD_TRAIL, trail_price="11"), "carries both"),
         (changed(GOOD_TRAIL, trail_percent="0"), r"trail_percent must be in \(0, 100\)"),
         (changed(GOOD_TRAIL, trail_percent="100"), r"trail_percent must be in \(0, 100\)"),
@@ -431,7 +431,6 @@ GOOD_TRAIL = {
         (changed(GOOD_TRAIL, status=DROP), "status None is not one of"),
         (changed(GOOD_TRAIL, side="SELL"), "side 'SELL' is not one of"),
         (changed(GOOD_TRAIL, qty="0"), "qty must be positive"),
-        (changed(GOOD_TRAIL, type="stop"), "a stop order carries"),
         (changed(GOOD_TRAIL, stop_price="-99"), "stop_price must be positive"),
     ],
 )
@@ -475,12 +474,71 @@ def test_an_order_row_that_contradicts_itself_is_refused_everywhere(row, match):
         plan_protection([GOOD_ROW], [row], NOW)
 
 
+@pytest.mark.parametrize(
+    "row",
+    [
+        changed(GOOD_TRAIL, hwm=DROP, stop_price="99"),
+        changed(GOOD_TRAIL, hwm=DROP, stop_price="50"),
+        # The spec review: an hwm stated below the market, consistent with
+        # its own stop_price. A live sell trail's hwm is at least the price.
+        changed(GOOD_TRAIL, hwm="55", stop_price="49.5"),
+    ],
+)
+def test_a_trailing_stop_is_never_read_below_the_trail_from_the_price(row):
+    """The broker may send a trailing stop not yet activated without an hwm,
+    and an hwm can only be checked against its own stop_price. The floor is
+    never below the trail from the current price: a stated 50 cannot let 85
+    in where the real stop is at least 90."""
+    from risk_engine.protection import check_order_row, trailing_level
+
+    assert check_order_row(row) is row
+    assert trailing_level(row, Decimal(100)) == max(Decimal(row["stop_price"]), Decimal(90))
+    assert trailing_level(GOOD_TRAIL, Decimal(100)) == Decimal(99)  # hwm 110 above 100
+    from scripts.validate_mutation import validate_mutation
+
+    body = json.dumps(
+        {
+            "symbol": "AAPL",
+            "side": "sell",
+            "type": "stop",
+            "time_in_force": "gtc",
+            "qty": "180",
+            "stop_price": "85",
+        }
+    )
+    reads = {
+        ("asset", "AAPL"): {
+            "symbol": "AAPL",
+            "class": "us_equity",
+            "status": "active",
+            "tradable": True,
+        },
+        ("orders", "closed", "2026-12-08T14:45:00Z"): [],
+    }
+    held = book(Position("AAPL", 180, 18000))
+    for opens, closed in (([row], []), ([], [changed(row, status="canceled")])):
+        snapshot = {**reads, ("orders", "open"): opens}
+        snapshot[("orders", "closed", "2026-12-08T14:45:00Z")] = closed
+        with pytest.raises(ValueError, match="stop_never_lowered"):
+            validate_mutation(
+                "order", body, read=lambda *a, s=snapshot: s[a], now=NOW, portfolio=held
+            )
+
+
 def test_a_consistent_buy_side_trailing_stop_is_read():
     """The broker's buy-side trail sits above its low-water mark."""
-    from risk_engine.protection import check_order_row
+    from risk_engine.protection import check_order_row, trailing_level
 
     buy_trail = changed(GOOD_TRAIL, side="buy", stop_price="121", hwm="110")
     assert check_order_row(buy_trail) is buy_trail
+    # A real row (2026-08-11): the OTO leg the broker downgraded to a fixed
+    # stop still echoes the trail it dropped. It stands at its stop_price.
+    downgraded = changed(GOOD_TRAIL, type="stop", hwm=None, stop_price="12.58")
+    assert check_order_row(downgraded) is downgraded
+    assert trailing_level(downgraded, Decimal(100)) == Decimal("12.58")
+    # The broker's cent rounding is allowed, and nothing more.
+    for level in ("98.99", "99.01"):
+        assert check_order_row(changed(GOOD_TRAIL, stop_price=level))
     assert check_order_row(changed(GOOD_TRAIL, stop_price=DROP, hwm=DROP)) is not None
 
 
@@ -529,7 +587,7 @@ def broker_reads(account: dict, positions: list):
         (  # a row missing from the positions read: the account's total disagrees
             changed(GOOD_ACCOUNT, cash="81100", long_market_value="18900"),
             [GOOD_ROW],
-            "long_market_value 18900 is not the positions listed",
+            "long_market_value 18900 then 18900 is not the positions listed (18000)",
         ),
         (changed(GOOD_ACCOUNT, cash=DROP), [GOOD_ROW], "'cash'"),
         (changed(GOOD_ACCOUNT, long_market_value=DROP), [GOOD_ROW], "'long_market_value'"),
@@ -554,6 +612,40 @@ def test_the_gate_exits_4_on_inconsistent_broker_state(monkeypatch, capsys, acco
         vo.read_portfolio(NOW, 0, reservations=())
     assert exited.value.code == vo.EXIT_NO_STATE
     assert match in capsys.readouterr().err
+
+
+def test_a_small_position_left_out_of_the_read_is_refused(monkeypatch, capsys):
+    """The spec review: five $10,000 rows listed, a sixth worth $450 left out,
+    long_market_value 50450. Inside a 1% slack it freed the sixth slot."""
+    from scripts import validate_order as vo
+
+    rows = [
+        changed(GOOD_ROW, symbol=s, qty="100", market_value="10000")
+        for s in ("AAA", "BBB", "CCC", "DDD", "EEE")
+    ]
+    account = changed(GOOD_ACCOUNT, cash="49550", long_market_value="50450")
+    monkeypatch.setattr(vo, "adapter", broker_reads(account, rows))
+    with pytest.raises(SystemExit) as exited:
+        vo.read_portfolio(NOW, 0, reservations=())
+    assert exited.value.code == vo.EXIT_NO_STATE
+    assert "is not the positions listed (50000)" in capsys.readouterr().err
+
+
+def test_a_price_move_between_the_reads_is_not_a_missing_row(monkeypatch):
+    """The rows are read between two account reads; a move between them
+    widens the band by the move, not by a percentage of the book."""
+    from scripts import validate_order as vo
+
+    reads = iter(
+        [
+            changed(GOOD_ACCOUNT, long_market_value="17950"),
+            [GOOD_ROW],
+            changed(GOOD_ACCOUNT, long_market_value="18050"),
+        ]
+    )
+    monkeypatch.setattr(vo, "adapter", lambda *a: next(reads))
+    state = vo.read_portfolio(NOW, 0, reservations=())
+    assert state.deployed_value == 18000
 
 
 def test_the_gate_reads_a_consistent_broker_state(monkeypatch):

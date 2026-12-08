@@ -335,13 +335,13 @@ def _validate_buy(
     # buying_power -- the account is a margin account, so buying_power runs
     # several times equity and would silently permit a leveraged buy. Cash
     # already promised to a reservation, the fallback's included, is not free.
-    reserved = list(portfolio.reservations)
+    intents = list(portfolio.reservations)  # named in the refusal text
     available = portfolio.cash - sizing.reserved
     if notional > available:
         violations.append(
             Violation(
                 Rule.SUFFICIENT_CASH,
-                f"costs {notional} but only {available} cash available" + _reserved_by(reserved),
+                f"costs {notional} but only {available} cash available" + _reserved_by(intents),
             )
         )
 
@@ -353,7 +353,7 @@ def _validate_buy(
             Violation(
                 Rule.MAX_DEPLOYMENT_PCT,
                 f"would deploy {deployment_pct:.2f}% of equity, max is {params.max_deployment_pct}%"
-                + _reserved_by(reserved),
+                + _reserved_by(intents),
             )
         )
 
@@ -400,9 +400,9 @@ class _Sizing:
         reserved = here = Decimal(0)
         for r in portfolio.reservations:
             r_price = r.price
-            mark = portfolio.position_for(r.symbol)
-            if mark is not None:
-                r_price = max(r_price, mark.mark)
+            held_name = portfolio.position_for(r.symbol)
+            if held_name is not None:
+                r_price = max(r_price, held_name.mark)
             if r.symbol == symbol:
                 r_price = max(r_price, unit)
                 here += r.qty * r_price
@@ -466,7 +466,7 @@ def _validate_sector_cap(
 
 
 def _validate_protection(
-    proposal: OrderProposal, params: StrategyParams, existing: Position | None = None
+    proposal: OrderProposal, params: StrategyParams, existing: Position | None
 ) -> list[Violation]:
     """Rule 4: every buy must carry its protective stop.
 

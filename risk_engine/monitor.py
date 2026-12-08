@@ -25,6 +25,7 @@ from .protection import (
     check_order_row,
     expiring_protective_stops,
     is_leftover_fixed_stop,
+    trailing_level,
 )
 from .reconciliation import reconcile_protection
 from .versions import V1, StrategyParams
@@ -84,7 +85,8 @@ def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal
     if entry <= 0:
         raise ValueError(f"{held.symbol}: avg_entry_price must be positive, got {entry}")
     price = held.current_price
-    assert price is not None  # from_broker requires it
+    if price is None:  # from_broker requires it; never trust an assert for this
+        raise ValueError(f"position {held.symbol!r} missing ['current_price']")
     gain = ((price - entry) / entry * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return held.symbol, price, entry, gain
 
@@ -126,11 +128,7 @@ def plan_protection(
             oid = str(order["id"])
             if oid in renewing:
                 continue  # renewal first; conversion/tightening is re-planned next run
-            stop = (
-                to_money(str(order.get("stop_price")), "stop_price")
-                if order.get("stop_price")
-                else None
-            )
+            stop = trailing_level(order, price)
             if stop is None:
                 plan.holds.append(f"{symbol}: order {oid} has no stop_price; cannot evaluate")
                 continue

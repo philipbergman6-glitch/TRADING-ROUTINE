@@ -37,6 +37,7 @@ __all__ = [
     "build_fixed_stop",
     "expiring_protective_stops",
     "check_order_row",
+    "trailing_level",
     "ORDER_STATUSES",
     "ORDER_TYPES",
 ]
@@ -265,13 +266,14 @@ ORDER_STATUSES = frozenset(
     }
 )
 # A trailing stop's stop_price is its high-water mark less the trail (a buy:
-# its low-water mark plus the trail). The broker reports it exactly (checked
-# 2026-12-08 on every trailing row in the account's history); half a cent
-# allows rounding and nothing more.
-TRAIL_TOLERANCE = Decimal("0.005")
+# its low-water mark plus the trail). The broker reported it exactly on every
+# trailing row in the account's history (checked 2026-12-08); one cent allows
+# the broker's rounding and nothing more.
+TRAIL_TOLERANCE = Decimal("0.01")
 
 
-def _set(row: Mapping[str, Any], key: str) -> bool:
+def _present(row: Mapping[str, Any], key: str) -> bool:
+    """The broker sent a value for `key` (not absent, null or blank)."""
     return row.get(key) is not None and str(row.get(key)).strip() != ""
 
 
@@ -303,12 +305,12 @@ def check_order_row(row: object) -> Mapping[str, Any]:
                 f"order {oid!r}: {key} {row.get(key)!r} is not one of {sorted(allowed)}"
             )
     for key in ("qty", "stop_price", "hwm", "trail_price"):
-        if _set(row, key) and to_money(str(row[key]), f"order {key}") <= 0:
+        if _present(row, key) and to_money(str(row[key]), f"order {key}") <= 0:
             raise ValueError(f"order {oid!r}: {key} must be positive, got {row[key]!r}")
-    trails = [k for k in ("trail_percent", "trail_price") if _set(row, k)]
+    trails = [k for k in ("trail_percent", "trail_price") if _present(row, k)]
     if row["type"] != "trailing_stop":
-        if trails:
-            raise ValueError(f"order {oid!r}: a {row['type']} order carries {trails}")
+        # The broker echoes a trail it dropped on a fixed leg (docs/research
+        # 0001: the OTO downgrade); such a stop stands at its stop_price.
         return row
     if len(trails) > 1:
         raise ValueError(f"order {oid!r}: a trailing stop carries both {trails}")
@@ -316,13 +318,11 @@ def check_order_row(row: object) -> Mapping[str, Any]:
         trail = to_money(str(row["trail_percent"]), "order trail_percent")
         if not 0 < trail < 100:
             raise ValueError(f"order {oid!r}: trail_percent must be in (0, 100), got {trail}")
-    # A level with nothing to check it against is refused; a row with no level
-    # at all is refused where a level is needed (the floor, the planner).
-    if _set(row, "stop_price") and not (trails and _set(row, "hwm")):
-        raise ValueError(
-            f"order {oid!r}: a trailing stop's stop_price comes with its hwm and trail"
-        )
-    if _set(row, "stop_price"):
+    # A trailing stop not yet activated may arrive without an hwm; its level
+    # is then bounded from below by trailing_level, never taken on trust.
+    if _present(row, "stop_price") and not trails:
+        raise ValueError(f"order {oid!r}: a trailing stop's stop_price comes with its trail")
+    if _present(row, "stop_price") and _present(row, "hwm"):
         hwm = to_money(str(row["hwm"]), "order hwm")
         sign = -1 if row["side"] == "sell" else 1
         if trails == ["trail_percent"]:
@@ -336,6 +336,24 @@ def check_order_row(row: object) -> Mapping[str, Any]:
                 f"{'less' if sign < 0 else 'plus'} the trail ({implied})"
             )
     return row
+
+
+def trailing_level(row: Mapping[str, Any], price: Decimal) -> Decimal | None:
+    """The level a checked protective row stands at, as a floor: its
+    stop_price, and for a sell trailing stop never below the trail measured
+    from `price`. The hwm of a live sell trail is at least the current price,
+    so the real stop is at least that: an hwm stated below the market, or
+    none at all (not yet activated), cannot lower the floor."""
+    level = to_money(str(row["stop_price"]), "stop_price") if _present(row, "stop_price") else None
+    if level is None or row.get("type") != "trailing_stop" or row.get("side") != "sell":
+        return level
+    if _present(row, "trail_percent"):
+        trailed = price * (1 - to_money(str(row["trail_percent"]), "trail_percent") / 100)
+    elif _present(row, "trail_price"):
+        trailed = price - to_money(str(row["trail_price"]), "trail_price")
+    else:
+        return level
+    return max(level, trailed)
 
 
 def expiring_protective_stops(
@@ -354,20 +372,12 @@ def expiring_protective_stops(
     cutoff = now + timedelta(days=window_days)
     due: list[dict[str, str]] = []
     for order in require_collection(orders, "orders"):
+        # Side, type and status are present and spelt as the broker spells
+        # them, or this raises: a resting stop is never skipped unrenewed.
         check_order_row(order)
-        # Without these a resting stop is not recognised as protective and
-        # would go unrenewed until it expired.
-        missing = [k for k in ("side", "type", "status") if not order.get(k)]
-        if missing:
-            raise ValueError(f"order {order.get('id')!r} missing {missing}")
-        side = str(order["side"]).lower()
-        if side not in ("buy", "sell"):
-            raise ValueError(f"order {order.get('id')!r} has no buy/sell side: {side!r}")
-        if side != "sell":
+        if order["side"] != "sell" or order["type"] not in ("stop", "trailing_stop"):
             continue
-        if str(order["type"]).lower() not in ("stop", "trailing_stop"):
-            continue
-        if str(order["status"]).lower() not in _OPEN_STATUSES:
+        if order["status"] not in _OPEN_STATUSES:
             continue
         missing = [
             k for k in ("id", "symbol", "qty", "stop_price", "expires_at") if not order.get(k)
@@ -377,6 +387,11 @@ def expiring_protective_stops(
         expires = datetime.fromisoformat(str(order["expires_at"]).replace("Z", "+00:00"))
         if expires > cutoff:
             continue
+        if order["type"] == "trailing_stop" and not _present(order, "hwm"):
+            # Renewal fixes the level at stop_price: it must be checkable.
+            raise ValueError(
+                f"expiring trailing stop {order['id']!r} has no hwm to check its level"
+            )
         level = to_money(str(order["stop_price"]), "stop_price").quantize(
             Decimal("0.01"), rounding=ROUND_CEILING
         )

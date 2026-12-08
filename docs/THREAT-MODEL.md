@@ -161,7 +161,7 @@ environment and skips `alpaca.sh`.
   accounts are provisioned, not from code here.
 - **Detection, partial.** The protection monitor runs without Claude
   (`scripts/protection_monitor.py:2`). Its actions are renew, convert and
-  tighten an existing stop (`risk_engine/monitor.py:39`). It never opens or
+  tighten an existing stop (`risk_engine/monitor.py:40`). It never opens or
   closes positions (`scripts/protection_monitor.py:13`) and does not place a
   stop for a position that has none: an unprotected position is reported,
   exit 5 (`scripts/protection_monitor.py:42`), and emailed. So a direct buy
@@ -319,7 +319,7 @@ checks the quote is still there.
 - `.github/workflows/protection-monitor.yml:96` quotes: «python3 scripts/protection_monitor.py --email»
 - `scripts/alpaca.sh:67-69` quotes: «unset _KEY _SEC»
 - `scripts/protection_monitor.py:2` quotes: «Independent protection monitor: runs without Claude and without the ledger.»
-- `risk_engine/monitor.py:39` quotes: «kind: str  # renew | convert | tighten»
+- `risk_engine/monitor.py:40` quotes: «kind: str  # renew | convert | tighten»
 - `scripts/protection_monitor.py:13` quotes: «Nothing here opens positions or closes them.»
 - `scripts/protection_monitor.py:42` quotes: «5  coverage issue»
 - `.github/workflows/protection-monitor.yml:36` quotes: «- cron: "0,30 13-20 * * 1-5"»
