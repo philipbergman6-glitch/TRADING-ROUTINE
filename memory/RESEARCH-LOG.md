@@ -9865,3 +9865,6 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 84.0%, 6/6 positions, 0/3 weekly entries, FOMC tomorrow. No new entries; SO (or an Energy leader post-12/09) only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+#### 2026-12-08 — Afternoon addendum (midday)
+- JPM -1.7% intraday to $309.52 (low $305.38, led big banks lower): early weakness attributed to an unverified X post by Dark Web Intelligence alleging a JPM data breach (no confirmation); also Dimon AI-cyber cost warning, Wells Fargo PT $390→$385 (OW). Perplexity, 1 query. Unrealized -5.15%, cushion to stop 4.07%. Thesis intact pending confirmation; no action. Watch for breach confirmation.
