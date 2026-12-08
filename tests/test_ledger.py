@@ -123,7 +123,9 @@ def test_refused_order_is_recorded_too(ledger):
 
 def test_every_violated_rule_becomes_its_own_row(ledger):
     proposal = buy(qty=Decimal("500"), trail_percent=None)
-    result = validate_order(proposal, portfolio(trades_this_week=5, cash=Decimal("1000")))
+    # A consistent book with $1,000 (ADR 0017: equity is cash plus positions).
+    book = portfolio(trades_this_week=5, equity=Decimal("1000"), cash=Decimal("1000"))
+    result = validate_order(proposal, book)
     ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
 
     counts = {row["rule"]: row["n"] for row in ledger.violation_counts()}
