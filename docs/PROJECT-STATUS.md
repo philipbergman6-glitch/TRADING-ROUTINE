@@ -1,7 +1,26 @@
 # Engineering handoff
 
-Updated: **2026-12-08**. Baseline: `origin/main` `aafc583` (ticket #315
-merged as PR #316, map #236).
+Updated: **2026-12-08**. Baseline: `origin/main` `5094f63` (fourth final
+grading pass merged as PR #321, map #236).
+
+## Session 2026-12-08: final-4 doc claims, and a scanner that reads every graded file (#323)
+
+Branch `323-ds-ho-final4` on `origin/main` `5094f63`; addresses DS4, DS8 of
+`docs/scorecard/2026-12-08-final4/DS.md` and HO1, HO2 of its `HO.md`.
+
+- **Scanner:** `scripts/check_figures.py` now reads every text file under
+  docs/ (JSON, JS, HTML and Python one line at a time), so
+  `docs/brain/index.json` and `docs/dashboard/data.js` are in scope. SPY's
+  own figure is judged for its window and source: PROJECT-STATUS's WMT line
+  escaped because its only figure was SPY's, which the scanner dropped. A
+  figure from an entry fill beside SPY from a close fails as two periods.
+- **Builders:** `build_brain_index.py` replaces each figure in a quoted log
+  or run-record excerpt with `[figure omitted]` (the source line holds it);
+  `build_dashboard_data.py` refuses to write anything the scanner flags.
+- **Docs:** README's demo exits (demo.py 1, make 2, pinned against the real
+  Makefile in `tests/test_exit_code_docs.py`) and run-record coverage (the
+  four runs ADR 0012 lists); ARCHITECTURE's cancel window after a crash;
+  STRATEGY-ASSESSMENT rule 12 SPY from the entry fills.
 
 ## Session 2026-12-08: every run's model and rulebook version survive a store outage (#315)
 
@@ -10,7 +29,9 @@ PR #316 on `origin/main` `c51a1d7`; addresses PL8 of
 
 - **Writer:** `scripts/run_record.py start` builds the start line before it
   opens the store. When the store fails, it saves and prints a `Run provenance
-  (no run record):` line. `provenance --in <log>` (exit 3) is the gate, and
+  (no run record):` line. `provenance --routine <r> --in <log>` is the gate
+  (exit 3 when the owed line is missing; since #324, exit 4 when there is
+  neither a stored start nor an owed line, and the routine STOPs), and
   `parse_provenance` reads the line back.
 - **Routines (both copies):** pre-market, daily-summary and weekly-review paste
   the line as their entry's last line and run the gate before committing.
@@ -27,6 +48,7 @@ Branch `313-ho-figures` on `origin/main` `5ae1811`; addresses HO1, HO2 of
 `docs/scorecard/2026-12-08-final3/HO.md`.
 
 - **Scanner:** `scripts/check_figures.py` reads README.md and docs/**/*.md
+  (widened to every text file under docs/ in #323)
   (not the grader output or the rubric; the memory/ logs are append-only and
   out of scope) and fails on a P&L, return, peak or drawdown figure whose
   paragraph, list item or table row lacks a window, a source or a
@@ -40,7 +62,8 @@ Branch `313-ho-figures` on `origin/main` `5ae1811`; addresses HO1, HO2 of
   `performance.py --trips --through DAY` prints the table. The dashboard
   blotter and book, the brain index round-trip table, the README worst trip
   and research 0006 carry it (closes #308's per-trade known gap). WMT's
-  82-second trip: SPY −0.003% over the same two minutes.
+  82-second trip (fills 2026-05-21 13:37–13:38 UTC): SPY −0.003% over the
+  same two minutes.
 - **Corrected:** XOM's peak, now the dated TRADE-LOG close with SPY, in
   STRATEGY-ASSESSMENT; the GS figures dated and sourced (STRATEGY-SPEC §2.3,
   ADR 0015); audit 2026-09-17 SPY cells filled under a dated annotation.

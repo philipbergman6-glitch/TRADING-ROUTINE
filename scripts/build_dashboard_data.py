@@ -48,7 +48,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 from risk_engine.market_calendar import sessions_between  # noqa: E402
-from scripts import performance  # noqa: E402
+from scripts import check_figures, performance  # noqa: E402
 from scripts.run_record import MalformedRunRecord, fold  # noqa: E402
 from scripts.state_store import STATE_FILE, CorruptState, replay  # noqa: E402
 
@@ -880,7 +880,8 @@ def week_note(week):
 
     review = date.fromisoformat(week["d"])
     return (
-        f"Review {short_date(review)}, broker records {short_date(p.start)} close → {short_date(p.end)} "
+        f"Review {short_date(review)}, broker records (data/broker/) {short_date(p.start)} close → "
+        f"{short_date(p.end)} "
         f"close: bot {performance.pct(p.bot_return)} vs SPY {performance.pct(p.spy_return)} "
         f"over {p.sessions} sessions; "
         f"{week['trips']} closed trades in {week['tses']} sessions by then "
@@ -1123,6 +1124,15 @@ def check_published_figures(out):
                 "a figure in the dashboard prose has no SPY, window or source; generate it "
                 f"from data/broker/ or drop it (the blotter carries trade P&L): {text[:160]}"
             )
+    # The repo's figure scanner reads data.js as a grader does, one line at a
+    # time: what it would flag is never written (docs/RUBRIC.md HO1, HO2).
+    flagged = check_figures.findings(check_figures.scan_text("docs/dashboard/data.js", out))
+    if flagged:
+        fail(
+            "data.js would carry a figure without its window, source or same-period SPY "
+            f"(scripts/check_figures.py): line {flagged[0].line}: {flagged[0].text} "
+            f"lacks {', '.join(flagged[0].missing)}"
+        )
 
 
 def emit(snaps, weeks, events, blotter=None, records=None):

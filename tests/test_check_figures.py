@@ -48,6 +48,63 @@ def test_scope_is_readme_and_docs_minus_grader_output_and_rubric():
     assert "docs/SCORECARD.md" not in rel
     assert not any(r.startswith("docs/scorecard/") for r in rel)
     assert not any(r.startswith("memory/") for r in rel)
+    # Generated files a grader reads are in scope too (#323).
+    assert {"docs/brain/index.json", "docs/dashboard/data.js"} <= rel
+
+
+# --- SPY's own figures, other file types, mixed windows (#323) ---------------
+
+
+def test_a_spy_figure_alone_still_needs_a_window_and_a_source():
+    # PROJECT-STATUS.md before #323: SPY's return with no date escaped the scan.
+    text = "- **SPY over the same fills:** scripts/performance.py prices it. WMT's\n  82-second trip: SPY −0.003% over the same two minutes.\n"
+    assert verdicts(text) == [("−0.003%", ("window",))]
+    dated = text.replace("82-second trip:", "82-second trip (2026-05-21 13:37–13:38 UTC):")
+    assert verdicts(dated) == [("−0.003%", ())]
+
+
+def test_a_whole_unsigned_percent_after_spy_is_a_threshold():
+    assert verdicts("Total invested (active + SPY fallback) must be ≥ 75% at every EOD.\n") == []
+
+
+def test_json_and_js_are_read_one_line_at_a_time():
+    # index.json before #323: a log excerpt quoting a position's P&L.
+    line = '   "decision_text": "NVDA -4.85%: above $193.26 trailing stop — HOLD.",\n'
+    figs = cf.scan_text(
+        "docs/brain/index.json", '{\n   "file": "memory/RESEARCH-LOG.md",\n' + line + "}\n"
+    )
+    assert [(f.line, f.text, f.missing) for f in figs] == [
+        (3, "-4.85%", ("window", "source", "SPY"))
+    ]
+    note = 'note:"Review Jul 3, broker records (data/broker/) Jun 25 close → Jul 2 close: bot +1.93% vs SPY +1.43%"'
+    assert [f.missing for f in cf.scan_text("data.js", note)] == [()]
+    assert [f.missing for f in cf.scan_text("data.js", note.replace(" (data/broker/)", ""))] == [
+        ("source",)
+    ]
+
+
+def test_a_figure_from_an_entry_fill_against_spy_from_a_close_is_not_same_period():
+    # STRATEGY-ASSESSMENT.md rule 12 before #323.
+    row = (
+        "XLE +0.59% from its 2026-09-17 entry to the 2026-09-18 close vs SPY +0.13% from the "
+        "Sep 17 close (scripts/performance.py).\n"
+    )
+    assert verdicts(row) == [("+0.59%", ("SPY",))]
+    fixed = row.replace(
+        "vs SPY +0.13% from the Sep 17 close", "vs SPY +0.20% from the same entry fill"
+    )
+    assert verdicts(fixed) == [("+0.59%", ())]
+
+
+def test_redact_leaves_no_figure_the_scanner_reads():
+    text = "NVDA -4.85%: HOLD. PLTR +4.15%, gain 20.61%; SPY −0.5%; OIL ~+$10. Deployed 77.1%."
+    out = cf.redact(text)
+    assert out == (
+        f"NVDA {cf.OMITTED}: HOLD. PLTR {cf.OMITTED}, gain {cf.OMITTED}; SPY {cf.OMITTED}; "
+        f"OIL ~{cf.OMITTED}. Deployed 77.1%."
+    )
+    assert cf.scan_text("x.json", out) == []
+    assert cf.redact("no figures here") == "no figures here"
 
 
 # --- detection --------------------------------------------------------------
@@ -196,8 +253,9 @@ def test_caption_spy_covers_only_rows_without_their_own_window():
     head = "| Month | Return |\n|---|---|\n"
     dateless = caption + head + "| May | +3.28% |\n"
     dated = caption + head + "| 05-12 → 05-20 | +3.28% |\n"
-    assert verdicts(dateless) == [("+3.28%", ())]
-    assert verdicts(dated) == [("+3.28%", ("SPY",))]
+    # The caption's SPY figure is the benchmark, judged on its own window and source.
+    assert verdicts(dateless) == [("+2.10%", ()), ("+3.28%", ())]
+    assert verdicts(dated) == [("+2.10%", ()), ("+3.28%", ("SPY",))]
 
 
 def test_spy_row_covers_a_table_whose_columns_are_windows():
@@ -241,3 +299,16 @@ def test_cli_exit_codes(tmp_path, capsys, monkeypatch):
     unclosed.write_text("```\nGS fell −9.73%.\n", encoding="utf-8")
     assert cf.main([str(unclosed)]) == cf.EXIT_USAGE
     assert "unclosed.md: line 1: code fence never closed" in capsys.readouterr().err
+
+
+def test_a_figure_after_spy_and_another_ticker_is_that_tickers():
+    text = "Compared with SPY: NVDA -4.85% 2026-05-04 to 2026-05-08 (data/broker/).\n"
+    assert verdicts(text) == [("-4.85%", ("SPY",))]
+
+
+def test_a_figure_equal_to_spys_is_still_a_figure():
+    text = (
+        "NVDA +1.20% from its entry fill 2026-05-04 to the 2026-05-08 close vs SPY +1.20% "
+        "from the May 4 close (data/broker/).\n"
+    )
+    assert verdicts(text) == [("+1.20%", ("SPY",))]
