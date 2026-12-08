@@ -26,7 +26,7 @@ follow from that choice:
 2. **An entry has no retry identity.** After a cancelled, rejected or expired
    attempt the entry helper resubmits the same `en-` id. Alpaca rejects a
    duplicate `client_order_id` with HTTP 422 "client_order_id must be unique"
-   and never de-duplicates (research 0007 (`docs/research/0007-alpaca-client-order-id.md` at commit `7e659cc` on branch `research/alpaca-client-order-id`, never merged to `main`) §1), so one dead attempt blocks the
+   and never de-duplicates (research 0007 (commit `7e659cc` on branch `research/alpaca-client-order-id`, never merged to `main`) §1), so one dead attempt blocks the
    symbol for the rest of the UTC day unless a human invents a `--tag`.
 3. **Identity rolls at 00:00 UTC.** A rerun after midnight derives a new id,
    finds nothing, and submits again. This is not theoretical: the evening
