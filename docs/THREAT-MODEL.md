@@ -22,12 +22,12 @@ It is not a sandbox. Three facts set the boundary of every leg below:
 
 1. **The model has a shell and the credentials.** The routines run with
    `ALPACA_*`, `PERPLEXITY_API_KEY` and `RESEND_API_KEY` as process
-   environment variables (`routines/README.md:46-49`). Nothing in this
+   environment variables (`routines/README.md:58-61`). Nothing in this
    repository stops the model from calling `curl` itself, or from setting an
    environment variable a wrapper reads. The cloud environment's tool and
    network policy is configured outside the repo and is not verified here.
 2. **The model can push to `main`.** The routines need `contents: write` and
-   push straight to `main` (`routines/README.md:45`). `main` has no branch
+   push straight to `main` (`routines/README.md:57`). `main` has no branch
    protection: `gh api repos/philipbergman6-glitch/TRADING-ROUTINE/branches/main/protection`
    answered `404 Branch not protected` on 2026-12-06. Tests run on that push
    (`.github/workflows/tests.yml:7-9`), after it lands, not before.
@@ -46,7 +46,7 @@ and native WebSearch when Perplexity is unavailable
 (`routines/pre-market.md:98`). The answer is printed unfiltered
 (`scripts/perplexity.sh:51-54`) and the model writes its summary into
 `memory/RESEARCH-LOG.md`, which later routines read back as context
-(`routines/market-open.md:129`).
+(`routines/market-open.md:139`).
 
 ### T1.1: injected text steers a trade
 
@@ -78,7 +78,7 @@ A page or news item tells the model to buy a ticker or to size up.
 - **Residual.** A steered model can fill the book with poor picks inside the
   caps. One soft spot: the composition mandate yields to a composition
   waiver (`risk_engine/engine.py:174-176`), a free-text reason the routine
-  copies from today's research log (`routines/market-open.md:245-249`), so
+  copies from today's research log (`routines/market-open.md:255-259`), so
   injected text could supply it. That relaxes the composition mandate only;
   every other rule still applies. Follow-up: #282.
 
@@ -235,9 +235,9 @@ Threat: the model opens an issue carrying private data.
 
 - **Mitigation: the model does not write issues.** No routine calls `gh`;
   issues are opened by workflows with fixed templates
-  (`.github/workflows/heartbeat.yml:89-90`, `scripts/alert_unverified.sh:34`)
+  (`.github/workflows/heartbeat.yml:91-92`, `scripts/alert_unverified.sh:34`)
   under a token whose permissions each workflow declares
-  (`.github/workflows/heartbeat.yml:31`; least-privilege blocks from #263,
+  (`.github/workflows/heartbeat.yml:33`; least-privilege blocks from #263,
   PR #274).
 - **Residual.** The GitHub App the cloud routines push with is configured
   outside the repo; whether it can also write issues is not verified here.
@@ -276,13 +276,13 @@ local slash commands run by the owner, where a human approves the session.
 Each entry quotes the cited range; `tests/test_threat_model_citations.py`
 checks the quote is still there.
 
-- `routines/README.md:45` quotes: «so the routine can `git push origin main` directly»
-- `routines/README.md:46-49` quotes: «`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `ALPACA_ENDPOINT`,»
+- `routines/README.md:57` quotes: «so the routine can `git push origin main` directly»
+- `routines/README.md:58-61` quotes: «`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `ALPACA_ENDPOINT`,»
 - `.github/workflows/tests.yml:7-9` quotes: «branches: [main]»
 - `routines/pre-market.md:87-96` quotes: «News on any currently-held ticker»
 - `routines/pre-market.md:98` quotes: «If Perplexity exits 3, fall back to native WebSearch»
 - `scripts/perplexity.sh:51-54` quotes: «curl -fsS https://api.perplexity.ai/chat/completions»
-- `routines/market-open.md:129` quotes: «TODAY's entry in memory/RESEARCH-LOG.md»
+- `routines/market-open.md:139` quotes: «TODAY's entry in memory/RESEARCH-LOG.md»
 - `scripts/alpaca.sh:116-127` quotes: «REFUSING: mutating command '$cmd' requires risk-engine approval.»
 - `scripts/alpaca.sh:130` quotes: «python3 "$(dirname "$0")/validate_mutation.py" "$cmd" "${1:-}" >&2»
 - `scripts/validate_mutation.py:224` quotes: «"bulk mutations are disabled"»
@@ -298,7 +298,7 @@ checks the quote is still there.
 - `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21` quotes: «only with its **mechanical bound** named»
 - `risk_engine/versions.py:151-153` quotes: «max_position_pct=Decimal("20"),»
 - `risk_engine/engine.py:174-176` quotes: «if mandate is not None and waiver is None:»
-- `routines/market-open.md:245-249` quotes: «WAIVER_ARGS=()   # or: WAIVER_ARGS=(--composition-waiver "<reason from RESEARCH-LOG>")»
+- `routines/market-open.md:255-259` quotes: «WAIVER_ARGS=()   # or: WAIVER_ARGS=(--composition-waiver "<reason from RESEARCH-LOG>")»
 - `scripts/validate_mutation.py:225-226` quotes: «only protective-stop restoration may proceed»
 - `scripts/strategy_version.py:129-134` quotes: «RULEBOOK CHANGED without version bump»
 - `scripts/validate_mutation.py:243` quotes: «require(not binding.error or is_restoration(command, body), unbound)»
@@ -332,6 +332,6 @@ checks the quote is still there.
 - `scripts/alpaca.sh:49-51` quotes: «only are printed, never values.»
 - `.github/workflows/secret-scan.yml:14-16` quotes: «pull_request:»
 - `.github/workflows/secret-scan.yml:47` quotes: «"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --verbose»
-- `.github/workflows/heartbeat.yml:89-90` quotes: «title="ALERT PATH FAILED $(date -u +%F): heartbeat ${{ github.event_name }}"»
+- `.github/workflows/heartbeat.yml:91-92` quotes: «title="ALERT PATH FAILED $(date -u +%F): heartbeat ${{ github.event_name }}"»
 - `scripts/alert_unverified.sh:34` quotes: «title="ALERT DELIVERY UNVERIFIED: Resend key is send-only"»
-- `.github/workflows/heartbeat.yml:31` quotes: «issues: write»
+- `.github/workflows/heartbeat.yml:33` quotes: «issues: write»
