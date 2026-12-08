@@ -59,12 +59,12 @@ A page or news item tells the model to buy a ticker or to size up.
   (`scripts/alpaca.sh:130`). The gate refuses bulk mutations
   (`scripts/validate_mutation.py:231`), any order field outside a fixed set
   (`scripts/validate_mutation.py:237-249`) and a non-paper account
-  (`scripts/validate_mutation.py:291`). It then runs the risk engine
+  (`scripts/validate_mutation.py:295`). It then runs the risk engine
   (`risk_engine/engine.py:122`) and refuses unless the result is approved
-  (`scripts/validate_mutation.py:391`).
+  (`scripts/validate_mutation.py:395`).
 - **Mitigation: it fails closed** (#261, PR #277). Any exception inside a
-  check becomes a `CheckFailed` refusal (`scripts/validate_mutation.py:413`,
-  `scripts/validate_mutation.py:425`, `scripts/validate_mutation.py:439`); a
+  check becomes a `CheckFailed` refusal (`scripts/validate_mutation.py:417`,
+  `scripts/validate_mutation.py:429`, `scripts/validate_mutation.py:443`); a
   broker order row whose fields disagree (no symbol or side, a misspelt type
   or status, a trailing level off its mark) refuses, not "no pending order" (`scripts/validate_mutation.py:70-90`); a bool is not a
   number (`risk_engine/models.py:71-73`). Input crafted to crash or confuse a
@@ -123,7 +123,7 @@ by the next routine, so one poisoned answer can steer several runs.
   routine starts its run record because its prose says so, and the record
   lives in the git-backed state store on `main`, which a steered model can
   push to (point 2); a refusal whose inputs cannot be written warns and the
-  refusal stands unrecorded (`scripts/validate_mutation.py:444-446`).
+  refusal stands unrecorded (`scripts/validate_mutation.py:448-450`).
 
 ## Leg 2: tool access (the broker)
 
@@ -142,7 +142,7 @@ wrapper adds account-level guards that hold before any payload check:
 - **Version binding.** Covered in T1.2.
 - **Residual: a protective stop can be cancelled.** For `cancel`, a sell
   order passes when its position is held, and the risk engine never runs
-  (`scripts/validate_mutation.py:292-295`). A steered model can strip every
+  (`scripts/validate_mutation.py:295-298`). A steered model can strip every
   stop through the wrapper. Detection: the protection monitor reports a
   position whose verified protective quantity falls short
   (`risk_engine/reconciliation.py:75-76`) and emails it
@@ -287,12 +287,12 @@ checks the quote is still there.
 - `scripts/alpaca.sh:130` quotes: «python3 "$(dirname "$0")/validate_mutation.py" "$cmd" "${1:-}" >&2»
 - `scripts/validate_mutation.py:231` quotes: «"bulk mutations are disabled"»
 - `scripts/validate_mutation.py:237-249` quotes: «require(not set(body) - allowed, "unsupported order fields")»
-- `scripts/validate_mutation.py:291` quotes: «require(state.is_paper, "paper account required")»
+- `scripts/validate_mutation.py:295` quotes: «require(state.is_paper, "paper account required")»
 - `risk_engine/engine.py:122` quotes: «def validate_order(»
-- `scripts/validate_mutation.py:391` quotes: «require(result.approved, "; ".join(result.reasons()))»
-- `scripts/validate_mutation.py:413` quotes: «class CheckFailed(ValueError):»
-- `scripts/validate_mutation.py:425` quotes: «else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")»
-- `scripts/validate_mutation.py:439` quotes: «fail closed: every exception refuses»
+- `scripts/validate_mutation.py:395` quotes: «require(result.approved, "; ".join(result.reasons()))»
+- `scripts/validate_mutation.py:417` quotes: «class CheckFailed(ValueError):»
+- `scripts/validate_mutation.py:429` quotes: «else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")»
+- `scripts/validate_mutation.py:443` quotes: «fail closed: every exception refuses»
 - `scripts/validate_mutation.py:70-90` quotes: «snapshot has a malformed row»
 - `risk_engine/models.py:71-73` quotes: «raise TypeError(f"{field_name}: bool is not a number")»
 - `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21` quotes: «only with its **mechanical bound** named»
@@ -309,12 +309,12 @@ checks the quote is still there.
 - `scripts/perplexity.sh:23-30` quotes: «exit 2»
 - `prompts/perplexity-system.v1.txt:1` quotes: «You are a precise financial research assistant. Cite every claim. Be concise.»
 - `scripts/run_record.py:16-17` quotes: «A run that drives a model must name it»
-- `scripts/validate_mutation.py:444-446` quotes: «REFUSAL INPUTS NOT RECORDED»
+- `scripts/validate_mutation.py:448-450` quotes: «REFUSAL INPUTS NOT RECORDED»
 - `scripts/alpaca.sh:39` quotes: «if [[ "$API" != "https://paper-api.alpaca.markets/v2" ]]; then»
 - `scripts/alpaca.sh:133` quotes: «_verify_account >/dev/null || exit 8»
 - `scripts/account_pin.py:61-62` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
 - `scripts/alpaca.sh:52` quotes: «if [[ -n "${ALPACA_API_KEY:-}${ALPACA_SECRET_KEY:-}" && -n "${DRILL_ALPACA_API_KEY:-}${DRILL_ALPACA_SECRET_KEY:-}" ]]; then»
-- `scripts/validate_mutation.py:292-295` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
+- `scripts/validate_mutation.py:295-298` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
 - `risk_engine/reconciliation.py:75-76` quotes: «verified protective quantity {covered}»
 - `.github/workflows/protection-monitor.yml:96` quotes: «python3 scripts/protection_monitor.py --email»
 - `scripts/alpaca.sh:67-69` quotes: «unset _KEY _SEC»

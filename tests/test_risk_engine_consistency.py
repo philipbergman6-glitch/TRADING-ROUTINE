@@ -609,7 +609,7 @@ def test_the_gate_exits_4_on_inconsistent_broker_state(monkeypatch, capsys, acco
 
     monkeypatch.setattr(vo, "adapter", broker_reads(account, rows))
     with pytest.raises(SystemExit) as exited:
-        vo.read_portfolio(NOW, 0, reservations=())
+        vo.read_portfolio(NOW, 0, reservations=(), adds_risk=True)
     assert exited.value.code == vo.EXIT_NO_STATE
     assert match in capsys.readouterr().err
 
@@ -626,7 +626,7 @@ def test_a_small_position_left_out_of_the_read_is_refused(monkeypatch, capsys):
     account = changed(GOOD_ACCOUNT, cash="49550", long_market_value="50450")
     monkeypatch.setattr(vo, "adapter", broker_reads(account, rows))
     with pytest.raises(SystemExit) as exited:
-        vo.read_portfolio(NOW, 0, reservations=())
+        vo.read_portfolio(NOW, 0, reservations=(), adds_risk=True)
     assert exited.value.code == vo.EXIT_NO_STATE
     assert "is not the positions listed (50000)" in capsys.readouterr().err
 
@@ -644,15 +644,99 @@ def test_a_price_move_between_the_reads_is_not_a_missing_row(monkeypatch):
         ]
     )
     monkeypatch.setattr(vo, "adapter", lambda *a: next(reads))
-    state = vo.read_portfolio(NOW, 0, reservations=())
+    state = vo.read_portfolio(NOW, 0, reservations=(), adds_risk=True)
     assert state.deployed_value == 18000
+
+
+# Prices tick between the account and position reads in market hours: the
+# rows sum to 18045 while both account reads say 18000.
+WHIPSAW_ACCOUNT = changed(GOOD_ACCOUNT, cash="82000", long_market_value="18000")
+WHIPSAW_ROW = changed(GOOD_ROW, current_price="100.25", market_value="18045")
+
+
+def whipsaw_reads(monkeypatch):
+    from scripts import validate_order as vo
+
+    broker = {"account": WHIPSAW_ACCOUNT, "positions": [WHIPSAW_ROW]}
+    monkeypatch.setattr(vo, "adapter", lambda command, *a: broker.get(command, []))
+    snapshot = {
+        ("asset", "AAPL"): {
+            "symbol": "AAPL",
+            "class": "us_equity",
+            "status": "active",
+            "tradable": True,
+        },
+        ("orders", "open"): [GOOD_TRAIL],
+        ("orders", "closed", "2026-12-08T14:45:00Z"): [],
+        ("quote", "AAPL"): {"quote": {"ap": "100.25", "t": "2026-12-08T14:59:59Z"}},
+    }
+    return lambda *a: snapshot[a]
+
+
+def test_a_whipsaw_between_reads_refuses_a_buy(monkeypatch, capsys):
+    """Only a buy reconciles the rows with the account: a hidden row would
+    free a slot or shrink its sizing, and refusing it costs nothing."""
+    from scripts.validate_mutation import validate_mutation
+
+    buy_body = {
+        "symbol": "AAPL",
+        "qty": "10",
+        "side": "buy",
+        "type": "market",
+        "time_in_force": "gtc",
+        "order_class": "oto",
+        "stop_loss": {"stop_price": "90"},
+    }
+    with pytest.raises(SystemExit) as exited:
+        validate_mutation(
+            "order",
+            json.dumps(buy_body),
+            read=whipsaw_reads(monkeypatch),
+            now=NOW,
+            reservations=(),
+        )
+    assert exited.value.code == 4
+    assert "is not the positions listed (18045)" in capsys.readouterr().err
+
+
+def test_a_whipsaw_between_reads_never_blocks_a_close_or_a_stop_renewal(monkeypatch):
+    """A false refusal of a close or a stop renewal would block protection
+    exactly when it matters, so neither reconciles the rows (the other
+    consistency checks still run)."""
+    from scripts import validate_order as vo
+    from scripts.validate_mutation import validate_mutation
+
+    read = whipsaw_reads(monkeypatch)
+    validate_mutation("close", "AAPL", read=read, now=NOW)
+    renewal = {
+        "symbol": "AAPL",
+        "qty": "180",
+        "side": "sell",
+        "type": "stop",
+        "time_in_force": "gtc",
+        "stop_price": "99",
+    }
+    validate_mutation("order", json.dumps(renewal), read=read, now=NOW)
+    state = vo.read_portfolio(NOW, 0, reservations=(), adds_risk=False)
+    assert state.deployed_value == Decimal("18045")
+
+
+def test_a_short_is_refused_on_every_path(monkeypatch, capsys):
+    from scripts import validate_order as vo
+
+    short = changed(GOOD_ACCOUNT, short_market_value="-400")
+    monkeypatch.setattr(vo, "adapter", broker_reads(short, [GOOD_ROW]))
+    for adds_risk in (True, False):
+        with pytest.raises(SystemExit):
+            vo.read_portfolio(NOW, 0, reservations=(), adds_risk=adds_risk)
+        assert "short_market_value -400" in capsys.readouterr().err
 
 
 def test_the_gate_reads_a_consistent_broker_state(monkeypatch):
     from scripts import validate_order as vo
 
     monkeypatch.setattr(vo, "adapter", broker_reads(GOOD_ACCOUNT, [GOOD_ROW]))
-    state = vo.read_portfolio(NOW, 0, reservations=())
+    state = vo.read_portfolio(NOW, 0, reservations=(), adds_risk=True)
     assert not validate_order(top_up(), state).approved
     assert validate_order(top_up(qty=10), state).approved
 

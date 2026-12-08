@@ -63,13 +63,15 @@ refusal.
   (worst 0.92%). Inside the tolerance, percentage limits are measured on the
   lower of the two figures (`PortfolioState.sizing_equity`), so the slack can
   only tighten a limit.
-- **The account's totals agree with its rows.** The gate reads the account
-  before and after the positions, refuses any `short_market_value`, and
-  requires the rows to sum to `long_market_value` within a cent a row, the
-  band widened only by what the account itself moved between the two reads.
-  A row missing from the read, however small, would otherwise free a slot
-  and shrink a top-up; the broker reports the two figures from the same
-  marks.
+- **The account's totals agree with its rows.** Every mutation refuses an
+  account that reports any `short_market_value`. A buy also reads the account
+  before and after the positions and requires the rows to sum to
+  `long_market_value` within a cent a row, the band widened only by what the
+  account itself moved between the two reads: a row missing from the read,
+  however small, would otherwise free a slot or shrink a top-up. Sells,
+  closes, cancels and stop changes skip that reconciliation (they keep every
+  other check): prices tick between the reads in market hours, and a false
+  refusal there would block protection exactly when it matters.
 - **A buy of a held name is priced at the higher of the proposal's price and
   the broker's mark** (`market_value / qty`), for the order and the holding.
   Every reservation counts at the highest price known for it: its own, the
@@ -144,11 +146,11 @@ rule 3b and one by rule 2.
   order it concerns: an exact-match filter cannot tell which order a
   misspelt row was. The monitor exits 4 (`unreadable_broker_state`), as for
   any other broker state it cannot read.
-- **A price that whipsaws between two reads can refuse.** The rows must sit
-  between the two account reads, and a sell trail's floor follows the price
-  read with the position. Within a fraction of a second either can, rarely,
-  disagree with the order rows by a tick; the gate then exits 4 and nothing
-  is placed until a later read agrees. That is the fail-closed side of the
-  trade.
+- **A price that whipsaws between two reads can refuse a buy**, rarely: the
+  rows must sit between the two account reads. The gate then exits 4 and
+  nothing is bought until a later read agrees. Nothing that reduces risk is
+  reconciled this way. A sell trail's floor follows the price read with the
+  position; when that price is a new high, the real stop has already moved
+  up with it, so the floor never exceeds the real stop.
 - **A missing `cash` figure is now exit 4.** It used to fall back to 0, which
   refused buys but approved sells against a book that was not read.

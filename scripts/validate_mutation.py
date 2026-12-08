@@ -279,11 +279,15 @@ def validate_mutation(
     # Fetching account data through read_portfolio is deliberately not optional
     # on the CLI. Tests inject the snapshot to avoid network access.
     if portfolio is None:
+        buying = command == "order" and body.get("side") == "buy"
         if reservations is None:
-            buying = command == "order" and body.get("side") == "buy"
             reservations = (lambda: _store_reservations(body)) if buying else ()
         portfolio = read_portfolio(
-            now or datetime.now(timezone.utc), None, params, reservations=reservations
+            now or datetime.now(timezone.utc),
+            None,
+            params,
+            reservations=reservations,
+            adds_risk=buying,
         )
     state = portfolio
     if seen is not None:

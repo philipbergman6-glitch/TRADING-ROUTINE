@@ -55,9 +55,10 @@ never an approval (`validate_order.py` exits 4, the mutation gate refuses).
   both the quote and the mark.
 - **Broker rows:** `check_order_row` (`risk_engine/protection.py`) for the
   gate's stop floor, the planner and renewal: exact vocabulary, positive
-  levels, a trailing `stop_price` equal to `hwm` less the trail. The gate
-  reads the account on both sides of the positions and requires the rows to
-  sum to `long_market_value` within a cent a row; any short value refuses.
+  levels, a trailing `stop_price` equal to `hwm` less the trail. Any short
+  value refuses every mutation; a buy also reads the account on both sides of
+  the positions and requires the rows to sum to `long_market_value` within a
+  cent a row (sells, closes, cancels and stop changes skip this).
 - **Tests:** `tests/test_risk_engine_consistency.py` (the graders' exact
   command, one refusal test per input, a sweep from two refused books).
   Three blind adversarial passes found 4, 2 and 6 more holes; all closed.
@@ -69,7 +70,8 @@ never an approval (`validate_order.py` exits 4, the mutation gate refuses).
   contracts with no refusal; the check found and fixed one (a fixed OTO leg
   echoing a dropped trail).
 - **Residual:** the engine cannot refuse a consistent falsehood. A price
-  whipsaw between the account and position reads can, rarely, exit 4.
+  whipsaw between the account and position reads can, rarely, refuse a buy
+  (exit 4); never a sell, close, cancel or stop change.
   No fourth adversarial pass (coordinator's call).
 - **Remaining:** PR review and merge by the coordinator; then the resolution
   comment on #306 and the map #236 line.

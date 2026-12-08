@@ -170,21 +170,29 @@ def trades_this_week(now: datetime) -> int:
 ROW_ROUNDING = Decimal("0.01")
 
 
+def _check_no_short(account: dict) -> None:
+    """The book is long-only: an account reporting any short value is refused
+    on every path (ADR 0017)."""
+    short = to_money(str(account["short_market_value"]), "short_market_value")
+    if short != 0:
+        raise ValueError(f"account reports short_market_value {short}; the book is long-only")
+
+
 def _check_rows_add_up(before: dict, after: object, state: PortfolioState) -> None:
-    """The account's own totals must agree with the rows: no short value, and
-    the positions listed must sum to long_market_value as read just before and
-    just after them (a cent a row for rounding). A price that moves between
-    the reads widens the band by that move alone; a row missing from the read
-    falls outside it however small it is, so it cannot free a slot or shrink a
-    top-up (ADR 0017)."""
+    """For a buy only: the positions listed must sum to long_market_value as
+    read just before and just after them (a cent a row for rounding). A price
+    that moves between the reads widens the band by that move alone; a row
+    missing from the read falls outside it however small it is, so it cannot
+    free a slot or shrink a top-up (ADR 0017). Prices tick between the reads
+    in market hours, so this never runs for a sell, close, cancel or stop
+    change: a false refusal there would block protection."""
     if not isinstance(after, dict):
         raise ValueError("account could not be read again after the positions")
-    longs = []
-    for account in (before, after):
-        short = to_money(str(account["short_market_value"]), "short_market_value")
-        if short != 0:
-            raise ValueError(f"account reports short_market_value {short}; the book is long-only")
-        longs.append(to_money(str(account["long_market_value"]), "long_market_value"))
+    _check_no_short(after)
+    longs = [
+        to_money(str(account["long_market_value"]), "long_market_value")
+        for account in (before, after)
+    ]
     slack = ROW_ROUNDING * max(1, len(state.positions))
     listed = state.deployed_value
     if not min(longs) - slack <= listed <= max(longs) + slack:
@@ -195,11 +203,17 @@ def _check_rows_add_up(before: dict, after: object, state: PortfolioState) -> No
 
 
 def read_portfolio(
-    now: datetime, override_trades: int | None, params: StrategyParams = V1, *, reservations
+    now: datetime,
+    override_trades: int | None,
+    params: StrategyParams = V1,
+    *,
+    reservations,
+    adds_risk: bool,
 ) -> PortfolioState:
     """`reservations` is a tuple, or a zero-argument callable that reads them; it
     is called before account and positions so a fill landing between the reads
-    is counted twice rather than not at all (ADR 0010 section 6)."""
+    is counted twice rather than not at all (ADR 0010 section 6). `adds_risk`
+    (a buy) also reconciles the rows with the account's long_market_value."""
     if callable(reservations):
         reservations = reservations()
     account = adapter("account")
@@ -209,7 +223,7 @@ def read_portfolio(
     raw_positions = adapter("positions")
     if not isinstance(raw_positions, list):
         sys.exit(EXIT_NO_STATE)
-    account_after = adapter("account")
+    account_after = adapter("account") if adds_risk else None
     sectors = load_sectors()
 
     trades = override_trades if override_trades is not None else trades_this_week(now)
@@ -235,7 +249,9 @@ def read_portfolio(
             trades_this_week=trades,
             cooldown_symbols=cooldown,
         )
-        _check_rows_add_up(account, account_after, state)
+        _check_no_short(account)
+        if adds_risk:
+            _check_rows_add_up(account, account_after, state)
         return state
     except (KeyError, TypeError, ValueError) as exc:
         print(f"broker state is inconsistent; refusing to judge: {exc!r}", file=sys.stderr)
@@ -311,7 +327,13 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     params = params_from_env(os.environ)
     reservations = (lambda: buy_reservations()) if args.side == Side.BUY.value else ()
-    state = read_portfolio(now, args.trades_this_week, params, reservations=reservations)
+    state = read_portfolio(
+        now,
+        args.trades_this_week,
+        params,
+        reservations=reservations,
+        adds_risk=args.side == Side.BUY.value,
+    )
     proposal = OrderProposal(
         symbol=args.symbol,
         qty=Decimal(args.qty),
