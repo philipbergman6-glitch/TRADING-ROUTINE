@@ -12,10 +12,11 @@ was automated.
 
 from __future__ import annotations
 
-import re
 from decimal import ROUND_CEILING, Decimal
 
 from .models import (
+    EQUITY_SYMBOL,
+    OCC_OPTION,
     OrderProposal,
     PortfolioState,
     Position,
@@ -24,6 +25,7 @@ from .models import (
     Side,
     ValidationResult,
     Violation,
+    _clean_symbol,
     to_money,
 )
 from .versions import SECTOR_ETFS, V1, StrategyParams, is_broad_etf
@@ -56,10 +58,8 @@ MAX_DEPLOYMENT_PCT = V1.max_deployment_pct  # rule 2: "75-85% deployed" (upper b
 MIN_STOP_DISTANCE_PCT = V1.min_stop_distance_pct  # rule 7: "never within 3% of current price"
 BASE_TRAIL_PCT = V1.base_trail_pct  # rule 4: "10% trailing stop on every position"
 
-# OCC option symbol, e.g. AAPL260116C00150000. Rule 1 is "NO OPTIONS -- ever",
-# so this is a shape check on the symbol itself, not a lookup.
-_OCC_OPTION = re.compile(r"^[A-Z]{1,6}\d{6}[CP]\d{8}$")
-_EQUITY_SYMBOL = re.compile(r"^[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)?$")
+# Rule 1 is "NO OPTIONS -- ever": shape checks on the symbol (models.py).
+_OCC_OPTION, _EQUITY_SYMBOL = OCC_OPTION, EQUITY_SYMBOL
 
 UNMECHANISED: dict[str, str] = {
     "sector_momentum": (
@@ -278,7 +278,9 @@ def _validate_buy(
     # the resulting position -- held, reserved and proposed -- so topping up a
     # large holding is caught too.
     same_symbol = [r for r in portfolio.reservations if r.symbol == proposal.symbol]
-    resulting_value = notional + _held_value(existing, unit) + _notional(same_symbol)
+    # Shares already reserved in this name count at the sizing price too.
+    reserved_here = _reserved_value(same_symbol, portfolio, proposal.symbol, unit)
+    resulting_value = notional + _held_value(existing, unit) + reserved_here
     position_pct = _pct(resulting_value, portfolio.sizing_equity)
     if not fallback and position_pct > params.max_position_pct:
         violations.append(
@@ -337,7 +339,8 @@ def _validate_buy(
     # several times equity and would silently permit a leveraged buy. Cash
     # already promised to a reservation, the fallback's included, is not free.
     reserved = list(portfolio.reservations)
-    available = portfolio.cash - _notional(reserved)
+    reserved_all = _reserved_value(reserved, portfolio, proposal.symbol, unit)
+    available = portfolio.cash - reserved_all
     if notional > available:
         violations.append(
             Violation(
@@ -351,7 +354,7 @@ def _validate_buy(
     # The proposed name counts at the value rule 3b gave it, not its mark.
     marked_up = _held_value(existing, unit) - (existing.market_value if existing else Decimal(0))
     deployment_pct = _pct(
-        portfolio.deployed_value + marked_up + _notional(reserved) + notional,
+        portfolio.deployed_value + marked_up + reserved_all + notional,
         portfolio.sizing_equity,
     )
     if deployment_pct > params.max_deployment_pct:
@@ -394,8 +397,23 @@ def _held_value(existing: Position | None, unit: Decimal) -> Decimal:
     return existing.qty * unit
 
 
-def _notional(reservations: list[Reservation]) -> Decimal:
-    return sum((r.notional for r in reservations), Decimal(0))
+def _reserved_value(
+    reservations: list[Reservation], portfolio: PortfolioState, symbol: str | None, unit: Decimal
+) -> Decimal:
+    """Reserved shares at the highest price known for each: the intent's own,
+    the broker's mark when the name is held, and the sizing price when it is
+    the name being bought. A stale or false reserved price cannot understate
+    a position, the deployment or the cash it has promised."""
+    total = Decimal(0)
+    for r in reservations:
+        price = r.price
+        held = portfolio.position_for(r.symbol)
+        if held is not None:
+            price = max(price, held.market_value / held.qty)
+        if r.symbol == symbol:
+            price = max(price, unit)
+        total += r.qty * price
+    return total
 
 
 def _reserved_by(reservations: list[Reservation]) -> str:
@@ -646,20 +664,21 @@ def max_affordable_shares(
 
     existing = portfolio.position_for(symbol) if symbol else None
     unit = _unit_price(existing, unit)
-    held_value = _held_value(existing, unit)
-    marked_up = held_value - (existing.market_value if existing else Decimal(0))
     # Reservations count exactly as validate_order counts them: in the same
     # name toward its size, all of them toward deployment and against cash.
     reserved = list(portfolio.reservations)
-    target = symbol.strip().upper() if symbol else None
-    held_value += _notional([r for r in reserved if r.symbol == target])
+    target = _clean_symbol(symbol) if symbol else None
+    same_symbol = [r for r in reserved if r.symbol == target]
+    reserved_all = _reserved_value(reserved, portfolio, target, unit)
+    held_value = _held_value(existing, unit) + _reserved_value(same_symbol, portfolio, target, unit)
+    marked_up = _held_value(existing, unit) - (existing.market_value if existing else Decimal(0))
 
     equity = portfolio.sizing_equity
     position_headroom = (equity * params.max_position_pct / 100) - held_value
     deployment_headroom = (equity * params.max_deployment_pct / 100) - (
-        portfolio.deployed_value + marked_up + _notional(reserved)
+        portfolio.deployed_value + marked_up + reserved_all
     )
-    budget = min(position_headroom, deployment_headroom, portfolio.cash - _notional(reserved))
+    budget = min(position_headroom, deployment_headroom, portfolio.cash - reserved_all)
     if budget <= 0:
         return 0
     return int(budget / unit)

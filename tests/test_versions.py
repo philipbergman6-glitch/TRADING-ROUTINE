@@ -180,7 +180,7 @@ def test_v2_top_up_of_existing_position_skips_sector_cap():
 
 def test_v2_refuses_sector_etfs_as_active_positions():
     for etf in sorted(SECTOR_ETFS):
-        result = validate_order(buy(symbol=etf, sector="Any"), portfolio(), V2)
+        result = validate_order(buy(symbol=etf, sector="Energy"), portfolio(), V2)
         assert result.broke(Rule.UNIVERSE), etf
     assert not validate_order(buy(), portfolio(), V2).broke(Rule.UNIVERSE)
 

@@ -19,7 +19,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Mapping
 
 from .engine import required_trail_percent, validate_stop_change
-from .models import to_money
+from .models import MARK_TOLERANCE, to_money
 from .protection import RENEWAL_WINDOW_DAYS, expiring_protective_stops, is_leftover_fixed_stop
 from .reconciliation import reconcile_protection
 from .versions import V1, StrategyParams
@@ -84,6 +84,14 @@ def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal
         raise ValueError(f"{position['symbol']}: qty must be positive (long-only book), got {qty}")
     if price <= 0 or entry <= 0:
         raise ValueError(f"{position['symbol']}: prices must be positive")
+    if position.get("market_value") not in (None, ""):
+        # The trail is set from current_price: a row whose value says another
+        # price could rest the new stop below the old one (ADR 0017).
+        value = to_money(str(position["market_value"]), "market_value")
+        if abs(value - qty * price) > MARK_TOLERANCE:
+            raise ValueError(
+                f"{position['symbol']}: market_value {value} is not {qty} shares at {price}"
+            )
     gain = ((price - entry) / entry * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return str(position["symbol"]).upper(), price, entry, gain
 

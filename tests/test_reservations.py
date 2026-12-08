@@ -328,5 +328,5 @@ def test_max_affordable_shares_counts_reserved_shares_in_the_same_name():
 
 def test_max_affordable_shares_counts_reservations_as_deployed():
     state = dict(positions=held(5, "15000"), cash=Decimal("25000"))  # 85% cap leaves $10,000
-    reserved = (reservation(symbol="SYM0", qty="50"),)
+    reserved = (reservation(qty="50"),)  # $5,000 of MSFT
     assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 50

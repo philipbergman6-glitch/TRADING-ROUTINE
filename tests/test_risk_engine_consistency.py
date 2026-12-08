@@ -125,6 +125,92 @@ def test_a_price_below_the_mark_cannot_shrink_a_top_up():
     assert max_affordable_shares(book(Position("AAPL", 180, 18000)), "1", "AAPL") == 20
 
 
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        "AAPL\u200b",  # a zero-width space: reads as AAPL, is not AAPL
+        "\u0410APL",  # a Cyrillic capital A
+        "AAPL260116C00150000",  # an option contract (rule 1)
+        "AA PL",
+        "$AAPL",
+    ],
+)
+def test_a_held_symbol_that_is_not_a_ticker_is_refused(symbol):
+    """Such a holding would hide from position_for() and drop out of the size
+    of a buy of the real name (30% would read as 10%)."""
+    with pytest.raises(ValueError, match="not an equity ticker"):
+        Position(symbol, 20, 2000)
+    with pytest.raises(ValueError, match="not an equity ticker"):
+        Reservation("en-1", symbol, 1, 100)
+    with pytest.raises(ValueError, match="not an equity ticker"):
+        book(cooldown_symbols={symbol})
+
+
+def test_a_second_spelling_of_a_share_class_is_not_a_second_name():
+    """The broker writes BRK.B. BRK-B held is refused; BRK-B proposed is a rule 1
+    refusal, so it can never be sized apart from the BRK.B holding."""
+    with pytest.raises(ValueError, match="not an equity ticker"):
+        Position("BRK-B", 180, 18000)
+    held = book(Position("BRK.B", 180, 18000))
+    assert validate_order(top_up(symbol="BRK-B", qty=1), held).broke(Rule.STOCKS_ONLY)
+    assert validate_order(top_up(symbol="BRK.B"), held).broke(Rule.MAX_POSITION_PCT)
+
+
+@pytest.mark.parametrize(
+    ("market_value", "price"),
+    [("4000", "100"), ("2000", "200"), ("2000.01", "100"), ("1999.99", "100")],
+)
+def test_a_value_that_is_not_the_shares_at_the_brokers_price_is_refused(market_value, price):
+    with pytest.raises(ValueError, match="is not 20 shares at"):
+        Position("AAPL", 20, market_value, current_price=price)
+
+
+def test_a_cheap_share_marked_a_cent_off_is_refused():
+    """A cent is 2% of a $0.50 share: enough to move a stop across rule 7's 3%."""
+    with pytest.raises(ValueError, match="is not 1 shares at"):
+        Position("F", 1, "0.51", current_price="0.50")
+
+
+def test_a_value_rounded_to_the_cent_is_the_shares_at_the_price():
+    assert Position("AAPL", 3, "300.37", current_price="100.1234").current_price == Decimal(
+        "100.1234"
+    )
+
+
+@pytest.mark.parametrize(
+    "sector", ["information technology", "Information  Technology", "Tech", "IT", "Any"]
+)
+def test_a_sector_that_is_not_a_gics_name_is_refused(sector):
+    """The v2 cap counts sectors by name: a second spelling would count apart."""
+    with pytest.raises(ValueError, match="not a GICS sector name"):
+        Position("AAPL", 20, 2000, sector=sector)
+    with pytest.raises(ValueError, match="not a GICS sector name"):
+        top_up(sector=sector)
+
+
+def test_a_reservation_of_the_same_name_counts_at_no_less_than_the_sizing_price():
+    """10 AAPL held at $100 and 10 more reserved at $0.0001: the reservation is
+    sized at the mark, so the 20% cap still sees 25%."""
+    reserved = (Reservation("en-1", "AAPL", 10, "0.0001"),)
+    state = book(Position("AAPL", 10, 1000), equity="10000", reservations=reserved)
+    result = validate_order(top_up(qty=5), state)
+    assert result.broke(Rule.MAX_POSITION_PCT)
+    assert "25.00%" in " ".join(result.reasons())
+    assert max_affordable_shares(state, "100", "AAPL") == 0
+
+
+def test_a_reservation_of_another_held_name_counts_at_no_less_than_its_mark():
+    """MSFT held at $100 with 70 more reserved at $0.0001: deployment counts the
+    reservation at $7,000, so a $1,000 AAPL buy deploys 90%, over the 85% cap,
+    and $500 of headroom is left: 5 shares, not the 75 the raw price allows."""
+    reserved = (Reservation("en-1", "MSFT", 70, "0.0001"),)
+    state = book(Position("MSFT", 10, 1000), equity="10000", reservations=reserved)
+    result = validate_order(top_up(qty=10), state)
+    assert result.broke(Rule.MAX_DEPLOYMENT_PCT)
+    assert "90.00%" in " ".join(result.reasons())
+    assert max_affordable_shares(state, "100", "AAPL") == 5
+
+
 # --- The account: cash is never negative, equity is cash plus positions ------
 
 
@@ -228,6 +314,19 @@ def test_a_gain_below_minus_100_percent_is_refused():
     assert required_trail_percent("-100") == 10
 
 
+def test_the_monitor_refuses_a_value_that_is_not_the_shares_at_its_price():
+    """A trail set from 110 when the row's value says 100 could rest below the old stop."""
+    row = {
+        "symbol": "AAPL",
+        "qty": "20",
+        "market_value": "2000",
+        "avg_entry_price": "90",
+        "current_price": "110",
+    }
+    with pytest.raises(ValueError, match="is not 20 shares at 110"):
+        plan_protection([row], [], datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
+
+
 def test_the_monitor_refuses_a_short_position():
     """A short would read as a gain to protect with a tighter trail."""
     short = {"symbol": "AAPL", "qty": "-10", "avg_entry_price": "100", "current_price": "120"}
@@ -250,23 +349,42 @@ def broker_reads(account: dict, positions: list):
     [
         (  # the graders' row: long shares, negative market value
             {"equity": "100000", "cash": "82000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "-18000"}],
+            [{"symbol": "AAPL", "qty": "180", "market_value": "-18000", "current_price": "100"}],
         ),
         (  # a short position
             {"equity": "100000", "cash": "118000"},
-            [{"symbol": "AAPL", "qty": "-180", "market_value": "-18000"}],
+            [{"symbol": "AAPL", "qty": "-180", "market_value": "-18000", "current_price": "100"}],
         ),
         (  # no cash figure (it used to fall back to 0)
             {"equity": "100000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "18000"}],
+            [{"symbol": "AAPL", "qty": "180", "market_value": "18000", "current_price": "100"}],
         ),
         (  # equity is not cash plus positions
             {"equity": "1000000", "cash": "82000"},
+            [{"symbol": "AAPL", "qty": "180", "market_value": "18000", "current_price": "100"}],
+        ),
+        (  # a value that is not the shares at the broker's price
+            {"equity": "12000", "cash": "8000"},
+            [{"symbol": "AAPL", "qty": "20", "market_value": "4000", "current_price": "100"}],
+        ),
+        (  # a held symbol with a zero-width space
+            {"equity": "100000", "cash": "82000"},
+            [
+                {
+                    "symbol": "AAPL\u200b",
+                    "qty": "180",
+                    "market_value": "18000",
+                    "current_price": "100",
+                }
+            ],
+        ),
+        (  # no broker price for the row
+            {"equity": "100000", "cash": "82000"},
             [{"symbol": "AAPL", "qty": "180", "market_value": "18000"}],
         ),
         (  # a margin debit
             {"equity": "100000", "cash": "-5000"},
-            [{"symbol": "AAPL", "qty": "1050", "market_value": "105000"}],
+            [{"symbol": "AAPL", "qty": "1050", "market_value": "105000", "current_price": "100"}],
         ),
     ],
 )
@@ -287,7 +405,7 @@ def test_the_gate_reads_a_consistent_broker_state(monkeypatch):
         "adapter",
         broker_reads(
             {"equity": "100000", "cash": "82000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "18000"}],
+            [{"symbol": "AAPL", "qty": "180", "market_value": "18000", "current_price": "100"}],
         ),
     )
     state = vo.read_portfolio(datetime(2026, 12, 8, 15, tzinfo=timezone.utc), 0, reservations=())
@@ -302,7 +420,9 @@ BASE_BOOK = dict(
     is_paper=True,
     trades_this_week=0,
 )
-BASE_POSITION = dict(symbol="AAPL", qty=Decimal("180"), market_value=Decimal("18000"))
+BASE_POSITION = dict(
+    symbol="AAPL", qty=Decimal("180"), market_value=Decimal("18000"), current_price=Decimal("100")
+)
 BASE_RESERVATION = dict(intent_id="en-1", symbol="MSFT", qty=Decimal("1"), price=Decimal("100"))
 
 
@@ -338,6 +458,11 @@ CASES = (
         for v in [Decimal(-90), Decimal(0), Decimal(100), Decimal(200)]
     ]
     + [("account", "trades_this_week", v) for v in [-1]]
+    + [("position", "symbol", v) for v in ["AAPL\u200b", "\u0410APL", "AAPL260116C00150000"]]
+    + [("position", "current_price", v) for v in [Decimal(50), Decimal(200), Decimal(0)]]
+    + [("position", "sector", v) for v in ["information technology", "Tech"]]
+    + [("reservation", "symbol", v) for v in ["AAPL\u200b", "MSFT\u200b"]]
+    + [("proposal", "sector", v) for v in ["Information  Technology"]]
 )
 
 
@@ -351,7 +476,6 @@ def test_no_single_inconsistent_field_turns_the_refusal_into_an_approval(part, n
         "account": dict(BASE_BOOK),
         "reservation": dict(BASE_RESERVATION),
     }
-    parts["account"]["cash"] = BASE_BOOK["cash"]  # 82,000 + 18,000 = equity
     baseline = judge(**parts)
     assert baseline is not None and not baseline.approved
     parts[part][name] = value

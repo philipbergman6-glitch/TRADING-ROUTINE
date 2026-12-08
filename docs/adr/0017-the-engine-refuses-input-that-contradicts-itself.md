@@ -31,7 +31,22 @@ refusal.
 - **A position is a long holding.** `qty > 0` and `market_value > 0`. The
   book is long only and cash only (rule 13), so a short (negative qty), an
   empty row, or a value whose sign contradicts the shares is refused, not
-  netted: each would subtract from exposure.
+  netted: each would subtract from exposure. When the broker's
+  `current_price` is given (the production gate always passes it), the value
+  must be the shares at that price, within half a cent (rounding, no more): the mutation gate prices a
+  protective sell at `market_value / qty`, and the monitor sets a trail from
+  `current_price`, so a row where the two disagree could place a stop on the
+  wrong side of rule 7.
+- **A held symbol is a ticker.** A position, a reservation and a cooldown
+  entry must match the equity-symbol pattern (ASCII, no option contract).
+  `"AAPL\u200b"` or a Cyrillic `А` would hide the holding from the lookup that
+  sizes a buy of `AAPL`. A share class is written as the broker writes it,
+  `BRK.B`: a held `BRK-B` is refused, and a proposed one gets a rule 1
+  refusal, so the two spellings can never be sized or stop-checked as two
+  names. (A proposal's own symbol is judged by rule 1, as before.)
+- **A sector is one of the eleven GICS names**, spelt exactly. The v2 sector
+  cap counts by name, so `information technology` would be counted apart from
+  `Information Technology`.
 - **Cash is never negative.** A negative figure is a margin debit, which rule
   13 forbids.
 - **Equity is cash plus positions**, within `EQUITY_IDENTITY_TOLERANCE_PCT`
@@ -43,9 +58,11 @@ refusal.
   lower of the two figures (`PortfolioState.sizing_equity`), so the slack can
   only tighten a limit.
 - **A buy of a held name is priced at the higher of the proposal's price and
-  the broker's mark** (`market_value / qty`), for the order and the holding
-  alike. A mark or a price that understates the other cannot make room under
-  rules 2 and 3b.
+  the broker's mark** (`market_value / qty`), for the order and the holding.
+  Every reservation counts at the highest price known for it: its own, the
+  mark of a held name, and the sizing price of the name being bought. A mark,
+  a price or a reserved price that understates the others cannot make room
+  under rules 2, 3b or 13.
 - **Protection must fit the order.** A stop price is positive; a trail is in
   (0, 100). A buy's stop at or above its price refuses (rule 7, as before). A
   sell that carries protection is placed by rule 7: a stop below the price and
@@ -53,11 +70,19 @@ refusal.
   trail, one protection type.
 - Elsewhere: a gain below −100% (impossible for a long) raises in
   `required_trail_percent`, and the protection monitor refuses a position
-  with a non-positive quantity.
+  with a non-positive quantity or a `market_value` that is not its shares at
+  `current_price`.
 
 `tests/test_risk_engine_consistency.py` holds a refusal test for each, the
 graders' exact command, and a sweep that changes one field of a refused book
-at a time to a value that contradicts it and checks none approves.
+at a time to a value that contradicts it and checks none approves. Before
+merging, a separate agent attacked the engine the graders' way, twice. The
+first pass found four more holes (a zero-width character in a held symbol, a
+misspelt sector, a `market_value` that disagreed with `current_price`, a
+same-name reservation priced below the mark), the second two more (`BRK-B`
+read as `BRK.B` by the engine but not by the gate's stop-floor lookup, and a
+reservation of another held name priced below its mark) and a loose
+tolerance on cheap shares. Each is closed above and has a test.
 
 ## Consequences
 

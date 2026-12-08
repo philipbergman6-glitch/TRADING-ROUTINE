@@ -7,12 +7,16 @@ find in production, not in review.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
 __all__ = [
+    "EQUITY_SYMBOL",
+    "GICS_SECTORS",
+    "OCC_OPTION",
     "Rule",
     "Side",
     "Violation",
@@ -132,6 +136,36 @@ class ValidationResult:
         return [str(v) for v in self.waived]
 
 
+# OCC option symbol, e.g. AAPL260116C00150000. Rule 1 is "NO OPTIONS -- ever",
+# so this is a shape check on the symbol itself, not a lookup.
+OCC_OPTION = re.compile(r"^[A-Z]{1,6}\d{6}[CP]\d{8}$")
+# An equity ticker, ASCII only. A share class is written with a dot, as the
+# broker writes it (BRK.B); BRK-B is refused rather than read as a second name.
+EQUITY_SYMBOL = re.compile(r"^[A-Z][A-Z0-9]*(?:[.][A-Z0-9]+)?$")
+
+# The eleven GICS sectors. A sector is compared by exact name (the v2 sector
+# cap counts by it), so a misspelt one is refused rather than counted apart.
+GICS_SECTORS = frozenset(
+    {
+        "Communication Services",
+        "Consumer Discretionary",
+        "Consumer Staples",
+        "Energy",
+        "Financials",
+        "Health Care",
+        "Industrials",
+        "Information Technology",
+        "Materials",
+        "Real Estate",
+        "Utilities",
+    }
+)
+
+# How far a position's market_value may sit from qty x current_price, when
+# the broker's price is given: rounding to the cent, no more.
+MARK_TOLERANCE = Decimal("0.005")
+
+
 @dataclass(frozen=True)
 class Position:
     """A long holding, as the broker reports it.
@@ -140,6 +174,9 @@ class Position:
     shares and a positive value. A short (negative qty), an empty row, or a
     value whose sign contradicts the shares is refused: each would subtract
     from exposure and could turn a size or deployment refusal into an approval.
+    The symbol must be an equity ticker, or the holding would hide from the
+    lookup that sizes a buy of the same name. When the broker's price is given,
+    the value must be the shares at that price.
     """
 
     symbol: str
@@ -148,9 +185,11 @@ class Position:
     # GICS sector as recorded in the decision record. Optional under v1; a
     # version with a sector cap refuses to count a position that lacks it.
     sector: str | None = None
+    # The broker's per-share price (Alpaca `current_price`), when known.
+    current_price: Decimal | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "symbol", _clean_symbol(self.symbol))
+        object.__setattr__(self, "symbol", _held_symbol(self.symbol, "Position"))
         object.__setattr__(self, "sector", _clean_sector(self.sector))
         object.__setattr__(self, "qty", to_money(self.qty, "Position.qty"))
         object.__setattr__(
@@ -166,6 +205,14 @@ class Position:
                 f"Position {self.symbol}: market_value must be positive for {self.qty} shares "
                 f"held, got {self.market_value}"
             )
+        if self.current_price is not None:
+            price = to_money(self.current_price, "Position.current_price")
+            object.__setattr__(self, "current_price", price)
+            if abs(self.market_value - self.qty * price) > MARK_TOLERANCE:
+                raise ValueError(
+                    f"Position {self.symbol}: market_value {self.market_value} is not "
+                    f"{self.qty} shares at {price}"
+                )
 
 
 @dataclass(frozen=True)
@@ -190,7 +237,7 @@ class Reservation:
             )
         if not self.intent_id.strip():
             raise ValueError("Reservation.intent_id must not be empty")
-        object.__setattr__(self, "symbol", _clean_symbol(self.symbol))
+        object.__setattr__(self, "symbol", _held_symbol(self.symbol, "Reservation"))
         object.__setattr__(self, "sector", _clean_sector(self.sector))
         object.__setattr__(self, "qty", to_money(self.qty, "Reservation.qty"))
         object.__setattr__(self, "price", to_money(self.price, "Reservation.price"))
@@ -280,7 +327,9 @@ class PortfolioState:
         object.__setattr__(self, "reservations", reservations)
         # A bare "AAPL" would otherwise become {"A", "P", "L"} and lose the refusal.
         cooldown = require_collection(self.cooldown_symbols, "PortfolioState.cooldown_symbols")
-        object.__setattr__(self, "cooldown_symbols", frozenset(_clean_symbol(s) for s in cooldown))
+        object.__setattr__(
+            self, "cooldown_symbols", frozenset(_held_symbol(s, "cooldown") for s in cooldown)
+        )
         implied = self.cash + self.deployed_value
         if abs(implied - self.equity) > self.equity * EQUITY_IDENTITY_TOLERANCE_PCT / 100:
             raise ValueError(
@@ -362,6 +411,19 @@ def _clean_symbol(symbol: object) -> str:
     return cleaned
 
 
+def _held_symbol(symbol: object, owner: str) -> str:
+    """A symbol the book holds or reserves: an equity ticker, or a ValueError.
+
+    A proposal's symbol is judged by rule 1 (a refusal); a held one that is not
+    a ticker (an option, a zero-width or non-ASCII character) would hide from
+    position_for() and drop out of the sizing of a buy of the real name.
+    """
+    cleaned = _clean_symbol(symbol)
+    if OCC_OPTION.match(cleaned) or not EQUITY_SYMBOL.fullmatch(cleaned):
+        raise ValueError(f"{owner} symbol {cleaned!r} is not an equity ticker")
+    return cleaned
+
+
 def _clean_sector(sector: object) -> str | None:
     if sector is None:
         return None
@@ -370,4 +432,6 @@ def _clean_sector(sector: object) -> str | None:
     cleaned = sector.strip()
     if not cleaned:
         raise ValueError("sector must not be empty; use None when unknown")
+    if cleaned not in GICS_SECTORS:
+        raise ValueError(f"sector {cleaned!r} is not a GICS sector name")
     return cleaned

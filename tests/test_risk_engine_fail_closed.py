@@ -149,7 +149,7 @@ def test_decimal_values_still_pass():
 
 
 def v2_buy() -> OrderProposal:
-    return OrderProposal("AAPL", 1, "buy", 100, stop_price=93, sector="Technology")
+    return OrderProposal("AAPL", 1, "buy", 100, stop_price=93, sector="Information Technology")
 
 
 @pytest.mark.parametrize("cooldown", [frozenset({"AAPL"}), {"aapl"}, ["AAPL"], ("AAPL",)])

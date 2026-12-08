@@ -194,14 +194,16 @@ def read_portfolio(
             is_paper=_is_paper(),
             reservations=tuple(reservations),
             # The engine refuses a row it cannot read as a long holding (a
-            # short, a value whose sign contradicts the shares) and a snapshot
-            # whose equity is not cash plus positions (ADR 0017).
+            # short, a value that is not the shares at the broker's price, a
+            # symbol that is not a ticker) and a snapshot whose equity is not
+            # cash plus positions (ADR 0017).
             positions=tuple(
                 Position(
                     symbol=p["symbol"],
                     qty=str(p["qty"]),
                     market_value=str(p["market_value"]),
                     sector=sectors.get(str(p["symbol"]).upper()),
+                    current_price=str(p["current_price"]),
                 )
                 for p in raw_positions
             ),

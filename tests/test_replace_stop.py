@@ -66,7 +66,9 @@ class FakeBroker:
             }
         }
         self.by_client = {}
-        self.positions = [{"symbol": "AAPL", "qty": "100", "market_value": "12000"}]
+        self.positions = [
+            {"symbol": "AAPL", "qty": "100", "market_value": "12000", "current_price": "120"}
+        ]
         self.cancel_to, self.replacement, self.restore = cancel_to, replacement, restore
         self.fail_reads_after_cancel, self.cancel_ok = fail_reads_after_cancel, cancel_ok
         self.calls = []
@@ -582,7 +584,7 @@ code, data = 200, None
 if path == "/account":
     data = {"account_number": "PATEST000001", "equity": "100000", "cash": "88000"}
 elif path == "/positions":
-    data = [{"symbol": "AAPL", "qty": "100", "market_value": "12000"}]
+    data = [{"symbol": "AAPL", "qty": "100", "market_value": "12000", "current_price": "120"}]
 elif path == "/assets/AAPL":
     data = {"symbol": "AAPL", "class": "us_equity", "status": "active", "tradable": True}
 elif path == "/orders:by_client_order_id":

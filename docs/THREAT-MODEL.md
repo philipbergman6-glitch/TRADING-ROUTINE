@@ -67,7 +67,7 @@ A page or news item tells the model to buy a ticker or to size up.
   `scripts/validate_mutation.py:418`, `scripts/validate_mutation.py:432`); a
   broker order row without a symbol or side refuses rather than reading as
   "no pending order" (`scripts/validate_mutation.py:69-82`); a bool is not a
-  number (`risk_engine/models.py:67-69`). Input crafted to crash or confuse a
+  number (`risk_engine/models.py:71-73`). Input crafted to crash or confuse a
   check refuses.
 - **The bound.** A steered model can still choose *which* stock to buy:
   selection is model judgement by design (ADR 0015,
@@ -294,7 +294,7 @@ checks the quote is still there.
 - `scripts/validate_mutation.py:418` quotes: «else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")»
 - `scripts/validate_mutation.py:432` quotes: «fail closed: every exception refuses»
 - `scripts/validate_mutation.py:69-82` quotes: «snapshot has a malformed row (no symbol or side)»
-- `risk_engine/models.py:67-69` quotes: «raise TypeError(f"{field_name}: bool is not a number")»
+- `risk_engine/models.py:71-73` quotes: «raise TypeError(f"{field_name}: bool is not a number")»
 - `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21` quotes: «only with its **mechanical bound** named»
 - `risk_engine/versions.py:151-153` quotes: «max_position_pct=Decimal("20"),»
 - `risk_engine/engine.py:174-176` quotes: «if mandate is not None and waiver is None:»

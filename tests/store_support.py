@@ -130,6 +130,7 @@ class Broker:
             "symbol": symbol,
             "qty": str(qty),
             "market_value": str(int(qty) * int(price)),
+            "current_price": str(price),
         }
 
     def stop(self, symbol, qty, stop_price, status="new", type="stop", cid=None):

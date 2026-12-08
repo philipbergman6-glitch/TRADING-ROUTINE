@@ -38,7 +38,7 @@ One record (schema 1), every key always present:
                         caller's and whose account reads are the portfolio); null when
                         the record would exceed MAX_RECORD_BYTES with them
     portfolio           {"equity", "cash", "is_paper", "positions": [{symbol, qty, market_value,
-                        sector}], "reservations": [{intent_id, symbol, qty, price, sector}],
+                        sector, current_price}], "reservations": [{intent_id, symbol, qty, price, sector}],
                         "trades_this_week", "cooldown_symbols"}, or null if refused before it was read
     now                 the gate's clock (ISO 8601), or null when the refused path read none
                         (close, cancel, market sell, or a refusal before the quote)
@@ -273,7 +273,9 @@ def portfolio_from_record(data: dict) -> PortfolioState:
             for r in data["reservations"]
         ),
         positions=tuple(
-            Position(p["symbol"], p["qty"], p["market_value"], p.get("sector"))
+            Position(
+                p["symbol"], p["qty"], p["market_value"], p.get("sector"), p.get("current_price")
+            )
             for p in data["positions"]
         ),
         trades_this_week=data["trades_this_week"],

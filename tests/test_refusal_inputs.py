@@ -151,7 +151,13 @@ def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checko
         ["orders", "closed", "2026-09-17T13:45:00Z"],
     ]
     assert record["portfolio"]["positions"] == [
-        {"symbol": "XLP", "qty": "250", "market_value": "22012.50", "sector": "Consumer Staples"}
+        {
+            "symbol": "XLP",
+            "qty": "250",
+            "market_value": "22012.50",
+            "sector": "Consumer Staples",
+            "current_price": None,
+        }
     ]
     assert replay(record) == str(refused.value)
 

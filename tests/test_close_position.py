@@ -47,7 +47,11 @@ class FakeBroker:
         buys=(),
         remainder=None,
     ):
-        self.positions = [{"symbol": "AMD", "qty": "10", "market_value": "1000"}] if held else []
+        self.positions = (
+            [{"symbol": "AMD", "qty": "10", "market_value": "1000", "current_price": "100"}]
+            if held
+            else []
+        )
         # Full broker shape: coverage is verified through risk_engine.reconciliation,
         # which needs an unexpired GTC stop with a price and remaining quantity.
         self.orders = (
@@ -109,7 +113,14 @@ class FakeBroker:
             self.orders[arg]["status"] = self.cancel_to
             if self.cancel_to == "filled":
                 self.positions = (
-                    [{"symbol": "AMD", "qty": self.remainder, "market_value": "500"}]
+                    [
+                        {
+                            "symbol": "AMD",
+                            "qty": self.remainder,
+                            "market_value": "500",
+                            "current_price": "100",
+                        }
+                    ]
                     if self.remainder
                     else []
                 )
@@ -333,7 +344,7 @@ def test_new_same_day_position_is_not_reported_closed_from_old_exit():
         if command == "order-by-client":
             return {"id": "earlier-exit", "status": "filled", "symbol": "AMD", "qty": "10"}
         if command == "positions":
-            return [{"symbol": "AMD", "qty": "5", "market_value": "500"}]
+            return [{"symbol": "AMD", "qty": "5", "market_value": "500", "current_price": "100"}]
         if command == "orders":
             return []
         raise AssertionError(command)
