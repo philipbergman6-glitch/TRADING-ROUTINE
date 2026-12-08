@@ -488,7 +488,11 @@ be fetched, pushed or trusted.
 sent. The one exception is placing a stop on a held position that has none,
 which goes ahead and alerts `STORE UNAVAILABLE: placed protection on
 uncovered <SYM> without the state store`. A routine whose run record cannot
-start emails `RUN RECORD FAILED <routine> <date>` and stops. Exit **11**
+start emails `RUN RECORD FAILED <routine> <date>`; market-open and midday then
+stop. pre-market, daily-summary and weekly-review carry on and paste the
+`Run provenance (no run record):` line that `run_record.py start` printed as
+the last line of their dated entry; `run_record.py provenance --in <log>`
+exits **3** until they do (ADR 0012, amended 2026-12-08). Exit **11**
 (`lease_wait_exhausted`) means another writer held the lease past the wait
 budget, and nothing changed.
 

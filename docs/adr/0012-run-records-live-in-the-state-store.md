@@ -222,6 +222,42 @@ these runs.
   Recording a run needs the store. The sync failure in STEP 0 is the same
   case.
 
+### A failed start still leaves its provenance (amended 2026-12-08, #315)
+
+**Context.** The 2026-11-03 daily summary hit a store fetch timeout at its
+start and carried on, as pre-market, daily-summary and weekly-review may
+(they make no broker mutation). Its EOD entry said only "Run record
+unavailable", so that run's model and rulebook version were lost. The
+"Remaining gap" above was wrong on one point: only market-open and midday
+STOP when the start fails.
+
+**Decision.**
+
+- `scripts/run_record.py start` builds and validates the start line before
+  it opens the store. If opening, fetching or committing then fails (exit 10,
+  or 2 when the store refuses the line), it saves a `Run provenance (no run
+  record):` line in the checkout's git directory and prints it. The line holds
+  the start's fields except the commit subject and host reference: run id,
+  routine, trigger, code commit, rulebook version, hash and pin status,
+  command file and hash, and model.
+- The three routines that carry on paste that line as the last line of their
+  dated entry (both copies). `run_record.py provenance --in <log>` exits 3
+  until the log's last entry holds it; it runs beside the log-format gate,
+  before the commit. `parse_provenance` reads the line back with the
+  start-line checks.
+- market-open and midday still STOP before any broker call and write no log
+  entry; their `RUN RECORD FAILED` email carries the line.
+- Section 4 stands: the line is written by the run itself, never
+  reconstructed later. For 2026-11-03 the TRADE-LOG carries a dated
+  correction that says what the record would have held. The rulebook
+  version, rulebook hash and command hash are proven from git history; the
+  model is not. Nothing was written to the store.
+
+**Remaining gap.** A start refused before its provenance is known (no model
+named, an unreadable rulebook, a missing command file) owes no line;
+`run_record.py` prints the reason and exits 2. Provenance from a stopped
+market-open or midday run reaches the email, not the repo.
+
 ## Considered and rejected
 
 - **A separate committed JSONL for runs.** A second file with the same
