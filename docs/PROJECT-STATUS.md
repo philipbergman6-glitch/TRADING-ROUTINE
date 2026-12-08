@@ -29,7 +29,9 @@ PR #316 on `origin/main` `c51a1d7`; addresses PL8 of
 
 - **Writer:** `scripts/run_record.py start` builds the start line before it
   opens the store. When the store fails, it saves and prints a `Run provenance
-  (no run record):` line. `provenance --in <log>` (exit 3) is the gate, and
+  (no run record):` line. `provenance --routine <r> --in <log>` is the gate
+  (exit 3 when the owed line is missing; since #324, exit 4 when there is
+  neither a stored start nor an owed line, and the routine STOPs), and
   `parse_provenance` reads the line back.
 - **Routines (both copies):** pre-market, daily-summary and weekly-review paste
   the line as their entry's last line and run the gate before committing.
