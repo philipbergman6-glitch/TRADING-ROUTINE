@@ -15,10 +15,10 @@ python3 scripts/run_record.py --local start --routine pre-market --trigger local
     --command-file .claude/commands/pre-market.md --model "<your model id>"
 --model is the exact model ID your own system prompt states; never guess one
 (no environment variable exposes it). If it exits non-zero (10 = store
-unavailable, 2 = usage), email
-"RUN RECORD FAILED pre-market $DATE: <printed reason>" and continue without a
-record: this routine makes no broker mutation, and its log is still due.
-Skip the finish step in that case.
+unavailable, 2 = usage), email "RUN RECORD FAILED pre-market $DATE: <printed
+reason>" and continue without a record: no broker mutation; the log is due.
+Paste the "Run provenance (no run record):" line it printed, verbatim, as the
+entry's last line; the provenance gate checks it (#315). Skip the finish step.
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
@@ -101,6 +101,7 @@ machine-read (dashboard, brain index, rule-12 gate): the kind after the dash
 must be one the parser already knows for this routine ("Pre-market Research"),
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then STEP 5
+python3 scripts/run_record.py provenance --in memory/RESEARCH-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then going on
 
 STEP 5 — Notification: silent unless urgent.
 bash scripts/email.sh "<one line>"

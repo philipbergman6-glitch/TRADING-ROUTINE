@@ -5479,3 +5479,20 @@ STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_versi
 | 12-07 | $100,794.06 | $100,885.20 | −$91.14 |
 
 Some snapshots were not marked before the close. 11-26 was Thanksgiving, with no session. 11-27 closed early at 13:00 ET, so the 15:09 ET run came after the close; its $23.15 difference from the broker is outside this correction. 11-30 to 12-03 have no snapshot. 12-04 was backfilled after the close on 12-06.
+
+---
+
+### 2026-12-08 — Correction (11-03 daily-summary run provenance, #315)
+
+The Nov 03 EOD Snapshot above says "Run record unavailable (store fetch timed out; alert emailed)". That run (commit `87d2c6e`, "EOD snapshot 2026-11-03", 20:12:09 UTC) has no start line in `state/events.jsonl`, so its model and rulebook version were never recorded. The entry above is left as written. This is what its record would have held, and what the committed evidence can and cannot prove:
+
+| Field | Value | Evidence |
+|---|---|---|
+| rulebook_version | v1.3 | **Proven.** `memory/TRADING-STRATEGY.md` did not change from `968c7f6` (2026-10-12) to the run's commit; at `2e9b835` (the EOD commit's parent) it declares v1.3 |
+| rulebook_sha256 | `025e0702cb412f7066a806ac5175157d38e6129e3b66efa1d5d57a65e680b39c` | **Proven.** Recomputed at `2e9b835` with `scripts/strategy_version.py`'s `rulebook_sha256` |
+| rulebook_pinned | true | **Proven.** Equals the v1.3 pin in `docs/rulebook-pins.json` (active since 2026-10-12) |
+| command_file, command_sha256 | `routines/daily-summary.md`, `304573c78f6a66849d3c3113ba2b8d34fe371dc5688ac046ad4c5a898ab831c4` | **Proven** for the file in the repo: unchanged from `f7b5be4` (2026-10-16); the recorded daily-summary starts on 11-02 (`daily-summary-20261102T201131Z-d3c20e`) and 11-04 (`daily-summary-20261104T201045Z-d39347`) carry the same hash |
+| code_sha | not recorded | The exact sync commit is unknown. Every `main` commit from `e04da0e` (17:06:05 UTC) to `2e9b835` (19:59:37 UTC) has the same files outside `state/events.jsonl`, so any sync in that window ran the same code |
+| model_id | **cannot be proven** | The cloud trigger's model setting is not committed to the repo, and the run reported nothing. Every other model run that day (pre-market, market-open, midday) and the daily-summary runs on 11-02 and 11-04 self-reported `claude-opus-5-5`. The run most likely used it too, but that is an inference, not a record |
+
+Since #315 the same failure cannot lose this again: `scripts/run_record.py start` prints a "Run provenance (no run record):" line (run id, model, rulebook version and hash, command and code hashes) when the store fails, the three routines that carry on without a record paste it into their dated entry, and `run_record.py provenance --in <log>` refuses the commit until the entry holds it.

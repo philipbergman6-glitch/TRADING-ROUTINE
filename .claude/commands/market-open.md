@@ -15,9 +15,9 @@ python3 scripts/run_record.py --local start --routine market-open --trigger loca
     --command-file .claude/commands/market-open.md --model "<your model id>"
 --model is the exact model ID your own system prompt states; never guess one
 (no environment variable exposes it). If it exits non-zero (10 = store
-unavailable, 2 = usage), email
-"RUN RECORD FAILED market-open $DATE: <printed reason>" and STOP: a run that cannot
-be recorded makes no broker mutation (ADR 0004 section 1).
+unavailable, 2 = usage), email "RUN RECORD FAILED market-open $DATE: <printed reason>
+<the "Run provenance (no run record):" line it printed, if any>" and STOP: a
+run that cannot be recorded makes no broker mutation (ADR 0004 section 1).
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
