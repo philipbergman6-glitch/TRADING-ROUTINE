@@ -217,7 +217,15 @@ def test_the_dec_8_late_run_reports_the_session_it_belongs_to_and_no_false_alert
     "day, offset_issue",
     [
         (date(2026, 12, 7), None),
-        (date(2027, 3, 12), None),  # the last EST session before DST starts on 2027-03-14
+        (date(2027, 3, 11), None),
+        # Friday before DST starts on Sunday 2027-03-14: warn before Monday's triggers fire.
+        (
+            date(2027, 3, 12),
+            "cloud triggers: set for UTC-5 but New York is on UTC-4 on 2027-03-15. Move "
+            "market-open to 30 13 * * 1-5 and daily-summary to 0 20 * * 1-5, then set "
+            "TRIGGERS_UTC_OFFSET_HOURS in scripts/heartbeat.py (docs/RUNBOOK.md, "
+            "Outside the session window)",
+        ),
         (
             date(2027, 3, 15),
             "cloud triggers: set for UTC-5 but New York is on UTC-4 on 2027-03-15. Move "
@@ -230,6 +238,17 @@ def test_the_dec_8_late_run_reports_the_session_it_belongs_to_and_no_false_alert
 )
 def test_the_heartbeat_warns_when_the_triggers_and_new_yorks_offset_disagree(day, offset_issue):
     assert trigger_offset_issue(day) == offset_issue
+
+
+def test_the_autumn_changeover_is_announced_the_friday_before(monkeypatch):
+    import scripts.heartbeat as hb
+
+    monkeypatch.setattr(hb, "TRIGGERS_UTC_OFFSET_HOURS", -4)  # summer triggers
+    assert trigger_offset_issue(date(2027, 11, 4)) is None
+    assert trigger_offset_issue(date(2027, 11, 5)).startswith(
+        "cloud triggers: set for UTC-4 but New York is on UTC-5 on 2027-11-08. Move "
+        "market-open to 30 14 * * 1-5 and daily-summary to 0 21 * * 1-5"
+    )
 
 
 def test_a_trigger_offset_mismatch_is_reported_on_a_trading_day(monkeypatch, capsys):

@@ -221,10 +221,11 @@ inside their windows on either offset and do not move.
   the incident `session clock: …`, and stops before any order or snapshot.
   Exit **4** (`UNAVAILABLE`) means the clock could not be read; the run stops
   the same way. The heartbeat then lists the routine's commit as missing.
-- Before anything fires early, the heartbeat warns on every trading day whose
-  New York offset differs from `TRIGGERS_UTC_OFFSET_HOURS` in
-  `scripts/heartbeat.py`: `cloud triggers: set for UTC-5 but New York is on
-  UTC-4 on <date>. Move market-open to 30 13 * * 1-5 and daily-summary to 0 20
+- From the Friday before a changeover, the heartbeat warns on every trading
+  day whose New York offset, or the next weekday's, differs from
+  `TRIGGERS_UTC_OFFSET_HOURS` in `scripts/heartbeat.py`, so the first warning
+  arrives before the first wrong trigger fires: `cloud triggers: set for UTC-5 but New York is on
+  UTC-4 on 2027-03-15. Move market-open to 30 13 * * 1-5 and daily-summary to 0 20
   * * 1-5, …`. On EST triggers in summer the two routines still pass the guard
   (market-open at 10:30 ET, daily-summary at 17:00 ET), an hour late; this
   line is the only signal.

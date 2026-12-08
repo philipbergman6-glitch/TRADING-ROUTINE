@@ -48,15 +48,16 @@ already knows about holidays and early closes; a timetable in this repo would
 duplicate that and drift.
 
 pre-market, midday and weekly-review have no guard. They stay inside their
-intended windows on either offset, and none of them trades on a quote that
-the open makes fresh. midday's −7% cuts and stop changes run at 12:00 or
-13:00 ET, both inside the session.
+intended windows on either offset: pre-market before the open (06:30 or 07:30
+ET), midday inside the session (12:00 or 13:00 ET, where its −7% cuts and stop
+changes act), and weekly-review after the Friday close (16:00 or 17:00 ET).
 
 The trigger times still have to move at each changeover. The heartbeat
 records the offset they are set for (`TRIGGERS_UTC_OFFSET_HOURS`). On every
-trading day whose New York offset differs, it reports the two cron
-expressions to set. `docs/RUNBOOK.md`, "Outside the session window", holds
-the owner's steps.
+trading day whose New York offset differs, or whose next weekday's does, it
+reports the two cron expressions to set. The warning starts on the Friday
+before a Sunday changeover, ahead of the first wrong trigger.
+`docs/RUNBOOK.md`, "Outside the session window", holds the owner's steps.
 
 ## Consequences
 
@@ -73,6 +74,9 @@ the owner's steps.
   read. If the owner moves the triggers without updating it, the heartbeat
   reports a mismatch that isn't there, or misses one that is. The runbook
   pairs the two steps.
+- On a weekday holiday, daily-summary passes the guard (no session that
+  day), as it should, and still writes its snapshot, as it did on 11-26.
+  The guard bounds when a run may act, not whether a holiday needs one.
 - The clock read is a second broker dependency at the start of each guarded
   run. If the broker is down, the run stops with exit 4. It would have
   stopped at its first account read anyway.

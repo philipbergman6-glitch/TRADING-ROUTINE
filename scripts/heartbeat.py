@@ -99,7 +99,8 @@ def assessment_date(now: datetime) -> date:
     """The session the 22:45Z slot belongs to. GitHub fires that cron hours late
     (01:34Z on 2026-09-30, 07:52Z on 2026-12-08, run 48014351868), past New York
     midnight; a run before the next session's first routine (pre-market, 11:30Z)
-    still belongs to the previous day's slot, whatever the date says (#303)."""
+    still belongs to the previous day's slot, whatever the date says (#303). A slot
+    fired after 11:30Z (over 12 h late; the latest seen was 9 h) would assess the new day."""
     utc = now.astimezone(timezone.utc)
     return utc.date() - timedelta(days=1) if utc.time() < NEXT_SESSION_STARTS_UTC else utc.date()
 
@@ -108,20 +109,35 @@ def _cron(target: time, offset_hours: int) -> str:
     return f"{target.minute} {target.hour - offset_hours} * * 1-5"
 
 
-def trigger_offset_issue(day: date) -> str | None:
-    """The cloud triggers assume one New York offset; say so when `day` is on the other."""
+def _utc_offset_hours(day: date) -> int:
     offset = datetime.combine(day, time(12), tzinfo=EXCHANGE_TZ).utcoffset()
     if offset is None:
         raise RuntimeError(f"{EXCHANGE_TZ} gave no UTC offset for {day}")
-    hours = int(offset.total_seconds() // 3600)
-    if hours == TRIGGERS_UTC_OFFSET_HOURS:
-        return None
-    moves = " and ".join(f"{r} to {_cron(t, hours)}" for r, t in WINDOW_TARGET_ET.items())
-    return (
-        f"cloud triggers: set for UTC{TRIGGERS_UTC_OFFSET_HOURS:+d} but New York is on "
-        f"UTC{hours:+d} on {day}. Move {moves}, then set TRIGGERS_UTC_OFFSET_HOURS in "
-        "scripts/heartbeat.py (docs/RUNBOOK.md, Outside the session window)"
-    )
+    return int(offset.total_seconds() // 3600)
+
+
+def _next_weekday(day: date) -> date:
+    nxt = day + timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += timedelta(days=1)
+    return nxt
+
+
+def trigger_offset_issue(day: date) -> str | None:
+    """The cloud triggers assume one New York offset. Say so when `day`, or the
+    next weekday, is on the other: the Friday before a Sunday changeover warns
+    before Monday's triggers fire at the wrong time."""
+    for d in (day, _next_weekday(day)):
+        hours = _utc_offset_hours(d)
+        if hours == TRIGGERS_UTC_OFFSET_HOURS:
+            continue
+        moves = " and ".join(f"{r} to {_cron(t, hours)}" for r, t in WINDOW_TARGET_ET.items())
+        return (
+            f"cloud triggers: set for UTC{TRIGGERS_UTC_OFFSET_HOURS:+d} but New York is on "
+            f"UTC{hours:+d} on {d}. Move {moves}, then set TRIGGERS_UTC_OFFSET_HOURS in "
+            "scripts/heartbeat.py (docs/RUNBOOK.md, Outside the session window)"
+        )
+    return None
 
 
 def _completed_at(run: dict) -> datetime:
