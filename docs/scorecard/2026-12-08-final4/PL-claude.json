@@ -1,0 +1,104 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "PL",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "PL1",
+   "met": true,
+   "evidence": [
+    "routines/README.md:13-15@b1e5d47f754d3526e47430eaba501c875322c344 (the thin cloud prompt only says 'Read routines/<name>.md IN FULL, then execute it exactly')",
+    "$ git ls-files routines prompts .claude/commands -> routines/{pre-market,market-open,midday,daily-summary,weekly-review}.md, prompts/*.v1.txt, .claude/commands/*.md (all under version control)",
+    "$ python3 (count of run start records in state/events.jsonl by routine/trigger/command_file) -> ('daily-summary','cloud','routines/daily-summary.md') 40; ('market-open','cloud','routines/market-open.md') 37; ('midday','cloud','routines/midday.md') 36; ('pre-market','cloud','routines/pre-market.md') 42; ('weekly-review','cloud','routines/weekly-review.md') 8; ('protection-monitor','schedule','.github/workflows/protection-monitor.yml') 62"
+   ],
+   "note": "Every scheduled model job names a version-controlled prompt file. The committed run records show each cloud trigger ran its routines/<name>.md, with a command_sha256. The scheduler config itself is outside the repo, so I verified this from the run records rather than the cron definitions."
+  },
+  {
+   "id": "PL2",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:115-133@b1e5d47f754d3526e47430eaba501c875322c344 (order|close|close-all|cancel|cancel-all exit 5 without ALPACA_RISK_OK=1, then run validate_mutation.py on the exact body under set -euo pipefail)",
+    "scripts/validate_mutation.py:226-250@b1e5d47f754d3526e47430eaba501c875322c344 (binds to the strategy version and validates against the engine)",
+    "$ grep -nE 'alpaca.sh (order|close|cancel...)' routines/*.md .claude/commands/*.md -> only 5 raw 'ALPACA_RISK_OK=1 bash scripts/alpaca.sh order' lines (ledger templates); all other mutations go through submit_entry.py/replace_stop.py/close_position.py",
+    "$ uv run --frozen pytest -q tests/test_broker_boundary.py tests/test_mutation_validation.py tests/test_t1_validate_gate.py ... -> 452 passed (includes test_mutating_cmd_refuses_without_risk_ok, test_flagged_mutation_still_requires_valid_payload_and_state, test_workflow_requires_validate_order_before_mutations)"
+   ],
+   "note": "The wrapper enforces the gate itself: even with the flag set, every mutating body is re-validated by validate_mutation.py. The prompts send every mutation through the validate/coordinator scripts."
+  },
+  {
+   "id": "PL3",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:389-412@b1e5d47f754d3526e47430eaba501c875322c344 (OrderProposal, 'Untrusted input by definition', validates symbol/side/qty/price/stop on construction)",
+    "tests/test_t1_validate_gate.py:94@b1e5d47f754d3526e47430eaba501c875322c344 (alpaca.sh order '{}' with ALPACA_RISK_OK=1 refused with exit 2/3/4)",
+    "tests/test_risk_engine_inputs.py:68,82,101@b1e5d47f754d3526e47430eaba501c875322c344 (bad ticker, non-positive price, stop+trail together refused)",
+    "$ uv run --frozen pytest -q tests/test_t1_validate_gate.py -k flagged_mutation -> 2 passed"
+   ],
+   "note": "Model-issued commands and order bodies are parsed into OrderProposal and validated before the engine rules run. Tests show malformed proposals and bodies are refused."
+  },
+  {
+   "id": "PL4",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:149-157@b1e5d47f754d3526e47430eaba501c875322c344 (V1: max_position_pct 20, max_trades_per_week 3, max_deployment_pct 85, min_stop_distance_pct 3, entry_stop_band 9.5-10.5, trail_ladder 20->5, 15->7)",
+    "scripts/loss_cuts.py:39@b1e5d47f754d3526e47430eaba501c875322c344 (CUT_AT_PLPC = -0.07)",
+    "routines/market-open.md:231@b1e5d47f754d3526e47430eaba501c875322c344 ('max 20% size, max 3 trades/week ... 85% deployment ceiling')",
+    "routines/midday.md:184,198,224@b1e5d47f754d3526e47430eaba501c875322c344 ('< 3%', '9.5–10.5% band, 3% minimum', '-7%')",
+    "memory/TRADING-STRATEGY.md:39-45@b1e5d47f754d3526e47430eaba501c875322c344 ('Cut losers at -7%', '7% at +15%, 5% at +20%', 'within 3%', 'Max 3 new trades per week')"
+   ],
+   "note": "I sampled the 5 rules the prompts state most often: position size 20%, trades/week 3, deployment 85%, minimum stop distance 3%, and loss cut -7% (I also checked the 10% entry band and the trail ladder). Every prompt value matches the code. The '5-6 positions' range matches v1's maximum of 6."
+  },
+  {
+   "id": "PL5",
+   "met": true,
+   "evidence": [
+    "memory/TRADE-LOG.md:4359-4360@b1e5d47f754d3526e47430eaba501c875322c344 (proposal 'validate_order.py --symbol LLY --qty 10 --side buy --price 1397.50 --stop-price 1257.75' -> APPROVED exit 0; submit_entry -> order fe10d5bc-f694-42be-9684-c71aebfb2b35)",
+    "state/events.jsonl:242@b1e5d47f754d3526e47430eaba501c875322c344 (run market-open-20261102T141442Z-7bb22a finish: actions 'buy LLY 10 sh OTO @ 1400.98 (en-20261102-LLY)')",
+    "state/events.jsonl:238@b1e5d47f754d3526e47430eaba501c875322c344 (intent en-20261102-LLY state filled, filled_qty 10)",
+    "data/broker/activities.json:2282-2294@b1e5d47f754d3526e47430eaba501c875322c344 (FILL LLY buy @1400.98, order_id fe10d5bc-...)",
+    "$ uv run --frozen pytest -q tests/test_replay.py -k lly-entry -> 2 passed (the engine verdict re-derived offline as APPROVED)"
+   ],
+   "note": "Sampled day: 2026-11-02. I traced the LLY proposal from the research log to the engine's approval, then to the run record, the intent fill and the broker fill activity, using only committed records."
+  },
+  {
+   "id": "PL6",
+   "met": true,
+   "evidence": [
+    "$ ls replay/cases | wc -l -> 27 cases, each named <date>-<symbol>-<rule> with date and routine fields",
+    "$ python3 (check that each case's model_wrote.text appears verbatim at its model_wrote.from file:line) -> cases 27 mismatch 0",
+    "replay/cases/2026-11-02-lly-entry-approved.json@b1e5d47f754d3526e47430eaba501c875322c344 (model_wrote.from memory/TRADE-LOG.md:4360, date 2026-11-02, routine market-open)"
+   ],
+   "note": "Every golden case cites the dated routine run and the exact log line the model wrote. I checked all 27 citations against their source lines and none mismatched."
+  },
+  {
+   "id": "PL7",
+   "met": true,
+   "evidence": [
+    "docs/rulebook-pins.json@b1e5d47f754d3526e47430eaba501c875322c344 (active v1.3 pinned to sha256 025e0702...)",
+    "scripts/strategy_version.py:129-135@b1e5d47f754d3526e47430eaba501c875322c344 (hash mismatch -> 'RULEBOOK CHANGED without version bump')",
+    "scripts/validate_mutation.py:232-233@b1e5d47f754d3526e47430eaba501c875322c344 (binding error refuses every mutation except protective-stop restoration)",
+    "routines/market-open.md STEP 0c@b1e5d47f754d3526e47430eaba501c875322c344 (gate exit 5 -> email, finish run record, exit 1)",
+    "tests/test_strategy_version.py:59@b1e5d47f754d3526e47430eaba501c875322c344; tests/test_replay.py:62-63@b1e5d47f754d3526e47430eaba501c875322c344 (an edited rulebook makes the gate refuse) -> included in 452 passed"
+   ],
+   "note": "The rulebook is pinned by hash. A mismatch stops the routine and makes the broker gate refuse mutations, and both the code and the tests cover this."
+  },
+  {
+   "id": "PL8",
+   "met": true,
+   "evidence": [
+    "scripts/run_record.py:544-560@b1e5d47f754d3526e47430eaba501c875322c344 (start writes rulebook_version, rulebook_sha256, command_file, command_sha256, model_id)",
+    "tests/test_run_record.py:266,289@b1e5d47f754d3526e47430eaba501c875322c344 (a model run with no model, or a placeholder model, is refused)",
+    "$ python3 (scan of run start records in state/events.jsonl for null model_id outside protection-monitor) -> null model: []; no start lacks rulebook_sha256",
+    "state/events.jsonl:232@b1e5d47f754d3526e47430eaba501c875322c344 (market-open run start with model_id and rulebook_sha256)"
+   ],
+   "note": "All 225 committed routine run records carry a model id, the rulebook version and hash, and the command file hash. Only the protection monitor records a null model, and it runs no model (labelled not-applicable)."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "PL1 is verified only from the run records, because the cloud trigger and cron definitions are not in the repo. Committing an export of the trigger configs, or checking the thin prompt in CI, would make this directly verifiable.",
+  "PL5 approvals are visible only as model-written TRADE-LOG prose, since the ledger is disabled. Only refusals carry structured refusal_inputs. Storing approved verdicts in the state store would make the trace fully machine-recorded.",
+  "PL7: the routine could in principle edit both the rulebook and docs/rulebook-pins.json in the same push. A CI or CODEOWNERS guard on the pins file would close that path."
+ ]
+}

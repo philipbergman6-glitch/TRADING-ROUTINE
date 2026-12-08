@@ -1,0 +1,100 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "CI",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "CI1",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:7-11@b1e5d47f754d3526e47430eaba501c875322c344 (on: push: branches: [main]; pull_request:; workflow_dispatch:)",
+    ".github/workflows/tests.yml:94@b1e5d47f754d3526e47430eaba501c875322c344 (pytest -v -m \"$MARKERS\" --cov ...)",
+    ".github/workflows/tests.yml:133@b1e5d47f754d3526e47430eaba501c875322c344 (pytest -v -m integration against a Postgres service)"
+   ],
+   "note": "The tests workflow runs pytest on every pull_request and on every push to main. On push the golden data.js staleness marker is excluded, for a reason the workflow states; it still runs on PRs."
+  },
+  {
+   "id": "CI2",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --commit b1e5d47f754d3526e47430eaba501c875322c344 -> completed\tsuccess\tMerge pull request #320 ...\ttests\tmain\tpush\t48061425268",
+    "$ gh run view 48061425268 -> ✓ ledger, ✓ typecheck, ✓ golden-replay, ✓ lint, ✓ risk-engine"
+   ],
+   "note": "The test workflow is green on the graded SHA itself, with all five jobs passing. The clone's HEAD shows as 63a0317 because of git replace refs, but its tree a069f4f is identical to b1e5d47's."
+  },
+  {
+   "id": "CI3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:30-33@b1e5d47f754d3526e47430eaba501c875322c344 (ruff check; ruff format --check .)",
+    "$ ruff check . -> All checks passed!",
+    "$ ruff format --check . -> 114 files already formatted",
+    "$ gh run view 48061425268 -> ✓ lint in 8s"
+   ],
+   "note": "CI runs a linter (ruff check) and a formatter check (ruff format --check). Both pass locally and in CI."
+  },
+  {
+   "id": "CI4",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:45-46@b1e5d47f754d3526e47430eaba501c875322c344 (mypy)",
+    "pyproject.toml:45-48@b1e5d47f754d3526e47430eaba501c875322c344 (files = [\"risk_engine\"], strict = true)",
+    "$ mypy -> Success: no issues found in 11 source files",
+    "$ gh run view 48061425268 -> ✓ typecheck in 9s"
+   ],
+   "note": "CI runs mypy --strict over the risk_engine package, and it passes locally and in CI."
+  },
+  {
+   "id": "CI5",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --branch main -L 30 --json conclusion,event -q '...group_by...' -> [{\"success\":30}]",
+    "$ gh run list --workflow tests.yml --branch main --event push -L 30 -> 30 rows, all 'completed success', from 47653635221 (2026-12-06) to 48061425268 (2026-12-08)"
+   ],
+   "note": "All of the last 30 test-workflow runs on main passed (100%, against a 90% bar)."
+  },
+  {
+   "id": "CI6",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:95-96@b1e5d47f754d3526e47430eaba501c875322c344 (python scripts/coverage_floor.py coverage.json)",
+    "scripts/coverage_floor.py:27-29@b1e5d47f754d3526e47430eaba501c875322c344 (ENGINE_BRANCH_FLOOR = 90.0; TOTAL_LINE_FLOOR = 70.0)",
+    ".github/workflows/tests.yml:48-64@b1e5d47f754d3526e47430eaba501c875322c344 (golden-replay job: pytest -v tests/test_replay.py; make demo)",
+    "$ gh run view --job=147460192615 --log -> risk_engine branch coverage 541/572 = 94.6% (floor 90%) ok / whole-codebase line coverage 6579/7696 = 85.5% (floor 70%) ok",
+    "$ pytest -q -m 'not integration' --cov --cov-report=json:/tmp/cov_ci.json; python scripts/coverage_floor.py /tmp/cov_ci.json -> 2102 passed, 21 deselected / risk_engine branch coverage 541/572 = 94.6% (floor 90%) ok / rc=0",
+    "$ pytest -q tests/test_replay.py -> 78 passed in 4.80s",
+    "$ ls replay/cases | wc -l -> 27"
+   ],
+   "note": "CI enforces two coverage floors through a dedicated script step. A separate golden-replay job replays 27 recorded proposal cases offline through tests/test_replay.py and make demo."
+  },
+  {
+   "id": "CI7",
+   "met": true,
+   "evidence": [
+    "$ git ls-files | grep uv.lock -> uv.lock",
+    ".github/workflows/tests.yml:26,43,59,80,131@b1e5d47f754d3526e47430eaba501c875322c344 (uv sync --locked ...)",
+    ".python-version:1@b1e5d47f754d3526e47430eaba501c875322c344 (3.12.13)",
+    "$ gh run view --job=147460192615 --log -> Using CPython 3.12.13",
+    "$ uv sync --locked --extra dev && git diff --exit-code uv.lock -> lock-unchanged"
+   ],
+   "note": "The lockfile is committed, and every CI job installs from it with --locked. Python is pinned to 3.12.13 by .python-version, which CI uses."
+  },
+  {
+   "id": "CI8",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -iE '__pycache__|\\.pyc$|\\.egg-info|build/|dist/|\\.coverage|coverage\\.(json|xml)|htmlcov|_cache|node_modules|\\.venv|\\.DS_Store' -> (no output)",
+    "$ git ls-files -z | xargs -0 stat -f '%z %N' | awk '$1>512000' -> 795780 docs/brain/index.json / 997348 memory/RESEARCH-LOG.md / 728978 memory/TRADE-LOG.md",
+    "$ git ls-files | grep -v '^memory/' | xargs grep -l -iE '500 ?KB|large files?|rotation policy|archive policy|retention' -> docs/RUBRIC.md, docs/research/0009-alert-delivery-confirmation.md (neither states a policy for these files)",
+    "docs/brain/README.md:19-27@b1e5d47f754d3526e47430eaba501c875322c344 (describes index.json; no rotation or archive policy)"
+   ],
+   "note": "No build or cache artifacts are tracked. However, three tracked files exceed 500 KB, and I found no stated rotation or archive policy for any of them."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "CI8: write a documented rotation or archive policy for memory/RESEARCH-LOG.md (~997 KB), memory/TRADE-LOG.md (~729 KB) and docs/brain/index.json (~796 KB), for example yearly archive files with a size cap, and link it from a doc the README reaches. Alternatively, rotate them below 500 KB."
+ ]
+}

@@ -1,0 +1,96 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "CI",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "CI1",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:7@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:90@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:103@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:133@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "Pull requests and pushes to main trigger the Python, dispatcher and Postgres integration tests without path filters. Pushes exclude the dashboard golden-file check from the Python suite."
+  },
+  {
+   "id": "CI2",
+   "met": true,
+   "evidence": [
+    "$ gh run list -R \"$GRADING_GH_REPO\" --workflow tests.yml --branch main --commit b1e5d47f754d3526e47430eaba501c875322c344 --json databaseId,headSha,status,conclusion,event -> [{\"conclusion\":\"success\",\"databaseId\":48061425268,\"event\":\"push\",\"headSha\":\"b1e5d47f754d3526e47430eaba501c875322c344\",\"status\":\"completed\"}]"
+   ],
+   "note": "The test workflow passed on the graded SHA itself."
+  },
+  {
+   "id": "CI3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:31@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:33@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ .venv/bin/ruff check . && .venv/bin/ruff format --check . -> All checks passed!\n114 files already formatted"
+   ],
+   "note": "Both Ruff steps passed in run 48061425268 and in the locked local environment."
+  },
+  {
+   "id": "CI4",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:46@b1e5d47f754d3526e47430eaba501c875322c344",
+    "pyproject.toml:47@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ .venv/bin/mypy -> Success: no issues found in 11 source files"
+   ],
+   "note": "CI runs mypy in strict mode over risk_engine. The check passed in CI and locally."
+  },
+  {
+   "id": "CI5",
+   "met": true,
+   "evidence": [
+    "$ gh run list -R \"$GRADING_GH_REPO\" --workflow tests.yml --branch main --limit 30 --json conclusion,headSha --jq '{latest: .[0].headSha, runs: length, passed: (map(select(.conclusion == \"success\")) | length)}' -> {\"latest\":\"b1e5d47f754d3526e47430eaba501c875322c344\",\"passed\":30,\"runs\":30}"
+   ],
+   "note": "All 30 consecutive main-branch runs ending at the graded SHA passed, exceeding the 90% threshold."
+  },
+  {
+   "id": "CI6",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:48@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:96@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/coverage_floor.py:28@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/coverage_floor.py:89@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/replay.py:488@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_replay.py:96@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git ls-files 'replay/cases/*.json' | wc -l -> 27",
+    "$ .venv/bin/pytest -q tests/test_replay.py tests/test_coverage_floor.py -> 88 passed in 4.66s"
+   ],
+   "note": "CI enforces 90% risk-engine branch coverage and 70% whole-codebase line coverage. A dedicated offline job replays all 27 cases through the gates and fails on a changed ruling or refusal rule."
+  },
+  {
+   "id": "CI7",
+   "met": true,
+   "evidence": [
+    "$ git ls-files .python-version uv.lock -> .python-version\nuv.lock",
+    "$ cat .python-version -> 3.12.13",
+    ".github/workflows/tests.yml:26@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:131@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ uv sync --locked --extra dev -> Using CPython 3.12.13\nCreating virtual environment at: .venv\nResolved 19 packages in 11ms"
+   ],
+   "note": "All five test-workflow jobs install with uv sync --locked. A fresh local installation used the committed lockfile and the exact Python patch version."
+  },
+  {
+   "id": "CI8",
+   "met": false,
+   "evidence": [
+    "$ git ls-files -z | xargs -0 stat -f '%z %N' | awk '$1 > 500000' -> 795780 docs/brain/index.json\n997348 memory/RESEARCH-LOG.md\n728978 memory/TRADE-LOG.md",
+    "$ git grep -inE 'rotat(e|ed|ion)|archiv(e|ed|ing)|retention' -- docs/brain/README.md replay/README.md -> replay/README.md:54:Line citations break if a log is rotated or rewritten. The provenance test"
+   ],
+   "note": "Three tracked data files exceed 500 KB. The repository describes rebuilding the index and repairing citations after log rotation, but I found no stated rotation or archive policy covering all three files."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "CI8: State how the two logs and the generated index are retained, rotated or archived, including how replay citations remain resolvable."
+ ]
+}

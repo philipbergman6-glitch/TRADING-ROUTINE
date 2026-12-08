@@ -1,0 +1,99 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "TE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:304@b1e5d47f754d3526e47430eaba501c875322c344 documents `.venv/bin/python -m pytest -q -m 'not integration'` after `uv sync --locked --extra dev`",
+    "$ env -u ALPHAVANTAGE_API_KEY .venv/bin/python -m pytest -q -m 'not integration' -p no:cacheprovider -> 2102 passed, 21 deselected in 130.59s",
+    "$ git cat-file -p HEAD vs b1e5d47f... -> both tree a069f4f32c3dea94ac0a8496bb1b4012c6949c6c (checked-out content identical to the pinned SHA)"
+   ],
+   "note": "The suite passes from the clone with the one documented test command and credential variables unset."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ pytest -q -rsx --cov --cov-report=json (credentials unset) -> 2102 passed, 21 skipped; risk_engine/engine.py 243 stmts 0 miss 100%",
+    "$ python3 -I -c '<sum risk_engine/* in coverage json>' -> risk_engine line 1309 1336 97.98"
+   ],
+   "note": "Line coverage of the risk_engine package is 97.98%, above the 70% bar."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "M1 risk_engine/engine.py:267 `if opens_slot and open_count > params.max_positions:` -> `if False and ...`; $ pytest -q -m 'not integration' -> 14 failed, 2088 passed (incl. tests/test_replay.py::test_so_is_refused_by_the_engine_on_max_positions_and_deployment)",
+    "M2 risk_engine/engine.py:351 `if deployment_pct > params.max_deployment_pct:` -> `<=`; $ pytest -q -m 'not integration' -> 206 failed, 1896 passed",
+    "M3 risk_engine/engine.py:563 `if proposed < current:` (stop_never_lowered) -> `>`; $ pytest -q -m 'not integration' -> 76 failed, 2026 passed (incl. tests/test_audit_regressions.py::test_tightening_must_not_lower_actual_resting_stop)",
+    "control: unmutated copy prepared the same way, same command -> 2102 passed, 21 deselected"
+   ],
+   "note": "I picked three core engine checks (position count, deployment ceiling, stop-never-lowered) and mutated each alone in a separate scratch copy. The suite failed every time, and an unmutated control copy passed."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "commit 911d092: 'The 22:45Z cron fired at 2026-09-30T01:34Z (run 36655781159) ... emailed four false misses' adds tests/test_heartbeat.py::test_cron_delayed_past_utc_midnight_still_assesses_the_session_day asserting assessment_date(2026-09-30T01:34Z) == 2026-09-29",
+    "commit 621c92a: 'The 2026-11-27 early close ... daily-summary stopped 11-30..12-06 ... the live diff (-416.87)' changes tests/test_accounting.py and tests/test_reconcile_equity.py",
+    "commit 6eb8de1: 'The production RESEND_API_KEY can only send, so every status read answered 401 ... every alert ended in exit 5' adds alert-delivery tests",
+    "commit 6bffbe3: 'every rerun ended in exit 8 with the position naked' adds tests/test_close_position.py::test_dead_prior_close_is_not_reused_rerun_sells_under_retry_id"
+   ],
+   "note": "At least three commits describe a live failure and add a test that reproduces that exact scenario."
+  },
+  {
+   "id": "TE5",
+   "met": true,
+   "evidence": [
+    "$ python3 -I -c '<sum risk_engine/* branches in coverage json>' -> branch 541 572 94.58",
+    "$ same script, totals -> total line 6577 7696 85.46",
+    "pyproject.toml [tool.coverage.run] branch = true, source = [risk_engine, ledger, scripts]"
+   ],
+   "note": "risk_engine branch coverage is 94.58% (bar 90%) and whole-codebase line coverage is 85.46% (bar 70%)."
+  },
+  {
+   "id": "TE6",
+   "met": true,
+   "evidence": [
+    "$ ls replay/cases | wc -l -> 27; 26 have no 'counterfactual' and cite model output, e.g. 2026-10-19-gev-entry-approved model_wrote.from memory/TRADE-LOG.md:3874, whose line contains `validate_order.py --symbol GEV --qty 21 --side buy --price 931.99 --stop`",
+    "tests/test_replay.py:96@b1e5d47f754d3526e47430eaba501c875322c344 parametrizes every case file; scripts/replay.py:155 holds = ruling == expected and all(rule in reason)",
+    "tests/test_replay.py:90 asserts len(cases) >= MIN_CASES; tests/test_replay.py:199 asserts replay needs no network, subprocess or credentials",
+    "scripts/replay.py:60-72 imports the real risk_engine and scripts.validate_mutation gates; M1 mutation failed test_every_recorded_case_still_gives_its_recorded_rulings[2026-11-20-avgo-max-positions]"
+   ],
+   "note": "26 recorded model proposals, more than 20, are replayed offline through the real gates. Assertions are binary on the ruling and the named rule, and the replay catches an engine mutation."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m pytest -q -m 'not integration' -p no:cacheprovider (run 1) -> 2102 passed, 21 deselected",
+    "$ env -u ALPHAVANTAGE_API_KEY .venv/bin/python -m pytest -q -m 'not integration' -p no:cacheprovider (repeat, same clone) -> 2102 passed, 21 deselected",
+    "$ pytest -q -rsx (full, no marker filter) -> 21 skipped, each with a reason: 'psycopg not installed (the ledger extra)' x20, 'DATABASE_URL unset' x1",
+    "$ grep -rn 'mark.skip|mark.xfail' tests/ -> only tests/test_ledger.py:37-38 and tests/test_t4_ledger_live_path.py:636, all with reason="
+   ],
+   "note": "Repeated runs of the same command gave identical results. The only skips are Postgres-gated and each states its reason; there are no xfails."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "risk_engine/versions.py@b1e5d47f754d3526e47430eaba501c875322c344: V1 entry_stop_band=(9.5, 10.5), min_stop_distance_pct=3",
+    "$ grep -rn '\"89.5\"|\"90.5\"|\"89.4\"|\"90.6\"' tests/*.py -> only tests/test_risk_engine_inputs.py:233, a payload builder, not a band check",
+    "tests/test_risk_engine.py:224-237 tests stops at 2% and 4% only, never exactly 3%",
+    "tests/test_risk_engine.py:129-135 tests the 20% cap at 200 (at) and 201 (outside) shares only, with no just-inside case"
+   ],
+   "note": "Several thresholds have at/outside tests, and V2's band has full triples (tests/test_versions.py:114). V1's 9.5/10.5% entry-stop band and the 3% minimum distance lack at/inside/outside boundary tests."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "TE8: add at/just-inside/just-outside tests for V1's entry_stop_band (e.g. stops 89.4/89.5/89.6 and 90.4/90.5/90.6 at price 100); this is the only unmet criterion and would make the grade A",
+  "TE8: add an exactly-3% stop-distance test (stop 97 at price 100) plus 96.99/97.01 for min_stop_distance_pct",
+  "TE8: add a just-inside case (e.g. 199 shares, 19.9%) for the 20% max_position_pct cap, and equivalent triples for max_deployment_pct and the 60-second quote age"
+ ]
+}

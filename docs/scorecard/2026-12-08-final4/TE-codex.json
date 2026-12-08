@@ -1,0 +1,102 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "TE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:304@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git rev-parse 'b1e5d47f754d3526e47430eaba501c875322c344^{tree}' 'HEAD^{tree}' -> a069f4f32c3dea94ac0a8496bb1b4012c6949c6c\na069f4f32c3dea94ac0a8496bb1b4012c6949c6c",
+    "$ .venv/bin/python -m pytest -q -m 'not integration' -> 2102 passed, 21 deselected in 248.81s (0:04:08)"
+   ],
+   "note": "After the documented locked dev install in a clean copy, the README’s offline test command passed with credentials absent. The 21 deselected tests require PostgreSQL."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m pytest -q -rsx --cov --cov-report=json:/tmp/te4-codex-coverage.json -> Coverage JSON written to file /tmp/te4-codex-coverage.json",
+    "$ jq -r '[.files | to_entries[] | select(.key | startswith(\"risk_engine/\")) | .value.summary] | \"\\(map(.covered_lines)|add)/\\(map(.num_statements)|add)\"' /tmp/te4-codex-coverage.json -> 1309/1336"
+   ],
+   "note": "Risk-engine line coverage was 97.98%, above the 70% threshold."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "Paper-account check, `not portfolio.is_paper` inverted to `portfolio.is_paper`. $ .venv/bin/python -m pytest -q --ff -x -> FAILED tests/test_risk_engine.py::test_live_account_is_refused - assert not V...",
+    "Position-count check, `open_count > params.max_positions` inverted to `<=`. $ .venv/bin/python -m pytest -q --ff -x -> FAILED tests/test_risk_engine.py::test_seventh_position_is_refused - assert n...",
+    "Cash check, `notional > available` inverted to `<=`. $ .venv/bin/python -m pytest -q --ff -x -> FAILED tests/test_risk_engine.py::test_order_exceeding_cash_is_refused - Asse...",
+    "$ .venv/bin/python -m pytest -q tests/test_risk_engine.py -> 62 passed in 0.04s"
+   ],
+   "note": "I chose one check each for account eligibility, portfolio capacity and affordability. Each inversion independently failed its corresponding refusal test, and the unmodified test module passed."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "911d092a78286bb11480ad82219b13650ba05a64 — “The 22:45Z cron fired at 2026-09-30T01:34Z (run 36655781159). heartbeat.py” — added the test that supplies that timestamp and asserts the September 29 session. tests/test_heartbeat.py:162@b1e5d47f754d3526e47430eaba501c875322c344",
+    "4a66583980ea929ea95b74e1c60c2251b9b9815b — “(#103) the heartbeat saw zero protection-monitor runs every day.” — added a replay of the recorded October 12 workflow response that asserts the exact live check found. tests/test_heartbeat.py:400@b1e5d47f754d3526e47430eaba501c875322c344",
+    "da3cb052b734982db2186df5d7f2847633a526a9 — “regex rejected: dashboard-data and tests failed on f7bde99, the heartbeat” — added the bold-formatted October 15 snapshot and assertions on its parsed values. tests/test_build_dashboard_data.py:64@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ .venv/bin/python -m pytest -q tests/test_heartbeat.py::test_cron_delayed_past_utc_midnight_still_assesses_the_session_day tests/test_heartbeat.py::test_recorded_2026_10_12_counts_the_one_live_run_after_the_close tests/test_build_dashboard_data.py::test_portfolio_line_tolerates_bold_wrapped_values -> 3 passed in 0.04s"
+   ],
+   "note": "Each incident-fix diff added a test using the triggering timestamp, workflow response or snapshot format."
+  },
+  {
+   "id": "TE5",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python scripts/coverage_floor.py /tmp/te4-codex-coverage.json -> risk_engine branch coverage 541/572 = 94.6% (floor 90%) ok\nwhole-codebase line coverage 6577/7696 = 85.5% (floor 70%) ok",
+    "$ .venv/bin/python /tmp/te4-codex-source-floor.py /tmp/te4-codex-coverage.json -> Including unmeasured implementation code at zero coverage: 6577/9260 = 71.03% lower bound"
+   ],
+   "note": "The Python report covered all 49 modules under risk_engine, ledger and scripts. The line threshold still held when I counted the remaining audit Python, shell, SQL, Makefile, worker and dashboard script code as uncovered."
+  },
+  {
+   "id": "TE6",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -c 'from scripts.replay import load_cases; c=load_cases(); print(len(c), sum(not p.counterfactual and any(s[\"gate\"] in (\"validate_order\",\"validate_stop_change\") for s in p.steps) for p in c))' -> 27 23",
+    "scripts/replay.py:488@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/replay.py:494@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/replay.py:155@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_replay.py:97@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_replay.py:172@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_replay.py:199@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ .venv/bin/python -m pytest -q tests/test_replay.py -> 78 passed in 3.23s"
+   ],
+   "note": "Of 27 cases, 23 non-counterfactual proposals directly called the real order or stop-change engine. The replay tests checked source records, verdicts and named refusal rules, including a run with sockets and subprocesses disabled."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m pytest -q -rsx --cov --cov-report=json:/tmp/te4-codex-coverage.json -> 2102 passed, 21 skipped in 206.02s (0:03:26)",
+    "$ .venv/bin/python -m pytest -q -rsx --cov --cov-report=json:/tmp/te4-codex-coverage2.json -> 2102 passed, 21 skipped in 246.54s (0:04:06)",
+    "$ diff <(rg '^SKIPPED' /tmp/te4-codex-full1.log) <(rg '^SKIPPED' /tmp/te4-codex-full2.log) && echo 'Identical skipped tests and reasons' -> Identical skipped tests and reasons",
+    "tests/test_ledger.py:37@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_ledger.py:38@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_t4_ledger_live_path.py:636@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "Two consecutive unfiltered runs had identical outcomes across all 2,123 tests and zero xfails. Both runs explicitly skipped the same 21 PostgreSQL tests because DATABASE_URL was unset."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "risk_engine/versions.py:177@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:514@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_versions.py:115@b1e5d47f754d3526e47430eaba501c875322c344",
+    "With only the v2 upper stop-distance limit widened from 7.50% to 7.51%, the engine accepted a $92.49 stop on a $100 entry. $ .venv/bin/python -m pytest -q -m 'not integration' -> 2102 passed, 21 deselected in 250.25s (0:04:10)"
+   ],
+   "note": "The v2 test checks the 7.50% endpoint but misses the adjacent refusal at 7.51%. A one-tick widening changed the decision and survived the entire offline suite."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "TE8 — Add assertions at 7.49%, 7.50% and 7.51% for the v2 upper stop-distance limit, expecting approval, approval and refusal. Apply the same three-point check to each remaining numeric threshold."
+ ]
+}

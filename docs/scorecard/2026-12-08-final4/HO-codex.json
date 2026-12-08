@@ -1,0 +1,102 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "HO",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "docs/PROJECT-STATUS.md:43@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/brain/index.json:3230@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -c \"from scripts.performance import load_records,closed_with_spy; t=next(t for t in closed_with_spy(load_records()) if t.symbol=='WMT'); print(f'{t.entered:%Y-%m-%d %H:%M} to {t.exited:%H:%M} UTC, SPY {100*t.spy_return:+.3f}%')\" → 2026-05-21 13:37 to 13:38 UTC, SPY -0.003%"
+   ],
+   "note": "The handoff gives the duration and SPY return for WMT’s 82-second trade but omits its calendar date. The published decision index also gives NVDA −4.85% and PLTR +4.15% with a May 4 observation date and a log source, but no start dates for those returns."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:168@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/performance.py:323@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -c \"from datetime import date; from scripts.performance import load_records,open_lot_vs_spy,pct; r=load_records(); end=date(2026,9,18); print('XLE entry fill to close',pct(open_lot_vs_spy(r,'XLE',end)[0]),'versus close to close',pct(r.spy[end]/r.spy[date(2026,9,17)]-1))\" → XLE entry fill to close +0.20% versus close to close +0.13%"
+   ],
+   "note": "The assessment measures XLE’s +0.59% from its September 17 entry fill to the September 18 close. Its published SPY comparison starts at the September 17 close, omitting part of the holding period."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "data/broker/portfolio-history.json:458@b1e5d47f754d3526e47430eaba501c875322c344",
+    "data/broker/portfolio-history.json:512@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/performance.py:216@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 scripts/performance.py --through 2026-09-18 → Bot (broker equity)  +3.28%                     $100,000.00 → $103,282.35",
+    "$ python3 scripts/performance.py → Bot (broker equity)  +1.08%                     $100,000.00 → $101,078.12"
+   ],
+   "note": "Both headline returns reproduce offline from the committed portfolio-history equity series, using the April 27 close as the baseline."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:208@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:209@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 scripts/performance.py → Max drawdown         −13.66%                    2026-06-01 $114,645.67 → 2026-11-20 $98,990.00",
+    "$ python3 scripts/performance.py → Worst round trip     GEV −$1,905.75 (−9.76%); SPY −0.36% same fills 2026-10-19 → 2026-10-22"
+   ],
+   "note": "The README places maximum drawdown and the worst closed trade directly below the positive headline returns for both reporting windows. The full-window figures reproduce from daily equity and fills."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "README.md:210@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/performance.py:423@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 scripts/performance.py --through 2026-09-18 → Average exposure     61.8%                      (equity − cash) ÷ equity at each close",
+    "$ python3 scripts/performance.py → Average exposure     66.9%                      (equity − cash) ÷ equity at each close"
+   ],
+   "note": "The reported exposure is the mean invested share of equity across session closes. Both values match the README."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:287@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/research/0006-paper-results-reconciliation.md:306@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/STRATEGY-ASSESSMENT.md:77@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ sed -n '299,310p' docs/research/0006-paper-results-reconciliation.md | python3 → exposure-matched SPY +5.77%, 100 sessions"
+   ],
+   "note": "The simulated exposure-matched SPY result discloses one configuration. Running its calculation reproduces +5.77% using a single weighting rule, the invested fraction at the prior close."
+  },
+  {
+   "id": "HO7",
+   "met": true,
+   "evidence": [
+    "README.md:211@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/STRATEGY-ASSESSMENT.md:38@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/readme_numbers.py:259@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 scripts/performance.py → Closed round trips   24                         test symbols excluded: F\nSessions             154                        NYSE sessions after the 2026-04-27 close",
+    "$ python3 -c \"from datetime import date; from scripts.performance import load_records,compute,pct; p=compute(load_records(),date(2026,6,30)); print(p.closed_round_trips,p.sessions,pct(p.bot_return),pct(p.spy_return))\" → 13 44 +7.45% +4.69%"
+   ],
+   "note": "The headline states 24 closed round trips in 154 sessions and disclaims edge. The favorable single-name period also reproduces, and the assessment explicitly limits its interpretation to the observed 13 trades in 44 sessions."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "scripts/readme_numbers.py:235@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/dashboard.yml:59@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -c \"from pathlib import Path; from scripts import readme_numbers as n; t=Path('README.md').read_text(); actual=t[t.index(n.RETURNS_START):t.index(n.RETURNS_END)+len(n.RETURNS_END)]; print('Generated returns block equals README:', n.returns_block(n.load_performance_records()) == actual)\" → Generated returns block equals README: True",
+    "$ git diff --quiet b1e5d47f754d3526e47430eaba501c875322c344 -- . ':(exclude)docs/scorecard' ':(exclude)docs/SCORECARD.md' && echo 'Working tree matches pinned commit outside grader output' → Working tree matches pinned commit outside grader output"
+   ],
+   "note": "Regenerating the entire Results block from committed records produced an exact text match. The prepared clone had a different HEAD, so I verified that its working files matched the requested SHA outside the excluded grading artifacts."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "HO1: Print the May 21 UTC window beside the WMT figure and include the holding-period start dates beside position returns republished in the decision index.",
+  "HO2: Compute the XLK and XLE benchmark returns from their entry fills to the September 18 close. For XLE, that changes the SPY comparison from +0.13% to +0.20%."
+ ]
+}
