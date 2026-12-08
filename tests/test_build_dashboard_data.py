@@ -869,7 +869,8 @@ def test_no_chart_note_claims_outperformance_by_hand():
     assert not [n for n in typed if re.search(r"beat|S&P|SPY|outperform|phase high|PEAK", n)]
     out = build()[2]
     assert (
-        'note:"Review Jul 3, broker records Jun 25 close → Jul 2 close: bot +1.93% vs SPY +1.43% '
+        'note:"Review Jul 3, broker records (data/broker/) Jun 25 close → Jul 2 close: '
+        "bot +1.93% vs SPY +1.43% "
         'over 5 sessions; 13 closed trades in 46 sessions by then (under 30): no edge claim"' in out
     )
 
@@ -1203,3 +1204,14 @@ def test_the_build_refuses_to_publish_a_return_without_spy(monkeypatch):
     weeks = b.parse_weekly_review(b.WEEKLY_REVIEW.read_text(encoding="utf-8"))
     with pytest.raises(b.ParseError, match="log row publishes a return"):
         b.emit(snaps, weeks, b.read_state())
+
+
+def test_published_figures_check_runs_the_repo_figure_scanner():
+    """A generated week note that names SPY, its closes and "broker records"
+    but no record a grader can open (data/broker/) passes the prose check and
+    still fails the scanner a grader's reading is held to (#323, HO1)."""
+    out = committed()
+    assert "broker records (data/broker/) " in out
+    bad = out.replace("broker records (data/broker/) ", "broker records ", 1)
+    with pytest.raises(b.ParseError, match="lacks source"):
+        b.check_published_figures(bad)

@@ -3227,7 +3227,7 @@
     "PLTR",
     "XOM"
    ],
-   "decision_text": "**HOLD** — No new buys today. - XOM entry at $151.88 is 25% above planned $120-122; setup materially changed — no chase. - AMD binary event tomorrow argues strongly for patience. - NVDA -4.85%: above $193.26 trailing stop and above $194.03 manual cut — HOLD. - PLTR +4.15%, positive earnings reaction: HOLD; stop automatically advanced to $134.66. - Re-evaluate XOM entry post-AMD earnings (May 5) wi",
+   "decision_text": "**HOLD** — No new buys today. - XOM entry at $151.88 is 25% above planned $120-122; setup materially changed — no chase. - AMD binary event tomorrow argues strongly for patience. - NVDA [figure omitted]: above $193.26 trailing stop and above $194.03 manual cut — HOLD. - PLTR [figure omitted], positive earnings reaction: HOLD; stop automatically advanced to $134.66. - Re-evaluate XOM entry post-AMD earnings (May 5) wi",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-04/pre-market-research/1",
    "ideas": [
@@ -3504,7 +3504,7 @@
     "WMT",
     "XOM"
    ],
-   "decision_text": "**HOLD NVDA.** Do not add to tech (sector Lagging). **SCOUT CAT today** — Industrials is a Leading sector; risk-on environment supports entry. If market opens strong (+0.5%+ SPX), enter CAT at market open with 10% trailing GTC stop. Position size: ~$18–20K (≤20% of equity). **XOM**: Wait — oil floor unconfirmed post-geopolitical news. Re-evaluate next session. **WMT**: Secondary candidate; add aft",
+   "decision_text": "**HOLD NVDA.** Do not add to tech (sector Lagging). **SCOUT CAT today** — Industrials is a Leading sector; risk-on environment supports entry. If market opens strong ([figure omitted]+ SPX), enter CAT at market open with 10% trailing GTC stop. Position size: ~$18–20K (≤20% of equity). **XOM**: Wait — oil floor unconfirmed post-geopolitical news. Re-evaluate next session. **WMT**: Secondary candidate; add aft",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-07/pre-market-research/2",
    "ideas": [
@@ -3550,7 +3550,7 @@
    "decision": [
     "PLTR"
    ],
-   "decision_text": "**HOLD all.** Weekly limit exhausted. No position requires manual cut or stop tighten. Deployed 77.1% — on target. Monitor PLTR (-2.4%) for continued weakness into weekend. ---",
+   "decision_text": "**HOLD all.** Weekly limit exhausted. No position requires manual cut or stop tighten. Deployed 77.1% — on target. Monitor PLTR ([figure omitted]) for continued weakness into weekend. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-08/pre-market-research/1",
    "ideas": [],
@@ -3766,7 +3766,7 @@
    "decision": [
     "PLTR"
    ],
-   "decision_text": "**HOLD** — No new buys. - Deployed 77.5% (target met). - CPI tomorrow — binary inflation print argues for patience. - PLTR weak (-3.5% today) but above all exit triggers; stop intact. - Weekly trade count: 0/3 (new week). ---",
+   "decision_text": "**HOLD** — No new buys. - Deployed 77.5% (target met). - CPI tomorrow — binary inflation print argues for patience. - PLTR weak ([figure omitted] today) but above all exit triggers; stop intact. - Weekly trade count: 0/3 (new week). ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-11/pre-market-research/1",
    "ideas": [],
@@ -3834,7 +3834,7 @@
   "research/2026-05-12/pre-market-research/1": {
    "date": "2026-05-12",
    "decision": [],
-   "decision_text": "**HOLD — No new trades.** - 77.7% deployed, within 75-85% target — no urgent deployment gap. - VIX elevated (20.47, +2.09%); CPI print uncertainty; PPI tomorrow. - No catalyst at ≥8/10 conviction. - All stops active and healthy; no manual cuts needed. - Re-evaluate Friday if CPI/PPI clear and VIX compresses. ---",
+   "decision_text": "**HOLD — No new trades.** - 77.7% deployed, within 75-85% target — no urgent deployment gap. - VIX elevated (20.47, [figure omitted]); CPI print uncertainty; PPI tomorrow. - No catalyst at ≥8/10 conviction. - All stops active and healthy; no manual cuts needed. - Re-evaluate Friday if CPI/PPI clear and VIX compresses. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-12/pre-market-research/1",
    "ideas": [],
@@ -3930,7 +3930,7 @@
     "AMD",
     "AVGO"
    ],
-   "decision_text": "**HOLD all.** No new entries today until PPI clears at 8:30 AM ET. If PPI benign (≤+4.0% YoY), scout AVGO entry intraday. Trump-Xi summit starts tomorrow — reduce new semiconductor exposure today. AMD approaching tighten threshold; set alert at $476.28. ---",
+   "decision_text": "**HOLD all.** No new entries today until PPI clears at 8:30 AM ET. If PPI benign (≤[figure omitted] YoY), scout AVGO entry intraday. Trump-Xi summit starts tomorrow — reduce new semiconductor exposure today. AMD approaching tighten threshold; set alert at $476.28. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-13/pre-market-research/2",
    "ideas": [
@@ -3960,7 +3960,7 @@
     "NVDA",
     "PLTR"
    ],
-   "decision_text": "**HOLD all — no new trades.** - Deployed 77.6% ✓ — no urgency to add - CPI hot print = inflation headwind; do not increase growth-stock exposure - NVDA earnings next week = binary risk; hold current exposure flat - PLTR at -3.58%; watch intraday; cut if touches $127.37 - NVDA approaching +15% tighten trigger ($239.94); tighten to 7% trail if hit ---",
+   "decision_text": "**HOLD all — no new trades.** - Deployed 77.6% ✓ — no urgency to add - CPI hot print = inflation headwind; do not increase growth-stock exposure - NVDA earnings next week = binary risk; hold current exposure flat - PLTR at [figure omitted]; watch intraday; cut if touches $127.37 - NVDA approaching +15% tighten trigger ($239.94); tighten to 7% trail if hit ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-14/market-open-research/1",
    "ideas": [
@@ -4057,7 +4057,7 @@
    "decision": [
     "AMD"
    ],
-   "decision_text": "**HOLD — no new buys today.** - SPX -0.9% / VIX +6.7% = unfavorable entry conditions - AMD within 2.1% of trailing stop; adding risk on down-market Friday is wrong - Deployed 77.6% within target range — no pressure to add - Friday before weekend with macro uncertainty (Retail Sales + summit) - No position at -7% manual cut level; no stop tightening needed - Monitor AMD intraday — stop at $422.29 m",
+   "decision_text": "**HOLD — no new buys today.** - SPX [figure omitted] / VIX [figure omitted] = unfavorable entry conditions - AMD within 2.1% of trailing stop; adding risk on down-market Friday is wrong - Deployed 77.6% within target range — no pressure to add - Friday before weekend with macro uncertainty (Retail Sales + summit) - No position at -7% manual cut level; no stop tightening needed - Monitor AMD intraday — stop at $422.29 m",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-15/pre-market-research/1",
    "ideas": [],
@@ -4570,7 +4570,7 @@
     "PLTR",
     "XOM"
    ],
-   "decision_text": "**HOLD all. No new buys today.** - Semi sector headwind is a real risk for AVGO and MU — no new tech exposure today. - Oil selling off sharply makes energy add timing poor; preserve 3rd trade slot for better entry. - All three positions are within stops and thesis intact; no manual cuts warranted. - PLTR showing +1.1% premarket recovery — thesis (FAA catalyst, Q1 blowout) is solid. - MU stop at $8",
+   "decision_text": "**HOLD all. No new buys today.** - Semi sector headwind is a real risk for AVGO and MU — no new tech exposure today. - Oil selling off sharply makes energy add timing poor; preserve 3rd trade slot for better entry. - All three positions are within stops and thesis intact; no manual cuts warranted. - PLTR showing [figure omitted] premarket recovery — thesis (FAA catalyst, Q1 blowout) is solid. - MU stop at $8",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-05-28/pre-market-research/1",
    "ideas": [
@@ -5104,7 +5104,7 @@
     "NVDA",
     "XOM"
    ],
-   "decision_text": "**HOLD MSFT and NVDA. No new trades today.** CPI tomorrow is a binary event — patience > activity. Both holdings are above their cut lines but MSFT needs watching (-1.3% cushion). Queue 1 Energy entry (XOM/CVX) + 1 diversifier (GOOGL/META) for Wed/Thu after CPI prints and tape confirms. Weekly budget: 3 trades available. ---",
+   "decision_text": "**HOLD MSFT and NVDA. No new trades today.** CPI tomorrow is a binary event — patience > activity. Both holdings are above their cut lines but MSFT needs watching ([figure omitted] cushion). Queue 1 Energy entry (XOM/CVX) + 1 diversifier (GOOGL/META) for Wed/Thu after CPI prints and tape confirms. Weekly budget: 3 trades available. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-06-09/pre-market-research/1",
    "ideas": [
@@ -5355,7 +5355,7 @@
   "research/2026-06-23/pre-market-research/1": {
    "date": "2026-06-23",
    "decision": [],
-   "decision_text": "**HOLD pre-market. No forced entries into a VIX +14.6% spike.** Deployment is overdue (5th cash session), but the disciplined fix is a quality entry, not chasing CAT above its target or buying a vol spike before Thursday PCE. Concrete plan to break the cash-sit: - **Market-open run:** initiate a starter (one position, ~15-18% / not full size) ONLY if the post-PMI tape stabilizes (VIX fades back to",
+   "decision_text": "**HOLD pre-market. No forced entries into a VIX [figure omitted] spike.** Deployment is overdue (5th cash session), but the disciplined fix is a quality entry, not chasing CAT above its target or buying a vol spike before Thursday PCE. Concrete plan to break the cash-sit: - **Market-open run:** initiate a starter (one position, ~15-18% / not full size) ONLY if the post-PMI tape stabilizes (VIX fades back to",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-06-23/pre-market-research/1",
    "ideas": [
@@ -5447,7 +5447,7 @@
     "XLF",
     "XLI"
    ],
-   "decision_text": "**HOLD pre-market — no new entries before the open; defer the 3rd-trade (XLI) decision to today's weekly-review / market-open with live quotes.** - **Manual rules:** GOOGL +1.42% and XLF -0.75% — neither near the -7% cut; no stop-tighten (need +15%: GOOGL $386.81, XLF $62.06). Both 10% trailing GTC stops active and correct. No action on positions. - **New deployment:** Today is weekly-review day; ",
+   "decision_text": "**HOLD pre-market — no new entries before the open; defer the 3rd-trade (XLI) decision to today's weekly-review / market-open with live quotes.** - **Manual rules:** GOOGL [figure omitted] and XLF [figure omitted] — neither near the -7% cut; no stop-tighten (need +15%: GOOGL $386.81, XLF $62.06). Both 10% trailing GTC stops active and correct. No action on positions. - **New deployment:** Today is weekly-review day; ",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-06-26/pre-market-research/1",
    "ideas": [
@@ -5495,7 +5495,7 @@
     "XLF",
     "XLI"
    ],
-   "decision_text": "**HOLD pre-market — no orders before the open.** Stage two actions for the market-open routine (live quotes): - **GOOGL:** HOLD. +1.28%, not near -7% cut; no tighten (need +15% → $386.81). DJIA inclusion + Berkshire = tailwinds. Stop active/correct. - **XLF:** **Lean EXIT at open** — sector thesis broken (financials = worst S&P sector). Only -0.53%, so not a forced -7% cut, but rotate the capital ",
+   "decision_text": "**HOLD pre-market — no orders before the open.** Stage two actions for the market-open routine (live quotes): - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81). DJIA inclusion + Berkshire = tailwinds. Stop active/correct. - **XLF:** **Lean EXIT at open** — sector thesis broken (financials = worst S&P sector). Only [figure omitted], so not a forced -7% cut, but rotate the capital ",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-06-29/pre-market-research/1",
    "ideas": [
@@ -5525,7 +5525,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD pre-market — no orders before the open.** Stage for the market-open routine (live quotes): - **GOOGL:** HOLD. +5.55%, not near -7% cut; no tighten (need +15% → $386.81). Capex headline noisy but thesis intact, analysts BUY. Stop active/correct. - **XLI / XLB:** HOLD. Leading sectors, near flat, far from stops. No action. - **New deployment:** Deploy **XLP** as the 3rd weekly trade (~18-20%,",
+   "decision_text": "**HOLD pre-market — no orders before the open.** Stage for the market-open routine (live quotes): - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81). Capex headline noisy but thesis intact, analysts BUY. Stop active/correct. - **XLI / XLB:** HOLD. Leading sectors, near flat, far from stops. No action. - **New deployment:** Deploy **XLP** as the 3rd weekly trade (~18-20%,",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-06-30/pre-market-research/1",
    "ideas": [
@@ -5556,7 +5556,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders. Week trades 3/3 (full); nothing to place until the Monday 7/6 reset.** - **GOOGL:** HOLD. +5.84%, not near -7% cut; no tighten (need +15% → $386.81). Strong Buy consensus, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, near flat, far from stops. No action. - **All 4 trailing stops confirmed active/correct.** Deployment 79.4% — inside 75-85%; n",
+   "decision_text": "**HOLD — no orders. Week trades 3/3 (full); nothing to place until the Monday 7/6 reset.** - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81). Strong Buy consensus, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, near flat, far from stops. No action. - **All 4 trailing stops confirmed active/correct.** Deployment 79.4% — inside 75-85%; n",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-01/pre-market-research/1",
    "ideas": [
@@ -5586,7 +5586,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders. Week trades 3/3 (full); nothing to place until the Monday 7/6 reset.** - **GOOGL:** HOLD. +6.82%, not near -7% cut; no tighten (need +15% → $386.81). Strong Buy consensus, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, near flat, far from stops. No action. - **All 4 trailing stops confirmed active/correct.** Deployment 79.5% — inside 75-85%; n",
+   "decision_text": "**HOLD — no orders. Week trades 3/3 (full); nothing to place until the Monday 7/6 reset.** - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81). Strong Buy consensus, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, near flat, far from stops. No action. - **All 4 trailing stops confirmed active/correct.** Deployment 79.5% — inside 75-85%; n",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-02/pre-market-research/1",
    "ideas": [
@@ -5636,7 +5636,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Week resets to 0/3 but there is **no fresh catalyst** to justify a new position on a quiet Monday. Patience > activity. - **GOOGL:** HOLD. +7.56%, not near -7% cut; no tighten (need +15% → $386.81). Strong Buy consensus, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, all green, far from stops. No action. - **All 4 trailing stops confir",
+   "decision_text": "**HOLD — no orders today.** Week resets to 0/3 but there is **no fresh catalyst** to justify a new position on a quiet Monday. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81). Strong Buy consensus, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, all green, far from stops. No action. - **All 4 trailing stops confir",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-06/pre-market-research/1",
    "ideas": [
@@ -5666,7 +5666,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no fresh catalyst** to justify a new position on a light-data Tuesday. Patience > activity. - **GOOGL:** HOLD. +9.35%, not near -7% cut; no tighten (need +15% → $386.81, ~5% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, all green, far from stops. No action. - **All 4 trailing stops confirmed active/co",
+   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no fresh catalyst** to justify a new position on a light-data Tuesday. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~5% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, all green, far from stops. No action. - **All 4 trailing stops confirmed active/co",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-07/pre-market-research/1",
    "ideas": [
@@ -5715,7 +5715,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no clean catalyst** to justify a new position; the only fresh catalyst (Iran oil spike) is a war-premium pop to avoid chasing. Patience > activity. - **GOOGL:** HOLD. +7.56%, not near -7% cut; no tighten (need +15% → $386.81, ~7% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, far from stops, theses int",
+   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no clean catalyst** to justify a new position; the only fresh catalyst (Iran oil spike) is a war-premium pop to avoid chasing. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~7% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, far from stops, theses int",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-08/pre-market-research/1",
    "ideas": [
@@ -5747,7 +5747,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no clean catalyst** to justify a new position; the only fresh catalyst (renewed Iran strikes → oil spike) is a war-premium pop to avoid chasing. Patience > activity. - **GOOGL:** HOLD. +6.60%, not near -7% cut; no tighten (need +15% → $386.81, ~7.9% away). Buy/Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, fa",
+   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no clean catalyst** to justify a new position; the only fresh catalyst (renewed Iran strikes → oil spike) is a war-premium pop to avoid chasing. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~7.9% away). Buy/Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, fa",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-09/pre-market-research/1",
    "ideas": [
@@ -5779,7 +5779,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no clean fresh catalyst**; the only recent one (Iran oil) is now mean-reverting — chasing it is the trap flagged all week. Friday = weekly-review day; sit tight into CPI (7/14). Patience > activity. - **GOOGL:** HOLD. +6.47%, not near -7% cut; no tighten (need +15% → $386.81, ~8.0% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP",
+   "decision_text": "**HOLD — no orders today.** Week 0/3 but **no clean fresh catalyst**; the only recent one (Iran oil) is now mean-reverting — chasing it is the trap flagged all week. Friday = weekly-review day; sit tight into CPI (7/14). Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~8.0% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-10/pre-market-research/1",
    "ideas": [
@@ -5809,7 +5809,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** New week (0/3) but **no clean fresh setup**; the day's catalyst (Iran oil spike) is a headline-driven gap — chasing it is the whipsaw trap. Sit tight into CPI (7/14). Patience > activity. - **GOOGL:** HOLD. +5.87%, not near -7% cut; no tighten (need +15% → $386.81, ~8.6% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors ",
+   "decision_text": "**HOLD — no orders today.** New week (0/3) but **no clean fresh setup**; the day's catalyst (Iran oil spike) is a headline-driven gap — chasing it is the whipsaw trap. Sit tight into CPI (7/14). Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~8.6% away). Strong Buy, thesis intact. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors ",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-13/pre-market-research/1",
    "ideas": [
@@ -5860,7 +5860,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** CPI day: sit tight, do not add risk into the 8:30 print. Week 0/3 but **no clean fresh setup**; the energy-chase idea is off now that oil has reversed lower. Patience > activity. - **GOOGL:** HOLD. +4.33%, not near -7% cut; no tighten (need +15% → $386.81, ~10% away). Strong Buy, thesis intact, Q2 ~7/22-23. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading secto",
+   "decision_text": "**HOLD — no orders today.** CPI day: sit tight, do not add risk into the 8:30 print. Week 0/3 but **no clean fresh setup**; the energy-chase idea is off now that oil has reversed lower. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~10% away). Strong Buy, thesis intact, Q2 ~7/22-23. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading secto",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-14/pre-market-research/1",
    "ideas": [
@@ -5908,7 +5908,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** PPI/Warsh day: sit tight, do not add risk into the print. Week 0/3 but **no clean fresh setup** — the energy idea is a headline chase without a base. Patience > activity. - **GOOGL:** HOLD. +6.33%, not near -7% cut; no tighten (need +15% → $386.81, ~8% away). Strong Buy, thesis intact, Q2 7/22. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, far from ",
+   "decision_text": "**HOLD — no orders today.** PPI/Warsh day: sit tight, do not add risk into the print. Week 0/3 but **no clean fresh setup** — the energy idea is a headline chase without a base. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81, ~8% away). Strong Buy, thesis intact, Q2 7/22. Stop active/correct. - **XLI / XLB / XLP:** HOLD. Leading sectors, far from ",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-15/pre-market-research/1",
    "ideas": [
@@ -5955,7 +5955,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Quiet macro day; sit tight and let winners work. Week 0/3 but **no clean fresh setup** — the energy idea is a headline chase without a base. Patience > activity. - **GOOGL:** HOLD. +11.51%, not near -7% cut; **~3.1% below +15% tighten ($386.81)** — if it trips intraday, tighten trail to 7%. Strong Buy, thesis intact, Q2 7/22 AMC. Stop active/correct. - **XLI / XLB / XLP",
+   "decision_text": "**HOLD — no orders today.** Quiet macro day; sit tight and let winners work. Week 0/3 but **no clean fresh setup** — the energy idea is a headline chase without a base. Patience > activity. - **GOOGL:** HOLD. [figure omitted], not near -7% cut; **~3.1% below +15% tighten ($386.81)** — if it trips intraday, tighten trail to 7%. Strong Buy, thesis intact, Q2 7/22 AMC. Stop active/correct. - **XLI / XLB / XLP",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-16/pre-market-research/1",
    "ideas": [
@@ -6001,7 +6001,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Risk-off, tech-led selloff; our value/defensive book is on the right side of the rotation. Week 0/3 but **no clean fresh setup** and a red risk-off open is the wrong tape to initiate. Patience > activity. - **GOOGL:** HOLD, **heightened watch.** +3.76%, above -7% cut and ~3.2% above its $337.74291 stop. Discrete adverse catalyst ($180B capex + Gemini delay) into a broad",
+   "decision_text": "**HOLD — no orders today.** Risk-off, tech-led selloff; our value/defensive book is on the right side of the rotation. Week 0/3 but **no clean fresh setup** and a red risk-off open is the wrong tape to initiate. Patience > activity. - **GOOGL:** HOLD, **heightened watch.** [figure omitted], above -7% cut and ~3.2% above its $337.74291 stop. Discrete adverse catalyst ($180B capex + Gemini delay) into a broad",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-17/pre-market-research/1",
    "ideas": [
@@ -6032,7 +6032,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Tape stabilizing after Friday's tech-led drop; the book's cyclical/defensive positioning stays on the right side of the rotation and XLB gets a fresh oil tailwind. Week 0/3 but **no clean fresh setup** and the two clear catalysts (GOOGL's 7/22 print, the Iran/oil spike) are both reasons to wait, not act. - **GOOGL:** HOLD, **heightened watch.** +3.63%, above -7% cut and",
+   "decision_text": "**HOLD — no orders today.** Tape stabilizing after Friday's tech-led drop; the book's cyclical/defensive positioning stays on the right side of the rotation and XLB gets a fresh oil tailwind. Week 0/3 but **no clean fresh setup** and the two clear catalysts (GOOGL's 7/22 print, the Iran/oil spike) are both reasons to wait, not act. - **GOOGL:** HOLD, **heightened watch.** [figure omitted], above -7% cut and",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-20/pre-market-research/1",
    "ideas": [
@@ -6064,7 +6064,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Tape flipped risk-on (Iran ceasefire hopes, VIX easing) and — most relevant — peer AI-capex validation (NVDA/AVGO/AWS) is a tailwind into GOOGL's print. But the two clear catalysts (GOOGL 7/22 AMC + FOMC minutes same day) are reasons to *wait*, not act. Week 0/3 with no clean fresh setup. - **GOOGL:** HOLD, **heightened watch.** +5.24%, above -7% cut and ~4.8% above sto",
+   "decision_text": "**HOLD — no orders today.** Tape flipped risk-on (Iran ceasefire hopes, VIX easing) and — most relevant — peer AI-capex validation (NVDA/AVGO/AWS) is a tailwind into GOOGL's print. But the two clear catalysts (GOOGL 7/22 AMC + FOMC minutes same day) are reasons to *wait*, not act. Week 0/3 with no clean fresh setup. - **GOOGL:** HOLD, **heightened watch.** [figure omitted], above -7% cut and ~4.8% above sto",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-21/pre-market-research/1",
    "ideas": [
@@ -6097,7 +6097,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Softer tape into tonight's stacked mega-cap prints (GOOGL/TSLA/MSFT) with oil at 6-week highs. GOOGL's Q2 print AMC is the book's binary event — a reason to *wait*, not act. Week 0/3, no clean fresh setup, patience > activity. - **GOOGL:** HOLD, **heightened watch.** +3.60%, above -7% cut and ~3.2% above stop. Do NOT add into tonight's print. The 10% trail does the risk",
+   "decision_text": "**HOLD — no orders today.** Softer tape into tonight's stacked mega-cap prints (GOOGL/TSLA/MSFT) with oil at 6-week highs. GOOGL's Q2 print AMC is the book's binary event — a reason to *wait*, not act. Week 0/3, no clean fresh setup, patience > activity. - **GOOGL:** HOLD, **heightened watch.** [figure omitted], above -7% cut and ~3.2% above stop. Do NOT add into tonight's print. The 10% trail does the risk",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-22/pre-market-research/1",
    "ideas": [
@@ -6128,7 +6128,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no new orders pre-market.** The only book change today is **GOOGL exiting automatically at the open** via its 10% trailing stop after a strong-but-capex-heavy Q2 print drove a sell-the-news gap below the stop. That is risk management working, not a new trade. Week 0/3, no clean fresh setup pre-market — patience. - **GOOGL:** let the trailing stop fill at the open (~$325.65, ~-3.2% vs entr",
+   "decision_text": "**HOLD — no new orders pre-market.** The only book change today is **GOOGL exiting automatically at the open** via its 10% trailing stop after a strong-but-capex-heavy Q2 print drove a sell-the-news gap below the stop. That is risk management working, not a new trade. Week 0/3, no clean fresh setup pre-market — patience. - **GOOGL:** let the trailing stop fill at the open (~$325.65, ~[figure omitted] vs entr",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-23/pre-market-research/1",
    "ideas": [
@@ -6313,7 +6313,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no new orders pre-market.** FOMC cleared (Fed held), but Q2 GDP + June core PCE land at 8:30am ET and AAPL/AMZN report after close; VIX still bid ~20-21. Redeploy is now actionable but belongs at the open AFTER the 8:30 data, not pre-positioned. Week 0/3, no clean fresh base pre-market — patience. - **XLP / XLB / XLI:** HOLD. Leading value cohort; XLP/XLB green, XLI -2.02% but ~6% above s",
+   "decision_text": "**HOLD — no new orders pre-market.** FOMC cleared (Fed held), but Q2 GDP + June core PCE land at 8:30am ET and AAPL/AMZN report after close; VIX still bid ~20-21. Redeploy is now actionable but belongs at the open AFTER the 8:30 data, not pre-positioned. Week 0/3, no clean fresh base pre-market — patience. - **XLP / XLB / XLI:** HOLD. Leading value cohort; XLP/XLB green, XLI [figure omitted] but ~6% above s",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-30/pre-market-research/1",
    "ideas": [
@@ -6360,7 +6360,7 @@
     "XLI",
     "XLP"
    ],
-   "decision_text": "**HOLD — no new orders pre-market.** Risk-on tape (AMZN beat, VIX ~17) but the 8:30 ECI + Chicago PMI/UMich land pre-open into open, oil just re-spiked ~+$10 (a chase, not a base), and it's month-end/Friday weekly-review day. Redeploy is actionable at the open AFTER the 8:30 data, not pre-positioned. No clean fresh base pre-market — patience. - **XLP / XLB / XLI:** HOLD. Leading value/cyclical coh",
+   "decision_text": "**HOLD — no new orders pre-market.** Risk-on tape (AMZN beat, VIX ~17) but the 8:30 ECI + Chicago PMI/UMich land pre-open into open, oil just re-spiked ~[figure omitted] (a chase, not a base), and it's month-end/Friday weekly-review day. Redeploy is actionable at the open AFTER the 8:30 data, not pre-positioned. No clean fresh base pre-market — patience. - **XLP / XLB / XLI:** HOLD. Leading value/cyclical coh",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-07-31/pre-market-research/1",
    "ideas": [
@@ -6372,14 +6372,14 @@
    "kind": "pre-market-research",
    "line": 5491,
    "log": "research",
-   "note": "MONTH-END + WEEKLY-REVIEW DAY; OIL RE-SPIKE ~+$10; 8:30 ECI; risk-on; Friday, Day 68; AMZN beat",
+   "note": "MONTH-END + WEEKLY-REVIEW DAY; OIL RE-SPIKE ~[figure omitted]; 8:30 ECI; risk-on; Friday, Day 68; AMZN beat",
    "symbols": [
     "XLB",
     "XLI",
     "XLP",
     "XOM"
    ],
-   "title": "Pre-market Research (Friday, Day 68) — MONTH-END + WEEKLY-REVIEW DAY; OIL RE-SPIKE ~+$10; 8:30 ECI; risk-on (AMZN beat)",
+   "title": "Pre-market Research (Friday, Day 68) — MONTH-END + WEEKLY-REVIEW DAY; OIL RE-SPIKE ~[figure omitted]; 8:30 ECI; risk-on (AMZN beat)",
    "week": "2026-07-31"
   },
   "research/2026-08-03/pre-market-research/1": {
@@ -7560,7 +7560,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Deployment 79.89% is mid-band so rule 12 is dormant (exit 0); all four theses are intact (XLE's is actively improving); all four carry live, correct GTC stops; none is within 4.7pp of the -7% cut; none is near the +15%/+20% tighten ladder. The only scheduled catalyst is a claims print that is a *risk to* the book, not a reason to add to it, and the one attractive add (X",
+   "decision_text": "**HOLD — no orders today.** Deployment 79.89% is mid-band so rule 12 is dormant (exit 0); all four theses are intact (XLE's is actively improving); all four carry live, correct GTC stops; none is within [figure omitted] of the -7% cut; none is near the +15%/+20% tighten ladder. The only scheduled catalyst is a claims print that is a *risk to* the book, not a reason to add to it, and the one attractive add (X",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-09-24/pre-market-research/1",
    "ideas": [
@@ -7592,7 +7592,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD — no orders today.** Deployment 79.84% is mid-band so rule 12 is dormant (exit 0); all four theses are intact (COST's beat mildly firms XLP's); all four carry live, correct GTC stops; none is within 4.1pp of the -7% cut; none is near the +15%/+20% tighten ladder. The day's catalysts (durable goods, UMich) are *risks to* the book, not reasons to add to it, and the only attractive add (XLE) i",
+   "decision_text": "**HOLD — no orders today.** Deployment 79.84% is mid-band so rule 12 is dormant (exit 0); all four theses are intact (COST's beat mildly firms XLP's); all four carry live, correct GTC stops; none is within [figure omitted] of the -7% cut; none is near the +15%/+20% tighten ladder. The day's catalysts (durable goods, UMich) are *risks to* the book, not reasons to add to it, and the only attractive add (XLE) i",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-09-25/pre-market-research/1",
    "ideas": [
@@ -7623,7 +7623,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders pre-market.** Deployment 79.85% is mid-band so rule 12 is dormant (exit 0); all four theses are intact; all four carry live, correct GTC stops, none lowered; none is within 3.7pp of the -7% cut; none is near the +15%/+20% tighten ladder; no stop is in the expiry window. - **XLB / XLE / XLK / XLP: HOLD.** No adds (XLK over cap; XLE/XLB/XLP headroom $1,029/$240/$",
+   "decision_text": "**HOLD the existing book — no orders pre-market.** Deployment 79.85% is mid-band so rule 12 is dormant (exit 0); all four theses are intact; all four carry live, correct GTC stops, none lowered; none is within [figure omitted] of the -7% cut; none is near the +15%/+20% tighten ladder; no stop is in the expiry window. - **XLB / XLE / XLK / XLP: HOLD.** No adds (XLK over cap; XLE/XLB/XLP headroom $1,029/$240/$",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-09-28/pre-market-research/1",
    "ideas": [
@@ -7660,7 +7660,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders pre-market, and none available.** Deployment 84.79% is in band so rule 12 is dormant (exit 0); rule 14 is satisfied and lapsed; all five theses are intact (MPC's is materially *stronger* on the September margin/target flow); all five carry live, correct GTC stops, none lowered; the worst leg is XLE at -3.59%, still **3.4pp above the -7% cut**; nothing is near t",
+   "decision_text": "**HOLD the existing book — no orders pre-market, and none available.** Deployment 84.79% is in band so rule 12 is dormant (exit 0); rule 14 is satisfied and lapsed; all five theses are intact (MPC's is materially *stronger* on the September margin/target flow); all five carry live, correct GTC stops, none lowered; the worst leg is XLE at [figure omitted], still **[figure omitted] above the -7% cut**; nothing is near t",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-09-29/pre-market-research/1",
    "ideas": [
@@ -7752,7 +7752,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (1 of 3 under-band sessions), so **rule 12 compels nothing today**; rule 14 is satisfied and lapsed; `protection_monitor.py` returns exit 0 with full 4/4 coverage and zero actions; no position is at the -7% cut (worst is XLE at -4.16%, 2.84pp above it); nothing is near the +15%/+20% tighten ladd",
+   "decision_text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (1 of 3 under-band sessions), so **rule 12 compels nothing today**; rule 14 is satisfied and lapsed; `protection_monitor.py` returns exit 0 with full 4/4 coverage and zero actions; no position is at the -7% cut (worst is XLE at [figure omitted], [figure omitted] above it); nothing is near the +15%/+20% tighten ladd",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-01/pre-market-research/1",
    "ideas": [
@@ -7790,7 +7790,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (2 of 3 under-band sessions), so **rule 12 compels nothing today**; **rule 14 is satisfied and lapsed** (MPC open); `protection_monitor.py` exit 0 with 4/4 coverage and zero actions; no position at the -7% cut (worst XLP -3.50%, 3.50pp above it); nothing near the +15%/+20% tighten ladder (best X",
+   "decision_text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (2 of 3 under-band sessions), so **rule 12 compels nothing today**; **rule 14 is satisfied and lapsed** (MPC open); `protection_monitor.py` exit 0 with 4/4 coverage and zero actions; no position at the -7% cut (worst XLP [figure omitted], [figure omitted] above it); nothing near the +15%/+20% tighten ladder (best X",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-02/pre-market-research/1",
    "ideas": [
@@ -7845,7 +7845,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** `deployment_status.py` exits **0** with `sessions_under_band` **0** and `target_notional` **0**, so **rule 12 compels nothing**; rule 14 is satisfied and lapsed; `protection_monitor.py` exit 0 with **5/5 coverage and zero actions**; no position at the -7% cut (worst XLP -3.77%); nothing near the +15%/+20% ladder (best MPC +6.56%); no stop i",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** `deployment_status.py` exits **0** with `sessions_under_band` **0** and `target_notional` **0**, so **rule 12 compels nothing**; rule 14 is satisfied and lapsed; `protection_monitor.py` exit 0 with **5/5 coverage and zero actions**; no position at the -7% cut (worst XLP [figure omitted]); nothing near the +15%/+20% ladder (best MPC [figure omitted]); no stop i",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-05/pre-market-research/1",
    "ideas": [
@@ -7877,7 +7877,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP -3.19%); none at the +15%/+20% ladder (best MPC +8.75%); no stop in the expiry window. Deployment **80.19%, mid-band**. Week **0/3**. - **MPC / PSX / XLE / XLK / ",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP [figure omitted]); none at the +15%/+20% ladder (best MPC [figure omitted]); no stop in the expiry window. Deployment **80.19%, mid-band**. Week **0/3**. - **MPC / PSX / XLE / XLK / ",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-06/pre-market-research/1",
    "ideas": [
@@ -7933,7 +7933,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP -2.01%); none at the +15%/+20% tighten ladder (best MPC +9.83%); no stop in the expiry window. Deployment **80.28%, mid-band**. Week **0/3**. - **MPC / PSX / XLE ",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP [figure omitted]); none at the +15%/+20% tighten ladder (best MPC [figure omitted]); no stop in the expiry window. Deployment **80.28%, mid-band**. Week **0/3**. - **MPC / PSX / XLE ",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-07/pre-market-research/1",
    "ideas": [
@@ -7993,7 +7993,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP -2.16%); none yet at the +15%/+20% ladder (best **MPC +13.73%, 1.27pp short**); no stop in the expiry window. Deployment **80.38%, mid-band**. Week **0/3**. - **M",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP [figure omitted]); none yet at the +15%/+20% ladder (best **MPC [figure omitted], [figure omitted] short**); no stop in the expiry window. Deployment **80.38%, mid-band**. Week **0/3**. - **M",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-08/pre-market-research/1",
    "ideas": [
@@ -8030,7 +8030,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP -0.67%, **6.37% of price** above its line); no stop in the expiry window (`build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 11-06**); deployment **80.5",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP [figure omitted], **6.37% of price** above its line); no stop in the expiry window (`build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 11-06**); deployment **80.5",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-09/pre-market-research/1",
    "ideas": [],
@@ -8059,7 +8059,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP -0.31%, **6.69pp** above its line); no stop in the expiry window; deployment **80.54%, mid-band**; week **0/3**, full budget intact. - **MPC / PSX / XLE / XLK / X",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; `protection_monitor.py` exit 0 with **5/5 coverage, zero actions**; no position at the -7% cut (worst XLP [figure omitted], **[figure omitted]** above its line); no stop in the expiry window; deployment **80.54%, mid-band**; week **0/3**, full budget intact. - **MPC / PSX / XLE / XLK / X",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-12/pre-market-research/1",
    "ideas": [],
@@ -8088,7 +8088,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions**; no position at the -7% cut (worst is XLP at **+1.61%**, every leg green vs fill); no stop in the expiry window (`build_oto_order.py expiring` → `[]`, earliest **XLK 2026-11-06**); `blotter.py --check` **exit 0**, 5 open lots, FIFO bo",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions**; no position at the -7% cut (worst is XLP at **[figure omitted]**, every leg green vs fill); no stop in the expiry window (`build_oto_order.py expiring` → `[]`, earliest **XLK 2026-11-06**); `blotter.py --check` **exit 0**, 5 open lots, FIFO bo",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-13/pre-market-research/1",
    "ideas": [],
@@ -8122,7 +8122,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions, zero issues**; no position near the -7% cut (worst is XLP at **+1.04%**, all five green vs fill); no stop in the expiry window (`alpaca.sh orders | build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 2026-11-06**); deployment *",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions, zero issues**; no position near the -7% cut (worst is XLP at **[figure omitted]**, all five green vs fill); no stop in the expiry window (`alpaca.sh orders | build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 2026-11-06**); deployment *",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-14/pre-market-research/1",
    "ideas": [],
@@ -8151,7 +8151,7 @@
     "XLK",
     "XLP"
    ],
-   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions, zero issues**; no position near the -7% cut (worst is XLK at **+7.28%** above it); no stop in the expiry window (`alpaca.sh orders | build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 2026-11-06**); deployment **80.90%, mid-ba",
+   "decision_text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions, zero issues**; no position near the -7% cut (worst is XLK at **[figure omitted]** above it); no stop in the expiry window (`alpaca.sh orders | build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 2026-11-06**); deployment **80.90%, mid-ba",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-10-15/pre-market-research/1",
    "ideas": [],
@@ -15280,6 +15280,7 @@
  },
  "generated_from": {
   "broker_records": "data/broker/ through the 2026-12-04 close, fetched 2026-12-06",
+  "excerpts": "log and run-record text quoted verbatim, each figure replaced by '[figure omitted]': read it at the entry's source line or run record",
   "run_cutoff": "started before 2026-12-07 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
@@ -16932,7 +16933,7 @@
    "code_sha": "d878278e1e4f9a888d870221634d297d896c2d90",
    "ended_at": "2026-10-13T20:18:45+00:00",
    "incidents": [
-    "protection_monitor.py exit 6 (EXIT_VERSION_BINDING): STRATEGY_VERSION unset vs rulebook pin v1.3; required MPC tighten 7%->5% (gain 20.61%) computed but NOT applied",
+    "protection_monitor.py exit 6 (EXIT_VERSION_BINDING): STRATEGY_VERSION unset vs rulebook pin v1.3; required MPC tighten 7%->5% (gain [figure omitted]) computed but NOT applied",
     "strategy_version.py exit 5: STRATEGY_VERSION unset; owner must export STRATEGY_VERSION=v1",
     "EOD email delivery unverified: RESEND_API_KEY is send-only (restricted_api_key)"
    ],
@@ -21732,7 +21733,7 @@
    "last_decision": {
     "date": "2026-07-21",
     "entry": "research/2026-07-21/pre-market-research/1",
-    "text": "**HOLD — no orders today.** Tape flipped risk-on (Iran ceasefire hopes, VIX easing) and — most relevant — peer AI-capex validation (NVDA/AVGO/AWS) is a tailwind into GOOGL's print. But the two clear catalysts (GOOGL 7/22 AMC + FOMC minutes same day) are reasons to *wait*, not act. Week 0/3 with no clean fresh setup. - **GOOGL:** HOLD, **heightened watch.** +5.24%, above -7% cut and ~4.8% above sto"
+    "text": "**HOLD — no orders today.** Tape flipped risk-on (Iran ceasefire hopes, VIX easing) and — most relevant — peer AI-capex validation (NVDA/AVGO/AWS) is a tailwind into GOOGL's print. But the two clear catalysts (GOOGL 7/22 AMC + FOMC minutes same day) are reasons to *wait*, not act. Week 0/3 with no clean fresh setup. - **GOOGL:** HOLD, **heightened watch.** [figure omitted], above -7% cut and ~4.8% above sto"
    },
    "open_lots": [],
    "research": [
@@ -22093,7 +22094,7 @@
    "last_decision": {
     "date": "2026-07-23",
     "entry": "research/2026-07-23/pre-market-research/1",
-    "text": "**HOLD — no new orders pre-market.** The only book change today is **GOOGL exiting automatically at the open** via its 10% trailing stop after a strong-but-capex-heavy Q2 print drove a sell-the-news gap below the stop. That is risk management working, not a new trade. Week 0/3, no clean fresh setup pre-market — patience. - **GOOGL:** let the trailing stop fill at the open (~$325.65, ~-3.2% vs entr"
+    "text": "**HOLD — no new orders pre-market.** The only book change today is **GOOGL exiting automatically at the open** via its 10% trailing stop after a strong-but-capex-heavy Q2 print drove a sell-the-news gap below the stop. That is risk management working, not a new trade. Week 0/3, no clean fresh setup pre-market — patience. - **GOOGL:** let the trailing stop fill at the open (~$325.65, ~[figure omitted] vs entr"
    },
    "open_lots": [],
    "research": [
@@ -23013,7 +23014,7 @@
    "last_decision": {
     "date": "2026-10-01",
     "entry": "research/2026-10-01/pre-market-research/1",
-    "text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (1 of 3 under-band sessions), so **rule 12 compels nothing today**; rule 14 is satisfied and lapsed; `protection_monitor.py` returns exit 0 with full 4/4 coverage and zero actions; no position is at the -7% cut (worst is XLE at -4.16%, 2.84pp above it); nothing is near the +15%/+20% tighten ladd"
+    "text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (1 of 3 under-band sessions), so **rule 12 compels nothing today**; rule 14 is satisfied and lapsed; `protection_monitor.py` returns exit 0 with full 4/4 coverage and zero actions; no position is at the -7% cut (worst is XLE at [figure omitted], [figure omitted] above it); nothing is near the +15%/+20% tighten ladd"
    },
    "open_lots": [],
    "research": [
@@ -23706,7 +23707,7 @@
    "last_decision": {
     "date": "2026-10-15",
     "entry": "research/2026-10-15/pre-market-research/1",
-    "text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions, zero issues**; no position near the -7% cut (worst is XLK at **+7.28%** above it); no stop in the expiry window (`alpaca.sh orders | build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 2026-11-06**); deployment **80.90%, mid-ba"
+    "text": "**HOLD the existing book — no orders from this routine.** Rule 12 compels nothing (exit 0, `target_notional` 0); rule 14 is lapsed; coverage is **5/5, zero actions, zero issues**; no position near the -7% cut (worst is XLK at **[figure omitted]** above it); no stop in the expiry window (`alpaca.sh orders | build_oto_order.py expiring` → `[]`, exit 0, earliest **XLK 2026-11-06**); deployment **80.90%, mid-ba"
    },
    "open_lots": [],
    "research": [
@@ -24953,7 +24954,7 @@
    "last_decision": {
     "date": "2026-06-29",
     "entry": "research/2026-06-29/pre-market-research/1",
-    "text": "**HOLD pre-market — no orders before the open.** Stage two actions for the market-open routine (live quotes): - **GOOGL:** HOLD. +1.28%, not near -7% cut; no tighten (need +15% → $386.81). DJIA inclusion + Berkshire = tailwinds. Stop active/correct. - **XLF:** **Lean EXIT at open** — sector thesis broken (financials = worst S&P sector). Only -0.53%, so not a forced -7% cut, but rotate the capital "
+    "text": "**HOLD pre-market — no orders before the open.** Stage two actions for the market-open routine (live quotes): - **GOOGL:** HOLD. [figure omitted], not near -7% cut; no tighten (need +15% → $386.81). DJIA inclusion + Berkshire = tailwinds. Stop active/correct. - **XLF:** **Lean EXIT at open** — sector thesis broken (financials = worst S&P sector). Only [figure omitted], so not a forced -7% cut, but rotate the capital "
    },
    "open_lots": [],
    "research": [

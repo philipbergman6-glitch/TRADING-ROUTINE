@@ -318,9 +318,12 @@ shows five; the golden replay runs them all.
 _Avoid_: test fixture, scenario (a replay case is evidence, not a made-up input)
 
 **Unprovenanced**:
-Said of a run with no run record, which is every run before run records
-began. What code or model it used is unknown and is never reconstructed after
-the fact; its narrative log stands, labelled as such.
+Said of a run with neither a run record nor a provenance line in its log:
+every run before run records began, the runs a gate stopped before their
+start (2026-10-13, 10-16), and the 2026-11-03 daily summary. Since #324 a
+run that cannot record its provenance stops rather than running
+unprovenanced. What code or model it used is unknown and is never reconstructed after the fact; its narrative
+log stands, labelled as such.
 _Avoid_: legacy, unverified (unverified suggests a check could still be run)
 
 ### Accounting
