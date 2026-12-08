@@ -5484,7 +5484,7 @@ Some snapshots were not marked before the close. 11-26 was Thanksgiving, with no
 
 ### 2026-12-08 — Correction (11-03 daily-summary run provenance, #315)
 
-The Nov 03 EOD Snapshot above says "Run record unavailable (store fetch timed out; alert emailed)". That run (commit `87d2c6e`, "EOD snapshot 2026-11-03", 20:12:09 UTC) has no start line in `state/events.jsonl`, so its model and rulebook version were never recorded. The entry above is left as written. This is what its record would have held, and what the committed evidence can and cannot prove:
+The Nov 03 EOD Snapshot above says "Run record unavailable (store fetch timed out; alert emailed)". That run (commit `87d2c6e`, "EOD snapshot 2026-11-03", 20:12:09 UTC) has no start line in `state/events.jsonl`, so its model and rulebook version were never recorded. The entry above is left as written, and no run record is backfilled into the store (ADR 0012 section 4: a reconstructed line would be indistinguishable from evidence). This is what its record would have held, and what the committed evidence can and cannot prove. "Proven" means true of every `main` commit the run could have synced to: its trigger fires at 20:00 UTC (`0 20`) and its commit landed at 20:12:09 UTC, and between those times `main` was at `2e9b835`:
 
 | Field | Value | Evidence |
 |---|---|---|
@@ -5495,4 +5495,4 @@ The Nov 03 EOD Snapshot above says "Run record unavailable (store fetch timed ou
 | code_sha | not recorded | The exact sync commit is unknown. Every `main` commit from `e04da0e` (17:06:05 UTC) to `2e9b835` (19:59:37 UTC) has the same files outside `state/events.jsonl`, so any sync in that window ran the same code |
 | model_id | **cannot be proven** | The cloud trigger's model setting is not committed to the repo, and the run reported nothing. Every other model run that day (pre-market, market-open, midday) and the daily-summary runs on 11-02 and 11-04 self-reported `claude-opus-5-5`. The run most likely used it too, but that is an inference, not a record |
 
-Since #315 the same failure cannot lose this again: `scripts/run_record.py start` prints a "Run provenance (no run record):" line (run id, model, rulebook version and hash, command and code hashes) when the store fails, the three routines that carry on without a record paste it into their dated entry, and `run_record.py provenance --in <log>` refuses the commit until the entry holds it.
+Since #315 the same failure cannot lose this again: `scripts/run_record.py start` prints a "Run provenance (no run record):" line (run id, model, rulebook version and hash, command and code hashes) when the store fails, the three routines that carry on without a record paste it as the last line of their dated entry, and `run_record.py provenance --in <log>` refuses the commit until that entry holds it.

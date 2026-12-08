@@ -26,7 +26,11 @@ without a record pastes it into its dated log entry, and
 `run_record.py provenance --in <log>` refuses the commit until the entry
 holds it; `parse_provenance` reads it back. On 2026-11-03 the daily summary
 ran through a store fetch timeout and its model and rulebook were lost; this
-is the path that run would now take.
+is the path that run would now take. market-open and midday never carry on
+without a record: they STOP before any broker call and mail the line. A start
+refused before its provenance is known (no model named, an unreadable
+rulebook, a missing command file) owes no line: the checkout or the call is
+wrong, and the printed reason says which.
 
 Runs before the first run record are unprovenanced. Nothing here backfills
 them: there is no record of which model or commit they used, and inventing
@@ -52,7 +56,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts import refusal_inputs  # noqa: E402
@@ -232,14 +236,14 @@ def validate_line(event: dict) -> dict:
     return _validate_start(event, m)
 
 
-def _validate_start(event: dict, m: re.Match) -> dict:
+def _validate_start(event: dict, run_match: re.Match) -> dict:
     """The provenance checks every start line (and every provenance line read
-    back from a log) must pass. `m` is the run id's RUN_ID match."""
+    back from a log) must pass. `run_match` is the run id's RUN_ID match."""
     routine, trigger = event["routine"], event["trigger"]
     if routine not in ROUTINES:
         _bad(event, f"unknown routine {routine!r}")
-    if m.group(1) != routine:
-        _bad(event, f"run id names {m.group(1)!r}, line names {routine!r}")
+    if run_match.group(1) != routine:
+        _bad(event, f"run id names {run_match.group(1)!r}, line names {routine!r}")
     if trigger not in TRIGGERS[routine]:
         _bad(event, f"trigger {trigger!r} is not one of {sorted(TRIGGERS[routine])} for {routine}")
     checks = [
@@ -281,7 +285,7 @@ PROVENANCE_LABEL = "Run provenance (no run record):"
 PROVENANCE_LINE = re.compile(re.escape(PROVENANCE_LABEL) + r" `([^`\n]+)`")
 
 
-def _token(value) -> str:
+def _provenance_token(value) -> str:
     if value is None:
         return "null"
     if type(value) is bool:
@@ -292,7 +296,7 @@ def _token(value) -> str:
 def provenance_line(start_line: dict) -> str:
     """The one line a routine pastes into its dated log entry when its start
     never reached the store: the start's provenance, readable by parse_provenance."""
-    pairs = " ".join(f"{f}={_token(start_line[f])}" for f in PROVENANCE_FIELDS)
+    pairs = " ".join(f"{f}={_provenance_token(start_line[f])}" for f in PROVENANCE_FIELDS)
     return f"{PROVENANCE_LABEL} `{pairs}`"
 
 
@@ -474,15 +478,24 @@ def owed_provenance(repo: Path) -> str | None:
 
 
 def check_provenance(repo: Path, log: Path) -> str | None:
-    """None when nothing is owed or the log holds the owed line; else the line."""
+    """None when nothing is owed, or when the log's last entry holds the owed
+    line as a line of its own; else the line. The last entry is everything
+    after the log's last header line (a dated header or a section of it)."""
     owed = owed_provenance(repo)
     if owed is None:
         return None
     try:
-        text = Path(log).read_text(encoding="utf-8")
+        lines = Path(log).read_text(encoding="utf-8").splitlines()
     except OSError as exc:
         raise Usage(f"cannot read {log}: {exc}") from None
-    return None if owed in text else owed
+    headers = [i for i, line in enumerate(lines) if line.startswith("#")]
+    last_entry = lines[headers[-1] + 1 :] if headers else lines
+    return None if owed in (line.strip() for line in last_entry) else owed
+
+
+def _clear_owed(repo: Path) -> None:
+    """Forget an earlier start's owed line before this start can fail."""
+    _unrecorded_file(repo).unlink(missing_ok=True)
 
 
 def _checked(line: dict, prior: list[dict]) -> dict:
@@ -504,7 +517,7 @@ def _stored(store: StateStore) -> tuple:
 
 
 def start(
-    store: StateStore,
+    open_store: Callable[[], StateStore],
     repo: Path,
     *,
     routine: str,
@@ -515,8 +528,8 @@ def start(
 ) -> dict:
     # A provenance line left by an earlier start in this checkout is not this
     # run's; a start that fails once its provenance is known writes its own.
+    _clear_owed(repo)
     unrecorded = _unrecorded_file(repo)
-    unrecorded.unlink(missing_ok=True)
     if routine not in ROUTINES:
         raise Usage(f"unknown routine {routine!r}; one of {sorted(ROUTINES)}")
     if routine == DRILL and environ.get("ALPACA_PROFILE") != "drill":
@@ -554,6 +567,9 @@ def start(
     except ValueError as exc:
         raise Usage(str(exc)) from None
     try:
+        # The store is opened only now, after the provenance is known: opening
+        # it can fail too (the --local clone), and that must not lose it.
+        store = open_store()
         snap = _stored(store)
         store.commit(snap, [_checked(line, snap.events)], writer=run, intent="run-start")
     except (StoreUnavailable, Usage):
@@ -637,11 +653,11 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         help="model id, as the agent's own system prompt states it; "
         "required for every routine but the protection monitor (or ANTHROPIC_MODEL)",
     )
-    pv = sub.add_parser(
+    prov = sub.add_parser(
         "provenance",
         help="exit 3 until the log holds the provenance line a failed start owes (#315)",
     )
-    pv.add_argument("--in", dest="log", required=True, help="the run's dated log file")
+    prov.add_argument("--in", dest="log", required=True, help="the run's dated log file")
     f = sub.add_parser("finish", help="record what the run did; outcome is derived")
     f.add_argument("--run", help="run id (default: the one start remembered in this checkout)")
     f.add_argument(
@@ -663,16 +679,18 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     repo = Path(args.repo)
     if args.command == "provenance":
         return _provenance_main(repo, Path(args.log))
-    try:
+
+    def open_store() -> StateStore:
         if args.local:
-            store = local_store(
+            return local_store(
                 _git(repo, "remote", "get-url", "origin").strip(), branch=store_branch(environ)
             )
-        else:
-            store = StateStore(repo, branch=store_branch(environ))
+        return StateStore(repo, branch=store_branch(environ))
+
+    try:
         if args.command == "start":
             line = start(
-                store,
+                open_store,
                 repo,
                 routine=args.routine,
                 trigger=args.trigger,
@@ -685,7 +703,7 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
             if args.monitor_report:
                 report = monitor_lists(Path(args.monitor_report))
                 lists = {k: lists[k] + report[k] for k in LISTS}
-            line = finish(store, repo, run=args.run, intents=args.intent, **lists)
+            line = finish(open_store(), repo, run=args.run, intents=args.intent, **lists)
         print(
             json.dumps(
                 {
@@ -698,54 +716,45 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         )
         return EXIT_OK
     except StoreUnavailable as exc:
-        print(
-            json.dumps(
-                {"state": "store_unavailable", "exit": EXIT_STORE_UNAVAILABLE, "reason": str(exc)}
-            ),
-            file=sys.stderr,
-        )
-        _print_owed(repo, args.command)
-        return EXIT_STORE_UNAVAILABLE
+        _report("store_unavailable", EXIT_STORE_UNAVAILABLE, str(exc))
+        return _print_owed(repo, args.command, EXIT_STORE_UNAVAILABLE)
     except (Usage, ValueError, GitError) as exc:
-        print(
-            json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr
-        )
-        _print_owed(repo, args.command)
-        return EXIT_USAGE
+        _report("usage", EXIT_USAGE, str(exc))
+        return _print_owed(repo, args.command, EXIT_USAGE)
 
 
-def _print_owed(repo: Path, command: str) -> None:
-    """After a failed start, print the provenance line the run's log now owes."""
+def _report(state: str, code: int, reason: str) -> None:
+    print(json.dumps({"state": state, "exit": code, "reason": reason}), file=sys.stderr)
+
+
+def _print_owed(repo: Path, command: str, code: int) -> int:
+    """After a failed start, print the provenance line the run's log now owes.
+    An owed line that cannot be read is reported, never skipped silently."""
     if command != "start":
-        return
+        return code
     try:
         owed = owed_provenance(repo)
-    except Usage:
-        return
+    except (Usage, GitError) as exc:
+        _report("provenance_unreadable", code, str(exc))
+        return code
     if owed:
         print(owed)
+    return code
 
 
 def _provenance_main(repo: Path, log: Path) -> int:
     try:
         owed = check_provenance(repo, log)
     except (Usage, GitError) as exc:
-        print(
-            json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}), file=sys.stderr
-        )
+        _report("usage", EXIT_USAGE, str(exc))
         return EXIT_USAGE
     if owed is None:
         print(json.dumps({"state": "provenance_ok", "log": str(log)}))
         return EXIT_OK
-    print(
-        json.dumps(
-            {
-                "state": "provenance_missing",
-                "exit": EXIT_PROVENANCE_MISSING,
-                "reason": f"{log} lacks this run's provenance line; append it to the entry",
-            }
-        ),
-        file=sys.stderr,
+    _report(
+        "provenance_missing",
+        EXIT_PROVENANCE_MISSING,
+        f"the last entry of {log} lacks this run's provenance line; append it as its own line",
     )
     print(owed)
     return EXIT_PROVENANCE_MISSING

@@ -756,6 +756,67 @@ def test_the_provenance_gate_hard_fails_on_an_unreadable_log(checkout, monkeypat
     assert cli(checkout, "provenance", "--in", str(missing)) == rr.EXIT_USAGE
 
 
+def test_a_local_store_that_fails_to_open_still_leaves_this_runs_provenance(
+    checkout, monkeypatch, capsys
+):
+    """The local copies start with --local: the dedicated clone can fail to
+    open before any fetch. An earlier run's owed line is never the one printed."""
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    earlier = capsys.readouterr().out.strip()
+
+    def clone_fails(*args, **kwargs):
+        raise rr.StoreUnavailable("local clone: no origin")
+
+    monkeypatch.setattr(rr, "local_store", clone_fails)
+    (checkout / "routines" / "pre-market.md").write_text("STEP 4 — research\n")
+    args = ("--local", "start", "--routine", "pre-market", "--trigger", "local")
+    args += ("--command-file", "routines/pre-market.md", "--model", "claude-opus-5-5")
+    assert cli(checkout, *args) == rr.EXIT_STORE_UNAVAILABLE
+    printed = capsys.readouterr().out.strip()
+    (owed,) = rr.parse_provenance(printed)
+    assert printed != earlier and owed["routine"] == "pre-market"
+    assert owed["trigger"] == "local" and owed["model_id"] == "claude-opus-5-5"
+
+
+def test_the_line_counts_only_in_the_last_entry(checkout, monkeypatch, capsys):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    line = capsys.readouterr().out.strip()
+    log.write_text(EOD_ENTRY + line + "\n\n### 2026-11-04 — Market-Open\nNo trades.\n")
+    assert cli(checkout, "provenance", "--in", str(log)) == rr.EXIT_PROVENANCE_MISSING
+
+
+@pytest.mark.parametrize("log", ["research", "trade", "weekly"])
+def test_every_log_parser_reads_the_real_log_the_same_with_the_line_appended(log):
+    """The three logs a routine may carry on into, read by the brain index and
+    the dashboard: appending the line changes none of their parsed content,
+    except that a research entry's free-text Decision excerpt (its last
+    section) quotes it. No symbol, idea or decision ticker changes."""
+    from scripts import build_brain_index as bbi
+    from scripts import build_dashboard_data as bdd
+
+    line = rr.provenance_line(start())
+    name = {"research": "RESEARCH-LOG", "trade": "TRADE-LOG", "weekly": "WEEKLY-REVIEW"}[log]
+    text = (REPO / "memory" / f"{name}.md").read_text(encoding="utf-8")
+    symbols = set(bbi.read_sectors())
+    if log == "weekly":
+        parsers = [lambda t: bbi.parse_weeks(t, symbols), bdd.parse_weekly_review]
+    elif log == "trade":
+        parsers = [lambda t: bbi.parse_log(t, "trade", symbols), bdd.parse_trade_log]
+    else:
+
+        def research(t):
+            entries = bbi.parse_log(t, "research", symbols)
+            entries[-1].pop("decision_text")
+            return entries
+
+        parsers = [research]
+    for parse in parsers:
+        assert parse(text + "\n" + line + "\n") == parse(text)
+
+
 GOOD_LINE = rr.provenance_line(start())
 
 
@@ -789,14 +850,19 @@ CONTINUES = {
 }
 
 
+def failed_start_branch(text: str) -> str:
+    """What a routine copy says to do when its run-record start exits non-zero."""
+    branch = text[text.index("If it exits non-zero (10 = store") :]
+    return branch[: branch.index("If the run STOPs")]
+
+
 @pytest.mark.parametrize("routine, trigger, path", [c for c in COPIES if c[0] in CONTINUES])
 def test_a_routine_that_continues_without_a_record_logs_its_provenance(routine, trigger, path):
     """Each copy that carries on through a failed start pastes the printed
     provenance line into its dated entry, and gates its log on it next to
     the log-format gate, before any commit."""
     text = flat(path)
-    failed = text[text.index("If it exits non-zero (10 = store") :]
-    failed = failed[: failed.index("If the run STOPs")]
+    failed = failed_start_branch(text)
     assert "continue without a record" in failed
     assert f'Paste the "{rr.PROVENANCE_LABEL}" line it printed, verbatim' in failed
     gate = f"python3 scripts/run_record.py provenance --in {CONTINUES[routine]}"
@@ -813,7 +879,6 @@ def test_a_routine_that_stops_without_a_record_mails_its_provenance(routine, tri
     mutation, no log entry. The alert carries the provenance line."""
     assert set(rr.CLAUDE_ROUTINES) - set(CONTINUES) == {"market-open", "midday"}
     text = flat(path)
-    failed = text[text.index("If it exits non-zero (10 = store") :]
-    failed = failed[: failed.index("If the run STOPs")]
+    failed = failed_start_branch(text)
     assert "continue without a record" not in failed
     assert "and STOP" in failed and f'"{rr.PROVENANCE_LABEL}" line it printed' in failed
