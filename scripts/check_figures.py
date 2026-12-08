@@ -9,12 +9,18 @@ same-period SPY (docs/RUBRIC.md HO1, HO2). Offline, no credentials.
 Exit codes: 0 clean · 1 a figure lacks a window, source or SPY · 2 usage: a
 file missing or outside the repo, or a code fence never closed.
 
-Scope: README.md and every Markdown file under docs/, except the grader output
-(docs/scorecard/, docs/SCORECARD.md) and the rubric (docs/RUBRIC.md), which
-quote figures to judge them. The append-only logs live in memory/ and are out
-of scope: they take dated corrections, never edits. Fenced code blocks are
+Scope: README.md and every text file a grader reads under docs/ (Markdown,
+and the JSON, JS, HTML and Python there, generated docs/brain/index.json and
+docs/dashboard/data.js included), except the grader output (docs/scorecard/,
+docs/SCORECARD.md) and the rubric (docs/RUBRIC.md), which quote figures to
+judge them. The append-only logs live in memory/ and are out of scope: they
+take dated corrections, never edits. In Markdown, fenced code blocks are
 skipped: they are verbatim program output or a transcript, and the command
-that printed them is their source.
+that printed them is their source. A file that is not Markdown has no
+paragraphs: each line is its own unit, with no caption. The builders of the
+generated files run this scanner on what they write (build_dashboard_data
+refuses to write a finding; build_brain_index replaces each figure in a log
+excerpt with OMITTED, see redact()).
 
 A performance figure is a P&L in dollars, a return or gain/loss in percent, a
 peak, a drawdown or a beat/trail against a benchmark. Detected as:
@@ -45,11 +51,16 @@ paragraph under it). It passes when:
   scripts/performance.py, memory/TRADE-LOG.md, a .json file, …);
 - SPY: the unit itself (a table row: its own cells) gives SPY a figure (a
   SPY cell holds a return, not a date or a price), or says "no same-period
-  SPY" and why. A gap in points that names SPY is measured against it. A caption's SPY counts for a table row
-  only when the row has no date of its own, so takes the caption's window
-  with it; a row with its own window needs its own SPY. In a table whose
-  columns are the windows, a row headed SPY holds SPY for every row's figure
-  in the same column (README's returns table).
+  SPY" and why. A gap in points that names SPY is measured against it. A
+  caption's SPY counts for a table row only when the row has no date of its
+  own, so takes the caption's window with it; a row with its own window
+  needs its own SPY. In a table whose columns are the windows, a row headed
+  SPY holds SPY for every row's figure in the same column (README's returns
+  table). A figure measured from an entry fill beside SPY measured from a
+  close covers two periods, so it has no same-period SPY.
+
+SPY's own return ("SPY −0.003%"), in a unit with no other figure, is a
+figure too: it needs the window and the source, not a SPY beside it.
 
 An exemption is an HTML comment on the line before the unit:
     <!-- figures-exempt: <why this is not a performance figure, 20+ chars> -->
@@ -67,6 +78,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = ("docs/scorecard/", "docs/SCORECARD.md", "docs/RUBRIC.md")
 EXIT_OK, EXIT_FINDINGS, EXIT_USAGE = 0, 1, 2
+# Every text a grader reads under docs/: the generated JSON and JS included.
+TEXT_SUFFIXES = (".md", ".json", ".js", ".html", ".py")
+OMITTED = "[figure omitted]"
 
 MINUS = "[+\\-−–]"
 SIGNED_MONEY = re.compile(rf"(?<![\w$]){MINUS}\s?\$\d[\d,]*(?:\.\d+)?")
@@ -119,6 +133,17 @@ SOURCE = re.compile(
 SPY_FIGURE = re.compile(rf"SPY[^|]{{0,80}}?{MINUS}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
 SPY_CELL = re.compile(rf"{MINUS}?\d+(?:\.\d+)?\s?(?:%|pp\b)")
 NO_SPY = re.compile(r"no same-period SPY", re.IGNORECASE)
+# A figure measured from an entry fill and SPY measured from a close cover two
+# different periods (STRATEGY-ASSESSMENT rule 12 before #323).
+FROM_ENTRY = re.compile(r"\bfrom (?:its|the) [^;|]{0,30}?\b(?:entry|fill)", re.IGNORECASE)
+SPY_FROM_CLOSE = re.compile(
+    rf"SPY\s+{MINUS}?\d[\d.,]*\s?%\s+from the (?![^;|]{{0,30}}?\b(?:entry|fill))[^;|]{{0,30}}?close",
+    re.IGNORECASE,
+)
+# SPY's own return: a signed or decimal percent ("≥ 75%" is a threshold).
+SPY_OWN = re.compile(
+    rf"SPY[^|]{{0,25}}?(?<![\w.])({MINUS}\d[\d,]*(?:\.\d+)?\s?%|\d[\d,]*\.\d+\s?%)"
+)
 # A position's value ("a long worth −$18,000", "market value of −$18,000") is
 # a holding, not a result: the engine's input-validation docs quote such values.
 VALUE = re.compile(r"(?:market value|worth)\s+(?:of\s+)?$", re.IGNORECASE)
@@ -311,13 +336,22 @@ def figures_in(unit: Unit) -> list[str]:
         found += [m.group(1) for m in rx.finditer(body)]
     found += [m.group(0) for m in POINTS.finditer(body)]
     # A figure that is SPY's own is the benchmark, not a figure to benchmark.
-    spy_own = {m.group(0) for m in re.finditer(rf"SPY[^|]{{0,25}}?({MINUS}?{NUMBER}\s?%)", body)}
-    out = []
-    for f in dict.fromkeys(found):
-        if any(s.endswith(f) for s in spy_own) and not SIGNED_MONEY.fullmatch(f):
-            continue
-        out.append(f)
-    return out
+    spy_own = set(benchmark_figures(unit))
+    return [f for f in dict.fromkeys(found) if f not in spy_own or SIGNED_MONEY.fullmatch(f)]
+
+
+def benchmark_figures(unit: Unit) -> list[str]:
+    """SPY's own returns in the unit ("SPY −0.003%"): the benchmark, so they
+    need no SPY beside them, but a window and a source like any figure. A
+    table row's SPY column is judged with the row, not here."""
+    body = unit.text
+    if unit.kind == "row":
+        body = " | ".join(
+            cell
+            for name, cell in zip(unit.header, unit.cells, strict=False)
+            if not re.search("SPY|benchmark", name, re.I)
+        )
+    return list(dict.fromkeys(m.group(1) for m in SPY_OWN.finditer(body)))
 
 
 def dates_in(text: str, in_table: bool) -> int:
@@ -333,6 +367,9 @@ def has_window(text: str, in_table: bool) -> bool:
 
 
 def has_spy(unit: Unit, figs: list[str]) -> bool:
+    if FROM_ENTRY.search(unit.text) and SPY_FROM_CLOSE.search(unit.text):
+        # A figure from an entry fill beside SPY from a close: not the same period.
+        return False
     if all(POINTS.fullmatch(f) for f in figs) and re.search(r"\bSPY\b", unit.text):
         # A gap in points to SPY is already measured against SPY.
         return True
@@ -353,26 +390,37 @@ def has_spy(unit: Unit, figs: list[str]) -> bool:
     return bool(SPY_FIGURE.search(unit.text) or NO_SPY.search(unit.text))
 
 
-def judge(unit: Unit, figs: list[str]) -> tuple[str, ...]:
+def judge(unit: Unit, figs: list[str], benchmark: bool = False) -> tuple[str, ...]:
+    """What the unit's figures lack; `benchmark`: they are SPY's own, so
+    only a window and a source."""
     context = unit.text + "\n" + unit.caption
     missing = []
     if not has_window(context, unit.kind == "row"):
         missing.append("window")
     if not SOURCE.search(context):
         missing.append("source")
-    if not has_spy(unit, figs):
+    if not benchmark and not has_spy(unit, figs):
         missing.append("SPY")
     return tuple(missing)
+
+
+def line_units(lines: list[str]) -> list[Unit]:
+    """A file that is not Markdown (JSON, JS, HTML, Python) has no paragraphs
+    to caption a figure: each line stands alone, as a grader reading one
+    excerpt or one record at a cited line sees it."""
+    return [Unit("line", i, i, line) for i, line in enumerate(lines, start=1) if line.strip()]
 
 
 def scan_text(path: str, text: str) -> list[Figure]:
     lines = text.splitlines()
     out: list[Figure] = []
-    for u in units(lines):
+    for u in units(lines) if path.endswith(".md") else line_units(lines):
         figs = figures_in(u)
+        benchmark = not figs
+        figs = figs or benchmark_figures(u)
         if not figs:
             continue
-        missing = judge(u, figs)
+        missing = judge(u, figs, benchmark)
         first = u.start
         for i in range(u.start, u.end + 1):
             if any(f in lines[i - 1] for f in figs):
@@ -384,8 +432,32 @@ def scan_text(path: str, text: str) -> list[Figure]:
 
 def graded_files(root: Path | None = None) -> list[Path]:
     root = root or ROOT
-    files = [root / "README.md", *sorted((root / "docs").rglob("*.md"))]
+    files = [
+        root / "README.md",
+        *sorted(
+            f
+            for f in (root / "docs").rglob("*")
+            if f.is_file() and f.suffix in TEXT_SUFFIXES and "__pycache__" not in f.parts
+        ),
+    ]
     return [f for f in files if not str(f.relative_to(root)).startswith(EXCLUDED)]
+
+
+def redact(text: str, mark: str = OMITTED) -> str:
+    """`text` with every figure this scanner would judge, SPY's own included,
+    replaced by `mark`: for a generated excerpt of a log line that carries no
+    window or SPY (scripts/build_brain_index.py)."""
+    for _ in range(8):
+        unit = Unit("line", 1, 1, text)
+        figs = figures_in(unit) + benchmark_figures(unit)
+        if not figs:
+            return text
+        for f in sorted(set(figs), key=len, reverse=True):
+            # Whole figures first: "0.5%" is not replaced inside "10.5%".
+            text, n = re.subn(rf"(?<![\w.]){re.escape(f)}(?!\d)", mark, text)
+            if not n:
+                text = text.replace(f, mark)
+    raise ScanError(f"figures survive redaction: {text[:80]!r}")
 
 
 def scan(paths: list[Path], root: Path | None = None) -> list[Figure]:

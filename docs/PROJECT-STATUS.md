@@ -40,7 +40,8 @@ Branch `313-ho-figures` on `origin/main` `5ae1811`; addresses HO1, HO2 of
   `performance.py --trips --through DAY` prints the table. The dashboard
   blotter and book, the brain index round-trip table, the README worst trip
   and research 0006 carry it (closes #308's per-trade known gap). WMT's
-  82-second trip: SPY −0.003% over the same two minutes.
+  82-second trip (fills 2026-05-21 13:37–13:38 UTC): SPY −0.003% over the
+  same two minutes.
 - **Corrected:** XOM's peak, now the dated TRADE-LOG close with SPY, in
   STRATEGY-ASSESSMENT; the GS figures dated and sourced (STRATEGY-SPEC §2.3,
   ADR 0015); audit 2026-09-17 SPY cells filled under a dated annotation.

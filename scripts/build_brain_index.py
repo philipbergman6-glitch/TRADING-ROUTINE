@@ -47,6 +47,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
+from scripts import check_figures  # noqa: E402
 from scripts.build_dashboard_data import (  # noqa: E402
     SECTORS,
     TEST_SYMBOLS,
@@ -563,6 +564,34 @@ def add_spy(index, records):
     return index
 
 
+def without_figures(node):
+    """`node` with every figure the repo's scanner would judge replaced by
+    check_figures.OMITTED, in every string. The excerpts are log and
+    run-record text quoted verbatim ("NVDA -4.85%"): a position's P&L, a VIX
+    move or a tighten threshold with no window or same-period SPY of its own
+    (docs/RUBRIC.md HO1, HO2). The figure stays at its source, which every
+    entry names (file and line, or run id); the round-trip table's P&L stands
+    beside SPY over the same fills and holds no figure the scanner reads in a
+    string. So the nightly rebuild cannot publish a figure the scanner fails,
+    whatever the logs say."""
+    if isinstance(node, dict):
+        return {k: without_figures(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [without_figures(v) for v in node]
+    if isinstance(node, str):
+        return check_figures.redact(node)
+    return node
+
+
+def published(index):
+    out = without_figures(index)
+    out["generated_from"]["excerpts"] = (
+        f"log and run-record text quoted verbatim, each figure replaced by "
+        f"{check_figures.OMITTED!r}: read it at the entry's source line or run record"
+    )
+    return out
+
+
 def render_json(index):
     return json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
@@ -668,6 +697,7 @@ def main(argv=None):
         for r in query_refusals(index, argv[argv.index("--refusals") + 1]):
             print(f"{r['at']}  {r['routine']}  {r['symbol'] or '-'}  {r['text']}")
         return 0
+    index = published(index)
     js, md = render_json(index), render_md(index)
     if "--check" in argv:
         cur_js = OUT_JSON.read_text(encoding="utf-8") if OUT_JSON.exists() else None

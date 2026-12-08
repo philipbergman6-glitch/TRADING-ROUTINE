@@ -309,9 +309,17 @@ than one described aspirationally.
   (`filled_qty != qty` is an incident / hard-fail). Market-open and midday also
   **scan open orders on entry** for leftover fixed legs and convert them
   via `scripts/replace_stop.py` — not wishful "next routine" prose. A
-  sub-second, recoverable window remains on replacement and on
-  `scripts/close_position.py` (cancel→close). Collapsing trail-tighten via `PATCH`
-  was never verified
+  recoverable window without a stop remains on replacement and on
+  `scripts/close_position.py` (cancel→close). While the writer lives it is
+  the time between the cancel and the next POST, under a second. If the
+  writer dies after the cancel, the shares stay uncovered until another
+  coordinated run takes over its lease and re-places the canceled stop as
+  `rr-<id>` before anything else. A takeover comes no sooner than 12 minutes
+  after the dead writer took the lease (its `expires_at`, `LEASE_TTL`
+  10 min on, plus `SKEW` 2 min, `scripts/coordinator.py`), and only when
+  the next routine or the protection monitor's next 30-minute dispatch
+  runs (`tests/test_coordinated_helpers.py`, crash after the cancel).
+  Collapsing trail-tighten via `PATCH` was never verified
   ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
   closed as not planned), so none is used. Idempotency is per intent: recorded in the
   committed state store before any POST (ADR 0004, ADR 0010) and recoverable

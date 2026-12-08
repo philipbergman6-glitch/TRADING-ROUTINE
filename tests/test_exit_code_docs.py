@@ -19,7 +19,12 @@ from __future__ import annotations
 
 import ast
 import importlib
+import json
+import os
 import re
+import shutil
+import subprocess
+import sys
 from functools import cache
 from pathlib import Path
 
@@ -43,11 +48,17 @@ DELEGATES = {
     "record_broker_response": ("ledger.live_path",),
     "protection_monitor": ("coordinator", "state_store", "replace_stop"),
 }
+# `make demo` is not demo.py: make reports any failed recipe as its own exit 2
+# (0 when the recipe succeeds), whatever code the script returned. The docs
+# must give make's code for make; test_make_demo_exits_2_where_demo_py_exits_1
+# pins both against the real Makefile.
+MAKE = "make"
+MAKE_CODES = {0, 2}
 # The names the docs use for a script instead of its file name. "helper" is
 # any of the three coordinated mutation helpers (ARCHITECTURE.md, ADR 0006).
 HELPERS = ("submit_entry.py", "replace_stop.py", "close_position.py")
 ALIASES = {
-    r"make demo": ("demo.py",),
+    r"make demo": (MAKE,),
     r"helpers?|[Aa]ll three scripts|each script": HELPERS,
     r"(?:protection )?monitor": ("protection_monitor.py",),
     r"heartbeat": ("heartbeat.py",),
@@ -247,6 +258,8 @@ def chunks(text: str) -> list[str]:
 
 
 def script_codes(name: str) -> set[int]:
+    if name == MAKE:
+        return MAKE_CODES
     path = SCRIPTS / name
     if not path.exists():
         path = ROOT / "ledger" / name
@@ -307,3 +320,49 @@ def test_the_doc_check_catches_a_wrong_code_and_an_unnamed_script(tmp_path: Path
     )
     found = [v.split("'")[1] for v in doc_violations(doc, tmp_path)]
     assert found == ["exits 7", "exit 3"]
+
+
+def test_the_doc_check_holds_make_to_makes_own_codes(tmp_path: Path):
+    doc = tmp_path / "x.md"
+    doc.write_text(
+        "`make demo`, which exits 1 if a ruling drifts.\n\n"
+        "If a ruling drifts, `scripts/demo.py` exits 1 and `make demo` exits 2.\n",
+        encoding="utf-8",
+    )
+    found = [v.split("'")[1] for v in doc_violations(doc, tmp_path)]
+    assert found == ["exits 1"]
+
+
+def test_make_demo_exits_2_where_demo_py_exits_1(tmp_path: Path):
+    """README.md's drift claim, run as a user runs it: the real Makefile and
+    scripts/demo.py over the recorded cases with one ruling drifted."""
+    from scripts.demo import DEMO_CASES
+    from scripts.replay import CASES_DIR
+
+    make = shutil.which("make")
+    if make is None:
+        pytest.skip("make is not installed")
+    cases = tmp_path / "cases"
+    cases.mkdir()
+    for name in DEMO_CASES:
+        data = json.loads((CASES_DIR / f"{name}.json").read_text(encoding="utf-8"))
+        if name == "2026-10-29-lly-stop-distance":
+            data["steps"][1]["expect"]["rule"] = "max_positions"
+        (cases / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+    # The recipe runs `$(PYTHON) scripts/demo.py`; this PYTHON points it at
+    # the drifted cases and changes nothing else.
+    python = tmp_path / "python"
+    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@" --cases "{cases}"\n')
+    python.chmod(0o755)
+    env = {
+        k: v for k, v in os.environ.items() if not k.startswith(("ALPACA", "DATABASE", "STRATEGY"))
+    }
+
+    def run(*cmd: str) -> int:
+        done = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+        assert "replay drift: 2026-10-29-lly-stop-distance" in done.stderr, done.stderr
+        return done.returncode
+
+    assert run(str(python), "scripts/demo.py") == 1
+    assert run(make, "-s", "demo", f"PYTHON={python}") in MAKE_CODES - {0}
+    assert script_codes("demo.py") >= {0, 1}

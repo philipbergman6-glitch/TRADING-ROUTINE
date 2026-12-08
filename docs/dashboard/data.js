@@ -61,7 +61,7 @@ const EQ = [
 {d:"2026-06-29",n:43,v:107031.48,cash:40.2,dp:0.95,src:"broker",spy:1.65,spyc:3.88,note:"XLF→XLI/XLB sector rotation"},
 {d:"2026-06-30",n:44,v:107446.17,cash:20.6,dp:0.39,src:"broker",spy:0.78,spyc:4.69,note:"XLP added — INSIDE 75–85% band for the first time"},
 {d:"2026-07-01",n:45,v:107603.11,cash:20.5,dp:0.15,src:"broker",spy:-0.14,spyc:4.54,note:""},
-{d:"2026-07-02",n:46,v:108416.69,cash:20.4,dp:0.76,src:"broker",spy:-0.13,spyc:4.41,note:"Review Jul 3, broker records Jun 25 close → Jul 2 close: bot +1.93% vs SPY +1.43% over 5 sessions; 13 closed trades in 46 sessions by then (under 30): no edge claim"},
+{d:"2026-07-02",n:46,v:108416.69,cash:20.4,dp:0.76,src:"broker",spy:-0.13,spyc:4.41,note:"Review Jul 3, broker records (data/broker/) Jun 25 close → Jul 2 close: bot +1.93% vs SPY +1.43% over 5 sessions; 13 closed trades in 46 sessions by then (under 30): no edge claim"},
 {d:"2026-07-06",n:47,v:108779.33,cash:20.3,dp:0.33,src:"broker",spy:0.87,spyc:5.32,note:"Post-reset high"},
 {d:"2026-07-07",n:48,v:108442.15,cash:20.4,dp:-0.31,src:"broker",spy:-0.48,spyc:4.82,note:""},
 {d:"2026-07-08",n:49,v:107224.27,cash:20.6,dp:-1.12,src:"broker",spy:-0.31,spyc:4.49,note:""},

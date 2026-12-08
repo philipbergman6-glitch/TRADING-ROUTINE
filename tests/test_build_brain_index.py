@@ -33,7 +33,7 @@ def built():
 
 @pytest.mark.golden
 def test_golden_reproduces_committed_index_json(built):
-    assert bi.render_json(built) == bi.OUT_JSON.read_text(encoding="utf-8"), (
+    assert bi.render_json(bi.published(built)) == bi.OUT_JSON.read_text(encoding="utf-8"), (
         "regenerated index.json differs from committed docs/brain/index.json — "
         "run scripts/build_brain_index.py and commit, or fix the parser"
     )
@@ -41,7 +41,7 @@ def test_golden_reproduces_committed_index_json(built):
 
 @pytest.mark.golden
 def test_golden_reproduces_committed_index_md(built):
-    assert bi.render_md(built) == bi.OUT_MD.read_text(encoding="utf-8")
+    assert bi.render_md(bi.published(built)) == bi.OUT_MD.read_text(encoding="utf-8")
 
 
 def test_json_is_deterministic_and_sorted(built):
@@ -51,6 +51,40 @@ def test_json_is_deterministic_and_sorted(built):
     data = json.loads(once)
     assert list(data) == sorted(data)
     assert once.endswith("\n")
+
+
+def test_published_index_quotes_no_figure_without_window_source_or_spy(built):
+    """A log excerpt's figure ("NVDA -4.85%" on 2026-05-04) has no window or
+    SPY of its own: the published files carry the scanner's mark instead, so
+    the nightly rebuild cannot fail scripts/check_figures.py (#323, HO1)."""
+    from scripts import check_figures as cf
+
+    pub = bi.published(built)
+    for path, text in (
+        ("docs/brain/index.json", bi.render_json(pub)),
+        ("docs/brain/INDEX.md", bi.render_md(pub)),
+    ):
+        assert cf.findings(cf.scan_text(path, text)) == [], path
+    entry = "research/2026-05-04/pre-market-research/1"
+    assert "NVDA -4.85%" in built["entries"][entry]["decision_text"]  # queries read the raw text
+    assert f"NVDA {cf.OMITTED}" in pub["entries"][entry]["decision_text"]
+    assert cf.OMITTED in pub["generated_from"]["excerpts"]
+    # The round-trip table keeps its P&L: it stands beside SPY over the same fills.
+    trips = [rt for r in pub["symbols"].values() for rt in r["round_trips"]]
+    raw = [rt for r in built["symbols"].values() for rt in r["round_trips"]]
+    assert trips == raw
+
+
+def test_without_figures_walks_every_string():
+    from scripts import check_figures as cf
+
+    node = {"a": ["PLTR +4.15%", {"b": "gain 20.61%"}], "n": 1.5, "k": None, "t": "plain"}
+    assert bi.without_figures(node) == {
+        "a": [f"PLTR {cf.OMITTED}", {"b": f"gain {cf.OMITTED}"}],
+        "n": 1.5,
+        "k": None,
+        "t": "plain",
+    }
 
 
 # ---------------------------------------------------------- entry headers
