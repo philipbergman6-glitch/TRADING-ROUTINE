@@ -34,7 +34,8 @@ lost the variable during a v2 segment, would trade under rules nobody approved.
    returns the approved version, its engine parameters, and an error. The
    error is `None` only when all three of these hold:
    - `STRATEGY_VERSION` is set and equals the approved engine (`v1`) or the
-     full approved version (`v1.1`). Unset, empty, malformed (`V1`, `" v1"`,
+     full approved version (`v1.1`; *Update 2026-12-08:* now `v1.3`, the approved
+     version in `docs/rulebook-pins.json`). Unset, empty, malformed (`V1`, `" v1"`,
      `1`, `v1.x`) and different (`v2`, `v1.2`) all fail. Unset no longer means
      v1.
    - The rulebook carries exactly one marker, and it equals the approved

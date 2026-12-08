@@ -18,7 +18,7 @@ stop a violation, and rule 7 ("never within 3% of current price") gave no
 instruction when price drifts toward a resting stop (XLB, 2.4% above its
 renewed fixed stop on 2026-09-18).
 
-The audit (`docs/audits/2026-10-12/V1-FOUNDATION.md`) required every v1 rule
+The audit ([`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md), commit `180a10c` on an audit branch never merged to `main`) required every v1 rule
 to be consistent across rulebook, scripts and routines. Either the routines
 change to match the text, or the text changes to match the routines.
 
@@ -34,7 +34,9 @@ change to match the text, or the text changes to match the routines.
 2. Rule 7: the 3% minimum constrains placing or moving a stop. Drift to within
    3% of a resting stop is a recorded hold (CONTEXT.md: *Standing stop*).
    Renewing an expiring stop at its current level or higher is never a rule-7
-   violation.
+   violation. (In code, the same level, rounded up to the cent, is a renewal
+   and skips the 3% check, `validate_stop_renewal`; a higher level is a move
+   and gets the full rule-7 check.)
 3. The entry checklist's stop band is 10% (9.5–10.5%); "7–10%" was a v2 idea
    leaking into v1.
 
@@ -55,7 +57,9 @@ in `docs/STRATEGY-SPEC.md` section 2.1.
   monitor) still applies the 3% check to a same-level renewal, so a standing
   stop inside 3% cannot yet be renewed and would expire. Until #137 lands, the
   routine emails "RENEWAL BLOCKED" with the expiry date instead of retrying;
-  that email is the owner's deadline for #137.
+  that email is the owner's deadline for #137. *Update 2026-12-08:* #137 landed (PR
+  #149): the gate judges a same-level renewal with `validate_stop_renewal`,
+  so a standing stop inside 3% renews, and no routine sends RENEWAL BLOCKED.
 - Considered and rejected: change the routines to convert immediately (lowers
   the floor, breaks rule 7's "never lower"); convert to a wider trail to stay
   outside 3% (also lowers the floor). Both trade a paper violation for a real

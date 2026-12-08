@@ -286,8 +286,8 @@ def sector_bans(
     Every sector in `sectors` is reported, so a sector missing from the result
     is a sector missing from the mapping. While the streak is 2 or more, the ban
     runs from the latest loss (the second loss, or a later one that extends the
-    run) and lifts on the session `sessions` weekdays after it, counted as
-    cooldown_symbols counts. An exit dated after `today` (clock skew) is banned.
+    run) and lifts on the NYSE trading session `sessions` sessions after it,
+    counted as cooldown_symbols counts (`market_calendar`). An exit dated after `today` (clock skew) is banned.
     """
     streaks = sector_failure_streaks(blotter, sectors)
     last_loss: dict[str, date] = {}
