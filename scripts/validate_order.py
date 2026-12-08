@@ -150,7 +150,8 @@ def trades_this_week(now: datetime) -> int:
     the authority on what actually executed, and the log can drift. A buy that
     partly filled and was then canceled or expired counts, matching the
     coordinator's `filled` state (ADR 0010 section 3). The count itself is
-    risk_engine.weekly.trades_this_week; a history it cannot read exits 4.
+    risk_engine.weekly.trades_this_week; a history it cannot read, or with a
+    row whose status contradicts its fill (ADR 0017), exits 4.
     """
     # Alpaca's `after` filters on submission time. Start a week earlier so a
     # buy submitted before Monday but filled after it is still counted; the
@@ -226,7 +227,14 @@ def read_portfolio(
     account_after = adapter("account") if adds_risk else None
     sectors = load_sectors()
 
-    trades = override_trades if override_trades is not None else trades_this_week(now)
+    # Rule 8 judges buys only (the engine returns before it for a sell), so only
+    # a buy reads the closed-order history. A sell, a stop or a cancel never
+    # does: a history the count refuses can never block an order that reduces
+    # risk, and its portfolio carries a count of 0, not read and not judged.
+    if override_trades is not None:
+        trades = override_trades
+    else:
+        trades = trades_this_week(now) if adds_risk else 0
     cooldown = cooldown_from_fills(now, params)
     # The adapter refuses non-paper endpoints outright (see alpaca.sh), but the
     # engine re-checks rather than trusting that upstream guard held.
