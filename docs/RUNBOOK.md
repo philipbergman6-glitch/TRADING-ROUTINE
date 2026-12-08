@@ -302,7 +302,8 @@ session) no longer exits 3. The run's finish line is on `origin/main` in
 
 `run_record.py start` failed before it knew the run's provenance: no model
 named, a placeholder model, an unreadable rulebook or `docs/rulebook-pins.json`,
-or a missing command file (ADR 0012, amended 2026-12-08, #324). Nothing records
+a missing command file, or a missing or misspelt argument (ADR 0012, amended
+2026-12-08, #324). Nothing records
 which model or rulebook the run would have used, so every routine STOPs,
 read-only ones included. It writes no log entry and makes no commit.
 
@@ -315,7 +316,8 @@ read-only ones included. It writes no log entry and makes no commit.
 
 The heartbeat then reports the session missed, because no dated commit lands.
 If a routine carried on anyway, its provenance gate refuses the commit with
-the same exit 4:
+the same exit 4. It also refuses a stored start more than 12 hours old,
+which is an earlier run that never finished:
 
 ```bash
 python3 scripts/run_record.py provenance --routine daily-summary --in memory/TRADE-LOG.md

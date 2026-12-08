@@ -15,11 +15,11 @@ python3 scripts/run_record.py --local start --routine pre-market --trigger local
     --command-file .claude/commands/pre-market.md --model "<your model id>"
 --model is the exact model ID your own system prompt states; never guess one
 (no environment variable exposes it). Exit 4 = no provenance (no model named,
-unreadable rulebook or command file): email "RUN RECORD FAILED pre-market $DATE:
-<printed reason>" and STOP: no log entry, no commit (PL8). If it exits 10 (store
-unavailable) or 2 (store refused the line), email the same and continue without a
-record: no broker mutation; the log is due. Paste the "Run provenance (no run record):"
-line it printed, verbatim, as the entry's last line (#315). Skip the finish step.
+unreadable rulebook or command file). On exit 4, or any failed start that printed no
+provenance line, email "RUN RECORD FAILED pre-market $DATE: <printed reason>" and STOP:
+no log entry, no commit (#324). Exit 10 (store unavailable) or 2 (store refused the line)
+WITH that line printed: email the same and continue without a record, no broker mutation;
+paste the "Run provenance (no run record):" line it printed, verbatim, as the entry's last line (#315). Skip the finish step.
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 

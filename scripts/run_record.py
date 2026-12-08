@@ -29,7 +29,7 @@ ran through a store fetch timeout and its model and rulebook were lost; this
 is the path that run would now take. market-open and midday never carry on
 without a record: they STOP before any broker call and mail the line.
 
-No routine carries on without its provenance (PL8). A start refused before
+No routine carries on without its provenance (#324). A start refused before
 its provenance is known (no model named, an unreadable rulebook, a missing
 command file) has no line to offer: the call or the checkout is wrong, not
 the store, so it exits 4 and every routine STOPs. The provenance gate checks
@@ -504,28 +504,44 @@ def stored_run(repo: Path) -> str | None:
     return run
 
 
-def check_provenance(repo: Path, log: Path, routine: str) -> str | None:
+# A stored start older than this is an earlier run's that never finished, not
+# this run's: every routine reaches its gate within an hour of its start.
+MAX_RUN_AGE_HOURS = 12
+
+
+def _stale(run: str, now: datetime) -> bool:
+    started = datetime.strptime(RUN_ID.fullmatch(run).group(2), "%Y%m%dT%H%M%SZ")
+    age = now - started.replace(tzinfo=timezone.utc)
+    return age.total_seconds() > MAX_RUN_AGE_HOURS * 3600
+
+
+def check_provenance(
+    repo: Path, log: Path, routine: str, now: datetime | None = None
+) -> str | None:
     """None when this run's start of `routine` is stored, or when the log's
     last entry holds the line its failed start owes, as a line of its own;
     the owed line when the entry lacks it. Raises NoProvenance when neither
-    exists: start never ran, or failed before its provenance was known (PL8).
+    exists: start never ran, or failed before its provenance was known (#324).
     The last entry is everything after the log's last header line (a dated
     header or a section of it)."""
     if routine not in CLAUDE_ROUTINES:
         raise Usage(f"--routine must be a model routine, one of {sorted(CLAUDE_ROUTINES)}")
+    now = datetime.now(timezone.utc) if now is None else now
     owed = owed_provenance(repo)
     if owed is None:
         run = stored_run(repo)
-        if run is None or not run.startswith(f"{routine}-"):
+        if run is None or RUN_ID.fullmatch(run).group(1) != routine or _stale(run, now):
             raise NoProvenance(
                 f"no {routine} run start is stored in this checkout and none is owed"
-                + (f" (the stored start is {run})" if run else "")
+                + (f" (the stored start, {run}, is another run's)" if run else "")
                 + ": start never ran, or failed before its model and rulebook were known"
             )
         return None
-    (line,) = parse_provenance(owed)
-    if line["routine"] != routine:
-        raise NoProvenance(f"the owed provenance line is {line['routine']}'s, not {routine}'s")
+    parsed = parse_provenance(owed)
+    if len(parsed) != 1:
+        raise Usage(f"{UNRECORDED_RUN} holds {len(parsed)} provenance lines, not one")
+    if parsed[0]["routine"] != routine:
+        raise NoProvenance(f"the owed provenance line is {parsed[0]['routine']}'s, not {routine}'s")
     try:
         lines = Path(log).read_text(encoding="utf-8").splitlines()
     except OSError as exc:
@@ -570,7 +586,7 @@ def start(
 ) -> dict:
     # A provenance line or stored run left by an earlier start in this
     # checkout is not this run's; a start that fails once its provenance is
-    # known writes its own line, and one that fails before leaves neither (PL8).
+    # known writes its own line, and one that fails before leaves neither (#324).
     _clear_owed(repo)
     _current_file(repo).unlink(missing_ok=True)
     unrecorded = _unrecorded_file(repo)
@@ -637,12 +653,9 @@ def finish(
 ) -> dict:
     current = _current_file(repo)
     if run is None:
-        try:
-            run = json.loads(current.read_text(encoding="utf-8"))["run"]
-        except FileNotFoundError:
-            raise Usage("no run started in this checkout; pass --run <id>") from None
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise Usage(f"unreadable {current}: {exc}") from None
+        run = stored_run(repo)
+        if run is None:
+            raise Usage("no run started in this checkout; pass --run <id>")
     # What the gates recorded for this run (#255). They ride on the finish but
     # never stop it: a set the store would refuse is dropped with a warning.
     recorded = refusal_inputs.take_pending(repo, run)
@@ -687,6 +700,14 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     )
     sub = parser.add_subparsers(dest="command", required=True)
     s = sub.add_parser("start", help="record that a run began, before it does anything")
+
+    def start_misused(message: str):
+        """A start call argparse refuses has no provenance either: exit 4, not 2 (#324)."""
+        s.print_usage(sys.stderr)
+        _report("no_provenance", EXIT_NO_PROVENANCE, f"start {message}; STOP: fix the call")
+        sys.exit(EXIT_NO_PROVENANCE)
+
+    s.error = start_misused  # type: ignore[method-assign]
     s.add_argument("--routine", required=True)
     s.add_argument("--trigger", required=True)
     s.add_argument(
@@ -774,23 +795,24 @@ def _failed(repo: Path, command: str, state: str, code: int, exc: Exception) -> 
     """Report a failed command. A failed start prints the provenance line the
     run's log now owes; one with no line to print exits 4, whatever its
     cause: the run's model and rulebook are on record nowhere, so it must
-    STOP (PL8). An owed line that cannot be read counts as none."""
+    STOP (#324). An owed line that cannot be read counts as none."""
     if command != "start":
         _report(state, code, str(exc))
         return code
+    reason = str(exc)
     try:
         owed = owed_provenance(repo)
     except (Usage, GitError) as unreadable:
-        owed, exc = None, Exception(f"{exc}; and {unreadable}")
+        owed, reason = None, f"{reason}; and {unreadable}"
     if not owed:
         _report(
             "no_provenance",
             EXIT_NO_PROVENANCE,
-            f"start failed before its model and rulebook were known: {exc}; "
+            f"start failed before its model and rulebook were known: {reason}; "
             "STOP: fix the call or the checkout, then rerun",
         )
         return EXIT_NO_PROVENANCE
-    _report(state, code, str(exc))
+    _report(state, code, reason)
     print(owed)
     return code
 

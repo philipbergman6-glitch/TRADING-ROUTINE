@@ -811,6 +811,48 @@ def test_the_gate_accepts_only_this_routines_provenance(checkout, monkeypatch, c
     assert gate(checkout, log) == rr.EXIT_OK
 
 
+def test_the_gate_refuses_an_earlier_unfinished_start_of_the_same_routine(checkout):
+    """A run that skipped its start must not pass on a run file an earlier run
+    of the same routine left behind when its finish never ran."""
+    from datetime import datetime, timedelta, timezone
+
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    assert start_daily_summary(checkout) == rr.EXIT_OK
+    now = datetime.now(timezone.utc)
+    assert rr.check_provenance(checkout, log, "daily-summary", now) is None
+    later = now + timedelta(hours=rr.MAX_RUN_AGE_HOURS, minutes=1)
+    with pytest.raises(rr.NoProvenance, match="another run's"):
+        rr.check_provenance(checkout, log, "daily-summary", later)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--routine", "daily-summary", "--trigger", "cloud"],  # no --command-file
+        ["--routine", "daily-summary", "--command-file", "routines/daily-summary.md"],
+        ["--routine", "daily-summary", "--trigger", "cloud", "--bogus", "x"],
+    ],
+)
+def test_a_start_call_argparse_refuses_also_exits_no_provenance(checkout, capsys, args):
+    """A misspelt or incomplete start call is as unprovenanced as a missing
+    model: exit 4, never the 2 a read-only routine may carry on through."""
+    with pytest.raises(SystemExit) as exited:
+        cli(checkout, "start", *args)
+    assert exited.value.code == rr.EXIT_NO_PROVENANCE
+    assert json.loads(capsys.readouterr().err.strip().splitlines()[-1])["state"] == "no_provenance"
+
+
+def test_an_owed_file_that_holds_no_provenance_line_is_a_usage_error(checkout, monkeypatch):
+    log = checkout / "memory" / "TRADE-LOG.md"
+    log.write_text(EOD_ENTRY)
+    monkeypatch.setattr(rr.StateStore, "fetch", fetch_times_out)
+    start_daily_summary(checkout)
+    git_dir = Path(git("rev-parse", "--absolute-git-dir", cwd=checkout).strip())
+    (git_dir / rr.UNRECORDED_RUN).write_text("not a provenance line\n")
+    assert gate(checkout, log) == rr.EXIT_USAGE
+
+
 def test_the_gate_names_a_model_routine(checkout):
     log = checkout / "memory" / "TRADE-LOG.md"
     log.write_text(EOD_ENTRY)
@@ -932,13 +974,15 @@ def test_a_routine_that_continues_without_a_record_logs_its_provenance(routine, 
     text = flat(path)
     failed = failed_start_branch(text)
     # PL8 forward: only a start that printed its provenance line carries on.
-    no_provenance, carries_on = failed.split("If it exits 10 (store unavailable) or 2")
+    no_provenance, carries_on = failed.split("Exit 10 (store unavailable) or 2")
     assert no_provenance.startswith(
         f"(no environment variable exposes it). Exit {rr.EXIT_NO_PROVENANCE} = no provenance"
     )
+    assert "any failed start that printed no provenance line" in no_provenance
     assert "and STOP: no log entry, no commit" in no_provenance
+    assert carries_on.startswith(" (store refused the line) WITH that line printed")
     assert "continue without a record" in carries_on
-    assert f'Paste the "{rr.PROVENANCE_LABEL}" line it printed, verbatim' in carries_on
+    assert f'paste the "{rr.PROVENANCE_LABEL}" line it printed, verbatim' in carries_on
     gate = f"python3 scripts/run_record.py provenance --routine {routine} --in {CONTINUES[routine]}"
     assert text.count(gate) == 1, path
     (gate_note,) = [

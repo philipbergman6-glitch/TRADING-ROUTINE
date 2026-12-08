@@ -262,8 +262,8 @@ market-open or midday run reaches the email, not the repo.
 
 **Context.** After #315, a `run_record.py start` refused before its
 provenance was known exited 2, the same code as a store that refused a known
-line. The three read-only routines read "2" as "continue without a record", and the
-provenance gate passed a log when nothing was owed. So a pre-market,
+line. The three read-only routines read "2" as "continue without a record",
+and the provenance gate passed a log when nothing was owed. So a pre-market,
 daily-summary or weekly-review run whose start never named a model, could not
 read the rulebook or lacked its command file could still write and commit its
 dated entry with no model or rulebook version anywhere in the repo. That is
@@ -276,13 +276,14 @@ version are in the store or in a line the run itself printed.
 - `run_record.py start` exits **4** (`no_provenance`) whenever it fails
   without a provenance line to print: no model named, a placeholder model, an
   unreadable rulebook or pin file, a missing or out-of-repo command file, an
-  unknown routine, a git failure before the line is built, or an owed line it
-  cannot read back. Exit 2 from
-  `start` now always comes with a printed line (the store refused it), and so
-  does exit 10. A failed start with no line is a misconfigured call or
+  unknown routine, a missing or misspelt argument (argparse's own exit 2 is
+  replaced for `start`), a git failure before the line is built, or an owed
+  line it cannot read back. Exit 2 from `start` now comes only with a printed
+  line (the store refused it), and so does exit 10. A failed start with no line is a misconfigured call or
   checkout, not a store outage, so every routine, read-only ones included,
   emails `RUN RECORD FAILED <routine> <date>` and STOPs: no log entry, no
-  commit.
+  commit. The read-only copies carry on only on exit 10 or 2 *with* the
+  printed line, so a failure no code anticipates also stops them.
 - `start` also forgets the run an earlier start stored in this checkout
   before it can fail, as it already forgot an earlier owed line. A failed
   start never inherits another run's record, and `finish` (and the gates'
@@ -291,12 +292,19 @@ version are in the store or in a line the run itself printed.
   <r> --in <log>`. It exits 0 only when this checkout holds a stored start of
   `<r>` or the log's last entry holds the line `<r>`'s failed start printed.
   It exits 4 when neither exists (start never ran, or failed before its
-  provenance was known) or when the stored start or owed line belongs to
-  another routine. The routine then STOPs before `git add`. The STOP rule in
+  provenance was known), when the stored start or owed line belongs to
+  another routine, or when the stored start is more than 12 hours old (an
+  earlier run that never finished, not this one). The routine then STOPs before `git add`. The STOP rule in
   STEP 0b is prose, but this exit is a second check on the same rule, at the
   commit.
 - market-open and midday already STOP on any failed start. Their copies now
   list `run_record.py` exit 4 next to 10 and 2.
+
+**Trade-off.** A daily summary that STOPs on exit 4 writes no EOD snapshot
+that day. The cause is a call or checkout fault that `rerun_routine.py
+daily-summary` can rerun the same evening once fixed (docs/RUNBOOK.md, "Run
+record start refused"). A snapshot whose model nobody can name is the worse
+outcome: it is the 2026-11-03 gap again.
 
 **Not changed.** Section 4 stands: the 2026-11-03 run's missing record is
 history, and nothing backfills it. A model that skips both STEP 0b and the
