@@ -45,7 +45,10 @@ ledger (Postgres)                ← preflight + response record when configured
 ```
 
 When configured, `validate_order.py` persists every verdict via `ledger.live_path`; after
-`alpaca.sh order`, callers record the broker response. Execution is not yet a durable transaction (#19).
+an order, callers record the broker response. The ledger row and the broker call
+are not one transaction, and no token binds a validation to its submit (#19,
+closed as not planned). Durable intent lives in the state store instead (ADR
+0004, ADR 0010).
 
 The model may propose. Routines retain `validate_order.py` as a preflight and
 ledger decision step. `ALPACA_RISK_OK=1` is only caller intent: `alpaca.sh` also
@@ -65,8 +68,9 @@ action** behind `scripts/coordinator.py: coordinate(body, ...)`. The helpers
 only through `replace_stop.py`) call it with their own logic as the body, so
 the routines' one-line call sites are unchanged. The lease is the helpers'
 discipline, not the adapter's: a direct `ALPACA_RISK_OK=1 alpaca.sh order`
-(still in the routines' ledger-recording snippet) takes no lease and records no
-intent. `validate_mutation.py` still judges such a buy against the store's
+(still shown in the ledger-recording snippet of `routines/market-open.md`,
+`routines/midday.md` and `.claude/commands/trade.md`) takes no lease and
+records no intent. `validate_mutation.py` still judges such a buy against the store's
 reservations and refuses it when the store is unreachable.
 
 ```
@@ -236,9 +240,10 @@ Enforced on midday trail/stop *changes* via `scripts/validate_stop_change.py`
   the required trail, then validates the proposed change; the CLI composes
   both functions (ladder floor + replacement stop prices against the actual broker stop_price so
   the old high-water-mark floor is preserved). Tightening runs through
-  `scripts/replace_stop.py` (resumable cancel→place); making it atomic needs
-  [#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40)
-  (OPEN — do not invent PATCH).
+  `scripts/replace_stop.py` (resumable cancel→place). It is not atomic: an
+  in-place `PATCH` was never verified
+  ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
+  closed as out of scope), so none is used.
 
 Deliberately **not** enforced by the engine, and named in
 `risk_engine.UNMECHANISED` rather than quietly dropped (the per-rule class,
@@ -277,18 +282,19 @@ than one described aspirationally.
   system of record. Migrating the five routines to SQL is the end state; doing
   it half-way would stop the bot trading and destroy the track record, which is
   the asset this whole repo exists to build. **T4 (live path writes):** 
-  `scripts/validate_order.py` mandatorily calls `ledger.live_path.persist_decision`
+  `scripts/validate_order.py` always calls `ledger.live_path.persist_decision`
   (approved and refused; exit 6 if a configured ledger write fails; with
   `DATABASE_URL` unset the ledger is disabled and reported, not fatal — the cloud
   routines have no database), and mutating order
   paths instruct `scripts/record_broker_response.py` (`persist_broker_response` →
   existing `Ledger.record_submission` / `record_stop`). That makes the ledger
-  *additive and mandatory on the execution path*, not yet *authoritative* —
-  routines still read `memory/*.md` for operational state
-  ([#28](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/28)).
-  Validate↔submit token binding remains
-  [#19](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/19) /
-  [#26](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/26).
+  *additive on the execution path when configured*, not *authoritative* —
+  routines read `memory/*.md` for operational state, and making the ledger the
+  system of record
+  ([#28](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/28))
+  was closed as not planned. So was validate↔submit token binding
+  ([#19](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/19),
+  [#26](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/26)).
 - **OTO entry is wired; on-entry convergence is wired; conversion/sell windows remain.**
   `routines/market-open.md` and `/trade` submit buys as Alpaca `oto` with a fixed
   `stop_price` leg (`risk_engine.protection` / `scripts/build_oto_order.py`,
@@ -297,9 +303,10 @@ than one described aspirationally.
   **scan open orders on entry** for leftover fixed legs and convert them
   via `scripts/replace_stop.py` — not wishful "next routine" prose. A
   sub-second, recoverable window remains on replacement and on
-  `scripts/close_position.py` (cancel→close). Collapsing trail-tighten via `PATCH` needs
-  [#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40)
-  (OPEN research — do not invent). Idempotency is per intent: recorded in the
+  `scripts/close_position.py` (cancel→close). Collapsing trail-tighten via `PATCH`
+  was never verified
+  ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
+  closed as out of scope), so none is used. Idempotency is per intent: recorded in the
   committed state store before any POST (ADR 0004, ADR 0010) and recoverable
   from the broker by walking deterministic client ids (`en-`, `cl-` intents
   with `-rN` attempts; `rs-`, `rr-` keyed on the replaced stop).
@@ -322,7 +329,7 @@ than one described aspirationally.
   **exit 5** unless `ALPACA_RISK_OK=1`. Midday trail/stop *changes* also go
   through `scripts/validate_stop_change.py` (`required_trail_percent` +
   `validate_stop_change`, issue #32 / T2) before cancel→replace. The wrapper additionally revalidates the exact mutation.
-  The coordinator (ADR 0010) serializes the three mutation helpers and reserves capacity; validate↔submit token binding stays #19 / #26. Read-only subcommands stay ungated.
+  The coordinator (ADR 0010) serializes the three mutation helpers and reserves capacity; no validate↔submit token exists (#19, #26, closed as not planned). Read-only subcommands stay ungated.
   Pre-market, daily-summary, and weekly-review are read-only.
 - **Single user, paper only.** No multi-tenancy, no RBAC, no credential
   encryption, no live trading. There is one user and two paper accounts,
@@ -340,7 +347,7 @@ Decided in ADR 0007 from the run history in
 | Term | Commitment |
 |---|---|
 | Protection check | One successful run of `scripts/protection_monitor.py` against live broker state (coverage verified, due actions done). A `dry_run=true` dispatch is not one. |
-| Maximum protection-check delay | **90 minutes** while the exchange is open (09:30–16:00 ET, Alpaca trading days). Three cron slots: tolerates two consecutive dropped slots. |
+| Maximum protection-check delay | **90 minutes** while the exchange is open (09:30 ET to the close, 13:00 on early closes; NYSE sessions from `risk_engine/market_calendar.py`). Three cron slots: tolerates two consecutive dropped slots. |
 | Who measures | `scripts/heartbeat.py`, once per session after the close, from the completion time of every successful live `protection-monitor` run (GitHub Actions run history; the workflow's `run-name` puts the mode in `display_title`: `protection-monitor live` or `protection-monitor dry run`). `scripts/protection_sla.py` holds the arithmetic. |
 | Miss | A **stale window**. Reported as one heartbeat issue naming each window and the total stale minutes (exit 5, email). Not a trading refusal: the broker holds the stops. Market-open re-verifies coverage itself (`protection_monitor.py --dry-run`) before any buy and places none while coverage is short. |
 | Alert delivery | `scripts/email.sh` captures the Resend id and reads `last_event` back. Exit 0 only when Resend accepted the message and has not reported a bounce or failure. A lost alert fails the calling job (exit 9) and the heartbeat workflow opens or comments a GitHub issue, the channel independent of Resend. A send-only key (401 `restricted_api_key` on the status read) leaves the email **sent, unverified**: exit 0, reported as `alert_delivery: unverified`, raised as a warning and, at most once a day, a comment on one rolling issue by `scripts/alert_unverified.sh` (tickets #147, #241). |
