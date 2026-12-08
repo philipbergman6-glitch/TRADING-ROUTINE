@@ -150,7 +150,8 @@ def trades_this_week(now: datetime) -> int:
     the authority on what actually executed, and the log can drift. A buy that
     partly filled and was then canceled or expired counts, matching the
     coordinator's `filled` state (ADR 0010 section 3). The count itself is
-    risk_engine.weekly.trades_this_week; a history it cannot read exits 4.
+    risk_engine.weekly.trades_this_week; a history it cannot read, or with a
+    row whose status contradicts its fill (ADR 0017), exits 4.
     """
     # Alpaca's `after` filters on submission time. Start a week earlier so a
     # buy submitted before Monday but filled after it is still counted; the
