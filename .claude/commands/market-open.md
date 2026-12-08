@@ -34,6 +34,16 @@ above has already finished the run record with the gate's reason as its incident
 scripts enforce the same binding and refuse (state version_binding_refused). Quote the printed
 "STRATEGY_VERSION: vN" line in the TRADE-LOG entry.
 
+## Session clock (right after the strategy version gate)
+
+A routine that trades must run while the market is open (#303). The broker's clock decides,
+not the machine's (ADR 0016):
+    DATE=$(date +%Y-%m-%d); REASON=$(python3 scripts/session_clock.py market-open 2>&1) || { echo "$REASON"; bash scripts/email.sh "SESSION CLOCK REFUSED market-open $DATE: $REASON"; python3 scripts/run_record.py --local finish --incident "session clock: ${REASON:0:400}"; exit 1; }; echo "$REASON"
+Exit 3 = outside the window (pre-open, or no session), exit 4 = clock
+unreadable. Either way STOP: no order, no wait for the open, no TRADE-LOG
+entry and no commit. Rerun once the market is open (docs/RUNBOOK.md,
+"Outside the session window").
+
 ## T4 — ledger on the live path (optional; mandatory when configured)
 
 `validate_order.py` writes every verdict (approved **and** refused) to Postgres when `DATABASE_URL` is set.

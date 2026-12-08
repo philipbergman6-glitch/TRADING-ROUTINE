@@ -75,6 +75,13 @@ def test_entry_header_forms_are_recognised():
     assert parse("### May 21 Execution Note", "research") is None
 
 
+def test_a_dated_correction_is_a_trade_log_entry():
+    d, kind, title, note = bi.parse_entry_header(
+        "### 2026-12-08 — Correction (session timing after DST, #303)", "trade"
+    )
+    assert (d, kind, note) == ("2026-12-08", "correction", "session timing after DST, #303")
+
+
 def test_hard_fails_on_unknown_entry_kind():
     with pytest.raises(bi.ParseError, match="unknown trade-log entry kind"):
         bi.parse_entry_header("## 2026-10-15 — Lunch Snapshot", "trade")

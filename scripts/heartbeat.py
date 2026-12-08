@@ -47,7 +47,7 @@ import subprocess
 import sys
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -55,6 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts import alert_delivery  # noqa: E402
 from scripts.protection_sla import MAX_DELAY, session_window, staleness_breaches  # noqa: E402
+from scripts.session_clock import WINDOW_TARGET_ET  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXIT_OK, EXIT_NO_STATE, EXIT_ISSUES, EXIT_ALERT_FAILED = 0, 4, 5, 9
@@ -85,10 +86,58 @@ MUST_NOT_FAIL = ("dashboard-data", "tests")
 EXCHANGE_TZ = ZoneInfo("America/New_York")
 
 
+# The next session's first routine: pre-market's cloud trigger, `30 11 * * 1-5` UTC
+# (routines/README.md). Until it fires, the day's routines have not begun.
+NEXT_SESSION_STARTS_UTC = time(11, 30)
+# The New York UTC offset the cloud triggers are set for (routines/README.md). The
+# triggers are UTC cron and DST moves the exchange under them (#303); the owner moved
+# them to EST on 2026-12-08. Change this when the triggers move again.
+TRIGGERS_UTC_OFFSET_HOURS = -5
+
+
 def assessment_date(now: datetime) -> date:
-    """The session day to assess. GitHub can fire the 22:45Z cron hours late; the
-    exchange's date stays on the session until 04:00Z, the UTC date does not."""
-    return now.astimezone(EXCHANGE_TZ).date()
+    """The session the 22:45Z slot belongs to. GitHub fires that cron hours late
+    (01:34Z on 2026-09-30, 07:52Z on 2026-12-08, run 48014351868), past New York
+    midnight; a run before the next session's first routine (pre-market, 11:30Z)
+    still belongs to the previous day's slot, whatever the date says (#303). A slot
+    fired after 11:30Z (over 12 h late; the latest seen was 9 h) would assess the new day."""
+    utc = now.astimezone(timezone.utc)
+    return utc.date() - timedelta(days=1) if utc.time() < NEXT_SESSION_STARTS_UTC else utc.date()
+
+
+def _cron(target: time, offset_hours: int) -> str:
+    return f"{target.minute} {target.hour - offset_hours} * * 1-5"
+
+
+def _utc_offset_hours(day: date) -> int:
+    offset = datetime.combine(day, time(12), tzinfo=EXCHANGE_TZ).utcoffset()
+    if offset is None:
+        raise RuntimeError(f"{EXCHANGE_TZ} gave no UTC offset for {day}")
+    return int(offset.total_seconds() // 3600)
+
+
+def _next_weekday(day: date) -> date:
+    nxt = day + timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += timedelta(days=1)
+    return nxt
+
+
+def trigger_offset_issue(day: date) -> str | None:
+    """The cloud triggers assume one New York offset. Say so when `day`, or the
+    next weekday, is on the other: the Friday before a Sunday changeover warns
+    before Monday's triggers fire at the wrong time."""
+    for d in (day, _next_weekday(day)):
+        hours = _utc_offset_hours(d)
+        if hours == TRIGGERS_UTC_OFFSET_HOURS:
+            continue
+        moves = " and ".join(f"{r} to {_cron(t, hours)}" for r, t in WINDOW_TARGET_ET.items())
+        return (
+            f"cloud triggers: set for UTC{TRIGGERS_UTC_OFFSET_HOURS:+d} but New York is on "
+            f"UTC{hours:+d} on {d}. Move {moves}, then set TRIGGERS_UTC_OFFSET_HOURS in "
+            "scripts/heartbeat.py (docs/RUNBOOK.md, Outside the session window)"
+        )
+    return None
 
 
 def _completed_at(run: dict) -> datetime:
@@ -286,14 +335,17 @@ def runs_today(repo: str, today: date) -> list[dict]:
     return [run_summary(json.loads(line)) for line in out.splitlines() if line.strip()]
 
 
-def main() -> int:
+def main(now: datetime | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--no-email", action="store_true")
-    parser.add_argument("--date", help="YYYY-MM-DD to assess; default today in New York")
+    parser.add_argument(
+        "--date",
+        help="YYYY-MM-DD to assess; default the session the 22:45Z slot belongs to (the previous day before 11:30Z)",
+    )
     args = parser.parse_args()
-    now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     today = date.fromisoformat(args.date) if args.date else assessment_date(now)
     repo = os.environ.get("GITHUB_REPOSITORY") or "philipbergman6-glitch/TRADING-ROUTINE"
     try:
@@ -310,6 +362,10 @@ def main() -> int:
     except ValueError as exc:  # a run it cannot judge: say so, never guess (ticket #156)
         print(json.dumps({"date": str(today), "exit": EXIT_NO_STATE, "error": str(exc)}))
         return EXIT_NO_STATE
+    offset_issue = trigger_offset_issue(today) if report["trading_day"] else None
+    if offset_issue:
+        report["issues"].append(offset_issue)
+        report["exit"] = EXIT_ISSUES
     delivery = None
     if report["issues"] and not args.no_email:
         body = f"HEARTBEAT {today}: {len(report['issues'])} missed expectation(s)\n" + "\n".join(

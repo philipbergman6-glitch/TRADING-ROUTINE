@@ -48,3 +48,8 @@ approximately 79.9% deployed. These remain log-derived observations. After
 synchronization, offline doctor and generated-data consistency passed, as did
 all 24 dashboard tests. Current broker state and full private cloud settings
 were not inspected; no routine was triggered or modified.
+
+Note 2026-12-08: the cloud triggers are UTC cron, not America/Chicago; the
+schedule and the daylight-saving changeover now live in `routines/README.md`
+("Cron schedules (UTC)") and `docs/RUNBOOK.md` ("Outside the session window",
+#303).

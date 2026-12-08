@@ -1,7 +1,42 @@
 # Engineering handoff
 
-Updated: **2026-12-07**. Baseline: `origin/main` `37781a4` + branch
-`300-weekly-spy` (ticket #300, map #236).
+Updated: **2026-12-08**. Baseline: `origin/main` `31a76b7` + branch
+`303-dst-clock` (ticket #303, map #236).
+
+## Session 2026-12-08: routines follow the exchange clock across DST (#303)
+
+Branch `303-dst-clock` on `origin/main` `31a76b7`. The cloud triggers are UTC
+cron; after DST ended on 11-01, market-open fired pre-open and daily-summary
+pre-close every weekday until the owner moved them (`30 14`, `0 21`) on
+2026-12-08.
+
+- **Guard in code:** `scripts/session_clock.py <market-open|daily-summary>`
+  reads GET `/v2/clock` through the new read-only `alpaca.sh clock`. Exit 0 in
+  the window, 3 outside it (market-open: market not open; daily-summary:
+  session open or today's not yet opened), 4 when the clock is unreadable or
+  malformed. Both copies of both routines run it right after the run record
+  (market-open after the strategy gate). On a refusal the routine emails
+  `SESSION CLOCK REFUSED`, finishes with incident `session clock: …` and
+  stops before any order or snapshot. Tests use faked clocks:
+  `tests/test_session_clock.py`.
+- **Heartbeat:** `assessment_date` gives the session the 22:45Z slot belongs
+  to. A run before pre-market's 11:30Z trigger assesses the previous day
+  (07:52Z on 12-08 → 12-07, no false alert). `trigger_offset_issue` reports
+  a trading day whose New York offset differs from `TRIGGERS_UTC_OFFSET_HOURS`
+  (-5). `rerun_routine.py` now takes today's New York date directly.
+- **Docs:** `docs/RUNBOOK.md` "Outside the session window" (triggers per
+  offset, changeovers 2027-03-14 and 2027-11-07, owner steps);
+  `routines/README.md` schedule in UTC; ARCHITECTURE rows.
+- **Record:** dated correction appended to `memory/TRADE-LOG.md` (new
+  `correction` header kind in `build_brain_index.py`; index regenerated). It
+  covers the pre-open market-open runs, MRK 11-05 and DUK 11-23 stale quotes
+  as caused, JPM 11-19 as pre-open only, and 19 pre-close EOD marks vs broker
+  closes.
+- **Weekly-review trigger:** the coordinator moved it from `0 21 * * 5` to
+  `0 22 * * 5` on 2026-12-08 (17:00 EST / 18:00 EDT), so it no longer fires
+  with daily-summary's EST `0 21` and reads Friday's EOD; docs updated.
+- **Owner action due:** 2027-03-14, move market-open to `30 13` and
+  daily-summary to `0 20`, then set `TRIGGERS_UTC_OFFSET_HOURS = -4`.
 
 ## Session 2026-12-07: weekly review benchmarks against broker SPY (#300)
 
