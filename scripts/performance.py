@@ -756,12 +756,18 @@ def _fill_minutes(read: Callable[..., Any], activities: Any, end: date) -> dict[
     except (KeyError, TypeError, ValueError) as exc:
         raise RecordError(f"{ACTIVITIES_FILE}: {exc}") from exc
     minutes = sorted(
-        {fill_minute(f.at) for f in fills if f.symbol not in TEST_SYMBOLS and session_of(f.at) <= end}
+        {
+            fill_minute(f.at)
+            for f in fills
+            if f.symbol not in TEST_SYMBOLS and session_of(f.at) <= end
+        }
     )
     out: dict[str, Any] = {}
     for minute in minutes:
         last = minute + timedelta(seconds=59)
-        out[_minute_key(minute)] = read("bars-minute", BENCHMARK, _minute_key(minute), _minute_key(last))
+        out[_minute_key(minute)] = read(
+            "bars-minute", BENCHMARK, _minute_key(minute), _minute_key(last)
+        )
     return out
 
 

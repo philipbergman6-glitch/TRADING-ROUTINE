@@ -1,0 +1,184 @@
+"""Every performance figure in the graded docs has a window, a source and
+same-period SPY (#313, rubric HO1/HO2), enforced by scripts/check_figures.py."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from scripts import check_figures as cf
+
+ROOT = Path(__file__).resolve().parent.parent
+MAX_EXEMPT = 3
+
+
+def verdicts(text: str) -> list[tuple[str, tuple[str, ...]]]:
+    return [(f.text, f.missing) for f in cf.scan_text("x.md", text) if not f.exempt]
+
+
+# --- the repo ---------------------------------------------------------------
+
+
+def test_graded_docs_have_no_figure_lacking_window_source_or_spy():
+    figs = cf.scan(cf.graded_files())
+    bad = [
+        f"{f.path}:{f.line}: {f.text} — missing {', '.join(f.missing)}" for f in cf.findings(figs)
+    ]
+    assert not bad, "\n".join(bad)
+    # The scan is not vacuous: the known figure-bearing docs are in it.
+    paths = {f.path for f in figs}
+    assert {"README.md", "docs/brain/INDEX.md", "docs/STRATEGY-ASSESSMENT.md"} <= paths
+    assert len(figs) > 50
+
+
+def test_exemptions_are_rare_and_reasoned():
+    exempt = [f for f in cf.scan(cf.graded_files()) if f.exempt]
+    assert len(exempt) <= MAX_EXEMPT, [f"{f.path}:{f.line}" for f in exempt]
+    for f in exempt:
+        assert len(f.exempt or "") >= 20, f"{f.path}:{f.line}"
+
+
+def test_scope_is_readme_and_docs_minus_grader_output_and_rubric():
+    rel = {str(p.relative_to(ROOT)) for p in cf.graded_files()}
+    assert "README.md" in rel
+    assert "docs/brain/INDEX.md" in rel
+    assert any(r.startswith("docs/research/") for r in rel)
+    assert "docs/RUBRIC.md" not in rel
+    assert "docs/SCORECARD.md" not in rel
+    assert not any(r.startswith("docs/scorecard/") for r in rel)
+    assert not any(r.startswith("memory/") for r in rel)
+
+
+# --- detection --------------------------------------------------------------
+
+
+def test_bare_figure_is_missing_window_source_and_spy():
+    assert verdicts("GS fell to −9.73% and was cut.\n") == [("−9.73%", ("window", "source", "SPY"))]
+
+
+def test_figure_with_window_source_and_spy_passes():
+    text = (
+        "GS was cut at −9.73% (−$946.66), fills 2026-11-19 14:36 → 2026-11-20 17:05 UTC "
+        "(data/broker/); SPY −5.06% over the same fills.\n"
+    )
+    assert verdicts(text) == [("−$946.66, −9.73%", ())]
+
+
+def test_each_requirement_is_checked_on_its_own():
+    window = "fills 2026-11-19 → 2026-11-20"
+    src = "(data/broker/)"
+    spy = "SPY −5.06% same fills"
+    assert verdicts(f"GS −9.73% {src}; {spy}.\n")[0][1] == ("window",)
+    assert verdicts(f"GS −9.73% {window}; {spy}.\n")[0][1] == ("source",)
+    assert verdicts(f"GS −9.73% {window} {src}.\n")[0][1] == ("SPY",)
+
+
+def test_one_date_and_a_time_is_a_window():
+    text = "WMT −$11.43 over 2026-05-21 13:37 to 13:38 UTC (data/broker/); SPY −0.003%.\n"
+    assert verdicts(text)[0][1] == ()
+
+
+def test_no_same_period_spy_statement_satisfies_spy():
+    text = (
+        "GS read −4.14% on 2026-11-18 and −9.64% on 2026-11-19 (memory/TRADE-LOG.md); "
+        "no same-period SPY: the log quotes the reading, not the minute.\n"
+    )
+    assert verdicts(text)[0][1] == ()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Cut any loser at −7% and trail winners at +15%.\n",  # whole-percent thresholds
+        "The API answered 422 after 97 retries on 2026-05-21.\n",
+        "A long worth −$18,000 is refused.\n",  # a position's value
+        "A market value of −$18,000 is refused.\n",
+    ],
+)
+def test_non_figures_are_not_flagged(text):
+    assert verdicts(text) == []
+
+
+def test_perf_word_figure_is_detected():
+    assert verdicts("The book returned 4.09% last month.\n") == [
+        ("4.09%", ("window", "source", "SPY"))
+    ]
+
+
+def test_fenced_code_is_skipped():
+    assert verdicts("```\nGS −9.73% −$946.66\n```\n") == []
+
+
+# --- tables -----------------------------------------------------------------
+
+TABLE_CAPTION = "Closed trips, from data/broker/ via scripts/performance.py --trips.\n\n"
+
+
+def test_table_row_with_empty_spy_cell_is_flagged_and_filled_cell_passes():
+    head = "| Symbol | Window | P&L | SPY |\n|---|---|---|---|\n"
+    empty = TABLE_CAPTION + head + "| GS | 2026-11-19 → 2026-11-20 | −$946.66 |  |\n"
+    filled = TABLE_CAPTION + head + "| GS | 2026-11-19 → 2026-11-20 | −$946.66 | −5.06% |\n"
+    assert verdicts(empty) == [("−$946.66", ("SPY",))]
+    assert verdicts(filled) == [("−$946.66", ())]
+
+
+def test_bare_pnl_column_number_is_a_figure():
+    text = (
+        TABLE_CAPTION
+        + "| Symbol | Window | P&L |\n|---|---|---|\n| XOM | 05-12 → 06-01 | 95.21 |\n"
+    )
+    assert verdicts(text) == [("95.21", ("SPY",))]
+
+
+def test_count_in_a_result_column_is_not_a_figure():
+    text = "| Check | Result |\n|---|---|\n| retries | 97 |\n"
+    assert verdicts(text) == []
+
+
+def test_caption_spy_covers_only_rows_without_their_own_window():
+    caption = "From 2026-05-01 to 2026-06-01 (data/broker/), SPY +2.10%.\n\n"
+    head = "| Month | Return |\n|---|---|\n"
+    dateless = caption + head + "| May | +3.28% |\n"
+    dated = caption + head + "| 05-12 → 05-20 | +3.28% |\n"
+    assert verdicts(dateless) == [("+3.28%", ())]
+    assert verdicts(dated) == [("+3.28%", ("SPY",))]
+
+
+def test_spy_row_covers_a_table_whose_columns_are_windows():
+    text = (
+        "Returns from data/broker/ (scripts/performance.py).\n\n"
+        "| | 2026-04-27 → 2026-12-07 | 2026-11-09 → 2026-12-07 |\n"
+        "|---|---|---|\n"
+        "| Bot | +3.28% | +1.08% |\n"
+        "| SPY | +7.04% | +2.32% |\n"
+    )
+    assert all(missing == () for _, missing in verdicts(text))
+
+
+# --- exemption --------------------------------------------------------------
+
+
+def test_exemption_marker_needs_a_reason():
+    reasoned = (
+        "<!-- figures-exempt: engineering test order, not a strategy result -->\nF −$12.50 fill.\n"
+    )
+    terse = "<!-- figures-exempt: test -->\nF −$12.50 fill.\n"
+    figs = cf.scan_text("x.md", reasoned)
+    assert len(figs) == 1 and figs[0].exempt and not cf.findings(figs)
+    assert cf.findings(cf.scan_text("x.md", terse))
+
+
+# --- CLI --------------------------------------------------------------------
+
+
+def test_cli_exit_codes(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(cf, "ROOT", tmp_path)
+    good = tmp_path / "good.md"
+    good.write_text("Nothing measured here.\n", encoding="utf-8")
+    bad = tmp_path / "bad.md"
+    bad.write_text("GS fell −9.73%.\n", encoding="utf-8")
+    assert cf.main([str(good)]) == cf.EXIT_OK
+    assert cf.main([str(bad)]) == cf.EXIT_FINDINGS
+    assert "bad.md:1: −9.73% — missing window, source, SPY" in capsys.readouterr().out
+    assert cf.main([str(tmp_path / "absent.md")]) == cf.EXIT_USAGE

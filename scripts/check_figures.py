@@ -7,20 +7,24 @@ same-period SPY (docs/RUBRIC.md HO1, HO2). Offline, no credentials.
     python3 scripts/check_figures.py FILE...    # scan only these files
 
 Scope: README.md and every Markdown file under docs/, except the grader output
-in docs/scorecard/ and the rubric (docs/RUBRIC.md), which quote figures to
-judge them. The append-only logs live in memory/ and are out of scope: they
-take dated corrections, never edits.
+(docs/scorecard/, docs/SCORECARD.md) and the rubric (docs/RUBRIC.md), which
+quote figures to judge them. The append-only logs live in memory/ and are out
+of scope: they take dated corrections, never edits. Fenced code blocks are
+skipped: they are verbatim program output or a transcript, and the command
+that printed them is their source.
 
 A performance figure is a P&L in dollars, a return or gain/loss in percent, a
 peak, a drawdown or a beat/trail against a benchmark. Detected as:
 
-- a signed dollar amount (+$95.21, −$3,509),
+- a signed dollar amount (+$95.21, −$3,509), unless it is a position's value
+  ("worth −$18,000", "market value of −$18,000"),
 - a signed percent with decimals (−9.73%, +0.47%); whole signed percents
   (−7%, +15%) are rule thresholds, not results,
 - a percent or dollar amount within a few words after a performance word
   (P&L, return, drawdown, peak, gain, loss, profit, rose, fell, beat, trail…),
-- a number in a table column headed P&L, Return, Gain, Drawdown, Peak, Result,
-  Change or Profit.
+- a signed, dollar or decimal number in a table column headed P&L, Return,
+  Gain, Drawdown, Peak, Result or Profit ("97" or "422" there is a count or a
+  status code).
 
 Each figure is judged in its unit (a paragraph, one list item, or one table
 row) and the unit's caption (the paragraph just before the list or table, and
@@ -31,8 +35,11 @@ for a table the paragraph just after it). It passes when:
 - source: the unit or caption names a record or script (data/broker/,
   scripts/performance.py, memory/TRADE-LOG.md, a .json file, …);
 - SPY: the unit itself (a table row: its own cells) gives SPY a figure, or
-  says "no same-period SPY" and why. A caption's SPY does not count for a
-  row: each figure needs its own.
+  says "no same-period SPY" and why. A caption's SPY counts for a table row
+  only when the row has no date of its own, so takes the caption's window
+  with it; a row with its own window needs its own SPY. In a table whose
+  columns are the windows, a row headed SPY holds SPY for every row's figure
+  in the same column (README's returns table).
 
 An exemption is an HTML comment on the line before the unit:
     <!-- figures-exempt: <why this is not a performance figure, 20+ chars> -->
@@ -48,7 +55,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDED = ("docs/scorecard/", "docs/RUBRIC.md")
+EXCLUDED = ("docs/scorecard/", "docs/SCORECARD.md", "docs/RUBRIC.md")
 EXIT_OK, EXIT_FINDINGS, EXIT_USAGE = 0, 1, 2
 
 MINUS = "[+\\-−–]"
@@ -63,11 +70,11 @@ WORD_FIGURE = re.compile(
     rf"\b(?:{PERF_WORD})\b[^.;|\n]{{0,40}}?(?<![\w.])({MINUS}?\d[\d,]*\.\d+\s?%|{MINUS}?\$\d[\d,]*(?:\.\d+)?)",
     re.IGNORECASE,
 )
-PERF_COLUMN = re.compile(
-    r"P&L|P&amp;L|return|gain|drawdown|peak|result|change|profit", re.IGNORECASE
-)
+PERF_COLUMN = re.compile(r"P&L|P&amp;L|return|gain|drawdown|peak|result|profit", re.IGNORECASE)
 # A cell figure carries a sign, a $, a % or decimals: "422" or "97" is a count or a code.
-CELL_NUMBER = re.compile(rf"{MINUS}\$?\d[\d,]*(?:\.\d+)?%?|\$\d[\d,]*(?:\.\d+)?|\d[\d,]*\.\d+%?|\d+%")
+CELL_NUMBER = re.compile(
+    rf"(?<![\w.:-])(?:{MINUS}\$?\d[\d,]*(?:\.\d+)?%?|\$\d[\d,]*(?:\.\d+)?|\d[\d,]*\.\d+%?)"
+)
 
 MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
 ISO_DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
@@ -76,10 +83,13 @@ SHORT_DATE = re.compile(r"(?<![\d.-])\b(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])
 TIME_OF_DAY = re.compile(r"\b\d{1,2}:\d\d\b")
 SOURCE = re.compile(
     r"data/broker|scripts/[\w./-]+|memory/[\w.-]+|[\w./-]+\.(?:json|py|sh|jsonl)\b|"
-    r"docs/[\w./-]+\.md|research 00\d\d|ADR 00\d\d"
+    r"docs/[\w./-]+\.md|research 00\d\d|ADR 00\d\d|/v2/[\w/]+|IEX daily bars"
 )
 SPY_FIGURE = re.compile(rf"SPY[^|\n]{{0,80}}?{MINUS}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
 NO_SPY = re.compile(r"no same-period SPY", re.IGNORECASE)
+# A position's value ("a long worth −$18,000", "market value of −$18,000") is
+# a holding, not a result: the engine's input-validation docs quote such values.
+VALUE = re.compile(r"(?:market value|worth)\s+(?:of\s+)?$", re.IGNORECASE)
 EXEMPT = re.compile(r"<!--\s*figures-exempt:\s*(.{20,}?)\s*-->")
 FENCE = re.compile(r"^\s*(```|~~~)")
 LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
@@ -97,6 +107,7 @@ class Unit:
     header: tuple[str, ...] = ()
     cells: tuple[str, ...] = ()
     exempt: str | None = None
+    spy_row: bool = False  # the table has a row headed SPY, its columns the windows
 
 
 @dataclass(frozen=True)
@@ -134,7 +145,8 @@ def blocks(lines: list[str]) -> list[tuple[str, int, int]]:
             out.append(("code", i, min(j, n - 1)))
             i = j + 1
             continue
-        if HEADING.match(line):
+        if HEADING.match(line) or EXEMPT.fullmatch(line.strip()):
+            # A heading, or an exemption marker for the unit below it.
             out.append(("heading", i, i))
             i += 1
             continue
@@ -147,7 +159,9 @@ def blocks(lines: list[str]) -> list[tuple[str, int, int]]:
             continue
         kind = "list" if LIST_ITEM.match(line) else "paragraph"
         j = i + 1
-        while j < n and lines[j].strip() and not HEADING.match(lines[j]) and not FENCE.match(lines[j]):
+        while (
+            j < n and lines[j].strip() and not HEADING.match(lines[j]) and not FENCE.match(lines[j])
+        ):
             if lines[j].lstrip().startswith("|") and j + 1 < n and TABLE_RULE.match(lines[j + 1]):
                 break
             if kind == "paragraph" and LIST_ITEM.match(lines[j]):
@@ -182,14 +196,16 @@ def units(lines: list[str]) -> list[Unit]:
     for k, (kind, a, b) in enumerate(bl):
         if kind == "heading":
             continue
-        if kind in ("paragraph", "code"):
+        if kind == "code":
+            continue
+        if kind == "paragraph":
             out.append(Unit(kind, a + 1, b + 1, text(a, b), exempt=exemption(lines, a)))
         elif kind == "list":
             caption = neighbour(k, -1)
             starts = [i for i in range(a, b + 1) if LIST_ITEM.match(lines[i])]
             top = min(len(LIST_ITEM.match(lines[i]).group(1)) for i in starts)  # type: ignore[union-attr]
             items = [i for i in starts if len(LIST_ITEM.match(lines[i]).group(1)) == top]  # type: ignore[union-attr]
-            for s, nxt in zip(items, items[1:] + [b + 1]):
+            for s, nxt in zip(items, items[1:] + [b + 1], strict=True):
                 out.append(
                     Unit("item", s + 1, nxt, text(s, nxt - 1), caption, exempt=exemption(lines, s))
                 )
@@ -197,6 +213,14 @@ def units(lines: list[str]) -> list[Unit]:
             caption = neighbour(k, -1) + "\n" + neighbour(k, +1)
             header = cells(lines[a])
             tex = exemption(lines, a)
+            spy_row = (
+                any(
+                    cells(lines[r])[0].upper().startswith("SPY")
+                    and bool(re.search(r"\d", " ".join(cells(lines[r])[1:])))
+                    for r in range(a + 2, b + 1)
+                )
+                and len(ISO_DATE.findall(lines[a])) >= 2
+            )
             for r in range(a + 2, b + 1):
                 out.append(
                     Unit(
@@ -208,6 +232,7 @@ def units(lines: list[str]) -> list[Unit]:
                         header,
                         cells(lines[r]),
                         exempt=tex or exemption(lines, r),
+                        spy_row=spy_row,
                     )
                 )
     return out
@@ -217,13 +242,20 @@ def figures_in(unit: Unit) -> list[str]:
     found: list[str] = []
     body = unit.text
     if unit.kind == "row":
-        for name, cell in zip(unit.header, unit.cells):
-            if PERF_COLUMN.search(name) and not re.search("SPY|benchmark", name, re.I):
+        # A SPY or benchmark column holds the benchmark, not a figure to benchmark.
+        own = [
+            (name, cell)
+            for name, cell in zip(unit.header, unit.cells, strict=False)
+            if not re.search("SPY|benchmark", name, re.I)
+        ]
+        body = " | ".join(cell for _, cell in own)
+        for name, cell in own:
+            if PERF_COLUMN.search(name):
                 m = CELL_NUMBER.search(cell)
                 if m:
                     found.append(m.group(0))
     for rx in (SIGNED_MONEY, SIGNED_PCT):
-        found += [m.group(0) for m in rx.finditer(body)]
+        found += [m.group(0) for m in rx.finditer(body) if not VALUE.search(body[: m.start()])]
     found += [m.group(1) for m in WORD_FIGURE.finditer(body)]
     # A figure that is SPY's own is the benchmark, not a figure to benchmark.
     spy_own = {m.group(0) for m in re.finditer(rf"SPY[^|\n]{{0,25}}?({MINUS}?{NUMBER}\s?%)", body)}
@@ -235,16 +267,26 @@ def figures_in(unit: Unit) -> list[str]:
     return out
 
 
-def has_window(text: str, in_table: bool) -> bool:
+def dates_in(text: str, in_table: bool) -> int:
     dates = len(ISO_DATE.findall(text)) + len(NAMED_DATE.findall(text))
     if in_table:
         dates += len(SHORT_DATE.findall(text))
+    return dates
+
+
+def has_window(text: str, in_table: bool) -> bool:
+    dates = dates_in(text, in_table)
     return dates >= 2 or (dates >= 1 and bool(TIME_OF_DAY.search(text)))
 
 
 def has_spy(unit: Unit) -> bool:
+    if unit.kind == "row" and unit.spy_row:
+        return True
+    if unit.kind == "row" and not dates_in(unit.text, True) and SPY_FIGURE.search(unit.caption):
+        # A row with no window of its own takes the caption's, and its SPY.
+        return True
     if unit.kind == "row":
-        for name, cell in zip(unit.header, unit.cells):
+        for name, cell in zip(unit.header, unit.cells, strict=False):
             if "SPY" in name.upper() and (re.search(r"\d", cell) or NO_SPY.search(cell)):
                 return True
         row = unit.text
@@ -281,12 +323,14 @@ def scan_text(path: str, text: str) -> list[Figure]:
     return out
 
 
-def graded_files(root: Path = ROOT) -> list[Path]:
+def graded_files(root: Path | None = None) -> list[Path]:
+    root = root or ROOT
     files = [root / "README.md", *sorted((root / "docs").rglob("*.md"))]
     return [f for f in files if not str(f.relative_to(root)).startswith(EXCLUDED)]
 
 
-def scan(paths: list[Path], root: Path = ROOT) -> list[Figure]:
+def scan(paths: list[Path], root: Path | None = None) -> list[Figure]:
+    root = root or ROOT
     out: list[Figure] = []
     for p in paths:
         rel = str(p.resolve().relative_to(root)) if p.is_absolute() else str(p)
@@ -307,6 +351,9 @@ def main(argv: list[str] | None = None) -> int:
     for p in paths:
         if not p.is_file():
             print(f"no such file: {p}", file=sys.stderr)
+            return EXIT_USAGE
+        if not p.is_relative_to(ROOT):
+            print(f"not in the repo: {p}", file=sys.stderr)
             return EXIT_USAGE
     figs = scan(paths)
     bad = findings(figs)

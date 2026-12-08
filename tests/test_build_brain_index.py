@@ -327,6 +327,7 @@ def test_a_trip_exited_past_the_broker_records_is_pending_not_bare(built):
     ]
     assert [rt["symbol"] for rt in late] == ["GS"]
     assert all(rt["spy_same_fills"] is None and rt["fill_window"] is None for rt in late)
-    assert "| GS | 2026-11-19 → 2026-11-20 | 11 | 884.5800 | 798.5200 | pending | pending | pending |" in (
-        bi.render_md(index)
+    assert (
+        "| GS | 2026-11-19 → 2026-11-20 | 11 | 884.5800 | 798.5200 | pending | pending | pending |"
+        in (bi.render_md(index))
     )

@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -369,7 +369,10 @@ def test_trades_open_lots_first_then_newest_exit_first():
         "open": 0,
     }
     assert rows[3]["pl"] == {"v": "+5,825.49", "up": 1} and rows[3]["sec"] == "tech"
-    assert (rows[3]["spy"], rows[3]["hold"]) == ("+2.52", "2026-04-28 13:30 UTC → 2026-05-06 14:06 UTC")
+    assert (rows[3]["spy"], rows[3]["hold"]) == (
+        "+2.52",
+        "2026-04-28 13:30 UTC → 2026-05-06 14:06 UTC",
+    )
 
 
 def test_a_same_day_round_trip_is_measured_against_spy_over_the_same_minutes():
@@ -399,7 +402,9 @@ def test_a_same_day_round_trip_is_measured_against_spy_over_the_same_minutes():
 def test_a_blotter_trip_the_broker_fills_do_not_hold_is_refused():
     blotter = _blotter()
     blotter["round_trips"][0]["pnl"] = "-1575.00"  # not the broker fills' -1575.36
-    with pytest.raises(b.ParseError, match="XLI exited 2026-09-14 for -1575.00 is not a round trip"):
+    with pytest.raises(
+        b.ParseError, match="XLI exited 2026-09-14 for -1575.00 is not a round trip"
+    ):
         b.build_trades(blotter, _book("PSX", "XLP"), "2026-10-14", RECORDS, THROUGH)
 
 

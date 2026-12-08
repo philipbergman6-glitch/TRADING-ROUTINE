@@ -1,7 +1,37 @@
 # Engineering handoff
 
-Updated: **2026-12-08**. Baseline: `origin/main` `5740fde` + branch
-`306-re-sign` (ticket #306, map #236).
+Updated: **2026-12-08**. Baseline: `origin/main` `5ae1811` + branch
+`313-ho-figures` (ticket #313, map #236).
+
+## Session 2026-12-08: every figure in the docs has a window, a source and same-period SPY, enforced (#313)
+
+Branch `313-ho-figures` on `origin/main` `5ae1811`; addresses HO1, HO2 of
+`docs/scorecard/2026-12-08-final3/HO.md`.
+
+- **Scanner:** `scripts/check_figures.py` reads README.md and docs/**/*.md
+  (not the grader output or the rubric; the memory/ logs are append-only and
+  out of scope) and fails on a P&L, return, peak or drawdown figure whose
+  paragraph, list item or table row lacks a window, a source or a
+  same-period SPY. `tests/test_check_figures.py` runs it over the repo, caps
+  `<!-- figures-exempt: reason -->` markers at 3 (2 used, both the F
+  engineering-test fills) and covers each detection rule.
+- **SPY over the same fills:** `scripts/performance.py` now prices every
+  round trip against SPY's 1-minute VWAP at each fill minute (share-weighted,
+  dividend-adjusted), from the new verbatim record
+  `data/broker/spy-fill-minutes.json` (`alpaca.sh bars-minute`, GET only).
+  `performance.py --trips --through DAY` prints the table. The dashboard
+  blotter and book, the brain index round-trip table, the README worst trip
+  and research 0006 carry it (closes #308's per-trade known gap). WMT's
+  82-second trip: SPY −0.003% over the same two minutes.
+- **Corrected:** XOM's peak, now the dated TRADE-LOG close with SPY, in
+  STRATEGY-ASSESSMENT; the GS figures dated and sourced (STRATEGY-SPEC §2.3,
+  ADR 0015); audit 2026-09-17 SPY cells filled under a dated annotation.
+- **Deployment:** the EOD `--fetch` now also GETs SPY's minute bar for every
+  fill minute (65 calls, about 45 s at today's fill count) and refuses
+  to replace the records unless every closed trip prices against SPY.
+- **Weekly review:** a strategy edit to STRATEGY-SPEC that quotes a figure
+  without window, source and SPY fails the suite, which stops
+  dashboard.yml's push until fixed.
 
 ## Session 2026-12-08: every published figure dated, sourced and SPY-compared (#308)
 
@@ -17,7 +47,7 @@ the 2026-12-08 re-grade (`docs/scorecard/2026-12-08-final/HO.md`).
   SPY, a close and broker records. Tests run it and an independent read
   against the committed `data.js`, plus one refusal per failure class.
 - **Dashboard:** log points after the broker records show equity only (the
-  12-07 −0.28% bar is gone until the records reach it); the weekly tooltips
+  12-07 day-return bar is gone until the records reach it); the weekly tooltips
   no longer republish the logged bot week or S&P index (the 06/12 case);
   typed trade P&L left the chart notes and decision tape (the blotter carries
   it, dated from broker fills); generated notes name window and source;
@@ -195,13 +225,14 @@ HO7.
   `tses`). KPIs, an SPY line on the equity curve, and the weekly and day
   charts read them (logged S&P index figures no longer shown: #308). The
   "Best week … beat S&P" note is generated with its sample size; the false
-  "PEAK +10.27%" and "Fresh phase high" notes are gone. `ANALYSIS_ASOF`
+  "PEAK" and "Fresh phase high" notes are gone. `ANALYSIS_ASOF`
   2026-12-07.
 - **Research 0006:** XLI's +5/+20 session cells are n/a (four sessions to the
   Sep 18 cutoff); every post-exit row gains SPY over the same sessions.
 - **WEEKLY-REVIEW:** dated `#294` corrections under 05-01, 06-26, 07-17,
   10-16, 10-30, 11-20 and 12-04 (broker bot vs SPY, closed trades and
-  sessions; 12-04's logged S&P +0.13% is SPY −0.03%); errata addendum.
+  sessions; 12-04's logged S&P figure is replaced by SPY's from the broker
+  records); errata addendum.
   Brain index regenerated.
 - **Checks:** offline suite, `make demo`, the three `--check` scripts,
   ruff, ruff format, mypy; dashboard rendered in a browser, tooltips checked.
@@ -274,8 +305,10 @@ Branch `249-rule5-script` on `origin/main` `b068241`; decision in #247, ADR 0015
   the model no longer reads `unrealized_plpc` itself. Monitor stays stop-only.
   Rulebook unchanged (no pin bump); prompt hash changes.
 - **Judgement class** in `docs/STRATEGY-SPEC.md` §1; rows 5/9/11 reclassed;
-  §2.3 states rule 5's lateness (GS −4.14% at the 11-19 midday, −9.64% at
-  the 11-20 one, cut at −9.73%). `UNMECHANISED` texts, `CONTEXT.md` "Enforcement class" (clause,
+  §2.3 states rule 5's lateness (GS cut at −9.73%, −$946.66, fills
+  2026-11-19 14:36 UTC → 2026-11-20 17:05 UTC, SPY −5.06% over the same
+  fills, `scripts/performance.py --trips`; the two midday readings are in
+  STRATEGY-SPEC §2.3 with their log lines). `UNMECHANISED` texts, `CONTEXT.md` "Enforcement class" (clause,
   Monitor, Judgement) + "Cut list", `ARCHITECTURE.md` UNMECHANISED list updated.
 - **Checks:** offline suite 1049 passed; live paper read of `loss_cuts.py` exit 0 (6 positions, no cuts); `doctor.py` ok; dashboard
   `--check` ok; `git diff --check` clean.
@@ -378,7 +411,8 @@ Baseline `397ddc7`. No broker calls. Branch `ccr-870adb35-6yx7ir`.
 
 Baseline `3eddf2c`. No broker calls.
 
-- The 2026-10-15 EOD snapshot wrote `**Day P&L:** **-$796.54 (-0.74%)**`.
+- The 2026-10-15 EOD snapshot wrote its `**Day P&L:**` value in bold
+  (`memory/TRADE-LOG.md`, that entry).
   The `PORTFOLIO` regex in `build_dashboard_data.py` did not allow bold around
   a value, so `dashboard-data` (run 38800828297) and `tests` (run 38800828500)
   failed on `f7bde99`, the nightly heartbeat exited 5 (issue #187), and the
@@ -497,8 +531,7 @@ Baseline `f35e7ca`. One read-only broker call (`blotter.py --json`).
   first, engineering test symbol `F` excluded by name). The build hard-fails
   if the open lots disagree with the latest EOD book or a symbol lacks a
   sector. Realized P&L and win rate on the page now come from the same rows
-  (+$2,703.45 over 16 round trips at 2026-10-14; matches research 0006 plus
-  the XLB exit).
+  (16 round trips at 2026-10-14; matches research 0006 plus the XLB exit).
 - Decision tape, risk panel, insights and chart notes refreshed through
   2026-10-13; `ANALYSIS_ASOF` 2026-10-15. Decision tape is newest first.
 - Both `routines/daily-summary.md` and `.claude/commands/daily-summary.md`
