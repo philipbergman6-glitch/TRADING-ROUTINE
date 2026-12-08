@@ -136,7 +136,7 @@ wrapper adds account-level guards that hold before any payload check:
   checked or sent (`scripts/alpaca.sh:39`), with no live override.
 - **Account pin.** Before every write, the wrapper reads `/account` and
   compares `account_number` with the profile's pin
-  (`scripts/alpaca.sh:133`, `scripts/account_pin.py:61-62`); a process that
+  (`scripts/alpaca.sh:133`, `scripts/account_pin.py:65-66`); a process that
   holds both the production and drill key pairs is refused
   (`scripts/alpaca.sh:52`).
 - **Version binding.** Covered in T1.2.
@@ -312,7 +312,7 @@ checks the quote is still there.
 - `scripts/validate_mutation.py:448-450` quotes: «REFUSAL INPUTS NOT RECORDED»
 - `scripts/alpaca.sh:39` quotes: «if [[ "$API" != "https://paper-api.alpaca.markets/v2" ]]; then»
 - `scripts/alpaca.sh:133` quotes: «_verify_account >/dev/null || exit 8»
-- `scripts/account_pin.py:61-62` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
+- `scripts/account_pin.py:65-66` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
 - `scripts/alpaca.sh:52` quotes: «if [[ -n "${ALPACA_API_KEY:-}${ALPACA_SECRET_KEY:-}" && -n "${DRILL_ALPACA_API_KEY:-}${DRILL_ALPACA_SECRET_KEY:-}" ]]; then»
 - `scripts/validate_mutation.py:295-298` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
 - `risk_engine/reconciliation.py:75-76` quotes: «verified protective quantity {covered}»

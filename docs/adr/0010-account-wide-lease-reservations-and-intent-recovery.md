@@ -50,7 +50,8 @@ Facts the decision leans on:
   a week; rule 13 settled cash only. The rule-12 fallback is exempt from
   slots and the weekly count, never from sizing. (The ticket's "rule 1 slots"
   is rule 3; rule 1 is no options.)
-- **Research 0007**: a duplicate `client_order_id` answers 422, lookups reach
+- **Research 0007** (commit `7e659cc` on the unmerged branch
+  `research/alpaca-client-order-id`): a duplicate `client_order_id` answers 422, lookups reach
   back to account creation, and Alpaca publishes no visibility window after a
   lost POST, so "not found" means *unknown* until a budget the repo chooses.
 
@@ -98,7 +99,8 @@ dead holder's intents (§4) before anything else.
 ### 2. Lease lines and the replay rule (the "winning claim" of ADR 0004 §2)
 
 Lines of `kind: "lease"` carry, beyond the ADR 0004 envelope:
-`op` (`acquire` | `release`), `lease` (the lease id, `<writer>-<at>`),
+`op` (`acquire` | `release`), `lease` (the lease id: the acquire line's `id`,
+see *Fit to the store as built*; *corrected 2026-12-08* from `<writer>-<at>`),
 `prev` (the id of the last valid lease line the writer replayed),
 `expires_at`, and for a takeover `supersedes`.
 
@@ -202,7 +204,7 @@ decision died with the process and the next routine run re-decides.
 |---|---|---|
 | `recorded` (holder's lease stale) | an attempt live / filled | adopt → `acknowledged` / `filled`, then the kind's completion check |
 | | no attempt, symbol covered or not held | → `dead (holder_died)` |
-| | no attempt, held and uncovered (died between cancel and sell or place) | re-place each canceled stop as a fixed stop at its own level with `rr-<canceled id>` (ADR 0002 restore identity), verify coverage → `dead (restored)` |
+| | no attempt, held and uncovered (died between cancel and sell or place) | re-place each canceled stop as a fixed stop at its own level with `rr-<canceled id>` (the restore identity, `RESTORE_PREFIX` in `scripts/replace_stop.py`; *corrected 2026-12-08* from "ADR 0002 restore identity", which ADR 0002 does not define), verify coverage → `dead (restored)` |
 | `acknowledged` | still live | none, stays `acknowledged` |
 | | filled / dead | → `filled` (then `complete` check for closes) / `dead (attempts_dead)` |
 | `lost` | the attempt id now found | adopt as above |

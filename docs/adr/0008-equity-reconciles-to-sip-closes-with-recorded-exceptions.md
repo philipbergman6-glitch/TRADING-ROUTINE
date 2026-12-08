@@ -33,7 +33,7 @@ three choices had to be made, each verified against the full account history
    repeats the prior day's equity verbatim. A session is explained only while
    the live diff still matches the recorded one, so an exception cannot mask a
    new problem. Anything else beyond tolerance is UNEXPLAINED and the script
-   exits 4, which stops `daily-summary` before it writes the EOD snapshot.
+   (`scripts/reconcile_equity.py`) exits 4, which stops `daily-summary` before it writes the EOD snapshot.
 
 ## Consequences
 
@@ -41,7 +41,7 @@ three choices had to be made, each verified against the full account history
   silently skipped.
 - Today's session is proved by cash and holdings alone; its close-price check
   runs one session later.
-- An unexplained difference halts `daily-summary` (exit 4) before it writes
+- An unexplained difference halts `daily-summary` (`reconcile_equity.py` exit 4) before it writes
   the EOD snapshot: a reconciliation failure leaves a gap in the trade log,
   not a wrong figure.
 - Each new explained difference needs an entry in

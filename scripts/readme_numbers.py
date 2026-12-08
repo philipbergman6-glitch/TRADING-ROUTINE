@@ -22,7 +22,10 @@ Each figure and where it comes from:
   proposals are counted apart from the protection monitor's (CONTEXT.md
   "Refusal") by `make demo`'s own tally (scripts/demo.tally).
 - tests: `pytest --collect-only`, integration tests included, the count of
-  those needing Postgres shown apart.
+  those needing Postgres shown apart. Collection needs only the dev extra
+  (`uv sync --locked --extra dev`, as the README sets up): the Postgres tests
+  are collected without psycopg and skipped when run without it. A module
+  skipped at collection would shorten the count, so that is a source error.
 
 A second block, between the readme-returns markers in the Results section,
 holds the returns table: scripts/performance.py's figures from the broker
@@ -30,8 +33,10 @@ records committed in data/broker/, for research 0006's window (to 2026-09-18)
 and the whole run. It needs no test collection, so the golden test checks it
 on every PR.
 
-Hard-fails on anything it cannot parse or run. Exit codes: 0 ok · 1 README.md stale
-(--check) · 2 a source could not be read or parsed.
+Hard-fails on anything it cannot parse or run.
+
+Exit codes: 0 ok · 1 README.md stale (--check) · 2 a source could not be read
+or parsed, or a test module was skipped at collection.
 """
 
 from __future__ import annotations
@@ -153,8 +158,9 @@ def run_counts(events: Path) -> RunCounts:
 def collected_tests(root: Path = ROOT) -> tuple[int, int]:
     """(tests collected, tests marked integration) from pytest's own collection.
 
-    A module skipped at collection (tests/test_ledger.py without psycopg)
-    would silently shorten the count, so any collection-time skip fails."""
+    A module skipped at collection (a module-level importorskip of an extra the
+    dev setup lacks) would silently shorten the count, so any collection-time
+    skip fails. tests/test_ledger.py collects without psycopg for this reason."""
     try:
         done = subprocess.run(
             [
@@ -180,7 +186,7 @@ def collected_tests(root: Path = ROOT) -> tuple[int, int]:
     if "SKIPPED" in done.stdout:
         raise SourceError(
             f"a test module was skipped at collection, so the count would be short "
-            f"(install the dev and ledger extras): {tail}"
+            f"(every module must collect with only the dev extra installed): {tail}"
         )
     m = COLLECTED.search(done.stdout)
     if done.returncode != 0 or not m:

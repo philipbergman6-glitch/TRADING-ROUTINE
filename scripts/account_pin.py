@@ -8,6 +8,10 @@ pins the expected number per profile, and alpaca.sh compares it against
 
     python3 scripts/account_pin.py check <profile> < account.json   # prints the number; exit 8 on mismatch
     python3 scripts/account_pin.py set <profile> <account_number> <id> [--file PATH]
+
+Exit codes: 0 pin matches (check) or pin written (set) · 2 usage (argparse) ·
+8 refused: the account number differs from the pin, the profile is unpinned,
+or the pins file or the account JSON is unreadable.
 """
 
 from __future__ import annotations

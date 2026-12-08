@@ -49,7 +49,8 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
    unset credentials (3), a rejected send (2), a bounce/failure (4) or an
    unverifiable status (5). `heartbeat.py` and `protection_monitor.py` return
    exit 9 when the alert was lost (the monitor keeps 7/8, the more urgent
-   broker-state codes), so a failed workflow run is the fallback signal; the
+   broker-state codes; *Update 2026-12-08:* it replaces only 0, 5, 6 and 10,
+   so it also keeps 4 and, since the coordinator of ADR 0010, 12), so a failed workflow run is the fallback signal; the
    heartbeat workflow then opens or comments a GitHub issue, the one channel
    that does not depend on Resend. A send-only key is the one exception: see
    *Sent, unverified* under Consequences.
