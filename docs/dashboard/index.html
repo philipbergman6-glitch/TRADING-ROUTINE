@@ -176,7 +176,7 @@
       <div class="panel-h"><span class="t">Trade blotter</span><span class="sub" id="subBlotter">broker fills · FIFO · scripts/blotter.py</span></div>
       <div class="panel-b" style="padding-top:4px;">
         <table>
-          <thead><tr><th>in</th><th>sym</th><th>sector</th><th class="r">qty</th><th class="r">avg in</th><th class="r">exit · avg out</th><th class="r">held</th><th class="r">realized</th></tr></thead>
+          <thead><tr><th>in</th><th>sym</th><th>sector</th><th class="r">qty</th><th class="r">avg in</th><th class="r">exit · avg out</th><th class="r">held</th><th class="r">realized · SPY same hold</th></tr></thead>
           <tbody id="blotter"></tbody>
         </table>
       </div>
@@ -215,7 +215,7 @@
   </div>
 
   <p class="fine"><b>Provenance.</b> All figures verbatim from <b>origin/main</b> of the TRADING-ROUTINE repo, latest log <b id="provDate"></b> — always read the remote; the cloud crons push straight to main and local clones go stale within days. Equity, cash % and day P&amp;L: the broker's own daily records committed in <b>data/broker/</b> (portfolio-history equity; cash rebuilt from account activities; <b>scripts/performance.py</b>); points after the last fetch come from the log and are drawn amber, broker unverified, with no return until the broker records reach them (the EOD routine refreshes them each session). Positions, stops: <b>memory/TRADE-LOG.md</b>. Weekly bot and SPY returns: <b>data/broker/</b> only; the figures each review logged stay in <b>memory/WEEKLY-REVIEW.md</b>, with dated corrections, and are not republished here. SPY: dividend-adjusted SIP closes in <b>data/broker/</b>. Decisions: <b>memory/RESEARCH-LOG.md</b>. Rules: <b>CLAUDE.md</b>. Everything above is regenerated from those files by <b>scripts/build_dashboard_data.py</b>, which hard-fails rather than publish partial or stale data; the panels marked <i>editorial</i> are hand-written and dated.
-  <br><br><b>Known data limits — stated, not hidden.</b> (1) <b>Benchmark:</b> every portfolio return on this page (phase P&amp;L, peak, max drawdown, each week, each day, each point of the equity curve) is shown beside SPY's total return between the same two broker closes, from the dividend-adjusted SIP bars committed in <b>data/broker/</b>; the dated window is printed with each. The weekly reviews logged their own week (often Monday to Friday) and, until 2026-12-04, the S&amp;P 500 index with no source; those figures are not republished here. They stay in WEEKLY-REVIEW.md with dated corrections, and its Benchmark Data Errata section documents the index breaks. A point after the last broker fetch shows its equity only: no return is published until SPY's close for it is in the records. (2) <b>Sample size:</b> every comparison prints the closed round trips and sessions behind it; under 30 closed trades, none is evidence of edge. (3) <b>Blotter:</b> closed round trips from broker fills (FIFO). Realized P&amp;L can be negative while the account is up: the open lots hold the rest. One trade's P&amp;L is that position's, dated entry to exit, not a portfolio return, so it carries no SPY figure; the same holds for the book's unrealized P&amp;L, measured from entry to the latest EOD close in the log. (4) <b>Positions and stops</b> were reconciled 1:1 against the live Alpaca API on 2026-08-11: share counts, entries and stop levels matched the log exactly. Paper Alpaca account — no real capital at risk.</p>
+  <br><br><b>Known data limits — stated, not hidden.</b> (1) <b>Benchmark:</b> every portfolio return on this page (phase P&amp;L, peak, max drawdown, each week, each day, each point of the equity curve, each trade and open position) is shown beside SPY's total return between the same two broker closes, from the dividend-adjusted SIP bars committed in <b>data/broker/</b>; the dated window is printed with each. The weekly reviews logged their own week (often Monday to Friday) and, until 2026-12-04, the S&amp;P 500 index with no source; those figures are not republished here. They stay in WEEKLY-REVIEW.md with dated corrections, and its Benchmark Data Errata section documents the index breaks. A point after the last broker fetch shows its equity only: no return is published until SPY's close for it is in the records. (2) <b>Sample size:</b> every comparison prints the closed round trips and sessions behind it; under 30 closed trades, none is evidence of edge. (3) <b>Blotter:</b> closed round trips from broker fills (FIFO). Realized P&amp;L can be negative while the account is up: the open lots hold the rest. Each trade's P&amp;L (entry fill to exit fill) sits beside SPY's over the same hold, close to close: the close before the entry session to the exit session's close, so SPY's window spans the whole hold while the fills are intraday. The book's unrealized P&amp;L runs from the entry fill to the latest EOD close the broker records reach (usually the session before the book's), beside SPY's over the same closes; a trade or position past the records shows <i>pending</i> until the next fetch. (4) <b>Positions and stops</b> were reconciled 1:1 against the live Alpaca API on 2026-08-11: share counts, entries and stop levels matched the log exactly. Paper Alpaca account — no real capital at risk.</p>
 </div>
 
 <script src="data.js"></script>
@@ -251,8 +251,11 @@ const bandC = band === 'in band' ? 'up' : 'warn';
 // realized P&L: closed FIFO round trips from broker fills (BLOTTER.json)
 const CLOSED = TRADES.filter(t => !t.open);
 const OPEN = TRADES.filter(t => t.open);
-const realized = CLOSED.reduce((s,t) => s + Number(t.pl.v.replace(/,/g,'').replace('−','-')), 0);
-const wins = CLOSED.filter(t => t.pl.up).length;
+const SETTLED = CLOSED.filter(t => t.pl);  // the rest exited past the broker records: pending
+const realized = SETTLED.reduce((s,t) => s + Number(t.pl.v.replace(/,/g,'').replace('−','-')), 0);
+const wins = SETTLED.filter(t => t.pl.up).length;
+const sgn = v => `${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}`;
+const holdEnd = h => h.split(' → ')[1];
 
 // month gridline ticks — one per calendar month the curve spans
 const MTICKS = (()=>{ const out = [], end = LAST.d.slice(0,7);
@@ -281,7 +284,10 @@ $('asof').innerHTML = `session ${LAST.n} · ${dLbl(FIRST.d).toUpperCase()} – $
 $('provDate').textContent = LAST.d;
 $('subEq').textContent = `${EQ.filter(p=>p.src==='broker').length} broker session closes (data/broker/, fetched ${EQ_BROKER.fetched})`
   + (EQ.some(p=>p.src==='log') ? ` · ${EQ.filter(p=>p.src==='log').length} later log snapshots, amber, unverified` : '') + ' · hover any point';
-$('subBook').textContent = `${LOG_ASOF} EOD log · unrealized P&L from entry to that close, per position (attribution, not a return) · ${BOOK.every(p=>p.pl>=0) ? 'all green' : `${BOOK.filter(p=>p.pl>=0).length}/${BOOK.length} green`}`;
+const BOOK_PL = BOOK.filter(p => p.pl !== null);
+const BOOK_PL_END = BOOK_PL.length ? holdEnd(BOOK_PL[0].hold) : null;
+$('subBook').textContent = `${LOG_ASOF} EOD log: size, close, stop · unrealized P&L entry fill → ${BOOK_PL_END ?? 'n/a'} close (latest close in the broker records) beside SPY close → close over the same hold: fills are intraday, SPY is close to close · ${BOOK_PL.filter(p=>p.pl>=0).length}/${BOOK_PL.length} green`
+  + (BOOK_PL.length < BOOK.length ? ` · ${BOOK.length-BOOK_PL.length} pending broker records` : '');
 $('subWk').textContent = `${WEEKS.length} review weeks through ${WEEKS.at(-1).w} · bot & SPY total return between the same broker closes (data/broker/)`
   + (WEEKS.some(w=>w.bb===null) ? ` · ${WEEKS.filter(w=>w.bb===null).length} past the records through ${EQ_BROKER.through}, not charted until the next fetch` : '');
 $('subDep').textContent = `75–85% band · ${deployed}% now, ${band}`;
@@ -296,7 +302,7 @@ $('kpis').innerHTML = [
   {l:`peak · ${lc(PERF.peakOn)} close`, v:pct(PERF.peakRet), s:`${usd0(PERF.peak)} · SPY ${pct(PERF.peakSpy)} from ${lc(PERF.start)} to the same close · ${PERF.peakTrips} closed trades in ${PERF.peakSes} sessions: no edge claim`, c:"var(--green)", kc:"var(--green)"},
   {l:`max drawdown · ${lc(PERF.start)} – ${lc(PERF.end)}`, v:pct(PERF.dd), s:`${lc(PERF.ddPk)} → ${lc(PERF.ddTr)} · SPY ${pct(PERF.spyDd)} (${lc(PERF.spyDdPk)} → ${lc(PERF.spyDdTr)}) same window`, c:"var(--red)", kc:"var(--red)"},
   {l:"deployment", v:deployed+"%", s:`mandate 75–85% · ${band}`, c:bandC==='up'?"var(--green)":"var(--amber)", kc:bandC==='up'?"var(--green)":"var(--amber)"},
-  {l:`realized p&l · ${lc(PERF.start)} – ${lc(LOG_ASOF)} · broker fills, fifo`, v:usd(realized), s:`${CLOSED.length} round trips · ${wins} wins / ${CLOSED.length-wins} losses · ${OPEN.length} open · trade attribution, not a return: phase p&l is the one beside SPY`, c:realized>=0?"var(--green)":"var(--red)", kc:realized>=0?"var(--green)":"var(--red)"}
+  {l:`realized p&l · ${lc(PERF.start)} – ${lc(LOG_ASOF)} · broker fills, fifo`, v:usd(realized), s:`${SETTLED.length} round trips · ${wins} wins / ${SETTLED.length-wins} losses${SETTLED.length<CLOSED.length?` · ${CLOSED.length-SETTLED.length} pending broker records`:''} · ${OPEN.length} open · each trade beside SPY over its hold in the blotter; phase p&l is the one beside SPY`, c:realized>=0?"var(--green)":"var(--red)", kc:realized>=0?"var(--green)":"var(--red)"}
 ].map(k=>`<div class="kpi" style="--kc:${k.kc}"><div class="l">${k.l}</div><div class="v mono" style="color:${k.c}">${k.v}</div><div class="s">${k.s}</div></div>`).join('');
 
 // ---- Equity chart ----
@@ -350,16 +356,17 @@ $('kpis').innerHTML = [
 
 // ---- Current book ----
 $('book').innerHTML = BOOK.map(p=>{
-  const cur = p.in * (1+p.plp/100);
-  const cushion = (cur-p.stop)/cur*100;
-  const up = p.pl >= 0;
+  const cushion = (p.c-p.stop)/p.c*100;
+  const up = p.pl === null || p.pl >= 0;
   return `<div class="pos">
     <span class="sym">${p.s}</span>
     <span class="bar-wrap">
       <span class="meta"><span>${p.protection} stop ${p.stop} · logged</span><span>${p.w}% of book · cushion ${cushion.toFixed(1)}%</span></span>
       <span class="track"><span class="fill" style="left:0; width:${Math.max(0,Math.min(100,cushion*10))}%; background:linear-gradient(90deg,#FF4D5E22,#2BD576);"></span></span>
     </span>
-    <span class="pl ${up?'up':'dn'}">${up?'+':'−'}$${Math.abs(p.pl).toFixed(0)}<br><span class="faint" style="font-size:10px">${up?'+':'−'}${Math.abs(p.plp)}%</span></span>
+    ${p.pl === null
+      ? `<span class="pl faint" title="entered after the latest close in the broker records">pending<br><span style="font-size:10px">broker records</span></span>`
+      : `<span class="pl ${up?'up':'dn'}" title="${p.hold} (close → close for SPY; P&L from the entry fill)">${up?'+':'−'}$${Math.abs(p.pl).toFixed(0)}<br><span class="faint" style="font-size:10px">${sgn(p.plp)}% · SPY ${sgn(p.spy)}%</span></span>`}
   </div>`;
 }).join('');
 // Deployed + idle cash are derived from the logs; the rest is curated in RISK.
@@ -461,7 +468,7 @@ $('risk').innerHTML = `
 })();
 
 // ---- Blotter (generated from broker fills; open lots first, then newest exit first) ----
-$('subBlotter').textContent = `broker fills · FIFO · ${OPEN.length} open lots then ${CLOSED.length} round trips, newest first · realized = one position's P&L, entry → exit · test fills excluded · as of ${LOG_ASOF} EOD`;
+$('subBlotter').textContent = `broker fills · FIFO · ${OPEN.length} open lots then ${CLOSED.length} round trips, newest first · realized = one position's P&L, entry fill → exit fill (intraday), beside SPY close → close over the same hold: the close before the entry session → the exit session's close · test fills excluded · as of ${LOG_ASOF} EOD`;
 $('blotter').innerHTML = TRADES.map(t=>`
   <tr>
     <td class="dim">${t.d}</td>
@@ -471,7 +478,7 @@ $('blotter').innerHTML = TRADES.map(t=>`
     <td class="r">${t.in}</td>
     <td class="r">${t.open ? `<span class="chip open">OPEN${BOOK.some(p=>p.s===t.s)?'':' · NOT IN BOOK'}</span>` : t.out}</td>
     <td class="r dim">${t.days}d</td>
-    <td class="r">${t.pl ? `<span class="${t.pl.up?'up':'dn'}">${t.pl.v}</span><br><span class="faint" style="font-size:10px">${t.plp}%</span>` : `<span class="faint">see book</span>`}</td>
+    <td class="r">${t.pl ? `<span class="${t.pl.up?'up':'dn'}" title="SPY ${t.hold}, close → close">${t.pl.v}</span><br><span class="faint" style="font-size:10px">${t.plp}% · SPY ${t.spy}%</span>` : t.open ? `<span class="faint">see book</span>` : `<span class="faint">pending broker records</span>`}</td>
   </tr>`).join('');
 
 // ---- Run records (generated; never curated) ----

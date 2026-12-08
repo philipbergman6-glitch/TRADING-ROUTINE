@@ -1,12 +1,13 @@
 """Golden test: build_dashboard_data.py must reproduce committed data.js exactly."""
 
 import importlib.util
+import json
 import os
 import re
 import subprocess
 import sys
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ spec = importlib.util.spec_from_file_location(
 b = importlib.util.module_from_spec(spec)
 sys.modules["build_dashboard_data"] = b
 spec.loader.exec_module(b)
+performance = b.performance
 
 from risk_engine.market_calendar import sessions_between  # noqa: E402
 
@@ -340,8 +342,12 @@ def _book(*symbols):
     return [{"s": s} for s in symbols]
 
 
+RECORDS = performance.load_records()  # the committed data/broker/ records
+THROUGH = date(2026, 12, 4)  # their last session
+
+
 def test_trades_open_lots_first_then_newest_exit_first():
-    rows = b.build_trades(_blotter(), _book("PSX", "XLP"), "2026-10-14")
+    rows = b.build_trades(_blotter(), _book("PSX", "XLP"), "2026-10-14", RECORDS, THROUGH)
     assert [r["s"] for r in rows] == ["PSX", "XLP", "XLI", "AMD"]
     assert rows[0]["open"] == 1 and rows[0]["days"] == 12 and rows[0]["pl"] is None
     assert rows[2] == {
@@ -355,13 +361,77 @@ def test_trades_open_lots_first_then_newest_exit_first():
         "days": 77,
         "pl": {"v": "−1,575.36", "up": 0},
         "plp": "−7.46",
+        # SPY close to close over the same hold: 739.16 -> 771.50 in data/broker/
+        "spy": "+4.38",
+        "hold": "2026-06-26 → 2026-09-14",
+        "pending": 0,
         "open": 0,
     }
     assert rows[3]["pl"] == {"v": "+5,825.49", "up": 1} and rows[3]["sec"] == "tech"
+    assert (rows[3]["spy"], rows[3]["hold"]) == ("+2.61", "2026-04-27 → 2026-05-06")
+
+
+def test_a_same_day_round_trip_is_measured_against_one_spy_session():
+    """Fills are intraday and SPY is close to close: the window opens at the
+    close before the entry session, so a same-day trip still gets a session."""
+    blotter = _blotter()
+    blotter["round_trips"] = [
+        {
+            "symbol": "WMT",
+            "entered": "2026-05-21T14:00:00+00:00",
+            "exited": "2026-05-21T19:00:00+00:00",
+            "qty": "175",
+            "avg_in": "122.44",
+            "avg_out": "122.3747",
+            "pnl": "-11.43",
+            "pnl_pct": "-0.05",
+        }
+    ]
+    [*_, wmt] = b.build_trades(blotter, _book("PSX", "XLP"), "2026-10-14", RECORDS, THROUGH)
+    assert (wmt["spy"], wmt["hold"], wmt["pending"]) == ("+0.20", "2026-05-20 → 2026-05-21", 0)
+
+
+def test_a_trade_exited_past_the_broker_records_publishes_no_pl_until_the_fetch():
+    rows = b.build_trades(_blotter(), _book("PSX", "XLP"), "2026-10-14", RECORDS, date(2026, 9, 11))
+    xli = next(r for r in rows if r["s"] == "XLI")
+    assert (xli["pl"], xli["plp"], xli["spy"], xli["hold"], xli["pending"]) == (
+        None,
+        None,
+        None,
+        None,
+        1,
+    )
+    assert next(r for r in rows if r["s"] == "AMD")["pending"] == 0
+
+
+def _snap(d, *positions):
+    return {"kind": "EOD Snapshot", "d": d, "v": 100000.0, "positions": list(positions)}
+
+
+def _pos(sym, q, entry, close, unreal):
+    return [sym, str(q), entry, close, "+0.10%", unreal, "$84.375 (10% trail GTC, hwm $93.75)"]
+
+
+def test_book_pl_comes_from_the_latest_snapshot_the_records_reach_beside_spy():
+    then = _snap("2026-10-14", _pos("XLP", 250, "$83.76", "$90.00", "+$1,560.00 (+7.45%)"))
+    now = _snap("2026-10-15", _pos("XLP", 250, "$83.76", "$91.00", "+$1,810.00 (+8.64%)"))
+    book = b.build_book(now)
+    [xlp] = b.book_vs_spy(book, [then, now], _blotter(), RECORDS, date(2026, 10, 14))
+    # size, close and stop from the latest book; P&L from the last close with SPY's
+    assert (xlp["c"], xlp["pl"], xlp["plp"]) == (91.0, 1560.0, 7.45)
+    assert (xlp["spy"], xlp["hold"]) == (Decimal("4.12"), "2026-06-29 → 2026-10-14")
+
+
+def test_a_position_resized_since_the_records_publishes_no_pl():
+    then = _snap("2026-10-14", _pos("XLP", 200, "$83.76", "$90.00", "+$1,248.00 (+7.45%)"))
+    now = _snap("2026-10-15", _pos("XLP", 250, "$83.76", "$91.00", "+$1,810.00 (+8.64%)"))
+    [xlp] = b.book_vs_spy(b.build_book(now), [then, now], _blotter(), RECORDS, date(2026, 10, 14))
+    assert (xlp["pl"], xlp["plp"], xlp["spy"], xlp["hold"]) == (None, None, None, None)
+    assert xlp["q"] == 250
 
 
 def test_trades_exclude_engineering_test_fills_by_symbol():
-    rows = b.build_trades(_blotter(), _book("PSX", "XLP"), "2026-10-14")
+    rows = b.build_trades(_blotter(), _book("PSX", "XLP"), "2026-10-14", RECORDS, THROUGH)
     assert "F" not in {r["s"] for r in rows}
     _, _, out = build()
     assert '"s": "F"' not in out
@@ -370,14 +440,14 @@ def test_trades_exclude_engineering_test_fills_by_symbol():
 
 def test_hard_fails_when_open_lots_disagree_with_latest_book():
     with pytest.raises(b.ParseError, match="do not match the latest EOD book"):
-        b.build_trades(_blotter(), _book("PSX", "XLP", "XLE"), "2026-10-14")
+        b.build_trades(_blotter(), _book("PSX", "XLP", "XLE"), "2026-10-14", RECORDS, THROUGH)
 
 
 def test_hard_fails_on_symbol_without_sector():
     blotter = _blotter()
     blotter["open_lots"][0]["symbol"] = "ZZZZ"
     with pytest.raises(b.ParseError, match="missing from memory/SECTORS.json"):
-        b.build_trades(blotter, _book("PSX", "ZZZZ"), "2026-10-14")
+        b.build_trades(blotter, _book("PSX", "ZZZZ"), "2026-10-14", RECORDS, THROUGH)
 
 
 def test_trades_are_emitted_from_the_generated_section_not_the_curated_tail():
@@ -986,6 +1056,73 @@ def test_published_figures_check_refuses(old, new, match):
     bad = out.replace(target, target.replace(old, new, 1), 1)
     with pytest.raises(b.ParseError, match=match):
         b.check_published_figures(bad)
+
+
+@pytest.mark.parametrize(
+    "pattern, repl, match",
+    [
+        (  # a position's unrealized P&L with no SPY beside it
+            r"(const BOOK = \[[^\n]*\n\{[^\n]*?)spy:-?[\d.]+",
+            r"\1spy:null",
+            "unrealized P&L without SPY's over the same hold",
+        ),
+        (  # ... or without the hold's closes
+            r'(const BOOK = \[[^\n]*\n\{[^\n]*?)hold:"[^"]+"',
+            r"\1hold:null",
+            "unrealized P&L without SPY's over the same hold",
+        ),
+        (  # a closed trade's P&L with no SPY beside it
+            r'"spy": "[+−][\d.]+"',
+            '"spy": null',
+            "TRADES row has P&L without SPY's over the same hold",
+        ),
+        (  # ... or with SPY but no dated hold
+            r'"hold": "\d{4}-\d\d-\d\d → (\d{4}-\d\d-\d\d)"',
+            r'"hold": "\1"',
+            "TRADES row has P&L without SPY's over the same hold",
+        ),
+        (  # a closed trade published and marked pending at once
+            r'("hold": "[^"]+", "pending": )0',
+            r"\g<1>1",
+            "must be pending, and only then",
+        ),
+        (  # a closed trade dropping its P&L without saying it is pending
+            r'"pl": \{[^}]*\}, "plp": "[^"]*", "spy": "[^"]*", "hold": "[^"]*"',
+            '"pl": null, "plp": null, "spy": null, "hold": null',
+            "must be pending, and only then",
+        ),
+        (  # an open lot claiming a realized figure
+            r'"pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1',
+            '"pl": {"v": "+1.00", "up": 1}, "plp": "+0.10", "spy": "+0.20", '
+            '"hold": "2026-11-23 → 2026-12-04", "pending": 0, "open": 1',
+            "open lot publishes a realized figure",
+        ),
+    ],
+)
+def test_published_figures_check_refuses_trade_pl_without_spy_over_the_hold(pattern, repl, match):
+    bad, n = re.subn(pattern, repl, committed(), count=1)
+    assert n == 1, pattern
+    with pytest.raises(b.ParseError, match=match):
+        b.check_published_figures(bad)
+
+
+def test_committed_trades_and_book_carry_spy_over_each_hold():
+    """An independent read of the committed data.js: every published trade or
+    position P&L sits beside SPY's return over its dated hold, recomputed here
+    from data/broker/."""
+    out = committed()
+    trades = [json.loads(r) for r in b._block(out, "TRADES")]
+    book = re.findall(r'^\{s:"([A-Z.]+)",.*?plp:([^,]+), spy:([^,]+), hold:([^,]+),', out, re.M)
+    assert trades and book
+    published = [(t["spy"].replace("−", "-"), t["hold"]) for t in trades if t["pl"]]
+    published += [(spy, hold.strip('"')) for _, plp, spy, hold in book if plp != "null"]
+    assert published
+    for spy, hold in published:
+        start, end = (date.fromisoformat(d) for d in hold.split(" → "))
+        assert start < end <= max(RECORDS.spy), hold
+        want = (RECORDS.spy[end] / RECORDS.spy[start] - 1) * 100
+        assert Decimal(spy) == want.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), hold
+    assert all(t["pending"] == 1 for t in trades if not t["open"] and not t["pl"])
 
 
 def test_the_build_refuses_to_publish_a_return_without_spy(monkeypatch):

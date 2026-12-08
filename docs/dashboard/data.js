@@ -222,12 +222,12 @@ const WEEKS = [
 ];
 
 const BOOK = [ // Dec 7 EOD
-{s:"DUK", q:70, in:129.55, pl:144.55, plp:1.59, stop:119.81, protection:"trailing", w:9.1},
-{s:"JPM", q:30, in:326.31, pl:-364.15, plp:-3.72, stop:296.919, protection:"trailing", w:9.4},
-{s:"LLY", q:10, in:1400.98, pl:196.25, plp:1.40, stop:1, protection:"trailing", w:14.1},
-{s:"TMO", q:15, in:696.57, pl:225.08, plp:2.15, stop:654.804, protection:"trailing", w:10.6},
-{s:"WMT", q:143, in:127.21, pl:-199.10, plp:-1.09, stop:119.87, protection:"trailing", w:17.8},
-{s:"XLP", q:250, in:83.76, pl:2165.00, plp:10.34, stop:84.375, protection:"trailing", w:22.9}
+{s:"DUK", q:70, in:129.55, c:131.62, pl:183.40, plp:2.02, spy:0.80, hold:"2026-11-23 → 2026-12-04", stop:119.81, protection:"trailing", w:9.1},
+{s:"JPM", q:30, in:326.31, c:314.18, pl:-253.90, plp:-2.59, spy:-0.29, hold:"2026-11-18 → 2026-12-04", stop:296.919, protection:"trailing", w:9.4},
+{s:"LLY", q:10, in:1400.98, c:1420.61, pl:230.90, plp:1.65, spy:-3.66, hold:"2026-10-30 → 2026-12-04", stop:1, protection:"trailing", w:14.1},
+{s:"TMO", q:15, in:696.57, c:711.58, pl:140.25, plp:1.34, spy:-5.82, hold:"2026-10-21 → 2026-12-04", stop:654.804, protection:"trailing", w:10.6},
+{s:"WMT", q:143, in:127.21, c:125.81, pl:-63.96, plp:-0.35, spy:-3.84, hold:"2026-11-12 → 2026-12-04", stop:119.87, protection:"trailing", w:17.8},
+{s:"XLP", q:250, in:83.76, c:92.42, pl:2215.00, plp:10.58, spy:-1.50, hold:"2026-06-29 → 2026-12-04", stop:84.375, protection:"trailing", w:22.9}
 ];
 
 // Run records (ADR 0012), from state/events.jsonl: machine-written by every
@@ -241,36 +241,36 @@ const RUNS = {"outcomes": {"actions": 16, "incident": 28, "no-trade": 142, "refu
 // fills, FIFO). Open lots first, newest entry first; then closed round trips,
 // newest exit first. Test symbols excluded: ['F'].
 const TRADES = [
-{"d": "2026-11-24", "s": "DUK", "sec": "oth", "lbl": "UTILITIES", "q": 70, "in": "129.55", "out": null, "days": 13, "pl": null, "plp": null, "open": 1},
-{"d": "2026-11-19", "s": "JPM", "sec": "oth", "lbl": "FINANCIALS", "q": 30, "in": "326.31", "out": null, "days": 18, "pl": null, "plp": null, "open": 1},
-{"d": "2026-11-13", "s": "WMT", "sec": "oth", "lbl": "STAPLES", "q": 143, "in": "127.21", "out": null, "days": 24, "pl": null, "plp": null, "open": 1},
-{"d": "2026-11-02", "s": "LLY", "sec": "oth", "lbl": "HEALTH CARE", "q": 10, "in": "1400.98", "out": null, "days": 35, "pl": null, "plp": null, "open": 1},
-{"d": "2026-10-22", "s": "TMO", "sec": "oth", "lbl": "HEALTH CARE", "q": 15, "in": "696.57", "out": null, "days": 46, "pl": null, "plp": null, "open": 1},
-{"d": "2026-06-30", "s": "XLP", "sec": "etf", "lbl": "STAPLES ETF", "q": 250, "in": "83.76", "out": null, "days": 160, "pl": null, "plp": null, "open": 1},
-{"d": "2026-11-19", "s": "GS", "sec": "oth", "lbl": "FINANCIALS", "q": 11, "in": "884.58", "out": "2026-11-20 · 798.52", "days": 1, "pl": {"v": "−946.66", "up": 0}, "plp": "−9.73", "open": 0},
-{"d": "2026-11-05", "s": "MRK", "sec": "oth", "lbl": "HEALTH CARE", "q": 110, "in": "151.25", "out": "2026-11-18 · 139.68", "days": 13, "pl": {"v": "−1,272.36", "up": 0}, "plp": "−7.65", "open": 0},
-{"d": "2026-10-23", "s": "SLB", "sec": "enrg", "lbl": "ENERGY", "q": 277, "in": "50.08", "out": "2026-11-10 · 48.75", "days": 18, "pl": {"v": "−368.41", "up": 0}, "plp": "−2.66", "open": 0},
-{"d": "2026-09-17", "s": "XLE", "sec": "etf", "lbl": "ENERGY ETF", "q": 311, "in": "63.92", "out": "2026-11-04 · 63.13", "days": 48, "pl": {"v": "−246.24", "up": 0}, "plp": "−1.24", "open": 0},
-{"d": "2026-10-02", "s": "PSX", "sec": "enrg", "lbl": "ENERGY", "q": 57, "in": "264.20", "out": "2026-10-27 · 269.18", "days": 25, "pl": {"v": "+283.86", "up": 1}, "plp": "+1.88", "open": 0},
-{"d": "2026-10-19", "s": "GEV", "sec": "oth", "lbl": "INDUSTRIALS", "q": 21, "in": "930.12", "out": "2026-10-22 · 839.37", "days": 3, "pl": {"v": "−1,905.75", "up": 0}, "plp": "−9.76", "open": 0},
-{"d": "2026-09-28", "s": "MPC", "sec": "enrg", "lbl": "ENERGY", "q": 13, "in": "396.33", "out": "2026-10-20 · 468.37", "days": 22, "pl": {"v": "+936.52", "up": 1}, "plp": "+18.18", "open": 0},
-{"d": "2026-08-10", "s": "XLK", "sec": "etf", "lbl": "TECH ETF", "q": 112, "in": "187.85", "out": "2026-10-16 · 182.90", "days": 67, "pl": {"v": "−554.40", "up": 0}, "plp": "−2.64", "open": 0},
-{"d": "2026-06-29", "s": "XLB", "sec": "etf", "lbl": "MATERIALS ETF", "q": 412, "in": "51.07", "out": "2026-09-30 · 48.77", "days": 93, "pl": {"v": "−947.79", "up": 0}, "plp": "−4.50", "open": 0},
-{"d": "2026-06-29", "s": "XLI", "sec": "etf", "lbl": "INDUSTRIALS ETF", "q": 116, "in": "182.16", "out": "2026-09-14 · 168.58", "days": 77, "pl": {"v": "−1,575.36", "up": 0}, "plp": "−7.46", "open": 0},
-{"d": "2026-06-25", "s": "GOOGL", "sec": "tech", "lbl": "COMMS", "q": 62, "in": "336.36", "out": "2026-07-23 · 322.93", "days": 28, "pl": {"v": "−832.73", "up": 0}, "plp": "−3.99", "open": 0},
-{"d": "2026-06-25", "s": "XLF", "sec": "etf", "lbl": "FINANCIALS ETF", "q": 390, "in": "53.97", "out": "2026-06-29 · 53.83", "days": 4, "pl": {"v": "−52.85", "up": 0}, "plp": "−0.25", "open": 0},
-{"d": "2026-06-10", "s": "XOM", "sec": "enrg", "lbl": "ENERGY", "q": 142, "in": "150.14", "out": "2026-06-15 · 141.74", "days": 5, "pl": {"v": "−1,192.80", "up": 0}, "plp": "−5.59", "open": 0},
-{"d": "2026-06-03", "s": "MSFT", "sec": "tech", "lbl": "TECH", "q": 48, "in": "436.20", "out": "2026-06-09 · 401.09", "days": 6, "pl": {"v": "−1,685.28", "up": 0}, "plp": "−8.05", "open": 0},
-{"d": "2026-06-03", "s": "NVDA", "sec": "tech", "lbl": "TECH", "q": 90, "in": "219.64", "out": "2026-06-09 · 199.37", "days": 6, "pl": {"v": "−1,823.96", "up": 0}, "plp": "−9.23", "open": 0},
-{"d": "2026-05-26", "s": "MU", "sec": "tech", "lbl": "TECH", "q": 25, "in": "853.58", "out": "2026-06-04 · 1013.36", "days": 9, "pl": {"v": "+3,994.50", "up": 1}, "plp": "+18.72", "open": 0},
-{"d": "2026-05-27", "s": "AVGO", "sec": "tech", "lbl": "TECH", "q": 40, "in": "427.95", "out": "2026-06-04 · 410.09", "days": 8, "pl": {"v": "−714.57", "up": 0}, "plp": "−4.17", "open": 0},
-{"d": "2026-05-07", "s": "PLTR", "sec": "tech", "lbl": "TECH", "q": 152, "in": "136.96", "out": "2026-06-02 · 152.21", "days": 26, "pl": {"v": "+2,317.64", "up": 1}, "plp": "+11.13", "open": 0},
-{"d": "2026-05-07", "s": "XOM", "sec": "enrg", "lbl": "ENERGY", "q": 140, "in": "145.94", "out": "2026-05-27 · 146.62", "days": 20, "pl": {"v": "+95.21", "up": 1}, "plp": "+0.47", "open": 0},
-{"d": "2026-04-28", "s": "NVDA", "sec": "tech", "lbl": "TECH", "q": 90, "in": "208.64", "out": "2026-05-26 · 212.71", "days": 28, "pl": {"v": "+366.30", "up": 1}, "plp": "+1.95", "open": 0},
-{"d": "2026-05-21", "s": "WMT", "sec": "oth", "lbl": "STAPLES", "q": 175, "in": "122.44", "out": "2026-05-21 · 122.38", "days": 0, "pl": {"v": "−11.43", "up": 0}, "plp": "−0.05", "open": 0},
-{"d": "2026-05-07", "s": "AMD", "sec": "tech", "lbl": "TECH", "q": 49, "in": "414.16", "out": "2026-05-18 · 421.44", "days": 11, "pl": {"v": "+356.86", "up": 1}, "plp": "+1.76", "open": 0},
-{"d": "2026-04-28", "s": "AMD", "sec": "tech", "lbl": "TECH", "q": 62, "in": "314.97", "out": "2026-05-06 · 408.93", "days": 8, "pl": {"v": "+5,825.49", "up": 1}, "plp": "+29.83", "open": 0},
-{"d": "2026-04-28", "s": "PLTR", "sec": "tech", "lbl": "TECH", "q": 142, "in": "142.30", "out": "2026-05-06 · 132.33", "days": 8, "pl": {"v": "−1,415.78", "up": 0}, "plp": "−7.01", "open": 0}
+{"d": "2026-11-24", "s": "DUK", "sec": "oth", "lbl": "UTILITIES", "q": 70, "in": "129.55", "out": null, "days": 13, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-19", "s": "JPM", "sec": "oth", "lbl": "FINANCIALS", "q": 30, "in": "326.31", "out": null, "days": 18, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-13", "s": "WMT", "sec": "oth", "lbl": "STAPLES", "q": 143, "in": "127.21", "out": null, "days": 24, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-02", "s": "LLY", "sec": "oth", "lbl": "HEALTH CARE", "q": 10, "in": "1400.98", "out": null, "days": 35, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-10-22", "s": "TMO", "sec": "oth", "lbl": "HEALTH CARE", "q": 15, "in": "696.57", "out": null, "days": 46, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-06-30", "s": "XLP", "sec": "etf", "lbl": "STAPLES ETF", "q": 250, "in": "83.76", "out": null, "days": 160, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-19", "s": "GS", "sec": "oth", "lbl": "FINANCIALS", "q": 11, "in": "884.58", "out": "2026-11-20 · 798.52", "days": 1, "pl": {"v": "−946.66", "up": 0}, "plp": "−9.73", "spy": "−5.53", "hold": "2026-11-18 → 2026-11-20", "pending": 0, "open": 0},
+{"d": "2026-11-05", "s": "MRK", "sec": "oth", "lbl": "HEALTH CARE", "q": 110, "in": "151.25", "out": "2026-11-18 · 139.68", "days": 13, "pl": {"v": "−1,272.36", "up": 0}, "plp": "−7.65", "spy": "−4.77", "hold": "2026-11-04 → 2026-11-18", "pending": 0, "open": 0},
+{"d": "2026-10-23", "s": "SLB", "sec": "enrg", "lbl": "ENERGY", "q": 277, "in": "50.08", "out": "2026-11-10 · 48.75", "days": 18, "pl": {"v": "−368.41", "up": 0}, "plp": "−2.66", "spy": "−1.84", "hold": "2026-10-22 → 2026-11-10", "pending": 0, "open": 0},
+{"d": "2026-09-17", "s": "XLE", "sec": "etf", "lbl": "ENERGY ETF", "q": 311, "in": "63.92", "out": "2026-11-04 · 63.13", "days": 48, "pl": {"v": "−246.24", "up": 0}, "plp": "−1.24", "spy": "+1.95", "hold": "2026-09-16 → 2026-11-04", "pending": 0, "open": 0},
+{"d": "2026-10-02", "s": "PSX", "sec": "enrg", "lbl": "ENERGY", "q": 57, "in": "264.20", "out": "2026-10-27 · 269.18", "days": 25, "pl": {"v": "+283.86", "up": 1}, "plp": "+1.88", "spy": "+0.74", "hold": "2026-10-01 → 2026-10-27", "pending": 0, "open": 0},
+{"d": "2026-10-19", "s": "GEV", "sec": "oth", "lbl": "INDUSTRIALS", "q": 21, "in": "930.12", "out": "2026-10-22 · 839.37", "days": 3, "pl": {"v": "−1,905.75", "up": 0}, "plp": "−9.76", "spy": "+0.09", "hold": "2026-10-16 → 2026-10-22", "pending": 0, "open": 0},
+{"d": "2026-09-28", "s": "MPC", "sec": "enrg", "lbl": "ENERGY", "q": 13, "in": "396.33", "out": "2026-10-20 · 468.37", "days": 22, "pl": {"v": "+936.52", "up": 1}, "plp": "+18.18", "spy": "−0.30", "hold": "2026-09-25 → 2026-10-20", "pending": 0, "open": 0},
+{"d": "2026-08-10", "s": "XLK", "sec": "etf", "lbl": "TECH ETF", "q": 112, "in": "187.85", "out": "2026-10-16 · 182.90", "days": 67, "pl": {"v": "−554.40", "up": 0}, "plp": "−2.64", "spy": "−1.05", "hold": "2026-08-07 → 2026-10-16", "pending": 0, "open": 0},
+{"d": "2026-06-29", "s": "XLB", "sec": "etf", "lbl": "MATERIALS ETF", "q": 412, "in": "51.07", "out": "2026-09-30 · 48.77", "days": 93, "pl": {"v": "−947.79", "up": 0}, "plp": "−4.50", "spy": "+4.87", "hold": "2026-06-26 → 2026-09-30", "pending": 0, "open": 0},
+{"d": "2026-06-29", "s": "XLI", "sec": "etf", "lbl": "INDUSTRIALS ETF", "q": 116, "in": "182.16", "out": "2026-09-14 · 168.58", "days": 77, "pl": {"v": "−1,575.36", "up": 0}, "plp": "−7.46", "spy": "+4.38", "hold": "2026-06-26 → 2026-09-14", "pending": 0, "open": 0},
+{"d": "2026-06-25", "s": "GOOGL", "sec": "tech", "lbl": "COMMS", "q": 62, "in": "336.36", "out": "2026-07-23 · 322.93", "days": 28, "pl": {"v": "−832.73", "up": 0}, "plp": "−3.99", "spy": "+0.67", "hold": "2026-06-24 → 2026-07-23", "pending": 0, "open": 0},
+{"d": "2026-06-25", "s": "XLF", "sec": "etf", "lbl": "FINANCIALS ETF", "q": 390, "in": "53.97", "out": "2026-06-29 · 53.83", "days": 4, "pl": {"v": "−52.85", "up": 0}, "plp": "−0.25", "spy": "+1.06", "hold": "2026-06-24 → 2026-06-29", "pending": 0, "open": 0},
+{"d": "2026-06-10", "s": "XOM", "sec": "enrg", "lbl": "ENERGY", "q": 142, "in": "150.14", "out": "2026-06-15 · 141.74", "days": 5, "pl": {"v": "−1,192.80", "up": 0}, "plp": "−5.59", "spy": "+2.41", "hold": "2026-06-09 → 2026-06-15", "pending": 0, "open": 0},
+{"d": "2026-06-03", "s": "MSFT", "sec": "tech", "lbl": "TECH", "q": 48, "in": "436.20", "out": "2026-06-09 · 401.09", "days": 6, "pl": {"v": "−1,685.28", "up": 0}, "plp": "−8.05", "spy": "−2.96", "hold": "2026-06-02 → 2026-06-09", "pending": 0, "open": 0},
+{"d": "2026-06-03", "s": "NVDA", "sec": "tech", "lbl": "TECH", "q": 90, "in": "219.64", "out": "2026-06-09 · 199.37", "days": 6, "pl": {"v": "−1,823.96", "up": 0}, "plp": "−9.23", "spy": "−2.96", "hold": "2026-06-02 → 2026-06-09", "pending": 0, "open": 0},
+{"d": "2026-05-26", "s": "MU", "sec": "tech", "lbl": "TECH", "q": 25, "in": "853.58", "out": "2026-06-04 · 1013.36", "days": 9, "pl": {"v": "+3,994.50", "up": 1}, "plp": "+18.72", "spy": "+1.54", "hold": "2026-05-22 → 2026-06-04", "pending": 0, "open": 0},
+{"d": "2026-05-27", "s": "AVGO", "sec": "tech", "lbl": "TECH", "q": 40, "in": "427.95", "out": "2026-06-04 · 410.09", "days": 8, "pl": {"v": "−714.57", "up": 0}, "plp": "−4.17", "spy": "+0.87", "hold": "2026-05-26 → 2026-06-04", "pending": 0, "open": 0},
+{"d": "2026-05-07", "s": "PLTR", "sec": "tech", "lbl": "TECH", "q": 152, "in": "136.96", "out": "2026-06-02 · 152.21", "days": 26, "pl": {"v": "+2,317.64", "up": 1}, "plp": "+11.13", "spy": "+3.51", "hold": "2026-05-06 → 2026-06-02", "pending": 0, "open": 0},
+{"d": "2026-05-07", "s": "XOM", "sec": "enrg", "lbl": "ENERGY", "q": 140, "in": "145.94", "out": "2026-05-27 · 146.62", "days": 20, "pl": {"v": "+95.21", "up": 1}, "plp": "+0.47", "spy": "+2.27", "hold": "2026-05-06 → 2026-05-27", "pending": 0, "open": 0},
+{"d": "2026-04-28", "s": "NVDA", "sec": "tech", "lbl": "TECH", "q": 90, "in": "208.64", "out": "2026-05-26 · 212.71", "days": 28, "pl": {"v": "+366.30", "up": 1}, "plp": "+1.95", "spy": "+4.95", "hold": "2026-04-27 → 2026-05-26", "pending": 0, "open": 0},
+{"d": "2026-05-21", "s": "WMT", "sec": "oth", "lbl": "STAPLES", "q": 175, "in": "122.44", "out": "2026-05-21 · 122.38", "days": 0, "pl": {"v": "−11.43", "up": 0}, "plp": "−0.05", "spy": "+0.20", "hold": "2026-05-20 → 2026-05-21", "pending": 0, "open": 0},
+{"d": "2026-05-07", "s": "AMD", "sec": "tech", "lbl": "TECH", "q": 49, "in": "414.16", "out": "2026-05-18 · 421.44", "days": 11, "pl": {"v": "+356.86", "up": 1}, "plp": "+1.76", "spy": "+0.66", "hold": "2026-05-06 → 2026-05-18", "pending": 0, "open": 0},
+{"d": "2026-04-28", "s": "AMD", "sec": "tech", "lbl": "TECH", "q": 62, "in": "314.97", "out": "2026-05-06 · 408.93", "days": 8, "pl": {"v": "+5,825.49", "up": 1}, "plp": "+29.83", "spy": "+2.61", "hold": "2026-04-27 → 2026-05-06", "pending": 0, "open": 0},
+{"d": "2026-04-28", "s": "PLTR", "sec": "tech", "lbl": "TECH", "q": 142, "in": "142.30", "out": "2026-05-06 · 132.33", "days": 8, "pl": {"v": "−1,415.78", "up": 0}, "plp": "−7.01", "spy": "+2.61", "hold": "2026-04-27 → 2026-05-06", "pending": 0, "open": 0}
 ];
 
 // ============ Curated: hand-written, dated by ANALYSIS_ASOF ============
