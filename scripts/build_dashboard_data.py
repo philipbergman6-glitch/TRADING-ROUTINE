@@ -8,11 +8,16 @@ Parses:
                                   scripts/performance.py loads and checks them)
                           -> the figures in FEED's research 0006 line
   - memory/TRADE-LOG.md   -> EQ tail (EOD snapshots dated after the broker
-                                  records, src "log": broker unverified until
-                                  the next `performance.py --fetch`; daily
-                                  closes ONLY, midday entries are prose)
-                          -> BOOK (positions table of the latest EOD snapshot)
-  - memory/WEEKLY-REVIEW.md -> WEEKS (Stats table of each "## Week ending" section)
+                                  records, src "log": equity only, broker
+                                  unverified, and no return until the next
+                                  `performance.py --fetch` brings SPY's close;
+                                  daily closes ONLY, midday entries are prose)
+                          -> BOOK (positions table of the latest EOD snapshot;
+                                  unrealized P&L from the latest EOD snapshot
+                                  the broker records reach, beside SPY's over
+                                  the same hold)
+  - memory/WEEKLY-REVIEW.md -> WEEKS (the review dates; each week's figures
+                              come from data/broker/, never from the log)
   - state/events.jsonl     -> RUNS (run records, ADR 0012: machine-written by
                               every routine and monitor run; runs started
                               before LOG_ASOF only, so a later record cannot
@@ -20,19 +25,22 @@ Parses:
   - memory/BLOTTER.json    -> TRADES (scripts/blotter.py --json, written by the
                               daily summary from broker fills: FIFO round
                               trips and open lots; open lots must equal the
-                              latest EOD book or the build fails)
+                              latest EOD book or the build fails; each closed
+                              trip beside SPY's over the same hold)
 
 FEED / RISK and per-date chart notes are curated, not derivable
 from the logs — they are written below and dated by ANALYSIS_ASOF, which the
 dashboard displays alongside the (separate) latest-log date.
 
-HARD-FAILS on any parse mismatch. Never publishes partial or stale data.
+HARD-FAILS on any parse mismatch. Never publishes partial or stale data, and
+never a return without SPY's over the same closes, its window and its source
+(check_published_figures, HO1/HO2 in docs/RUBRIC.md).
 """
 
 import json
 import re
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -106,6 +114,11 @@ def parse_pct(s):
 
 def fmt(v, nd):
     return f"{v:.{nd}f}"
+
+
+def short_date(d):
+    """date(2026, 7, 2) -> 'Jul 2'."""
+    return d.strftime("%b %d").replace(" 0", " ")
 
 
 def js_str(s):
@@ -230,6 +243,7 @@ def build_book(snap):
                 "s": sym,
                 "q": q,
                 "in": parse_money(entry),
+                "c": close_v,
                 "pl": parse_money(um.group(1)),
                 "plp": parse_pct(um.group(2)),
                 "stop": stop_s,
@@ -474,8 +488,34 @@ def signed_money(v):
     return f"{'+' if v >= 0 else '−'}{abs(v):,.2f}"
 
 
-def build_trades(blotter, book, log_asof):
-    """BLOTTER.json -> TRADES rows, open lots first, then newest exit first."""
+def session_on(ts):
+    """The NYSE session of a fill: its New York date."""
+    return datetime.fromisoformat(ts).astimezone(performance.EASTERN).date()
+
+
+def spy_over_hold(records, through, entered_on, end_on):
+    """SPY total return % (adjusted SIP closes, data/broker/) over the sessions a
+    position was held in: the close before its entry session to `end_on`'s close.
+    Fills are intraday and SPY is close to close, so the window covers the whole
+    hold and a little either side; a same-day round trip still gets one session.
+    None when `end_on` is past the broker records (`through`): the position's
+    P&L then waits for the next fetch, like a log point's day return (HO2)."""
+    if end_on > through:
+        return None
+    start = performance.last_closed_session(entered_on)
+    spy = records.spy
+    if start not in spy or end_on not in spy:
+        fail(f"no SPY close for the hold {start} → {end_on} in data/broker/")
+    return {
+        "spy": _q((spy[end_on] / spy[start] - 1) * 100, "0.01"),
+        "hold": f"{start.isoformat()} → {end_on.isoformat()}",
+    }
+
+
+def build_trades(blotter, book, log_asof, records, through):
+    """BLOTTER.json -> TRADES rows, open lots first, then newest exit first.
+    A closed trade's P&L carries SPY over the same hold (spy_over_hold); one
+    that exited past the broker records is published without P&L, pending."""
     sectors = json.loads(SECTORS.read_text(encoding="utf-8"))
     asof = date.fromisoformat(log_asof)
     opens = [o for o in blotter["open_lots"] if o["symbol"] not in TEST_SYMBOLS]
@@ -505,6 +545,9 @@ def build_trades(blotter, book, log_asof):
                 "days": (asof - entered).days,
                 "pl": None,
                 "plp": None,
+                "spy": None,
+                "hold": None,
+                "pending": 0,
                 "open": 1,
             }
         )
@@ -513,6 +556,7 @@ def build_trades(blotter, book, log_asof):
         exited = date.fromisoformat(r["exited"][:10])
         chip, label = sector_chip(r["symbol"], sectors)
         pnl = float(r["pnl"])
+        vs = spy_over_hold(records, through, session_on(r["entered"]), session_on(r["exited"]))
         rows.append(
             {
                 "d": entered.isoformat(),
@@ -523,8 +567,11 @@ def build_trades(blotter, book, log_asof):
                 "in": f"{float(r['avg_in']):.2f}",
                 "out": f"{exited.isoformat()} · {float(r['avg_out']):.2f}",
                 "days": (exited - entered).days,
-                "pl": {"v": signed_money(pnl), "up": 1 if pnl >= 0 else 0},
-                "plp": signed_money(r["pnl_pct"]),
+                "pl": None if vs is None else {"v": signed_money(pnl), "up": 1 if pnl >= 0 else 0},
+                "plp": None if vs is None else signed_money(r["pnl_pct"]),
+                "spy": None if vs is None else signed_money(vs["spy"]),
+                "hold": None if vs is None else vs["hold"],
+                "pending": 1 if vs is None else 0,
                 "open": 0,
             }
         )
@@ -609,7 +656,7 @@ def summarize_runs(events, log_asof):
 # editorial does not. The dashboard surfaces both so a stale narrative can
 # never sit behind a "LIVE" badge. When you revise the prose below, bump
 # ANALYSIS_ASOF in the same commit.
-ANALYSIS_ASOF = "2026-12-07"
+ANALYSIS_ASOF = "2026-12-08"
 
 #
 # FEED / RISK and the per-date chart notes are editorial: they
@@ -621,13 +668,14 @@ ANALYSIS_ASOF = "2026-12-07"
 
 # Chart-point annotations by date; dates without an entry get note:"".
 # WEEK_VS_SPY: the review week closing that session, bot vs SPY from broker
-# records with its sample size (generated, never typed). Position-level
-# figures (one trade's P&L) are not portfolio returns and carry no SPY figure.
+# records with its window and sample size (generated, never typed). Typed
+# notes carry no P&L figure: a trade's realized P&L is in the blotter, dated
+# entry to exit from broker fills (check_published_figures enforces this).
 WEEK_VS_SPY = object()
 EQ_NOTES = {
     "2026-04-27": "Day 0 baseline",
-    "2026-04-30": "AMD +11.96% unrealized",
-    "2026-05-27": "MU +8.58% · XOM closed +$95",
+    "2026-04-30": "AMD leads the book, up on cost",
+    "2026-05-27": "MU up on cost · XOM round trip closed (blotter)",
     "2026-06-04": "MU and AVGO sold — 36% deployed",
     "2026-06-09": "MSFT & NVDA stops fired — full reset",
     "2026-06-10": "Redeployed into XOM",
@@ -642,18 +690,18 @@ EQ_NOTES = {
     "2026-06-30": "XLP added — INSIDE 75–85% band for the first time",
     "2026-07-02": WEEK_VS_SPY,  # week ending Jul 3, a market holiday
     "2026-07-06": "Post-reset high",
-    "2026-07-15": "GOOGL +10.55% intraweek high",
+    "2026-07-15": "GOOGL at its intraweek high",
     "2026-07-22": "GOOGL 0.7% above its stop into Q2 print",
-    "2026-07-23": "GOOGL gapped through stop: −$832.73 (−3.99%)",
+    "2026-07-23": "GOOGL gapped through its stop (round trip in the blotter)",
     "2026-07-24": "Weekly review: source a single-name engine",
     "2026-07-27": "All 3 positions green on cost",
     "2026-08-04": "Still all 3 green on cost",
     "2026-08-07": "Rule 12 written: deployment backstop after 3 idle sessions",
     "2026-08-10": "Rule 12 fires: XLK bought — 60.4% → 80.2%, back in band",
-    "2026-09-14": "XLI stop fires: −$1,575 after 77 days",
+    "2026-09-14": "XLI stop fires after 77 days (blotter)",
     "2026-09-17": "XLE bought — energy sleeve opened",
     "2026-09-28": "MPC bought — first single name since GOOGL (rule 14)",
-    "2026-09-30": "XLB stop fires: −$948 after 93 days",
+    "2026-09-30": "XLB stop fires after 93 days (blotter)",
     "2026-10-02": "PSX bought — second refiner",
     "2026-10-13": "STRATEGY_VERSION unset: market-open halts at the version gate",
 }
@@ -662,26 +710,27 @@ STATIC_TAIL = """\
 // Commentary as of __ANALYSIS_ASOF__; not a live safety certification.
 // Decision tape: curated highlights, newest first.
 const FEED = [
+{d:"12/08", b:"sys",  x:"<b>No return without SPY's beside it</b>: the EOD routine refreshes the broker records, a session after them shows its equity only, and the figures each weekly review logged are no longer republished here (they stay in memory/WEEKLY-REVIEW.md with dated corrections)."},
 {d:"12/07", b:"sys",  x:"Benchmark now <b>SPY total return between the same broker closes</b> (data/broker/, scripts/performance.py) for every phase, week and day figure, replacing the logged S&amp;P index; each comparison prints the closed trades and sessions behind it."},
 {d:"10/13", b:"sys",  x:"<b>STRATEGY_VERSION unset in the cloud routine environment</b>: market-open and midday stop at the version gate (exit 5) before any broker call — owner configuration, not code. The protection monitor (Actions variable set) keeps covering the book."},
 {d:"10/13", b:"sys",  x:"v1 frozen at tag <b>v1-baseline</b>: coordinator lease + intent recovery (ADR 0010) and per-run records (ADR 0012) now wrap every mutation."},
 {d:"10/02", b:"trade",x:"PSX 57 @ $264.20 — second refiner. <b>validate_order exit 0</b>, bracket entry, protective leg converted to a 10% trail."},
-{d:"09/30", b:"cut",  x:"XLB fixed stop fires at $48.77: <b>−$947.79 (−4.50%)</b> after 93 days. Book is now energy-led."},
+{d:"09/30", b:"cut",  x:"XLB fixed stop fires at $48.77 after 93 days (realized P&amp;L in the blotter). Book is now energy-led."},
 {d:"09/28", b:"trade",x:"MPC 13 @ $396.33 — <b>first single name since GOOGL</b>, under rule 14's composition mandate."},
 {d:"09/19", b:"sys",  x:"Research 0006: full fill history pulled read-only and <b>reconciled to equity to the cent</b>. __RESEARCH_0006_RESULT__; the ETF segment is the drag."},
 {d:"09/17", b:"trade",x:"XLE 311 @ $63.92 — energy sleeve opened."},
-{d:"09/14", b:"cut",  x:"XLI trailing stop fires at $168.58: <b>−$1,575.36 (−7.46%)</b>."},
-{d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). Chart now plots the re-chained series — <b>which is worse for the bot</b>. Build hard-fails on any new break."},
+{d:"09/14", b:"cut",  x:"XLI trailing stop fires at $168.58 after 77 days (realized P&amp;L in the blotter)."},
+{d:"08/11", b:"sys",  x:"Benchmark audit: the logged S&amp;P series <b>broke chain 3×</b> (weeks 07/24, 07/31, 08/07). Superseded 12/07: the charts now use SPY between broker closes, and the logged index figures are no longer published here."},
 {d:"08/10", b:"trade",x:"<b>Rule 12 fires on its own deadline</b> — XLK 112 @ $187.85. Deployment 60.4% → 80.2%, back in band after 12 sessions out; first tech exposure since the GOOGL stop."},
 {d:"08/07", b:"sys",  x:"Weekly review writes <b>Rule 12 into the strategy itself</b>: below-band for 3 sessions ⇒ next market-open MUST add. Verbatim: <i>'patience was masking non-compliance.'</i>"},
 {d:"07/28", b:"hold", x:"FOMC Jul 28–31: <b>no new risk into the decision</b>. Redeploy deferred again."},
 {d:"07/24", b:"sys",  x:"Weekly review: <b>all-ETF book has no independent engine</b> — sourcing a single-name is 'the book's missing half'."},
-{d:"07/23", b:"cut",  x:"GOOGL gaps through stop post-Q2 (capex fear): <b>−3.99%</b>. Pre-market call: no re-entry into the fear. Held."},
+{d:"07/23", b:"cut",  x:"GOOGL gaps through its stop post-Q2 (capex fear; realized P&amp;L in the blotter). Pre-market call: no re-entry into the fear. Held."},
 {d:"06/30", b:"trade",x:"XLP added — <b>deployment inside the 75–85% band for the first time</b> (79.4%)."},
 {d:"06/29", b:"trade",x:"Rotation: XLF out (worst sector YTD), XLI + XLB in."},
 {d:"06/25", b:"trade",x:"Idle streak broken after 6 cash sessions: GOOGL + XLF."},
-{d:"06/22", b:"sys",  x:"/conviction from 100% cash: 24 sources. DELL ✓ GNRC ✓ — <b>MU refused</b> (+200% YTD, binary print, target 26% below spot)."},
-{d:"06/15", b:"cut",  x:"<b>XOM thesis-break cut at −5.6%</b> — US-Iran deal killed the oil premium. Didn't wait for −7%."},
+{d:"06/22", b:"sys",  x:"/conviction from 100% cash: 24 sources. DELL ✓ GNRC ✓ — <b>MU refused</b> (parabolic run into a binary print, consensus target below spot)."},
+{d:"06/15", b:"cut",  x:"<b>XOM thesis-break cut</b> before the 7% loss rule — US-Iran deal killed the oil premium."},
 {d:"06/09", b:"cut",  x:"MSFT & NVDA trailing stops fire. Full reset to cash."},
 {d:"04/30", b:"hold", x:"XOM idea 6/10 — <b>below the 8/10 bar. DO NOT BUY.</b>"}
 ];
@@ -691,7 +740,7 @@ const RULES = __RULES_JSON__;
 const RISK = [
 {t:"Evidence", v:"Fills reconciled to equity to the cent at 2026-09-18 (research 0006); blotter rebuilt from broker fills each EOD", c:"up"},
 {t:"Execution", v:"Every mutation under the coordinator lease with intent recovery (ADR 0010) since 2026-10-13", c:"up"},
-{t:"Benchmark", v:"SPY total return (adjusted SIP closes, data/broker/) between the same closes as every bot figure; logged S&P kept in tooltips", c:"up"}
+{t:"Benchmark", v:"SPY total return (adjusted SIP closes, data/broker/) between the same closes as every bot figure; the figures the reviews logged stay in memory/WEEKLY-REVIEW.md, not republished", c:"up"}
 ];
 """
 
@@ -805,22 +854,14 @@ def week_note(week):
     if p is None:
         fail(f"week ending {week['d']} has no broker figures for its chart note")
 
-    def label(d):
-        return d.strftime("%b %d").replace(" 0", " ")
-
     review = date.fromisoformat(week["d"])
     return (
-        f"Review {label(review)} ({label(p.start)} → {label(p.end)} close): bot "
-        f"{performance.pct(p.bot_return)} vs SPY {performance.pct(p.spy_return)} over "
-        f"{p.sessions} sessions; "
+        f"Review {short_date(review)}, broker records {short_date(p.start)} close → {short_date(p.end)} "
+        f"close: bot {performance.pct(p.bot_return)} vs SPY {performance.pct(p.spy_return)} "
+        f"over {p.sessions} sessions; "
         f"{week['trips']} closed trades in {week['tses']} sessions by then "
         f"(under {EDGE_SAMPLE}): no edge claim"
     )
-
-
-def js_num_opt(v, nd=2):
-    """A logged float, or JS null where the review marked the figure unavailable."""
-    return "null" if v is None else fmt(v, nd)
 
 
 def js_num(v, nd):
@@ -841,8 +882,11 @@ def research_0006_result(perf):
     (scripts/performance.py) for research 0006's window, never typed."""
     if perf.end != performance.RESEARCH_0006_END:
         fail(f"research 0006 figures must end {performance.RESEARCH_0006_END}, got {perf.end}")
-    label = perf.end.strftime("%b %d").replace(" 0", " ")
-    return f"Bot {performance.pct(perf.bot_return)} vs SPY {performance.pct(perf.spy_return)} to {label}"
+    return (
+        f"Bot {performance.pct(perf.bot_return)} vs SPY {performance.pct(perf.spy_return)}, "
+        f"{short_date(perf.start)} close → {short_date(perf.end)} close, broker records "
+        "(data/broker/, scripts/performance.py)"
+    )
 
 
 def _q(v, places):
@@ -851,9 +895,10 @@ def _q(v, places):
 
 def build_equity(snaps, records):
     """EQ rows. Broker sessions first: equity as the broker recorded it, cash %
-    rebuilt from the activities, day P&L between broker closes. Then the log's
-    EOD snapshots dated after the records, tagged src "log". `n` counts NYSE
-    sessions since the phase-start close for both, so the two never disagree."""
+    rebuilt from the activities, day P&L and SPY's between the same broker
+    closes. Then the log's EOD snapshots dated after the records, tagged src
+    "log": equity and cash only, no return. `n` counts NYSE sessions since the
+    phase-start close for both, so the two never disagree."""
     try:
         latest = performance.compute(records)  # proves every session through `end` is recorded
     except performance.RecordError as exc:
@@ -889,22 +934,173 @@ def build_equity(snaps, records):
                     "n": sessions_between(start, date.fromisoformat(s["d"])),
                     "v": s["v"],
                     "cash": s["cash"],
-                    "dp": s["dp"],
+                    # No return: SPY has no close here until the next fetch,
+                    # and a return is never published without SPY's (HO2).
+                    "dp": None,
                     "src": "log",
-                    "spy": None,  # no SPY bar after the broker records
+                    "spy": None,
                     "spyc": None,
                 }
             )
     return rows, latest
 
 
+def book_vs_spy(book, snaps, blotter, records, through):
+    """Each open position's unrealized P&L beside SPY over the same hold: the
+    close before its entry session (broker fills) to the close of the latest
+    EOD snapshot the broker records reach. The EOD fetch ends one session back,
+    so that is usually the session before the book's; a position the latest
+    book holds that snapshot didn't (or held at another size or cost) publishes
+    no P&L until the next fetch. Position, close, stop and weight stay current."""
+    entered = {o["symbol"]: o["entered"] for o in blotter["open_lots"]}
+    asof = next(
+        (
+            s
+            for s in reversed(snaps)
+            if s["kind"] == "EOD Snapshot"
+            and s["positions"] is not None
+            and date.fromisoformat(s["d"]) in records.spy
+            and date.fromisoformat(s["d"]) <= through
+        ),
+        None,
+    )
+    then = {p["s"]: p for p in build_book(asof)} if asof else {}
+    out = []
+    for pos in book:
+        if pos["s"] not in entered:
+            fail(f"{pos['s']} is in the EOD book but has no open lot in BLOTTER.json")
+        held = then.get(pos["s"])
+        same_lot = held is not None and (held["q"], held["in"]) == (pos["q"], pos["in"])
+        vs = (
+            spy_over_hold(
+                records, through, session_on(entered[pos["s"]]), date.fromisoformat(asof["d"])
+            )
+            if same_lot
+            else None
+        )
+        out.append(
+            {
+                **pos,
+                "pl": None if vs is None else held["pl"],
+                "plp": None if vs is None else held["plp"],
+                "spy": None if vs is None else vs["spy"],
+                "hold": None if vs is None else vs["hold"],
+            }
+        )
+    return out
+
+
+# --------------------------------------------------------------------------
+# Every published return has SPY's over the same closes, a window and a source
+# (docs/RUBRIC.md HO1, HO2). Checked on the emitted text, so the committed
+# data.js can be checked the same way (tests/test_build_dashboard_data.py).
+# --------------------------------------------------------------------------
+
+_NUM = r"-?\d+(?:\.\d+)?"
+_OPT = rf"(?:{_NUM}|null)"
+EQ_ROW = re.compile(
+    rf'\{{d:"\d{{4}}-\d\d-\d\d",n:\d+,v:{_NUM},cash:{_NUM},dp:(?P<dp>{_OPT}),'
+    rf'src:"(?P<src>broker|log)",spy:(?P<spy>{_OPT}),spyc:(?P<spyc>{_OPT}),note:"(?:[^"\\]|\\.)*"\}}'
+)
+WEEK_ROW = re.compile(
+    rf'\{{w:"\d\d/\d\d", start:(?P<start>"[\d-]+"|null), end:(?P<end>"[\d-]+"|null), '
+    rf"bb:(?P<bb>{_OPT}), spy:(?P<spy>{_OPT}), trips:(?P<trips>{_OPT}), rel:(?P<rel>{_OPT}), "
+    rf"ses:(?P<ses>{_OPT}), tses:(?P<tses>{_OPT})\}}"
+)
+PERF_KEYS = ("start", "end", "bot", "spy", "dd", "spyDd", "peakRet", "peakSpy", "trips", "sessions")
+# A signed percent or dollar figure in prose: "+1.93%", "−$947.79", "-5.6%".
+SIGNED_FIGURE = re.compile(r"(?<![\w.])(?:[+\-−]|&minus;|&#8722;)\$?\d")
+# Free text in data.js: chart notes, the decision tape, the risk panel.
+PROSE = re.compile(r'\b(?:note|x|v):"((?:[^"\\]|\\.)*)"')
+# What a prose figure must carry: SPY, a window from one close to another, the source.
+PROSE_FIGURE_NEEDS = ("SPY", " close → ", "broker records")
+BOOK_ROW = re.compile(
+    rf'\{{s:"[A-Z.]+", q:\d+, in:{_NUM}, c:{_NUM}, pl:(?P<pl>{_OPT}), plp:(?P<plp>{_OPT}), '
+    rf'spy:(?P<spy>{_OPT}), hold:(?P<hold>null|"\d{{4}}-\d\d-\d\d → \d{{4}}-\d\d-\d\d"), '
+    rf'stop:{_NUM}, protection:"[^"]*", w:{_NUM}\}}'
+)
+TRADE_FIGURES = ("pl", "plp", "spy", "hold")
+HOLD = re.compile(r"\d{4}-\d\d-\d\d → \d{4}-\d\d-\d\d")
+
+
+def _block(out, name):
+    m = re.search(rf"^const {name} = \[(?: //[^\n]*)?\n(.*?)\n\];$", out, re.M | re.S)
+    if not m:
+        fail(f"data.js has no {name} array")
+    return m.group(1).split(",\n")
+
+
+def check_published_figures(out):
+    """Hard-fail unless every return in `out` (data.js source) sits beside SPY's
+    over the same closes, with its window and source.
+
+    EQ: a day return (dp) only with SPY's over the same day (spy) and since the
+    phase start (spyc), and only for broker sessions; a log point carries none.
+    WEEKS: only the review window's broker figures, all or none, each with the
+    window's closes and the sample behind it; no other field. PERF: the window,
+    SPY's return and drawdown, the sample. Prose: hand-written text holds no
+    signed figure; a generated one names SPY, the window's close and the source.
+    BOOK and TRADES: a position's or trade's P&L only with SPY's over the same
+    hold and the hold's closes; a closed trade without them is marked pending.
+    """
+    for row in _block(out, "EQ"):
+        m = EQ_ROW.fullmatch(row)
+        if not m:
+            fail(f"EQ row is not the published shape: {row[:120]}")
+        returns = [m[k] != "null" for k in ("dp", "spy", "spyc")]
+        if m["src"] == "broker" and not all(returns):
+            fail(f"EQ broker row lacks a return or SPY's over the same closes: {row[:120]}")
+        if m["src"] == "log" and any(returns):
+            fail(f"EQ log row publishes a return with no SPY close behind it: {row[:120]}")
+    for row in _block(out, "WEEKS"):
+        m = WEEK_ROW.fullmatch(row)
+        if not m:
+            fail(f"WEEKS row is not the published shape (broker figures only): {row[:120]}")
+        figures = [m[k] != "null" for k in ("bb", "spy", "rel")]
+        context = [m[k] != "null" for k in ("start", "end", "ses", "trips", "tses")]
+        if any(figures) and not (all(figures) and all(context)):
+            fail(f"WEEKS row has a figure without SPY's, its window or its sample: {row}")
+        if not any(figures) and any(context):
+            fail(f"WEEKS row has a window but no figures: {row}")
+    for row in _block(out, "BOOK"):
+        m = BOOK_ROW.fullmatch(row.strip())
+        if not m:
+            fail(f"BOOK row is not the published shape: {row[:120]}")
+        if len({m[k] == "null" for k in TRADE_FIGURES}) != 1:
+            fail(f"BOOK row has unrealized P&L without SPY's over the same hold: {row[:160]}")
+    for row in _block(out, "TRADES"):
+        trade = json.loads(row)
+        shown = [trade.get(k) is not None for k in TRADE_FIGURES]
+        if any(shown) and not (all(shown) and HOLD.fullmatch(trade["hold"])):
+            fail(f"TRADES row has P&L without SPY's over the same hold: {row[:160]}")
+        if trade["open"] and any(shown):
+            fail(f"TRADES open lot publishes a realized figure: {row[:160]}")
+        if not trade["open"] and trade.get("pending") != (0 if all(shown) else 1):
+            fail(f"TRADES closed row without P&L must be pending, and only then: {row[:160]}")
+    perf = re.search(r"^const PERF = \{(.*)\};$", out, re.M)
+    if not perf:
+        fail("data.js has no PERF object")
+    missing = [
+        k for k in PERF_KEYS if not re.search(rf'(?:^|, ){k}:(?!null)"?[\w.-]', perf.group(1))
+    ]
+    if missing:
+        fail(f"PERF lacks {missing}: no phase figure without its window, SPY and sample")
+    for text in PROSE.findall(out):
+        if SIGNED_FIGURE.search(text) and not all(n in text for n in PROSE_FIGURE_NEEDS):
+            fail(
+                "a figure in the dashboard prose has no SPY, window or source; generate it "
+                f"from data/broker/ or drop it (the blotter carries trade P&L): {text[:160]}"
+            )
+
+
 def emit(snaps, weeks, events, blotter=None, records=None):
     book = build_book(snaps[-1])
     runs = summarize_runs(events, snaps[-1]["d"])
-    trades = build_trades(blotter if blotter is not None else read_blotter(), book, snaps[-1]["d"])
-
     records = records if records is not None else load_broker_records()
     equity, latest = build_equity(snaps, records)
+    blotter = blotter if blotter is not None else read_blotter()
+    trades = build_trades(blotter, book, snaps[-1]["d"], records, latest.end)
+    book = book_vs_spy(book, snaps, blotter, records, latest.end)
     try:
         perf_0006 = performance.compute(records, performance.RESEARCH_0006_END)
     except performance.RecordError as exc:
@@ -920,7 +1116,7 @@ def emit(snaps, weeks, events, blotter=None, records=None):
     by_end = {w["end"]: w for w in weeks if w["end"]}
     eq_rows = []
     for r in equity:
-        dp = "0" if r["dp"] == 0 else fmt(r["dp"], 2)
+        dp = "null" if r["dp"] is None else "0" if r["dp"] == 0 else fmt(r["dp"], 2)
         note = EQ_NOTES.get(r["d"], "")
         if note == WEEK_VS_SPY:
             if r["d"] not in by_end:
@@ -932,19 +1128,22 @@ def emit(snaps, weeks, events, blotter=None, records=None):
             f"spy:{js_opt(r['spy'])},spyc:{js_opt(r['spyc'])},note:{js_str(note)}}}"
         )
 
+    # Broker figures only. The figures each review logged (its own week return,
+    # the S&P index or SPY row) stay in memory/WEEKLY-REVIEW.md: their windows
+    # differ from the review window and the index rows name no source (HO1).
     week_rows = [
         f"{{w:{js_str(w['w'])}, start:{js_opt(w['start'])}, end:{js_opt(w['end'])}, "
         f"bb:{js_opt(w['bb'])}, spy:{js_opt(w['spy'])}, trips:{js_opt(w['trips'])}, "
-        f"rel:{js_opt(w['rel'])}, ses:{js_opt(w['ses'])}, tses:{js_opt(w['tses'])}, "
-        f"bot:{fmt(w['bot'], 2)}, bm:{js_str(w['bm'])}, spx:{js_num_opt(w['spx'])}, "
-        f"spxc:{js_num_opt(w['spxc'])}, est:{1 if w['est'] else 0}}}"
+        f"rel:{js_opt(w['rel'])}, ses:{js_opt(w['ses'])}, tses:{js_opt(w['tses'])}}}"
         for w in weeks
     ]
 
-    book_label = date.fromisoformat(snaps[-1]["d"]).strftime("%b %d").replace(" 0", " ")
+    book_label = short_date(date.fromisoformat(snaps[-1]["d"]))
     book_rows = [
-        f"{{s:{js_str(b['s'])}, q:{b['q']}, in:{fmt(b['in'], 2)}, pl:{fmt(b['pl'], 2)}, "
-        f"plp:{fmt(b['plp'], 2)}, stop:{b['stop']}, protection:{js_str(b['protection'])}, w:{fmt(b['w'], 1)}}}"
+        f"{{s:{js_str(b['s'])}, q:{b['q']}, in:{fmt(b['in'], 2)}, c:{fmt(b['c'], 2)}, "
+        f"pl:{js_opt(b['pl'])}, plp:{js_opt(b['plp'])}, spy:{js_opt(b['spy'])}, "
+        f"hold:{js_opt(b['hold'])}, stop:{b['stop']}, protection:{js_str(b['protection'])}, "
+        f"w:{fmt(b['w'], 1)}}}"
         for b in book
     ]
 
@@ -977,7 +1176,7 @@ def emit(snaps, weeks, events, blotter=None, records=None):
     static_tail = static_tail.replace("__ANALYSIS_ASOF__", ANALYSIS_ASOF)
     static_tail = static_tail.replace("__RESEARCH_0006_RESULT__", research_0006_result(perf_0006))
 
-    return (
+    out = (
         f"// ============ DATA — origin/main, latest log {snaps[-1]['d']} ============\n"
         "\n"
         "// Two independent dates. LOG_ASOF moves nightly with the trade log;\n"
@@ -988,10 +1187,11 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "\n"
         '// Equity at each session close. src "broker": data/broker/ (broker 1D equity, cash %\n'
         '// rebuilt from broker activities; scripts/performance.py). src "log": a TRADE-LOG\n'
-        "// EOD snapshot after the last broker fetch, broker unverified.\n"
-        "// {d, n: sessions since the phase-start close, v: equity $, cash: cash %, dp: day P&L %, src,\n"
-        "//  spy: SPY total return % over the same day, spyc: SPY total return % since the\n"
-        "//  phase-start close; both from adjusted SIP closes in data/broker/, null for log points}\n"
+        "// EOD snapshot after the last broker fetch, broker unverified: equity and cash only.\n"
+        "// {d, n: sessions since the phase-start close, v: equity $, cash: cash %, dp: day P&L %\n"
+        "//  from the previous close, src, spy: SPY total return % over the same two closes,\n"
+        "//  spyc: SPY total return % since the phase-start close; adjusted SIP closes in\n"
+        "//  data/broker/. dp, spy, spyc are null for log points: no return without SPY's}\n"
         f"const EQ_BROKER = {{through: {js_str(latest.end.isoformat())}, "
         f"fetched: {js_str(latest.fetched_on.isoformat())}}};\n"
         "const EQ = [\n" + ",\n".join(eq_rows) + "\n];\n"
@@ -1007,12 +1207,8 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "// to the close before this one) and the bot's and SPY's total return % over it,\n"
         "// from data/broker/, the figures `performance.py --week` logs; null past the\n"
         "// records. rel: bb − spy in pp from the unrounded returns; ses: sessions in the\n"
-        "// window; trips, tses: closed round trips and sessions by `end`. bot, spx: as\n"
-        "// logged that week (contemporaneous record).\n"
-        '// bm "spx": spx is the S&P 500 index; spxc = re-chained from the logged closes;\n'
-        '// est:1 = no index levels in the log, spxc falls back to spx. bm "spy" (#300 on):\n'
-        "// spx = spxc = SPY total return from scripts/performance.py --week, null where the\n"
-        "// review marked it unavailable.\n"
+        "// window; trips, tses: closed round trips and sessions by `end`. Nothing is taken\n"
+        "// from the review's own stats table (memory/WEEKLY-REVIEW.md keeps those).\n"
         "const WEEKS = [\n" + ",\n".join(week_rows) + "\n];\n"
         "\n"
         f"const BOOK = [ // {book_label} EOD\n" + ",\n".join(book_rows) + "\n];\n"
@@ -1034,6 +1230,8 @@ def emit(snaps, weeks, events, blotter=None, records=None):
         "// ============ Curated: hand-written, dated by ANALYSIS_ASOF ============\n"
         "\n" + static_tail
     )
+    check_published_figures(out)
+    return out
 
 
 def main():

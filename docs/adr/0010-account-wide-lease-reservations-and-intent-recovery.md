@@ -12,9 +12,10 @@ on the store mechanics of
 
 ## Context
 
-The v1 audit (`docs/audits/2026-10-12/V1-FOUNDATION.md`, package 2) requires
-one owner that "serializes competing writers, reserves capacity, persists
-intent before submission and reconciles outcomes". ADR 0004 left four things
+The v1 audit of 2026-10-12 ([`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md) package 2 and
+[`READINESS.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/READINESS.md) item 1; commit `180a10c` on an audit branch never merged to `main`) requires one
+owner that serializes competing writers, reserves capacity, persists intent
+before submission and reconciles outcomes. ADR 0004 left four things
 to this ticket: the push budget N, the replay rule that says whose claim won,
 lease expiry, and stale-intent recovery.
 
@@ -28,14 +29,21 @@ Facts the decision leans on:
   20 × 1 s per confirmation, every broker call is capped at 30 s
   (`scripts/alpaca.sh:87`) and `replace_stop.py` caps a subprocess at 90 s.
   One intent's broker work is therefore bounded at a few minutes.
+  *Update 2026-12-08:* the two cancel-confirm polls are in `close_position.py` and
+  `replace_stop.py`; `submit_entry.py` confirms by lookup, then re-POSTs a
+  lost response at most 3 times, 5 s apart (`LOST_REPOSTS`, `LOST_WAIT_S` in
+  `scripts/coordinator.py`). The routine files still show a raw
+  `ALPACA_RISK_OK=1 bash scripts/alpaca.sh order` in their ledger-recording
+  snippet; such a call takes no lease, though the adapter's payload gate counts
+  the reservations (§6). Only the three helpers take the lease.
 - **Capacity the broker does not show until a fill**: `PortfolioState` is
   built from `account.cash`, `positions` and filled buys since Monday
-  (`scripts/validate_order.py:130-190`). An accepted but unfilled buy changes
+  (`read_portfolio` in `scripts/validate_order.py`). An accepted but unfilled buy changes
   none of them, so two buys validated back to back can both pass rules 2, 3,
   8 and 13. Today the only guard is the pending-buy gate in
   `scripts/validate_mutation.py` ("pending buy exists; wait for
   reconciliation").
-- **Capacity rules in the engine** (`risk_engine/engine.py:158-247`; numbering
+- **Capacity rules in the engine** (`_validate_buy` in `risk_engine/engine.py`; numbering
   from `memory/TRADING-STRATEGY.md`): rule 3 slots (5–6 positions, adding to a
   held symbol opens no slot) and size (20% of equity, measured on the
   resulting position); rule 2 deployment upper bound; rule 8 three new trades
@@ -75,8 +83,8 @@ A holder that reaches the deadline stops, records what it observed, and
 releases.
 
 **A writer that finds the lease held** polls (`git fetch`, replay) every 15 s
-until it is released or stale. The wait is bounded by expiry plus skew, at
-most 12 minutes. It does not mutate in the meantime, **including** placing a
+until it is released or stale. The wait is bounded by expiry plus skew plus
+one poll (`MAX_WAIT`), about 12 minutes. *Corrected 2026-12-08.* It does not mutate in the meantime, **including** placing a
 stop on an uncovered position: a live holder may be inside a deliberate,
 bounded unprotected window (cancel-then-sell, cancel-then-place), and a
 second stop would hold the shares the holder is about to sell. The ADR 0004
@@ -117,7 +125,8 @@ re-enters the wait loop of §1; it fails closed only when that wait or the push
 budget is spent.
 
 **Push budget N = 5** attempts per push (fetch, rebase, replay, push), with
-1–5 s random backoff. Spent → fail closed with #115's exit code. Unrelated tip
+no delay between attempts. A writer whose lease claim lost waits 1–5 s at
+random before it re-enters the wait (`scripts/coordinator.py`). *Corrected 2026-12-08.* Spent → fail closed with #115's exit code. Unrelated tip
 moves (log and dashboard commits) cost one retry each and never void a claim.
 
 **Fit to the store as built** (`scripts/state_store.py`, #115, PR #124):

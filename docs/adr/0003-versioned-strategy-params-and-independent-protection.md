@@ -35,4 +35,7 @@ double-submit because nothing identified an order across runs.
 - A second entry of the same symbol on the same day needs an explicit `--tag`.
 - The monitor's actions are visible only in its run logs and emails until the
   ledger records them; the blotter remains the accounting source.
+  *Update 2026-12-08:* each monitor run and each stop it replaces are recorded in
+  `state/events.jsonl` (run records, ADR 0012; `replace_stop` intents, ADR
+  0010). The ledger still does not see them.
 - The cancel→place window is recoverable, not atomic (ADR 0002 unchanged).

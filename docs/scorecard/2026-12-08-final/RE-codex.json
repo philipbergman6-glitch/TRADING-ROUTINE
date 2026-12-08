@@ -1,0 +1,120 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "RE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:324@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'import sys; sys.addaudithook(lambda event, args: sys.exit(\"network attempted\") if event.startswith(\"socket.\") else None); from risk_engine import OrderProposal,PortfolioState,validate_order; print(validate_order(OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90),PortfolioState(100000,50,True,())).reasons())' -> ['sufficient_cash: costs 100 but only 50 cash available']",
+    "$ git rev-parse '31a76b79c6cc463cde1a710b2a61447d0b28ff03^{tree}' 'HEAD^{tree}' -> 09494c85fb104fae2c9fb33bd1715a1ddb0e6d98\n09494c85fb104fae2c9fb33bd1715a1ddb0e6d98"
+   ],
+   "note": "The engine imported with only PATH in the environment and refused a buy that exceeded cash while socket operations were blocked. The prepared checkout and requested SHA resolve to the same tree."
+  },
+  {
+   "id": "RE2",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:37@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_risk_engine.py:73@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_versions.py:151@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_versions.py:176@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_versions.py:183@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_composition_mandate.py:65@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py::test_empty_book_refuses_a_broad_etf tests/test_t2_midday_trail_validators.py::test_cli_refuses_trail_wider_than_ladder -> 86 passed in 0.81s"
+   ],
+   "note": "Named refusal tests cover all 14 Rule values, including both position limits, both stop constraints, missing protection, composition, sector concentration, universe and cooldown. A separate test exercises refusal of a trail wider than the gain ladder permits."
+  },
+  {
+   "id": "RE3",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:68@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_enforcement_table.py:44@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_enforcement_table.py:51@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/engine.py:159@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/engine.py:309@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/engine.py:324@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_risk_engine.py::test_option_contract_symbol_is_refused tests/test_risk_engine.py::test_fourth_trade_of_the_week_is_refused tests/test_risk_engine.py::test_order_exceeding_cash_is_refused -> 3 passed in 0.12s"
+   ],
+   "note": "The inventory defines five classes and covers all 14 active rulebook rules plus the entry checklist. I chose three distinct inputs to verify: rule 1 rejects an option symbol with STOCKS_ONLY, rule 8 rejects a fourth weekly trade with MAX_TRADES_PER_WEEK, and rule 13 rejects a buy exceeding cash with SUFFICIENT_CASH."
+  },
+  {
+   "id": "RE4",
+   "met": true,
+   "evidence": [
+    "$ rg -n -- '-X (POST|DELETE|PATCH)' scripts/alpaca.sh -> 259:      -X POST -d \"$body\" \"$API/orders\"\n263:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/orders/$oid\"\n266:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/orders\"\n270:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/positions/$sym\"\n273:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/positions\"",
+    "scripts/alpaca.sh:130@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/replace_stop.py:116@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:224@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:245@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:285@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:376@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:377@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ rg -n -e 'run\\(\"(order|cancel)\"' -e '\\.post\\((cid|rid),' scripts/{submit_entry,close_position,replace_stop,coordinator}.py -> scripts/replace_stop.py:345:        cancel_ok, http, _, err = run(\"cancel\", order_id)\nscripts/replace_stop.py:405:    placed, http, err, _ = session.post(rid, json.dumps(body))\nscripts/replace_stop.py:420:    _, restore_http, _, _ = run(\"order\", json.dumps(restore))\nscripts/submit_entry.py:265:        placed, http, reason, sent = s.post(cid, json.dumps(attempt))\nscripts/close_position.py:354:            cancel_ok, http, _, err = run(\"cancel\", oid)\nscripts/close_position.py:413:    placed, http, reason, _ = session.post(cid, json.dumps(body))\nscripts/coordinator.py:893:                self.run(\"order\", json.dumps(body))\nscripts/coordinator.py:990:        ok, http, out, err = self.run(\"order\", body_json)\nscripts/coordinator.py:1013:            ok, http2, out2, err2 = self.run(\"order\", body_json)",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_broker_boundary.py::test_changed_quantity_never_reaches_post tests/test_replace_stop.py::test_e2e_tighten_replaces_through_real_wrapper tests/test_mutation_validation.py::test_bulk_actions_fail_before_broker_reads -> 4 passed in 6.12s"
+   ],
+   "note": "All five HTTP write sites pass through validate_mutation: order submission and single-position close call validate_order, protective orders also check the stop floor, single-order cancel checks broker identity, status and holdings, and both bulk commands are refused. Entry, exit, stop replacement, restoration and coordinator retries all use this wrapper."
+  },
+  {
+   "id": "RE5",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:103@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_order.py:291@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/refusal_inputs.py:192@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_refusal_inputs.py:99@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_refusal_inputs.py:109@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "tests/test_refusal_inputs.py:267@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "A refusal record stores both the rule identifiers and the readable reason. Tests read back stop_distance and max_positions records and replay the saved inputs to recover the original reason."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "scripts/validate_order.py:194@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/models.py:144@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/engine.py:262@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'from risk_engine import OrderProposal, PortfolioState, Position, validate_order; p=OrderProposal(\"AAPL\",30,\"buy\",100,stop_price=90); print([(mv,validate_order(p,PortfolioState(100000,82000,True,(),(Position(\"AAPL\",180,mv),))).approved) for mv in (18000,-18000)])' -> [(18000, False), (-18000, True)]"
+   ],
+   "note": "A 180-share long position worth $18,000 correctly triggers the 20% position cap on a $3,000 top-up in a $100,000 account. Changing only its reported market value to −$18,000 turns the refusal into approval because Position accepts the inconsistent sign and the sizing check subtracts it from exposure."
+  },
+  {
+   "id": "RE7",
+   "met": true,
+   "evidence": [
+    "README.md:166@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/STRATEGY-SPEC.md:106@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/STRATEGY-SPEC.md:112@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/engine.py:64@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/loss_cuts.py:66@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/blotter.py:303@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/deployment_status.py:88@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_enforcement_table.py tests/test_risk_engine.py::test_unmechanised_rules_are_documented_not_dropped tests/test_risk_engine.py::test_every_checklist_item_is_enforced_or_has_a_reason -> 35 passed in 0.53s"
+   ],
+   "note": "The README links directly to the active rule inventory, which explains why momentum and patience remain model judgments and identifies the advisory checklist and record-keeping clauses. Loss cuts, sector bans and the deployment backstop have separate executable computations matching their classifications."
+  },
+  {
+   "id": "RE8",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:149@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/versions.py:168@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/strategy_version.py:102@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/strategy_version.py:155@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:243@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" python3 -m pytest -q tests/test_replace_stop.py::test_unbound_gate_still_applies_the_approved_versions_rules tests/test_strategy_version.py::test_pins_that_cannot_name_an_approved_version_raise tests/test_mutation_validation.py::test_unbound_runner_cannot_buy -> 12 passed in 0.17s"
+   ],
+   "note": "The gate selects parameters from the approved version pin. An unknown pinned engine or an entry requested under an unapproved version is refused; the protective-stop recovery exception still applies the approved version’s rules."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "RE6: Reject a long position with negative market value when constructing the portfolio snapshot, before its value enters position sizing or deployment arithmetic. Add a regression test showing that a sign error cannot turn an over-cap refusal into approval."
+ ]
+}

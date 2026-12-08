@@ -1,0 +1,52 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "HO",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "$ git rev-parse HEAD^{tree} 31a76b79c6cc463cde1a710b2a61447d0b28ff03^{tree} → 09494c85fb104fae2c9fb33bd1715a1ddb0e6d98 (both): the working tree is identical to the graded SHA",
+    "README.md:196-208@31a76b79c6cc463cde1a710b2a61447d0b28ff03 headline table gives windows ('From the 2026-04-27 close to | 2026-09-18 close | 2026-12-04 close') and a source line (data/broker/, fetched 2026-12-06, scripts/performance.py): this part is satisfied",
+    "docs/STRATEGY-ASSESSMENT.md:9-18@31a76b79c6cc463cde1a710b2a61447d0b28ff03, docs/LIVE-READINESS.md:21-27@31a76b79c6cc463cde1a710b2a61447d0b28ff03 and docs/research/0006-paper-results-reconciliation.md:235-245@31a76b79c6cc463cde1a710b2a61447d0b28ff03 each state windows and sources",
+    "docs/dashboard/data.js:199@31a76b79c6cc463cde1a710b2a61447d0b28ff03 {w:\"06/12\", start:\"2026-06-04\", end:\"2026-06-11\", ... bot:-1.65, bm:\"spx\", spx:0.70, spxc:0.70, est:1}",
+    "docs/dashboard/index.html:429-433@31a76b79c6cc463cde1a710b2a61447d0b28ff03 shows the 06/12 tooltip as 'as logged that week: bot −1.65% · S&P 500 index +0.70% · no index levels logged', under a header for the 2026-06-04 close → 2026-06-11 close window",
+    "memory/WEEKLY-REVIEW.md:467-470@31a76b79c6cc463cde1a710b2a61447d0b28ff03: the logged −1.65% covers 'Mon Jun 08 close' to Jun 12, not the Jun 4 → Jun 11 window the tooltip header shows, and line 470 '| S&P 500 week | +0.7% |' gives no index levels and no source"
+   ],
+   "note": "Nearly all doc figures carry a window and a source. But the published dashboard (docs/dashboard) shows logged weekly figures such as 06/12's bot −1.65% and S&P +0.70% with only 'that week' as the range. That range differs from the window printed above it, and the +0.70% benchmark has no source (no index levels were logged). Because the criterion says 'every', this figure makes it unmet."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "README.md:198-201@31a76b79c6cc463cde1a710b2a61447d0b28ff03 | Bot, broker equity | +3.28% | +1.08% | / | SPY, total return | +7.04% | +2.32% | (same windows): satisfied for the headline figures",
+    "docs/STRATEGY-ASSESSMENT.md:56-60@31a76b79c6cc463cde1a710b2a61447d0b28ff03 and docs/LIVE-READINESS.md:22-25@31a76b79c6cc463cde1a710b2a61447d0b28ff03 set the bot against SPY over the same closes",
+    "docs/dashboard/data.js:172@31a76b79c6cc463cde1a710b2a61447d0b28ff03 {d:\"2026-12-07\",n:155,v:100794.06,cash:16.1,dp:-0.28,src:\"log\",spy:null,spyc:null,note:\"\"}",
+    "docs/dashboard/index.html:441-450@31a76b79c6cc463cde1a710b2a61447d0b28ff03: the Day P&L chart draws a bar for every EQ point including 2026-12-07 (EQ.slice(1)), and line 460 renders its tooltip as 'day: bot −0.28% · no SPY bar (log point)'",
+    "$ python3 -I scripts/performance.py | head -1 → 'Headline performance, 2026-04-27 close → 2026-12-04 close': the broker records stop at 12-04, so the 12-07 figure has no same-period SPY anywhere"
+   ],
+   "note": "Headline and phase figures are set against SPY over identical closes. But the published dashboard plots a 2026-12-07 daily return (−0.28%) and labels it as having no SPY bar, so at least one performance figure in the docs has no same-period benchmark. Because the criterion says 'every', it is unmet."
+  },
+  {
+   "id": "HO7",
+   "met": false,
+   "evidence": [
+    "README.md:204-206@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '| Closed round trips / sessions | 15 / 100 | 24 / 154 |' and 'With 24 closed round trips, fewer than 30, neither figure supports a claim of edge either way.': counts are stated and the headline makes no claim",
+    "$ python3 -I scripts/performance.py → 'Closed round trips   24' / 'Sessions             154'",
+    "$ python3 -I scripts/performance.py --through 2026-08-21 → 'Closed round trips   14' / 'Sessions             81'",
+    "memory/WEEKLY-REVIEW.md:1090@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'Cushioning a sell-off by +0.96% is repeatable but modest' (week ending Aug 21). The correction at memory/WEEKLY-REVIEW.md:1102@31a76b79c6cc463cde1a710b2a61447d0b28ff03 withdraws only 'proof the fix works', 'validated in both tape directions' and 'proof the deployment fix now works in both directions', not this claim of repeatable outperformance",
+    "memory/WEEKLY-REVIEW.md:1150@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (week ending Aug 28, 14 closed trades / 86 sessions per `performance.py --through 2026-08-28`): 'The prior two weeks proved deployment fixes the *level* of correlation (in-band tracks up, cushions down on average)'. $ sed -n '1104,1180p' memory/WEEKLY-REVIEW.md | grep -n Correction → no output: this week's review has no correction"
+   ],
+   "note": "The README, assessment, research and dashboard state trades and sessions and avoid edge claims. Most edge claims in the weekly reviews were later withdrawn. Two committed weekly-review statements were not: an outperformance pattern called 'repeatable' and 'proved' from one or two weeks, with 14 closed trades. Both still stand at the graded SHA, so the criterion is unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "HO2: the dashboard plots a 2026-12-07 day return (−0.28%, a trade-log point) with no SPY comparison (data.js:172, index.html:460)",
+  "HO7: memory/WEEKLY-REVIEW.md:1090 ('repeatable') and :1150 ('proved') still claim outperformance on 14 closed trades, with no correction",
+  "HO1: the dashboard's 'as logged' weekly figures (e.g. 06/12 bot −1.65%, S&P +0.70%) have no stated window, and the benchmark has no source (data.js:199, WEEKLY-REVIEW.md:470)"
+ ]
+}

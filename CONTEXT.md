@@ -27,7 +27,8 @@ the midday **routine's** position review (cut losers at −7%, tighten stops,
 re-check theses). It generates no candidates. The two senses are kept apart by
 the `Midday` qualifier; bare "Scan" always means idea generation. Midday
 entries are prose-only audit trail and never feed the equity curve, which is a
-daily-close series built from `EOD Snapshot` headers alone.
+daily-close series: broker equity records, extended past their last fetch by
+`EOD Snapshot` headers alone.
 
 **Verification**:
 The deep, citing pass that adversarially vets each candidate — confirms a cited
@@ -201,8 +202,8 @@ _Avoid_: override, exception
 **Sector failure streak**:
 The count of consecutive closed round trips in one sector that ended at a
 loss, computed from broker fills. At two, that sector is closed to new entries
-(including its own broad ETF) for 20 sessions from the second loss; open
-positions in it stay on their stops.
+(including its own broad ETF) for 20 trading sessions from the streak's
+latest loss; open positions in it stay on their stops.
 _Avoid_: sector exit, consecutive losers
 
 **Proposal**:
@@ -256,8 +257,11 @@ _Avoid_: position (ambiguous between the holding and the episode), trade
 **Coordinator**:
 The single account-wide owner of execution state: it records intents before
 anything reaches the broker, holds reservations, and reconciles every
-unfinished intent against the broker before accepting a new one. Every writer
-that changes the broker goes through it.
+unfinished intent against the broker before accepting a new one. The entry,
+close and stop-replacement helpers go through it, and the protection monitor
+acts only through the stop helper. A direct `alpaca.sh` order does not: it
+takes no lease and records no intent, though the adapter's payload gate still
+counts the reservations.
 _Avoid_: lock manager, scheduler, order router
 
 **Lease**:

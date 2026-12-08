@@ -1,0 +1,112 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "PL",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "PL1",
+   "met": true,
+   "evidence": [
+    "$ git ls-files 'routines/*.md' -> routines/README.md\nroutines/daily-summary.md\nroutines/market-open.md\nroutines/midday.md\nroutines/pre-market.md\nroutines/weekly-review.md",
+    "$ jq -r 'select(.op==\"start\" and .trigger==\"cloud\")|.command_file' state/events.jsonl | sort -u -> routines/daily-summary.md\nroutines/market-open.md\nroutines/midday.md\nroutines/pre-market.md\nroutines/weekly-review.md",
+    "scripts/run_record.py:434@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "All five scheduled model jobs name tracked prompt files. For each job, the prompt bytes at the latest cloud run’s recorded commit matched the SHA-256 in its start record."
+  },
+  {
+   "id": "PL2",
+   "met": true,
+   "evidence": [
+    "routines/market-open.md:273@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/midday.md:250@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/midday.md:301@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".claude/commands/trade.md:151@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/alpaca.sh:116@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/alpaca.sh:130@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 -m pytest -q tests/test_broker_boundary.py::test_changed_quantity_never_reaches_post tests/test_broker_boundary.py::test_validated_body_is_the_body_posted tests/test_broker_boundary.py::test_naked_buy_never_reaches_post -> 3 passed in 3.42s"
+   ],
+   "note": "The trading prompts route entries, closes and stop replacements through scripts. The wrapper validates the exact mutation before dispatch, and the offline transport tests confirmed that an oversized quantity and a buy without protection produced no POST."
+  },
+  {
+   "id": "PL3",
+   "met": true,
+   "evidence": [
+    "scripts/validate_mutation.py:228@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:335@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/models.py:272@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:377@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 -m pytest -q tests/test_mutation_validation.py::test_a_boolean_quantity_in_the_body_refuses tests/test_mutation_validation.py::test_changed_payload_cannot_reuse_an_approval -> 8 passed in 0.16s"
+   ],
+   "note": "The gate parses order JSON, checks its fields and constructs an OrderProposal before calling the engine. Tests confirmed refusal of boolean quantities, unsupported fields and malformed stop legs."
+  },
+  {
+   "id": "PL4",
+   "met": true,
+   "evidence": [
+    "docs/rulebook-pins.json:3@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "risk_engine/versions.py:149@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/market-open.md:221@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".claude/commands/conviction.md:51@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/midday.md:198@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 -c 'from scripts.strategy_version import bind; p=bind({\"STRATEGY_VERSION\":\"v1\"}).params; print(p.max_deployment_pct,p.max_positions,p.max_position_pct,p.entry_stop_band,p.min_stop_distance_pct,p.max_trades_per_week)' -> 85 6 20 (Decimal('9.5'), Decimal('10.5')) 3 3"
+   ],
+   "note": "I selected five numbered rules with numeric limits in the approved strategy and checked the prompt files against the bound engine parameters. All five matched: rule 2 caps deployment at 85%, rule 3 caps holdings at six and each position at 20%, rule 4 uses a 9.5–10.5% fixed entry-stop band, rule 7 sets a 3% minimum for new or changed stops, and rule 8 caps new trades at three per week."
+  },
+  {
+   "id": "PL5",
+   "met": true,
+   "evidence": [
+    "memory/TRADE-LOG.md:3874@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "state/events.jsonl:59@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "state/events.jsonl:63@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "data/broker/activities.json:2015@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "data/broker/activities.json:2022@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "I selected 2026-10-19, the earliest approved entry in the replay set: the model proposed buying 21 GEV at a validation price of $931.99 with an $838.79 stop, and the engine returned exit 0. Intent en-20261019-GEV reached filled, and the broker activity for parent order 8d0e50f8 confirms all 21 shares filled at $930.12."
+  },
+  {
+   "id": "PL6",
+   "met": true,
+   "evidence": [
+    "scripts/replay.py:257@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/replay.py:360@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 -m pytest -q tests/test_replay.py::test_the_golden_set_holds_at_least_twenty_cases tests/test_replay.py::test_every_recorded_case_still_gives_its_recorded_rulings tests/test_replay.py::test_every_cited_quote_is_found_where_the_case_says -> 55 passed in 1.11s",
+    "c92afdeb9af51e7e3aac70a84c8efdf0745f87bb — weekly review 2026-09-25",
+    "$ git show c92afde:memory/TRADING-STRATEGY.md | shasum -a 256 -> 09bdf110b06f4bae62ba1891926934843f12bf6ff0b9304850dcbc1df83b580d  -",
+    "$ shasum -a 256 replay/rulebook/c92afde-after.md -> 09bdf110b06f4bae62ba1891926934843f12bf6ff0b9304850dcbc1df83b580d  replay/rulebook/c92afde-after.md"
+   ],
+   "note": "All 27 cases reproduced their expected rulings offline, and every cited model quotation matched its source. The September 25 case labels its verdict as counterfactual, and its rulebook edit matches the historical weekly-review commit byte for byte."
+  },
+  {
+   "id": "PL7",
+   "met": false,
+   "evidence": [
+    "scripts/strategy_version.py:175@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/market-open.md:119@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/run_record.py:324@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/weekly-review.md:31@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/weekly-review.md:47@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 -m pytest -q tests/test_run_record.py::test_an_unpinned_rulebook_is_recorded_as_unpinned_not_hidden -> 1 passed in 1.09s"
+   ],
+   "note": "Market-open and midday halt on a rulebook mismatch. Weekly review reads the rulebook after a record-start step that accepts a mismatched hash and stores rulebook_pinned=false, with no subsequent binding check before use."
+  },
+  {
+   "id": "PL8",
+   "met": false,
+   "evidence": [
+    "scripts/run_record.py:430@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "routines/weekly-review.md:34@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "memory/TRADE-LOG.md:3813@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ jq -rs '[.[]|select(.kind==\"run\" and .op==\"start\" and (.run|startswith(\"market-open-20261016\")))]|length' state/events.jsonl -> 0"
+   ],
+   "note": "All 164 recorded model-run starts contain a model ID and rulebook version. The October 16 market-open run stopped without a start record, and the current weekly-review prompt still permits a review to continue without one if recording fails."
+  }
+ ],
+ "grade": "B",
+ "top_gaps": [
+  "PL7: Run the rulebook binding check before every model routine consumes the strategy, including weekly review, and test that a changed hash stops the routine.",
+  "PL8: Require durable model and prompt or rulebook provenance even when the primary state store fails. Verify coverage against independently recorded invocations so runs missing from the store are counted."
+ ]
+}

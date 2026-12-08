@@ -1,0 +1,102 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "HO",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "memory/WEEKLY-REVIEW.md:470@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/build_dashboard_data.py:359@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/dashboard/data.js:199@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/dashboard/index.html:429@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "The June 12 dashboard tooltip republishes a +0.70% index return. Its source review gives only the percentage, with neither an identifiable market-data source nor the two index levels. The dated broker SPY figure in the same tooltip covers a separate calculation."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/dashboard/data.js:172@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/dashboard/index.html:460@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ rg '2026-12-07.*dp:' docs/dashboard/data.js → {d:\"2026-12-07\",n:155,v:100794.06,cash:16.1,dp:-0.28,src:\"log\",spy:null,spyc:null,note:\"\"}"
+   ],
+   "note": "The daily P&L chart publishes the December 7 portfolio return of −0.28% with no same-period SPY return. The tooltip discloses the missing bar."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "data/broker/portfolio-history.json:6@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/performance.py:168@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/performance.py:305@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 scripts/performance.py --through 2026-09-18 → Bot (broker equity)  +3.28%                     $100,000.00 → $103,282.35",
+    "$ python3 scripts/performance.py → Bot (broker equity)  +1.08%                     $100,000.00 → $101,078.12"
+   ],
+   "note": "Dividing each ending equity by the April 27 starting equity and subtracting one reproduces both headline returns from the committed portfolio history."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:201@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/performance.py:219@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/performance.py:298@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 scripts/performance.py → Max drawdown         −13.66%                    2026-06-01 $114,645.67 → 2026-11-20 $98,990.00",
+    "$ python3 scripts/performance.py → Worst round trip     GEV −$1,905.75 (−9.76%)    2026-10-19 → 2026-10-22"
+   ],
+   "note": "The Results table places maximum close-to-close drawdown and the largest realized dollar loss directly below the bot and SPY returns for each period."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "README.md:203@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/performance.py:296@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 scripts/performance.py --through 2026-09-18 → Average exposure     61.8%                      (equity − cash) ÷ equity at each close",
+    "$ python3 scripts/performance.py → Average exposure     66.9%                      (equity − cash) ÷ equity at each close"
+   ],
+   "note": "The reported exposure averages each session’s invested share of equity, using cash reconstructed from fills and cash activities. Both published values reproduce."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:251@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/research/0006-paper-results-reconciliation.md:270@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ sed -n '263,274p' docs/research/0006-paper-results-reconciliation.md | python3 → exposure-matched SPY +5.77%, 100 sessions"
+   ],
+   "note": "The retrospective exposure-matched SPY benchmark discloses one configuration. Running its fixed prior-close weighting formula reproduces +5.77% over 100 sessions."
+  },
+  {
+   "id": "HO7",
+   "met": false,
+   "evidence": [
+    "README.md:206@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "memory/WEEKLY-REVIEW.md:1150@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "memory/WEEKLY-REVIEW.md:1151@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 scripts/performance.py --through 2026-08-28 | tail -2 → Closed round trips   14                         test symbols excluded: F\nSessions             86                         NYSE sessions after the 2026-04-27 close"
+   ],
+   "note": "The headline gives the sample size and disclaims edge. The August 28 review still says two prior weeks proved that target deployment tracks rising markets and cushions falling ones on average, and identifies a single-name addition as the only way to add sector-independent alpha. Only 14 round trips had closed by then."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "scripts/readme_numbers.py:232@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/readme_numbers.py:269@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ python3 -c \"from pathlib import Path; from scripts import readme_numbers as n; print(n.returns_block(n.load_performance_records()) in Path('README.md').read_text())\" → True"
+   ],
+   "note": "The committed generator computes both reporting windows. Its complete Results block matches the README verbatim."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "HO1: Give the June 12 index estimate a verifiable source and measurement window, or omit the numeric estimate from the dashboard tooltip.",
+  "HO2: Publish the December 7 daily return with SPY over the same two closes, or withhold that return until both are available.",
+  "HO7: Add a dated correction to the August 28 review stating the 14-trade, 86-session sample and describing the two-week pattern as an observation. Frame the proposed single-name addition as a hypothesis to test."
+ ]
+}
