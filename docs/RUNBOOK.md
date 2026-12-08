@@ -35,6 +35,7 @@ narrower: the coordinator settling unfinished intents
 |---|---|---|
 | [Broker unavailable](#broker-unavailable) | helper exit 4; monitor exit 4 → `WORKFLOW FAILED: protection-monitor` email | `alpaca.sh verify-account`, then `coordinator.py recover`, `rerun_routine.py` |
 | [Missed scheduled run](#missed-scheduled-run) | `HEARTBEAT <date>: N missed expectation(s)` email | `rerun_routine.py <routine or protection-monitor>` |
+| [Outside the session window](#outside-the-session-window) | `SESSION CLOCK REFUSED <routine> <date>` email; heartbeat line `cloud triggers: set for UTC-5 but New York is on UTC-4` | owner moves the trigger, then `rerun_routine.py <routine> --after <run id>` |
 | [Run started, never finished](#run-started-never-finished) | `rerun_routine.py` exit 3 `unfinished_run` | `run_record.py --local finish --run <id>`, then `rerun_routine.py --after <id>` |
 | [Unprotected position](#unprotected-position) | monitor or helper exit 8; `UNPROTECTED <SYM>` email | `coordinator.py recover`, `replace_stop.py`, `close_position.py` |
 | [Stale quote](#stale-quote) | exit 3 `quote must be no more than 60 seconds old` | rerun the same `submit_entry.py` command |
@@ -113,16 +114,19 @@ dashboard-data or tests fails. It emails
 
 | Scheduled run | Schedule | The heartbeat line that fires |
 |---|---|---|
-| pre-market | 06:30 CT, weekdays | `routine pre-market: no commit 'pre-market research <date>' on main` |
-| market-open | 08:30 CT, weekdays | `routine market-open: no commit 'market-open <trades\|no-trade> <date>' on main` |
-| midday | 12:00 CT, weekdays | `routine midday: no commit 'midday scan <date>' on main` |
-| daily-summary | 15:00 CT, weekdays | `routine eod: no commit 'EOD snapshot <date>' on main` |
-| weekly-review | 16:00 CT, Fridays | `routine weekly-review: no commit 'weekly review <date>' on main` |
+| pre-market | 11:30 UTC, weekdays | `routine pre-market: no commit 'pre-market research <date>' on main` |
+| market-open | 14:30 UTC (EST) / 13:30 UTC (EDT), weekdays | `routine market-open: no commit 'market-open <trades\|no-trade> <date>' on main` |
+| midday | 17:00 UTC, weekdays | `routine midday: no commit 'midday scan <date>' on main` |
+| daily-summary | 21:00 UTC (EST) / 20:00 UTC (EDT), weekdays | `routine eod: no commit 'EOD snapshot <date>' on main` |
+| weekly-review | 21:00 UTC, Fridays | `routine weekly-review: no commit 'weekly review <date>' on main` |
 | protection-monitor | every 30 min, 13:00–20:30 UTC, weekdays | `workflow protection-monitor: no successful live run today (N run(s) seen, M dry run(s))`, or `protection check: stale X min of the Y-min session, over the 90-min level: <windows>` |
 
 The five Claude routines run on the cloud scheduler (`routines/README.md`),
 and the protection monitor runs on GitHub Actions. A heartbeat that cannot
 reach its sources exits 4 instead, and that is not a miss: rerun the heartbeat.
+GitHub fires the heartbeat's own cron hours late (07:52 UTC on 2026-12-08). A
+run before pre-market's 11:30 UTC trigger assesses the previous day, the
+session its slot belongs to (`assessment_date`).
 
 **Recover.** `scripts/rerun_routine.py` carries out the recovery for every
 row above, on the same session day:
@@ -179,6 +183,74 @@ The heartbeat matches commits on `main`. If the twin committed its log entry
 in the checkout, push that commit; after the push,
 `python3 scripts/heartbeat.py --no-email --date <date>` no longer lists the
 routine.
+
+---
+
+## Outside the session window
+
+The cloud triggers are UTC cron and New York changes its UTC offset twice a
+year, so a trigger set for one offset fires an hour off on the other. From
+2026-11-02 to 12-07 market-open fired at 08:3x ET, before the open, and
+daily-summary at 15:0x ET, 50 minutes before the close (#303; dated
+correction at the end of `memory/TRADE-LOG.md`). The two routines with a
+window now check the broker's clock themselves (`scripts/session_clock.py`,
+GET `/v2/clock` through `alpaca.sh clock`):
+
+| Routine | Window | Refused when |
+|---|---|---|
+| market-open | the market is open | pre-open, after the close, no session today |
+| daily-summary | no session left today (after the close, early closes included; weekend; holiday) | the session is open, or today's has not opened |
+
+The next changeovers: **DST starts 2027-03-14** (New York to UTC-4) and **ends
+2027-11-07** (back to UTC-5). Each needs the owner to move two triggers at
+claude.ai/code (scheduled tasks; the trigger config is not in this repo):
+
+| Trigger | EST (UTC-5), Nov–Mar | EDT (UTC-4), Mar–Nov |
+|---|---|---|
+| market-open | `30 14 * * 1-5` | `30 13 * * 1-5` |
+| daily-summary | `0 21 * * 1-5` | `0 20 * * 1-5` |
+
+pre-market (`30 11`), midday (`0 17`) and weekly-review (`0 21 * * 5`) stay
+inside their windows on either offset and do not move.
+
+**Detect.**
+
+- The guard refuses the run: `session_clock.py` exits **3**, and the routine
+  emails `SESSION CLOCK REFUSED <routine> <date>: session clock <routine>:
+  REFUSED, <reason> (broker clock <timestamp>)`, finishes its run record with
+  the incident `session clock: …`, and stops before any order or snapshot.
+  Exit **4** (`UNAVAILABLE`) means the clock could not be read; the run stops
+  the same way. The heartbeat then lists the routine's commit as missing.
+- Before anything fires early, the heartbeat warns on every trading day whose
+  New York offset differs from `TRIGGERS_UTC_OFFSET_HOURS` in
+  `scripts/heartbeat.py`: `cloud triggers: set for UTC-5 but New York is on
+  UTC-4 on <date>. Move market-open to 30 13 * * 1-5 and daily-summary to 0 20
+  * * 1-5, …`. On EST triggers in summer the two routines still pass the guard
+  (market-open at 10:30 ET, daily-summary at 17:00 ET), an hour late; this
+  line is the only signal.
+
+**Recover.**
+
+1. Move the two triggers to the column for the new offset (owner only).
+2. Set `TRIGGERS_UTC_OFFSET_HOURS` in `scripts/heartbeat.py` to the new offset
+   through a PR, so the heartbeat stops warning.
+3. Rerun the refused run inside its window. It finished on an incident with
+   no broker mutation, so `--after` accepts it:
+
+```bash
+python3 scripts/session_clock.py market-open                 # exit 0 once the market is open
+python3 scripts/rerun_routine.py market-open --after <run id>
+python3 scripts/session_clock.py daily-summary               # exit 0 once no session remains today
+python3 scripts/rerun_routine.py daily-summary --after <run id>
+```
+
+A past session is not rerun (`missed_past_session`); record the gap as an
+incident instead.
+
+**Verify.** The next scheduled runs start inside their windows: their run
+records (`state/events.jsonl`, `op: start`) show market-open after 09:30 ET
+and daily-summary after 16:00 ET, and their commits are on `main`.
+`python3 scripts/heartbeat.py --no-email` prints no `cloud triggers:` line.
 
 ---
 

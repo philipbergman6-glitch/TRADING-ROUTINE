@@ -272,8 +272,13 @@ case "$cmd" in
   close-all)
     _curl -H "$H_KEY" -H "$H_SEC" -X DELETE "$API/positions"
     ;;
+  clock)
+    # The exchange clock (is_open, next_open, next_close), read by
+    # scripts/session_clock.py so a routine refuses outside its session window.
+    _curl -H "$H_KEY" -H "$H_SEC" "$API/clock"
+    ;;
   *)
-    echo "Usage: bash scripts/alpaca.sh [--account production|drill] <account|verify-account|positions|position|quote|orders|order-info|order-by-client|activities|activities-all|portfolio-history|bars|asset|order|cancel|cancel-all|close|close-all> [args]" >&2
+    echo "Usage: bash scripts/alpaca.sh [--account production|drill] <account|verify-account|positions|position|quote|orders|order-info|order-by-client|activities|activities-all|portfolio-history|bars|bars-adjusted|asset|clock|order|cancel|cancel-all|close|close-all> [args]" >&2
     exit 1
     ;;
 esac

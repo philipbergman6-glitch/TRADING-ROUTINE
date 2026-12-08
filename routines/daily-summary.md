@@ -40,6 +40,18 @@ Skip the finish step in that case.
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
+STEP 0c — SESSION CLOCK (hard gate; after STEP 0b, before STEP 1). The
+snapshot marks the close, so it must run after it. The cloud trigger is UTC
+cron and daylight saving moves the close under it (#303): from 2026-11-02 to
+12-07 this routine fired at 15:0x ET and marked ~50 min before the close.
+Ask the broker's clock, never `date`:
+REASON=$(python3 scripts/session_clock.py daily-summary 2>&1) || { echo "$REASON"; bash scripts/email.sh "SESSION CLOCK REFUSED daily-summary $DATE: $REASON"; python3 scripts/run_record.py finish --incident "session clock: ${REASON:0:400}" || bash scripts/email.sh "RUN RECORD FINISH FAILED daily-summary $DATE"; exit 1; }; echo "$REASON"
+(If STEP 0b failed there is no run to finish; the finish call fails and its
+email says so.) Exit 3 = the session is still open or has not opened, exit 4
+= clock unreadable. Either way STOP: no snapshot, no commit. The heartbeat
+then reports the EOD snapshot missing, and the owner reruns it after the
+close (docs/RUNBOOK.md, "Outside the session window").
+
 STEP 1 — Read memory for continuity:
 - tail of memory/TRADE-LOG.md (find most recent EOD snapshot -> yesterday's
   equity, needed for Day P&L)

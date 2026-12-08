@@ -64,12 +64,12 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts.heartbeat import EXCHANGE_TZ, EXPECTED_DAILY, EXPECTED_FRIDAY, assessment_date  # noqa: E402
+from scripts.heartbeat import EXCHANGE_TZ, EXPECTED_DAILY, EXPECTED_FRIDAY  # noqa: E402
 from scripts.run_record import CLAUDE_ROUTINES, MONITOR, fold  # noqa: E402
 from scripts.state_store import STATE_FILE, StoreUnavailable, replay  # noqa: E402
 
@@ -165,7 +165,7 @@ def main(
     )
     args = parser.parse_args(argv)
     environ = os.environ if environ is None else environ
-    today = today or assessment_date(datetime.now(timezone.utc))
+    today = today or datetime.now(EXCHANGE_TZ).date()
     day = args.date or today
     if (environ.get("ALPACA_PROFILE") or "production") != "production":
         parser.error("production routines only; unset ALPACA_PROFILE")

@@ -30,15 +30,27 @@ its prompt. To change a prompt, add the next version's file (for example
 `perplexity-system.v2.txt`) and point the script that reads it at the new
 file.
 
-## Cron schedules (America/Chicago)
+## Cron schedules (UTC)
 
-| Routine        | Cron           | File                    |
-|----------------|----------------|-------------------------|
-| Pre-market     | `30 6 * * 1-5` | `pre-market.md`         |
-| Market-open    | `30 8 * * 1-5` | `market-open.md`        |
-| Midday         | `0 12 * * 1-5` | `midday.md`             |
-| Daily summary  | `0 15 * * 1-5` | `daily-summary.md`      |
-| Weekly review  | `0 16 * * 5`   | `weekly-review.md`      |
+The cloud triggers are UTC cron, so daylight saving moves the exchange under
+them (#303). They are set for EST (UTC-5) since 2026-12-08; `TRIGGERS_UTC_OFFSET_HOURS`
+in `scripts/heartbeat.py` records that, and the heartbeat says so when New
+York's offset disagrees. The owner moves them at each changeover:
+docs/RUNBOOK.md, "Outside the session window".
+
+| Routine        | Cron (UTC), EST: Nov–Mar | ET, EST | Cron (UTC), EDT: Mar–Nov | ET, EDT | File               |
+|----------------|--------------------------|---------|--------------------------|---------|--------------------|
+| Pre-market     | `30 11 * * 1-5`          | 06:30   | `30 11 * * 1-5`          | 07:30   | `pre-market.md`    |
+| Market-open    | `30 14 * * 1-5`          | 09:30   | `30 13 * * 1-5`          | 09:30   | `market-open.md`   |
+| Midday         | `0 17 * * 1-5`           | 12:00   | `0 17 * * 1-5`           | 13:00   | `midday.md`        |
+| Daily summary  | `0 21 * * 1-5`           | 16:00   | `0 20 * * 1-5`           | 16:00   | `daily-summary.md` |
+| Weekly review  | `0 21 * * 5`             | 16:00   | `0 21 * * 5`             | 17:00   | `weekly-review.md` |
+
+Only market-open and daily-summary must move: one must run while the market
+is open, the other after the close, and both check the broker's clock first
+(`scripts/session_clock.py`), refusing outside that window. The other three
+stay inside their windows on either offset. The cloud scheduler fires a few
+minutes after the cron time (13:33Z for `30 13`).
 
 ## One-time prerequisites per routine
 

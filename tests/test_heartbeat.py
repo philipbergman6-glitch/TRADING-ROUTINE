@@ -20,6 +20,7 @@ from scripts.heartbeat import (
     exit_code,
     run_summary,
     send_alert,
+    trigger_offset_issue,
 )
 
 MONITOR_YML = (
@@ -160,6 +161,89 @@ def test_cron_delayed_past_utc_midnight_still_assesses_the_session_day():
     # 2026-09-30: the 22:45Z cron fired at 01:34Z and assessed a day that had not started.
     assert assessment_date(datetime(2026, 9, 30, 1, 34, tzinfo=timezone.utc)) == date(2026, 9, 29)
     assert assessment_date(datetime(2026, 9, 29, 22, 45, tzinfo=timezone.utc)) == date(2026, 9, 29)
+
+
+@pytest.mark.parametrize(
+    "fired, session",
+    [
+        # On time: the slot's own day.
+        (datetime(2026, 12, 7, 22, 45, tzinfo=timezone.utc), date(2026, 12, 7)),
+        # 03:00Z: still the evening before in New York.
+        (datetime(2026, 12, 8, 3, 0, tzinfo=timezone.utc), date(2026, 12, 7)),
+        # Run 48014351868: the 12-07 slot fired at 07:52Z, past New York midnight (#303).
+        (datetime(2026, 12, 8, 7, 52, tzinfo=timezone.utc), date(2026, 12, 7)),
+        # Friday's slot fired on Saturday morning is still Friday's.
+        (datetime(2026, 12, 5, 9, 0, tzinfo=timezone.utc), date(2026, 12, 4)),
+        # From the next session's first routine (pre-market, 11:30Z) on, it is that session.
+        (datetime(2026, 12, 8, 11, 30, tzinfo=timezone.utc), date(2026, 12, 8)),
+    ],
+)
+def test_a_late_run_assesses_the_session_its_slot_belongs_to(fired, session):
+    assert assessment_date(fired) == session
+
+
+def session_of_dec_7():
+    """What main() reads for 2026-12-07 (EST): every routine committed, the monitor every 30 min."""
+    commits = [
+        "EOD snapshot 2026-12-07",
+        "market-open no-trade 2026-12-07",
+        "midday scan 2026-12-07",
+        "pre-market research 2026-12-07",
+    ]
+    slots = [(h, m) for h in range(14, 21) for m in (0, 30) if (h, m) >= (14, 30)]
+    return commits, monitor_runs("2026-12-07", *slots)
+
+
+def test_the_dec_8_late_run_reports_the_session_it_belongs_to_and_no_false_alert(
+    monkeypatch, capsys
+):
+    """Run 48014351868 fired at 07:52Z, assessed 12-08 and mailed four false misses (#302)."""
+    import scripts.heartbeat as hb
+
+    commits, runs = session_of_dec_7()
+    seen = {}
+    monkeypatch.setattr(hb, "trading_day_from_alpaca", lambda today: seen.setdefault("day", today))
+    monkeypatch.setattr(hb, "commit_subjects_since", lambda since: commits)
+    monkeypatch.setattr(hb, "runs_today", lambda repo, today: runs)
+    monkeypatch.setattr(hb, "send_alert", lambda body: pytest.fail(f"false alert: {body}"))
+    monkeypatch.setattr("sys.argv", ["heartbeat.py"])
+    assert hb.main(now=datetime(2026, 12, 8, 7, 52, tzinfo=timezone.utc)) == EXIT_OK
+    report = json.loads(capsys.readouterr().out)
+    assert seen["day"] == date(2026, 12, 7)
+    assert (report["date"], report["issues"]) == ("2026-12-07", [])
+
+
+@pytest.mark.parametrize(
+    "day, offset_issue",
+    [
+        (date(2026, 12, 7), None),
+        (date(2027, 3, 12), None),  # the last EST session before DST starts on 2027-03-14
+        (
+            date(2027, 3, 15),
+            "cloud triggers: set for UTC-5 but New York is on UTC-4 on 2027-03-15. Move "
+            "market-open to 30 13 * * 1-5 and daily-summary to 0 20 * * 1-5, then set "
+            "TRIGGERS_UTC_OFFSET_HOURS in scripts/heartbeat.py (docs/RUNBOOK.md, "
+            "Outside the session window)",
+        ),
+        (date(2027, 11, 8), None),  # back on EST after 2027-11-07
+    ],
+)
+def test_the_heartbeat_warns_when_the_triggers_and_new_yorks_offset_disagree(day, offset_issue):
+    assert trigger_offset_issue(day) == offset_issue
+
+
+def test_a_trigger_offset_mismatch_is_reported_on_a_trading_day(monkeypatch, capsys):
+    import scripts.heartbeat as hb
+
+    commits, runs = session_of_dec_7()
+    monkeypatch.setattr(hb, "trading_day_from_alpaca", lambda today: True)
+    monkeypatch.setattr(hb, "commit_subjects_since", lambda since: commits)
+    monkeypatch.setattr(hb, "runs_today", lambda repo, today: runs)
+    monkeypatch.setattr(hb, "TRIGGERS_UTC_OFFSET_HOURS", -4)
+    monkeypatch.setattr("sys.argv", ["heartbeat.py", "--no-email"])
+    assert hb.main(now=datetime(2026, 12, 7, 22, 45, tzinfo=timezone.utc)) == EXIT_ISSUES
+    (issue,) = json.loads(capsys.readouterr().out)["issues"]
+    assert issue.startswith("cloud triggers: set for UTC-4 but New York is on UTC-5 on 2026-12-07.")
 
 
 def test_two_afternoon_checks_breach_the_level_and_name_the_windows():
