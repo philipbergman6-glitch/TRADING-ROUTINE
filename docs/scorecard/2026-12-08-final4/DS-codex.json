@@ -1,0 +1,138 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "DS",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:5@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:303@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ uv sync --locked --extra dev → Using CPython 3.12.13",
+    "$ env -i HOME=\"$HOME\" PATH=\"$PATH\" TMPDIR=\"$TMPDIR\" .venv/bin/python -m pytest -q -m 'not integration' → 2102 passed, 21 deselected in 222.09s (0:03:42)",
+    "state/events.jsonl:1@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The README describes the scheduled paper-trading agent and gives a credential-free test command that passed. The 21 deselected tests are the separately documented Postgres integration tests."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:292@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git ls-files ARCHITECTURE.md docs/STRATEGY-SPEC.md → ARCHITECTURE.md\ndocs/STRATEGY-SPEC.md"
+   ],
+   "note": "Both relative links resolve to tracked documents at the graded revision."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:8@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:12@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:296@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:130@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_broker_boundary.py:120@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "By line 13 the reader knows the problem with prose rules and the decision to check the model’s proposed action in deterministic code before submission. Installation starts at line 296."
+  },
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "$ .venv/bin/python scripts/readme_numbers.py --check && echo 'Both generated README blocks match' → Both generated README blocks match",
+    "$ .venv/bin/python scripts/readme_numbers.py → | 2026-04-27 | 12 of 14 | 57 in 226 runs, **28 of them on the model's own proposals** | 2,123 |",
+    "$ git show 11eed5f^:memory/TRADE-LOG.md | rg -c '[Dd]ay ?trades?( count)?[^0-9]{0,20}\\b0\\b' → 38",
+    "$ git show 11eed5f^:memory/RESEARCH-LOG.md | rg -c '[Dd]ay ?trades?( count)?[^0-9]{0,20}\\b0\\b' → 45",
+    "README.md:150@b1e5d47f754d3526e47430eaba501c875322c344",
+    "Makefile:13@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/demo.py:180@b1e5d47f754d3526e47430eaba501c875322c344",
+    "In a temporary copy, changed only the LLY fixture’s expected broker rule to max_positions and captured each command’s process status: $ python3.13 scripts/demo.py\nreplay drift: 2026-10-29-lly-stop-distance no longer give their recorded rulings\nexit 1\n$ make demo\nreplay drift: 2026-10-29-lly-stop-distance no longer give their recorded rulings\nmake: *** [demo] Error 1\nexit 2",
+    "ARCHITECTURE.md:312@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_coordinated_helpers.py:168@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_coordinated_helpers.py:186@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ .venv/bin/python -c \"from scripts.coordinator import LEASE_TTL, SKEW; print('Takeover delay in seconds:', (LEASE_TTL + SKEW).total_seconds())\" → Takeover delay in seconds: 720.0"
+   ],
+   "note": "The generated counts and returns reconcile, but the README assigns exit 1 to `make demo` on drift. The script exits 1 and Make exits 2. The architecture also describes a sub-second protection gap, while the crash-after-cancel test leaves shares uncovered through a 720-second takeover wait."
+  },
+  {
+   "id": "DS5",
+   "met": true,
+   "evidence": [
+    "README.md:228@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:39@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/heartbeat.py:295@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/accounts.json:2@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:165@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/performance.py:483@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/protection-monitor.yml:36@b1e5d47f754d3526e47430eaba501c875322c344",
+    "routines/midday.md:222@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/loss_cuts.py:66@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The limitations section matches the paper-account guards, scheduled monitoring, midday loss check and scope of performance reporting. The order checks leave sector momentum and patience to model judgment."
+  },
+  {
+   "id": "DS6",
+   "met": true,
+   "evidence": [
+    "README.md:249@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git show -s --format='%H %an %s%n%(trailers:key=Co-authored-by)' a9d41b0 → a9d41b0244ab04e687fde78b4c4ee59607f1d304 philipbergman6-glitch Add deterministic risk engine, Postgres ledger, and honest docs (#12)\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+    "fd1a379b9b98245c8d36cd909fa27ab5721fccf0 — Reconcile rows with the account on buys only (#306); Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "287a7f8c2198b0fe09fbd59d9edb2813fb1c3f04 — Merge pull request #316 from philipbergman6-glitch/315-run-provenance"
+   ],
+   "note": "The README credits coding agents and describes the owner’s direction and review. Agent co-authorship on substantive implementation commits and the owner’s issue-linked merges corroborate that account."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "$ env -i PATH=\"$PATH\" make demo → engine @ plan price     APPROVED  every engine rule cleared\n      broker gate @ live ask  REFUSED   stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%\n      source: market-open-20261029T134351Z-34cfda  ✓ same rule as recorded",
+    "$ env -i PATH=\"$PATH\" PYTHONPATH=\"$guard_dir\" make demo (Python audit hook refused sockets and child processes) → Tue 09:32 ET broker gate  APPROVED  every gate cleared",
+    "scripts/replay.py:488@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/replay.py:510@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_demo.py:31@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:142@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The one-command demo reproduced the documented LLY, SO, XLP and DUK outcomes from local records. It also identified the historical rulebook edit as a counterfactual replay against the later pin."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "1. README, exact-payload validation — README.md:106@b1e5d47f754d3526e47430eaba501c875322c344 and tests/test_broker_boundary.py:120@b1e5d47f754d3526e47430eaba501c875322c344. Changing quantity prevents submission.",
+    "2. README, float rejection — README.md:112@b1e5d47f754d3526e47430eaba501c875322c344 and risk_engine/models.py:69@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "3. README, every run since October 12 has a state-store record — README.md:129@b1e5d47f754d3526e47430eaba501c875322c344. Commit 87d2c6e62daf15db030bd7c23f666e4ead3e3dac — EOD snapshot 2026-11-03. $ .venv/bin/python -c \"import json; print(sum(json.loads(l).get('run','').startswith('daily-summary-20261103') for l in open('state/events.jsonl')))\" → 0. The store-timeout test also asserts an empty store at tests/test_run_record.py:667@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "4. Architecture, bulk cancel and close refused — ARCHITECTURE.md:58@b1e5d47f754d3526e47430eaba501c875322c344 and scripts/validate_mutation.py:231@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "5. Architecture, five-minute mutation deadline — ARCHITECTURE.md:86@b1e5d47f754d3526e47430eaba501c875322c344, scripts/coordinator.py:87@b1e5d47f754d3526e47430eaba501c875322c344 and scripts/coordinator.py:978@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "6. Architecture, separate production and drill account pins — ARCHITECTURE.md:342@b1e5d47f754d3526e47430eaba501c875322c344 and scripts/accounts.json:2@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "7. ADR 0016, market-open refuses a pre-open broker clock — docs/adr/0016-routines-refuse-outside-their-session-window-on-the-broker-clock.md:35@b1e5d47f754d3526e47430eaba501c875322c344 and tests/test_session_clock.py:66@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "8. ADR 0017, negative cash refused — docs/adr/0017-the-engine-refuses-input-that-contradicts-itself.md:55@b1e5d47f754d3526e47430eaba501c875322c344 and tests/test_risk_engine_consistency.py:219@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "9. Glossary, holding both account key pairs is refused — CONTEXT.md:53@b1e5d47f754d3526e47430eaba501c875322c344 and tests/test_account_profiles.py:144@b1e5d47f754d3526e47430eaba501c875322c344.",
+    "10. Glossary, expired, held or short-quantity stops cannot verify coverage — CONTEXT.md:85@b1e5d47f754d3526e47430eaba501c875322c344 and tests/test_reconciliation.py:44@b1e5d47f754d3526e47430eaba501c875322c344."
+   ],
+   "note": "I selected ten operational claims across the four requested sources, covering order validation, run recording, recovery, account isolation and stop coverage. Nine held. The November 3 daily summary disproves the README’s claim of complete run-record coverage."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "README.md:37@b1e5d47f754d3526e47430eaba501c875322c344",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Add deterministic risk engine, Postgres ledger, and honest docs (#12)",
+    "$ git grep -l validate_order a9d41b0 -- routines .claude → a9d41b0:.claude/commands/trade.md",
+    "a9f1f5c1d2e8da655e5395167819570eff7bf34e — Bind mutations to exact payload validation, validate stop tightening",
+    "$ git show --format='' --unified=0 c92afde -- memory/TRADING-STRATEGY.md → +14. Composition mandate — the next new position is a single name. While the",
+    "445ff83845f72b72c08288ae7952dc7a106a3e36 — feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)",
+    "8e9ae6308b664363b563fd181a9ead9afb5566c1 — routines: weekly-review and daily-summary take closed-trade stats from broker fills (#85)"
+   ],
+   "note": "The history links specific failures to design changes. The original engine had only one prompt caller, the audit moved validation into the broker adapter, a weekly-review rule edit led to hash pinning, and reporting moved to broker fills."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "DS4 — Correct the documented drift status for `make demo` and replace the sub-second protection-gap claim with timing that accounts for crash recovery.",
+  "DS8 — Qualify the README’s run-record guarantee, identify the November 3 exception, and describe the provenance written to the routine log when the state store is unavailable."
+ ]
+}

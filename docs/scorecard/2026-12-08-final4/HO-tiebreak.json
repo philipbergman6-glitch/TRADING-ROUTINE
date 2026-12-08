@@ -1,0 +1,39 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "HO",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "$ git for-each-ref refs/replace | grep b1e5d47 -> '63a031706b41705e36a75a048bd06af8bc815ceb commit\trefs/replace/b1e5d47f754d3526e47430eaba501c875322c344' (graded SHA resolves to the checked-out tree 63a0317; all line citations are from that tree)",
+    "docs/brain/index.json:3230@b1e5d47f754d3526e47430eaba501c875322c344 (tracked doc under docs/, entry dated only '2026-05-04' at :3223, source memory/RESEARCH-LOG.md at :3231): decision_text gives 'NVDA -4.85%' and 'PLTR +4.15%'. These are the positions' unrealized P&L since entry: memory/RESEARCH-LOG.md:391-392 '| NVDA | 90 | $208.64 | $198.52 | -$911 (-4.85%)' and '| PLTR | 142 | $142.30 | $148.20 | +$838 (+4.15%)'. The doc gives no entry date, so the figures have no date range.",
+    "docs/PROJECT-STATUS.md:42-43@b1e5d47f754d3526e47430eaba501c875322c344 'WMT's 82-second trip: SPY −0.003% over the same two minutes.' has no date. The window is only recoverable by command: $ python3 -c \"from scripts.performance import load_records,closed_with_spy; ...WMT...\" -> '2026-05-21 13:37 to 13:38 UTC, SPY -0.003%'",
+    "$ python3 scripts/check_figures.py -> '137 figure units, 0 lacking a window, source or same-period SPY, 2 exempt'. Its own docstring (scripts/check_figures.py:12) limits it to Markdown, so it never scans docs/brain/index.json. It also counts just 1 figure unit in PROJECT-STATUS.md (--list -> 'docs/PROJECT-STATUS.md:328'), so it misses line 43.",
+    "Sample of prose docs, chosen as one location per results-reporting doc: README.md:203-210, docs/STRATEGY-ASSESSMENT.md:9-14 and 31-35, docs/LIVE-READINESS.md:20-27, docs/audits/2026-09-17/REPORT.md:60-70, docs/STRATEGY-SPEC.md:106, docs/brain/INDEX.md:52-71. All of these name a window and a source. They pass, but the criterion requires every figure."
+   ],
+   "note": "The Markdown results docs are largely compliant. But 'every' fails: the tracked doc docs/brain/index.json repeats position P&L figures (NVDA -4.85%, PLTR +4.15%) with a single date and no range, and the repo's checker does not scan that file. PROJECT-STATUS.md:43 also gives a SPY figure with no date. Borderline, because it is a machine-index quote of a log, but there is no evidence that every figure has a range."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:168@b1e5d47f754d3526e47430eaba501c875322c344 'XLE +0.59% from its Sep 17 entry vs SPY +0.13% from the Sep 17 close' and 'XLK +0.95% from its Aug 10 entry ... vs SPY −1.22% from the Aug 10 close'. The bot's figure starts at the intraday entry fill and SPY's at the close: different periods, as the line itself says.",
+    "$ python3 -c \"from datetime import date; from scripts.performance import load_records,open_lot_vs_spy,pct; r=load_records(); end=date(2026,9,18); print('XLE entry fill to close',pct(open_lot_vs_spy(r,'XLE',end)[0]),'versus close to close',pct(r.spy[end]/r.spy[date(2026,9,17)]-1)); print('XLK ...')\" -> 'XLE entry fill to close +0.20% versus close to close +0.13%' / 'XLK entry fill to close −1.21% versus close to close −1.22%'. SPY over the same period as the XLE figure is +0.20%, not the +0.13% printed.",
+    "scripts/performance.py:323@b1e5d47f754d3526e47430eaba501c875322c344 open_lot_vs_spy already computes same-period SPY from an open lot's entry fills, and the same doc uses it for XOM at docs/STRATEGY-ASSESSMENT.md:165. Row 12 does not use it.",
+    "docs/brain/index.json:3230@b1e5d47f754d3526e47430eaba501c875322c344 'NVDA -4.85%', 'PLTR +4.15%' position P&L with no SPY comparison",
+    "Positive checks: README.md:206-207 ('Bot, broker equity | +3.28% | +1.08%' / 'SPY, total return | +7.04% | +2.32%') and docs/audits/2026-09-17/REPORT.md:60-70 ('SPY, same period' column) do compare same periods; $ python3 scripts/check_figures.py -> '0 lacking ... same-period SPY'. That check only tests that a SPY figure is present, not that its period matches."
+   ],
+   "note": "Most figures have same-period SPY, but STRATEGY-ASSESSMENT.md:168 compares ETF returns measured from entry fills with SPY measured from the prior close. Recomputing shows SPY over the matching XLE window is +0.20%, not the +0.13% printed. One mismatch fails 'every'."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "STRATEGY-ASSESSMENT.md:168 compares XLE/XLK returns from entry fills with SPY measured from the prior close. Use performance.open_lot_vs_spy so SPY covers the same period (+0.20% for XLE).",
+  "docs/brain/index.json repeats position P&L from the logs (e.g. NVDA -4.85%, PLTR +4.15%) with no date range or SPY, and check_figures.py scans only Markdown, so it never sees this file.",
+  "PROJECT-STATUS.md:43 gives the WMT trip's SPY −0.003% without a date, and check_figures.py did not flag it."
+ ]
+}

@@ -1,0 +1,96 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "HO",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": true,
+   "evidence": [
+    "README.md:204-217@b1e5d47f754d3526e47430eaba501c875322c344 (returns table: windows '2026-04-27 close to 2026-09-18 / 2026-12-04 close', source data/broker/ + scripts/performance.py)",
+    "$ python3 scripts/check_figures.py -> '137 figure units, 0 lacking a window, source or same-period SPY, 2 exempt' exit=0",
+    "Manual sample, picked as one per doc that reports results: docs/STRATEGY-ASSESSMENT.md:31-33, 147-148; docs/LIVE-READINESS.md:22-27; docs/audits/2026-09-17/REPORT.md:60-70; docs/STRATEGY-SPEC.md:106; docs/research/0006-paper-results-reconciliation.md:59-72. Each names a window and a script or data/broker/ source"
+   ],
+   "note": "The repo's scanner found no figure missing a window or source. My own sample across six docs agreed. The 2 exemptions cover F engineering test fills, which are not results."
+  },
+  {
+   "id": "HO2",
+   "met": true,
+   "evidence": [
+    "README.md:206-207@b1e5d47f754d3526e47430eaba501c875322c344 ('Bot, broker equity | +3.28% | +1.08%' / 'SPY, total return | +7.04% | +2.32%')",
+    "docs/research/0006-paper-results-reconciliation.md:113-129@b1e5d47f754d3526e47430eaba501c875322c344 (every closed trade has a 'SPY, same fills %' column)",
+    "docs/audits/2026-09-17/REPORT.md:60-70@b1e5d47f754d3526e47430eaba501c875322c344 (a 'SPY, same period' column)",
+    "$ python3 scripts/check_figures.py -> exit 0, 0 lacking same-period SPY"
+   ],
+   "note": "Headline, sub-window, per-trade and audit figures all sit beside same-period SPY. Two spot-checks reproduced: Jul 23→Aug 10 gives bot 106504.54/104741.67 = +1.68% and SPY 771.12/736.35 = +4.72%."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "data/broker/portfolio-history.json:2@b1e5d47f754d3526e47430eaba501c875322c344 ('source': 'Alpaca paper account ... GET /v2/account/portfolio/history', a verbatim broker response)",
+    "commit f794693: 'Headline performance from committed broker records, computed by a script (#270)'",
+    "$ python3 -I (raw JSON, no repo code) -> equity 2026-12-05 stamp 101078.120000 (Dec 4 close, one-day shift) vs 100000 = +1.08%; SPY adjusted 711.57 -> 728.08 = +2.32%; max DD -13.66% peak 114645.67 -> 98990.0",
+    "$ python3 scripts/performance.py -> 'Bot (broker equity)  +1.08%  $100,000.00 → $101,078.12', 'SPY total return +2.32%'"
+   ],
+   "note": "I recomputed the headline return, SPY return and drawdown from the committed broker JSON without the repo's code, and they match the README."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:208-209@b1e5d47f754d3526e47430eaba501c875322c344 ('Max drawdown, bot / SPY | −10.32% / −4.49% | −13.66% / −11.46%'; 'Worst closed round trip | NVDA −$1,823.96 (−9.23%) ... | GEV −$1,905.75 (−9.76%)')",
+    "$ python3 scripts/performance.py -> 'Worst round trip     GEV −$1,905.75 (−9.76%)', 'Max drawdown −13.66%'"
+   ],
+   "note": "The headline table states the worst trade and the maximum drawdown next to the returns, and the script reproduces both."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "README.md:210@b1e5d47f754d3526e47430eaba501c875322c344 ('Average exposure (share of equity invested) | 61.8% | 66.9%')",
+    "$ python3 scripts/performance.py -> 'Average exposure     66.9%   (equity − cash) ÷ equity at each close'",
+    "docs/research/0006-paper-results-reconciliation.md:283-293@b1e5d47f754d3526e47430eaba501c875322c344 (exposure-matched SPY +5.77% splits the gap into 1.27 pp exposure and 2.49 pp selection)"
+   ],
+   "note": "Average exposure is stated for both windows. An exposure-matched benchmark separates under-exposure from under-performance."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "$ grep -rn -iE 'backtest|simulat|hypothetical|counterfactual|configurations? tried' README.md docs -> the only derived-return figure is exposure-matched SPY, labelled '1 configuration tried' (docs/STRATEGY-ASSESSMENT.md:77, docs/research/0006-paper-results-reconciliation.md:71,287)",
+    "docs/research/0006-paper-results-reconciliation.md:183-188@b1e5d47f754d3526e47430eaba501c875322c344 (an earlier forgone-return figure with no configuration count is withdrawn)"
+   ],
+   "note": "No backtest figure appears. The one simulated comparison states its configuration count, and the one that lacked a count was withdrawn."
+  },
+  {
+   "id": "HO7",
+   "met": true,
+   "evidence": [
+    "README.md:211-213@b1e5d47f754d3526e47430eaba501c875322c344 ('Closed round trips / sessions | 15 / 100 | 24 / 154'; 'With 24 closed round trips, fewer than 30, neither figure supports a claim of edge either way.')",
+    "docs/STRATEGY-ASSESSMENT.md:41-42@b1e5d47f754d3526e47430eaba501c875322c344 ('Neither sample is near 30 closed trades, so neither shows an edge')",
+    "$ grep -rn -iE 'outperform|beat ... |alpha|edge' README.md docs -> every hit hedges or denies edge; README.md:234 'No claim to beat the market.'"
+   ],
+   "note": "Trade and session counts are stated. The only outperformance sub-window (single names, 13 trades) is explicitly called not evidence of edge."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "README.md:203,215@b1e5d47f754d3526e47430eaba501c875322c344 (readme-returns markers, 'generated by scripts/readme_numbers.py from scripts/performance.py')",
+    "$ python3 -c '... readme_numbers.returns_block(load_performance_records()) == README block' -> MATCH",
+    "$ .venv/bin/python scripts/readme_numbers.py --check -> exit=0",
+    "$ pytest tests/test_check_figures.py tests/test_performance.py tests/test_readme_numbers.py -> 89 passed"
+   ],
+   "note": "The headline block is generated by a committed script, and regenerating it gives byte-identical output to the README."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "None unmet. Weakest point: a few sub-figures (e.g. STRATEGY-ASSESSMENT.md:109 ETF moves) cite IEX closes pulled by hand that are not committed. Committing those bars would make every figure recomputable.",
+  "Scanner scope excludes memory/ logs. Those logs carry older unbenchmarked figures (with dated corrections); extending checks there would close that gap.",
+  "Exposure-matched SPY depends on cash rebuilt from activities. A test pinning that +5.77% value would guard against drift."
+ ]
+}

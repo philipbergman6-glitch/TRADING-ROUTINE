@@ -12,21 +12,23 @@ The second final pass:
 [`scorecard/2026-12-08-final/README.md`](scorecard/2026-12-08-final/README.md).
 The third final pass:
 [`scorecard/2026-12-08-final3/README.md`](scorecard/2026-12-08-final3/README.md).
+The fourth final pass:
+[`scorecard/2026-12-08-final4/README.md`](scorecard/2026-12-08-final4/README.md).
 Rubric calibration (dimension RE on the first commit `f45a763`, which had
 to come out C or below) graded **F**:
 [`scorecard/calibration/RE.md`](scorecard/calibration/RE.md).
 
-| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) | Final 2 (`31a76b7`, 2026-12-08) | Final 3 (`38209e9`, 2026-12-08) |
-|---|---|---|---|---|---|
-| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) | [A-](scorecard/2026-12-08-final/RE.md) | [A](scorecard/2026-12-08-final3/RE.md) |
-| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) | [A-](scorecard/2026-12-08-final/AR.md) | [A-](scorecard/2026-12-08-final3/AR.md) |
-| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) | [A-](scorecard/2026-12-08-final/TE.md) | [A-](scorecard/2026-12-08-final3/TE.md) |
-| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) | [A-](scorecard/2026-12-08-final/CI.md) | [A-](scorecard/2026-12-08-final3/CI.md) |
-| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) | [A-](scorecard/2026-12-08-final/OP.md) | [A-](scorecard/2026-12-08-final3/OP.md) |
-| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) | [A](scorecard/2026-12-08-final/PL.md) | [A-](scorecard/2026-12-08-final3/PL.md) |
-| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) | [A](scorecard/2026-12-08-final/SE.md) | [A](scorecard/2026-12-08-final3/SE.md) |
-| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) | [A-](scorecard/2026-12-08-final/DS.md) | [B-](scorecard/2026-12-08-final3/DS.md) |
-| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) | [F](scorecard/2026-12-08-final/HO.md) | [F](scorecard/2026-12-08-final3/HO.md) |
+| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) | Final 2 (`31a76b7`, 2026-12-08) | Final 3 (`38209e9`, 2026-12-08) | Final 4 (`b1e5d47`, 2026-12-08) |
+|---|---|---|---|---|---|---|
+| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) | [A-](scorecard/2026-12-08-final/RE.md) | [A](scorecard/2026-12-08-final3/RE.md) | [A-](scorecard/2026-12-08-final4/RE.md) |
+| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) | [A-](scorecard/2026-12-08-final/AR.md) | [A-](scorecard/2026-12-08-final3/AR.md) | [A-](scorecard/2026-12-08-final4/AR.md) |
+| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) | [A-](scorecard/2026-12-08-final/TE.md) | [A-](scorecard/2026-12-08-final3/TE.md) | [A-](scorecard/2026-12-08-final4/TE.md) |
+| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) | [A-](scorecard/2026-12-08-final/CI.md) | [A-](scorecard/2026-12-08-final3/CI.md) | [A-](scorecard/2026-12-08-final4/CI.md) |
+| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) | [A-](scorecard/2026-12-08-final/OP.md) | [A-](scorecard/2026-12-08-final3/OP.md) | [A-](scorecard/2026-12-08-final4/OP.md) |
+| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) | [A](scorecard/2026-12-08-final/PL.md) | [A-](scorecard/2026-12-08-final3/PL.md) | [A-](scorecard/2026-12-08-final4/PL.md) |
+| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) | [A](scorecard/2026-12-08-final/SE.md) | [A](scorecard/2026-12-08-final3/SE.md) | [A](scorecard/2026-12-08-final4/SE.md) |
+| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) | [A-](scorecard/2026-12-08-final/DS.md) | [B-](scorecard/2026-12-08-final3/DS.md) | [B-](scorecard/2026-12-08-final4/DS.md) |
+| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) | [F](scorecard/2026-12-08-final/HO.md) | [F](scorecard/2026-12-08-final3/HO.md) | [F](scorecard/2026-12-08-final4/HO.md) |
 
 Once published, the baseline column is never edited. Interim re-grades live
 only in their own run folders under `docs/scorecard/`.
@@ -209,3 +211,62 @@ AR, TE, CI, OP and SE meet their targets; RE moved from A- to A.
   period" cells for the equity rows in `docs/audits/2026-09-17/REPORT.md:58,60`.
   Codex flagged WMT's 82-second −0.05% round trip on May 21, which the
   dashboard compares with SPY's May 20 to May 21 close-to-close +0.20%.
+
+## Gaps to target (final 4)
+
+One line per dimension still below target, in the same form as above. AR,
+TE, CI, OP and SE meet their targets. RE moved from A back to A-; PL, DS and
+HO are unchanged.
+
+- **RE (A → A-, target A):** RE6. RE was A in the third final pass, where
+  the tie-break met RE6; no ticket in this round touched `risk_engine/`.
+  Codex and the tie-break reproduced a new input: a closed buy with
+  `status` "filled", `filled_qty` 0 and no `filled_at` is skipped by
+  `risk_engine/weekly.py:64`, which never reads `status`. With one of three
+  filled buys rewritten this way, the weekly count drops to 2 and a fourth
+  buy refused by `max_trades_per_week` is approved (Codex's fake transport
+  recorded the POST). `scripts/validate_order.py:160` turns only a raised
+  error into exit 4. Their fix: make `weekly.trades_this_week` raise (or
+  count the row) when a buy's status contradicts its fill quantity or time,
+  and add a regression test showing the fourth buy is refused and nothing is
+  posted.
+- **PL (A- → A):** PL8. Codex and the tie-break still find the 2026-11-03
+  daily-summary run (commit `87d2c6e`) with no start line in
+  `state/events.jsonl`, so no recorded model or rulebook version
+  (`memory/TRADE-LOG.md:4439`, and `:5487`, which admits it). The #315
+  fallback (`scripts/run_record.py:576`, tested at
+  `tests/test_run_record.py:742`) writes provenance when the store is down,
+  but it merged on the graded day and no production run has used it. Codex
+  adds that a read-only routine can still continue after a `start` usage
+  error that writes no provenance line. Codex's fix: require a model ID and
+  rulebook version before any routine continues, usage errors included; it
+  notes the 11-03 gap itself would need a contemporaneous record of that
+  run's model. The tie-break's fix: have production runs use the #315
+  fallback, so no committed run lacks a start or provenance line.
+- **DS (B- → A):** DS4, DS8. Claude met both; Codex and the tie-break did
+  not. DS4: `README.md:150` says `make demo` "exits 1 if a ruling drifts",
+  but with a drifted replay case `scripts/demo.py` exits 1 and `make demo`
+  exits 2 (both reproduced it). Codex also flagged `ARCHITECTURE.md:312`'s
+  sub-second protection gap against the 720-second lease takeover in
+  `tests/test_coordinated_helpers.py:168-186`. The tie-break checked the
+  coordinator timings and found they reconcile. DS8: `README.md:129` says
+  "Every run since 2026-10-12 leaves a run record in `state/events.jsonl`",
+  but the 2026-11-03 daily summary left none (ADR 0012 records the gap at
+  `:227-229`). Fix: say `make demo` exits non-zero (or name `scripts/demo.py`
+  as the one that exits 1), and qualify README:129 so it says read-only
+  routines may carry on without a record when the store is down, leaving a
+  provenance line instead.
+- **HO (F → A-):** HO1, HO2. Both C-bar criteria are still unmet, though on
+  new figures; Claude met both. HO1: `docs/brain/index.json:3230` repeats
+  position P&L from the logs (NVDA −4.85%, PLTR +4.15%) dated only
+  2026-05-04, with no entry date, and `docs/PROJECT-STATUS.md:43` gives WMT's
+  82-second trip and its SPY −0.003% with no date (2026-05-21, 13:37 to
+  13:38 UTC). `scripts/check_figures.py` scans only Markdown, so it never
+  sees `index.json`, and it misses PROJECT-STATUS line 43. HO2:
+  `docs/STRATEGY-ASSESSMENT.md:168` measures XLE (+0.59%) and XLK from their
+  entry fills but SPY from the prior close. Over XLE's actual window SPY is
+  +0.20%, not the +0.13% printed; XLK's SPY is −1.21%, not −1.22%. The
+  tie-break also counts the index.json NVDA/PLTR figures, which have no SPY.
+  Fix: compute those rows with `performance.open_lot_vs_spy` (as line 162
+  does for XOM), date the WMT figure, give the index.json returns a window
+  and SPY or drop them, and extend `check_figures.py` to cover them.
