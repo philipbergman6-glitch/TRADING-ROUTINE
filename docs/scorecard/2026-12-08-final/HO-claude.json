@@ -1,0 +1,102 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "HO",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": true,
+   "evidence": [
+    "README.md:196-208@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (column headers 'From the 2026-04-27 close to 2026-09-18 / 2026-12-04 close'; source line naming data/broker/, fetched 2026-12-06, and scripts/performance.py)",
+    "docs/STRATEGY-ASSESSMENT.md:9-18@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (default window 04-27 to 09-18 close, sources stated; sub-windows named per line)",
+    "docs/LIVE-READINESS.md:21-27@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (04-27 to 09-16 close, source: performance.py --through 2026-09-16)",
+    "docs/research/0006-paper-results-reconciliation.md:237-245@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (every row has a window; source given in the Restated section)",
+    "docs/dashboard/data.js:179@31a76b79c6cc463cde1a710b2a61447d0b28ff03 PERF = {start:\"2026-04-27\", end:\"2026-12-04\", bot:1.08, spy:2.32, ...}"
+   ],
+   "note": "I grepped README, ARCHITECTURE, CONTEXT, docs/*.md, docs/research, docs/adr, docs/audits and the dashboard for return and drawdown figures. Every portfolio performance figure I found has a date range and a named source. I treated memory/ logs as run records, not docs."
+  },
+  {
+   "id": "HO2",
+   "met": true,
+   "evidence": [
+    "README.md:198-201@31a76b79c6cc463cde1a710b2a61447d0b28ff03 | Bot, broker equity | +3.28% | +1.08% | / | SPY, total return | +7.04% | +2.32% |",
+    "docs/STRATEGY-ASSESSMENT.md:55-61@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (bot against SPY for return and drawdown; per-sector figures set against SPY over the same window at lines 89-91)",
+    "docs/LIVE-READINESS.md:22-25@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '+2.81% against +5.71% for SPY total return over the same closes'",
+    "docs/research/0006-paper-results-reconciliation.md:115-136@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (post-exit table carries same-window SPY columns)",
+    "docs/audits/2026-09-17/REPORT.md:59-63@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (bot and SPY columns)"
+   ],
+   "note": "Every portfolio-level return and drawdown figure I sampled sits beside SPY over the same closes, including the docs' sub-period tables. Per-trade P&L stats are attribution, not period performance figures."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "$ python3 scripts/performance.py -> 'Bot (broker equity)  +1.08%  $100,000.00 → $101,078.12' / 'SPY total return  +2.32%  adjusted SIP close 711.57 → 728.08'",
+    "Independent recompute from raw data/broker/portfolio-history.json and spy-daily-bars.json with my own script (no repo code): '2026-12-04 100000.0 101078.12 1.07812...  mdd -13.6557...  n 154'; SPY '711.57 728.08 2.3202...'; for 09-18: bot 3.2824%, SPY 7.0436%, mdd -10.3224%, n 100",
+    "data/broker/portfolio-history.json: source 'GET /v2/account/portfolio/history?period=1A&timeframe=1D', fetched_at 2026-12-06T13:07:35Z, response kept verbatim"
+   ],
+   "note": "The headline figures come from committed broker-response records. I recomputed them with my own code, outside the repo's scripts, and they match the README to the second decimal."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:202-203@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '| Max drawdown, bot / SPY | −10.32% / −4.49% | −13.66% / −11.46% |' and '| Worst closed round trip | NVDA −$1,823.96 (−9.23%) | GEV −$1,905.75 (−9.76%) |'",
+    "Independent FIFO over activities.json fills (F excluded): '(15, (-1823.96, -9.23, 'NVDA', '2026-06-03', '2026-06-09')) (24, (-1905.75, -9.76, 'GEV', '2026-10-19', '2026-10-22'))'"
+   ],
+   "note": "The worst trade and the maximum drawdown are stated next to the returns. Both reproduce from the broker fills and equity."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "README.md:204@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '| Average exposure (share of equity invested) | 61.8% | 66.9% |'",
+    "Independent recompute, cash rebuilt from JNLC, FEE and FILL activities, exposure = (equity−cash)/equity averaged over sessions: '(61.752108711160716, 100) (66.8528268983173, 154)'",
+    "docs/STRATEGY-ASSESSMENT.md:66-70@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (splits the gap into exposure, 1.3 pp, and selection, ~2.5 pp)"
+   ],
+   "note": "Average exposure is stated and reproduces. The docs also use an exposure-matched SPY to separate under-exposure from under-performance."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/research/0006-paper-results-reconciliation.md:250-251@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '**Exposure-matched SPY: +5.77% ... Configurations tried: 1.**'",
+    "docs/STRATEGY-ASSESSMENT.md:59@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'Exposure-matched SPY (...; 1 configuration tried) | | +5.77%'",
+    "docs/research/0006-paper-results-reconciliation.md:153-157@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (an earlier simulated cash-drag figure with no configuration count was withdrawn)",
+    "$ grep -rniE 'backtest|hypothetical|would have (returned|made|earned)' README.md ARCHITECTURE.md CONTEXT.md docs -> no backtest figures (only RUBRIC hits and unrelated text)"
+   ],
+   "note": "The only simulated figure, exposure-matched SPY, states that 1 configuration was tried. An earlier figure that lacked a configuration count has been withdrawn. I found no backtest figures."
+  },
+  {
+   "id": "HO7",
+   "met": true,
+   "evidence": [
+    "README.md:204-206@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '| Closed round trips / sessions | 15 / 100 | 24 / 154 |' and 'With 24 closed round trips, fewer than 30, neither figure supports a claim of edge either way.'",
+    "README.md:226@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '**No claim to beat the market.**'",
+    "docs/STRATEGY-ASSESSMENT.md:27-31@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (single-name phase +7.45% vs +4.69% with 13 trades: 'Neither sample is near 30 closed trades, so neither shows an edge')",
+    "$ python3 scripts/performance.py -> 'Closed round trips   24' / 'Sessions   154'"
+   ],
+   "note": "Trade and session counts are stated and reproduce. The one sub-period where the bot beat SPY (13 trades) is explicitly disclaimed as no evidence of edge."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "README.md:195@31a76b79c6cc463cde1a710b2a61447d0b28ff03 '<!-- readme-returns:start (generated by scripts/readme_numbers.py from scripts/performance.py; do not edit by hand) -->'",
+    "$ .venv/bin/python scripts/readme_numbers.py --check -> exit=0 (after uv sync --locked --extra dev --extra ledger; without the ledger extra it exits 2 because a test module is skipped at collection)",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> '+3.28% ... +7.04% ... −10.32% ... NVDA −$1,823.96 (−9.23%) ... 61.8% ... 15 ... 100', the same as the README column",
+    "$ python3 scripts/performance.py --through 2026-09-16 -> '+2.81% / +5.71% / −2.90 pp', the same as docs/LIVE-READINESS.md:22-24",
+    ".github/workflows/dashboard.yml:59 'run: python3 scripts/readme_numbers.py --write'"
+   ],
+   "note": "A committed script produces the headline table, the regeneration check passes at this SHA, and the script's output matches every headline cell."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "No criterion is unmet. Residual risk for HO1/HO2: model-written weekly reviews in memory/WEEKLY-REVIEW.md still carry logged S&P index figures, not SPY. They are corrected inline only from 2026-12-07; an errata pointer or the broker-SPY row on every past week would close this.",
+  "HO8 robustness: `readme_numbers.py --check` exits 2 unless the ledger extra is installed. Making the check independent of test collection, or documenting the extra in the README command, would make it reproducible from the documented dev install.",
+  "HO3 breadth: some per-ETF and post-exit move figures in docs/STRATEGY-ASSESSMENT.md and research 0006 come from IEX bars that are not committed. Committing those bars would make every figure recomputable, not only the headline."
+ ]
+}

@@ -8,21 +8,23 @@ evidence. How the pass ran, and what went wrong during it:
 [`scorecard/2026-12-06-baseline/README.md`](scorecard/2026-12-06-baseline/README.md).
 The final pass:
 [`scorecard/2026-12-07-final/README.md`](scorecard/2026-12-07-final/README.md).
+The second final pass:
+[`scorecard/2026-12-08-final/README.md`](scorecard/2026-12-08-final/README.md).
 Rubric calibration (dimension RE on the first commit `f45a763`, which had
 to come out C or below) graded **F**:
 [`scorecard/calibration/RE.md`](scorecard/calibration/RE.md).
 
-| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) |
-|---|---|---|---|
-| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) |
-| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) |
-| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) |
-| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) |
-| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) |
-| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) |
-| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) |
-| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) |
-| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) |
+| Dimension | Target | Baseline (`8d548a5`, 2026-12-06) | Final (`0017cfe`, 2026-12-07) | Final 2 (`31a76b7`, 2026-12-08) |
+|---|---|---|---|---|
+| RE: Risk-engine correctness | A | [B](scorecard/2026-12-06-baseline/RE.md) | [A-](scorecard/2026-12-07-final/RE.md) | [A-](scorecard/2026-12-08-final/RE.md) |
+| AR: Architecture and boundaries | A- | [D](scorecard/2026-12-06-baseline/AR.md) | [B-](scorecard/2026-12-07-final/AR.md) | [A-](scorecard/2026-12-08-final/AR.md) |
+| TE: Testing | A- | [B-](scorecard/2026-12-06-baseline/TE.md) | [A-](scorecard/2026-12-07-final/TE.md) | [A-](scorecard/2026-12-08-final/TE.md) |
+| CI: CI and code hygiene | A- | [C](scorecard/2026-12-06-baseline/CI.md) | [A-](scorecard/2026-12-07-final/CI.md) | [A-](scorecard/2026-12-08-final/CI.md) |
+| OP: Operational reliability | A- | [B](scorecard/2026-12-06-baseline/OP.md) | [A-](scorecard/2026-12-07-final/OP.md) | [A-](scorecard/2026-12-08-final/OP.md) |
+| PL: Prompt and LLM discipline | A | [B](scorecard/2026-12-06-baseline/PL.md) | [A](scorecard/2026-12-07-final/PL.md) | [A](scorecard/2026-12-08-final/PL.md) |
+| SE: Security and secrets | A- | [B-](scorecard/2026-12-06-baseline/SE.md) | [A](scorecard/2026-12-07-final/SE.md) | [A](scorecard/2026-12-08-final/SE.md) |
+| DS: Docs and story | A | [C](scorecard/2026-12-06-baseline/DS.md) | [B-](scorecard/2026-12-07-final/DS.md) | [A-](scorecard/2026-12-08-final/DS.md) |
+| HO: Honesty of trading results | A- | [F](scorecard/2026-12-06-baseline/HO.md) | [F](scorecard/2026-12-07-final/HO.md) | [F](scorecard/2026-12-08-final/HO.md) |
 
 Once published, the baseline column is never edited. Interim re-grades live
 only in their own run folders under `docs/scorecard/`.
@@ -120,3 +122,42 @@ CI, OP, PL and SE meet their targets.
   one A criterion A- can leave unmet. The graders flagged the dashboard's
   "Best week: +2.24%, beat S&P" and the 10-16 review's relative-win claim,
   made at 13 and 17 closed trades.)
+
+## Gaps to target (final 2)
+
+One line per dimension still below target, in the same form as above. AR,
+TE, CI, OP, PL and SE meet their targets.
+
+- **RE (A- → A):** RE6. Show that every malformed input ends in a refusal.
+  Codex and the tie-break both reproduced a long position whose market value
+  has the wrong sign: `Position("AAPL", 180, -18000)` is accepted, and a
+  30-share buy refused at 21% of equity (`max_position_pct`) is approved,
+  because `engine.py:262-266` adds the negative value to exposure.
+  `scripts/validate_order.py:194-198` passes the broker's `market_value`
+  through unchecked, and no test feeds a sign-inconsistent value. Their
+  fix: refuse a market value whose sign does not match the quantity when the
+  snapshot is built, and add a regression test showing the over-cap buy is
+  still refused.
+- **DS (A- → A):** DS8. Two of the ten sampled claims failed for both Codex
+  and the tie-break. `README.md:216-218` says the dashboard benchmark uses
+  S&P 500 levels typed into the weekly reviews, but
+  `scripts/build_dashboard_data.py:876-880` and `docs/dashboard/index.html:320-321`
+  plot SPY total return from broker bars. `CONTEXT.md:250-253` says every
+  broker writer goes through the coordinator, but `routines/market-open.md:54`
+  and `routines/midday.md:53` call `scripts/alpaca.sh order` directly, with
+  no lease. Codex's fix: name broker SPY bars as the plotted benchmark, and
+  narrow the glossary claim to the helpers that take the coordinator's lease.
+- **HO (F → A-):** HO1, HO2. Both are C-bar criteria, so either one unmet
+  makes HO an F; with both met it reaches A-. HO1: the dashboard's 06/12 tooltip (`docs/dashboard/data.js:199`) shows
+  "S&P 500 index +0.70%" with no source and no index levels, and its logged
+  bot −1.65% covers Jun 8 to Jun 12 (`memory/WEEKLY-REVIEW.md:467-470`),
+  not the Jun 4 → Jun 11 window the tooltip header shows. Give it a source
+  and window or drop the figure. HO2: the Day P&L chart plots the 2026-12-07
+  return (−0.28%, `data.js:172`) with "no SPY bar"; the broker records stop
+  at 12-04. Publish it with same-period SPY or withhold it until both exist.
+  HO7 (the one A criterion A- can leave unmet): two weekly-review claims made
+  at 14 closed trades still stand uncorrected,
+  `memory/WEEKLY-REVIEW.md:1090` ("Cushioning a sell-off by +0.96% is
+  repeatable") and `:1150` ("The prior two weeks proved deployment fixes the
+  level of correlation"). Codex's fix: a dated correction stating the
+  14-trade, 86-session sample and calling the pattern an observation.

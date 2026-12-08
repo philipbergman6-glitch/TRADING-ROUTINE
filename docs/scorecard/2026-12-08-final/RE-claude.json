@@ -1,0 +1,103 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "RE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": true,
+   "evidence": [
+    "$ git rev-parse 31a76b79c6cc463cde1a710b2a61447d0b28ff03^{tree} HEAD^{tree} -> 09494c85fb104fae2c9fb33bd1715a1ddb0e6d98 (both), so the clone's working tree is the graded tree",
+    "risk_engine/engine.py:124@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (validate_order), risk_engine/versions.py:149@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (V1 params)",
+    "$ env -i PATH=/usr/bin:/bin .venv/bin/python -c '<socket.connect and create_connection patched to raise>; from risk_engine import validate_order,...; validate_order(OrderProposal(\"AAPL\",300,\"buy\",100,stop_price=90), PortfolioState(equity=\"100000\",cash=\"100000\",is_paper=True,reservations=()))' -> False ['max_position_pct: AAPL would be 30.00% of equity, max is 20%']"
+   ],
+   "note": "The hard rules are code in risk_engine/. The module imports from the stdlib only, and it imports and refuses an order with networking disabled and an empty environment."
+  },
+  {
+   "id": "RE2",
+   "met": true,
+   "evidence": [
+    "tests/test_risk_engine.py:73@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_live_account_is_refused (PAPER_ACCOUNT_ONLY); :95 test_option_contract_symbol_is_refused (STOCKS_ONLY); :109 test_seventh_position_is_refused (MAX_POSITIONS); :129 test_position_over_20pct_is_refused (MAX_POSITION_PCT); :149 test_fourth_trade_of_the_week_is_refused (MAX_TRADES_PER_WEEK); :162 test_order_exceeding_cash_is_refused (SUFFICIENT_CASH); :177 test_deployment_over_the_ceiling_is_refused (MAX_DEPLOYMENT_PCT); :198 test_unprotected_buy_is_refused (STOP_REQUIRED); :241 test_lowering_a_stop_is_refused (STOP_NEVER_LOWERED); :213 test_stop_inside_3pct_is_refused (STOP_DISTANCE)",
+    "tests/test_versions.py:157,179,185@31a76b79c6cc463cde1a710b2a61447d0b28ff03 assert result.broke(Rule.MAX_SECTOR_POSITIONS / UNIVERSE / REENTRY_COOLDOWN)",
+    "tests/test_composition_mandate.py:61@31a76b79c6cc463cde1a710b2a61447d0b28ff03 assert result.broke(Rule.COMPOSITION_MANDATE)",
+    "$ uv run --frozen pytest -q tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py tests/test_risk_engine_fail_closed.py tests/test_risk_engine_inputs.py tests/test_mutation_validation.py tests/test_strategy_version.py tests/test_broker_boundary.py tests/test_enforcement_table.py tests/test_coordinated_helpers.py -> 427 passed in 32.73s"
+   ],
+   "note": "I checked all 14 values of the Rule enum (risk_engine/models.py:29-50). Each has at least one named test that asserts a refusal under it, and those tests pass."
+  },
+  {
+   "id": "RE3",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:68-80@31a76b79c6cc463cde1a710b2a61447d0b28ff03 defines the classes Engine, Script, Monitor, Judgement and Advisory",
+    "docs/STRATEGY-SPEC.md:98-112@31a76b79c6cc463cde1a710b2a61447d0b28ff03 has one row for each of rules 1-14 (matching memory/TRADING-STRATEGY.md:24-75) plus the checklist",
+    "Sample (rules the inventory classes as Engine only; I picked the three plain numeric limits): rule 3 -> risk_engine/engine.py:245-273@31a76b79c6cc463cde1a710b2a61447d0b28ff03 MAX_POSITIONS (open_count > params.max_positions, V1=6) and MAX_POSITION_PCT (resulting value > 20% of equity); rule 8 -> engine.py:304-316 MAX_TRADES_PER_WEEK (trade_number > 3); rule 13 -> engine.py:318-330 SUFFICIENT_CASH (notional > cash minus reservations, using cash, not buying_power)",
+    "tests/test_enforcement_table.py:44,52@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_every_rulebook_rule_has_a_row, test_each_row_names_a_class_and_an_enforcing_file (inside the 427 passed)"
+   ],
+   "note": "The inventory covers every rulebook rule and defines its classes. All three sampled engine-enforced symbols exist and do what the inventory says."
+  },
+  {
+   "id": "RE4",
+   "met": true,
+   "evidence": [
+    "$ git grep -n -E '-X ?(POST|DELETE|PATCH|PUT)|requests\\.|urlopen|http\\.client' (code outside docs and tests) -> the broker mutations are only scripts/alpaca.sh:259 (POST /orders), :263 (DELETE /orders/{id}), :266 (DELETE /orders), :270 (DELETE /positions/{sym}), :273 (DELETE /positions). Other hits: heartbeat.py:254 GET /calendar, email.sh:74 email API, dispatcher/setup.sh:225 and worker.js GitHub API; none of these mutate the broker",
+    "scripts/alpaca.sh:115-134@31a76b79c6cc463cde1a710b2a61447d0b28ff03: order|close|close-all|cancel|cancel-all exit 5 without ALPACA_RISK_OK=1, then run `python3 validate_mutation.py \"$cmd\" \"$1\"` under set -euo pipefail, before any HTTP",
+    "scripts/validate_mutation.py:224@31a76b79c6cc463cde1a710b2a61447d0b28ff03 refuses bulk mutations (cancel-all, close-all); :377 calls risk_engine validate_order for order and close; cancel is checked by the gate at :245-288",
+    "Python callers reach the broker only through alpaca.sh: scripts/replace_stop.py:110-118 mutate() (used by submit_entry.py:121, close_position.py:141, coordinator.py:893/990/1013, protection_monitor.py:160); routines/market-open.md:54, routines/midday.md:53, .claude/commands/trade.md:76 call `alpaca.sh order`",
+    "tests/test_broker_boundary.py:119,137,155@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_changed_quantity_never_reaches_post, test_a_fourth_buy_in_a_week_never_reaches_post, test_naked_buy_never_reaches_post"
+   ],
+   "note": "Every mutation call site goes through alpaca.sh's validate_mutation gate, which calls the engine. I found no bypass. Caveat: a single-order cancel is checked by gate logic (identity, status, paper account, held position) and does not call validate_order."
+  },
+  {
+   "id": "RE5",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:97-103,128-129@31a76b79c6cc463cde1a710b2a61447d0b28ff03 Violation(rule: Rule, detail: str); reasons() -> 'rule: detail'",
+    "scripts/validate_mutation.py:384,452-463@31a76b79c6cc463cde1a710b2a61447d0b28ff03 refusal raised with the reasons and recorded via record_refusal(reason=..., strategy_version=...)",
+    "tests/test_risk_engine.py:385-395@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_every_violated_rule_is_reported_not_just_the_first; tests/test_mutation_validation.py:282 asserts record['reason'] == str(refused.value)",
+    "$ grep -n refus state/events.jsonl -> line 4: \"outcome\":\"refused\",...\"refusals\":[\"XLP: HOLD fixed 79.91: stop_never_lowered: stop may never move down: 79.91 -> 75.92238\"]"
+   ],
+   "note": "A refusal names its rule and gives a readable reason. Code, tests and a committed run record show this."
+  },
+  {
+   "id": "RE6",
+   "met": true,
+   "evidence": [
+    "tests/test_risk_engine_fail_closed.py:115,121@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_an_exception_reading_a_limit_is_raised_not_approved, test_an_exception_reading_the_book_is_raised_not_approved",
+    "tests/test_mutation_validation.py:253,259,286@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_an_exception_inside_a_gate_read_is_a_refusal, test_an_exception_inside_an_engine_check_is_a_refusal, test_an_exception_inside_a_check_exits_refused_on_the_cli (main() == 3)",
+    "scripts/validate_mutation.py:422-444@31a76b79c6cc463cde1a710b2a61447d0b28ff03 checked_mutation turns any exception into CheckFailed (a ValueError refusal)",
+    "tests/test_coordinated_helpers.py:317 test_validate_order_refuses_buys_when_the_store_is_unreachable; tests/test_risk_engine_inputs.py:51 test_money_that_is_not_a_finite_decimal_is_not_accepted; tests/test_risk_engine_fail_closed.py:179-249 malformed positions, reservations and order history are refused; tests/test_broker_boundary.py:146 test_a_sideless_closed_order_never_turns_a_refusal_into_a_post",
+    "$ uv run --frozen pytest -q <RE test files above> -> 427 passed"
+   ],
+   "note": "Tests show that malformed input, unavailable state and exceptions inside checks all end in a refusal or a non-zero exit before the POST, never an approval."
+  },
+  {
+   "id": "RE7",
+   "met": true,
+   "evidence": [
+    "README.md:159-170@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'Where the line is drawn': a rule-by-rule table of what is enforced where and why, linking docs/STRATEGY-SPEC.md §2.1",
+    "docs/STRATEGY-SPEC.md:107-112@31a76b79c6cc463cde1a710b2a61447d0b28ff03 rules 9 and 11 (Judgement), 5, 10 and 12 (Script, not engine) and the checklist catalyst/target (Advisory), each with its reason",
+    "risk_engine/engine.py:64-121@31a76b79c6cc463cde1a710b2a61447d0b28ff03 UNMECHANISED gives the reason for each rule the engine does not enforce; tests/test_risk_engine.py:398 test_unmechanised_rules_are_documented_not_dropped"
+   ],
+   "note": "The rules the engine does not enforce are listed explicitly with reasons, in a doc the README links to directly."
+  },
+  {
+   "id": "RE8",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:85-202@31a76b79c6cc463cde1a710b2a61447d0b28ff03 frozen StrategyParams V1 and V2; params_for raises on an unknown version",
+    "docs/rulebook-pins.json@31a76b79c6cc463cde1a710b2a61447d0b28ff03 \"active\": \"v1.3\" with a sha256 pin; $ shasum -a 256 memory/TRADING-STRATEGY.md -> 025e0702cb412f7066a806ac5175157d38e6129e3b66efa1d5d57a65e680b39c (matches the v1.3 pin)",
+    "scripts/validate_mutation.py:219-226,243@31a76b79c6cc463cde1a710b2a61447d0b28ff03 the mutation is refused when binding.error is set (except protective-stop restoration)",
+    "tests/test_mutation_validation.py:139-163@31a76b79c6cc463cde1a710b2a61447d0b28ff03 test_unbound_runner_cannot_buy[None,'','V1','v2'], test_unbound_runner_cannot_close_or_cancel, test_unreadable_pins_refuse_every_mutation; tests/test_strategy_version.py:52 covers 'v9' MISMATCH and :59 an edited rulebook without a version bump; tests/test_submit_entry.py:330, tests/test_close_position.py:460, tests/test_replace_stop.py:783"
+   ],
+   "note": "Parameters are versioned records bound to a pinned rulebook hash. Tests show mutations refused under unset, unknown or unapproved versions."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "RE4 (still met): a single-order cancel goes through the validate_mutation gate but not through the engine's validate_order. Having the engine judge cancelling a protective stop on a held position would close that seam.",
+  "RE6 (still met): the engine itself signals bad input by raising, not by returning a refusal. Fail-closed depends on the gate turning exceptions into refusals. An engine-level wrapper that returns a refusal result would make this hold without relying on the gate.",
+  "RE2 (still met): refusal tests cover the 14 engine Rule values. The gate-only checks in validate_mutation.py (quote age, asset class, GTC, pending buy) have refusal tests spread across files instead of one named test per check."
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "AR",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": true,
+   "evidence": [
+    "routines/README.md:20-26@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (table: routines/<name>.md, .claude/commands/<name>.md, prompts/perplexity-system.v1.txt, prompts/grader.v1.txt, prompts/tiebreak.v1.txt, each with its reader)",
+    "AGENTS.md:33-34@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/perplexity.sh:22@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (PROMPT_FILE=\"$ROOT/prompts/perplexity-system.v1.txt\"; prompt is loaded from file, not inlined)",
+    "$ grep -rnE \"You are |system_prompt|\\\"role\\\"|role:\" scripts risk_engine ledger dispatcher -> only scripts/perplexity.sh:27,28,49 (reads the prompt from prompts/)"
+   ],
+   "note": "Prompts and routines live in routines/, .claude/commands/ and prompts/. Deterministic code reads them from file and does not embed them, and routines/README.md maps each prompt to where it lives and what reads it."
+  },
+  {
+   "id": "AR2",
+   "met": true,
+   "evidence": [
+    "$ python3 -I /tmp/argrade/cyc.py . (AST import graph over risk_engine, ledger, scripts incl. function-local imports; Tarjan SCC) -> modules 47 edges 132 cycles [['scripts.replace_stop', 'scripts.validate_mutation', 'scripts.refusal_inputs', 'scripts.blotter', 'scripts.validate_order', 'scripts.coordinator']]",
+    "$ TOP=1 python3 -I /tmp/argrade/cyc.py . (module-level imports only) -> modules 47 edges 117 cycles []",
+    "pyproject.toml:29-30@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (packages.find include = [\"risk_engine*\", \"ledger*\"])",
+    "scripts/validate_mutation.py:171@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"local: avoids a cycle\")"
+   ],
+   "note": "The declared core packages (risk_engine, ledger) have no import cycles, and there are no module-level cycles anywhere. The scripts/ namespace (not a declared package) has a dependency cycle that function-local imports work around, so this is met with that caveat."
+  },
+  {
+   "id": "AR3",
+   "met": true,
+   "evidence": [
+    "ARCHITECTURE.md:28-45@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (diagram: Model proposes -> scripts/validate_order.py -> risk_engine.validate_order() -> scripts/alpaca.sh -> scripts/validate_mutation.py -> scripts/account_pin.py check -> Alpaca paper API -> ledger)",
+    "risk_engine/engine.py:124@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (def validate_order)",
+    "scripts/validate_order.py:74,377@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (EXIT_REFUSED = 3; return 0 if approved else EXIT_REFUSED)",
+    "scripts/alpaca.sh:122-130@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (ALPACA_RISK_OK check, exit 5, then python3 validate_mutation.py)",
+    "scripts/alpaca.sh:78@31a76b79c6cc463cde1a710b2a61447d0b28ff03 and scripts/account_pin.py:24,84@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (EXIT_PIN = 8; 'check' subcommand)",
+    "ledger/live_path.py:89@31a76b79c6cc463cde1a710b2a61447d0b28ff03; scripts/validate_order.py:318 (persist_decision)",
+    "ARCHITECTURE.md:72-85@31a76b79c6cc463cde1a710b2a61447d0b28ff03 coordinator diagram -> scripts/coordinator.py:291 (fold), :689 (class Session), :971 (run), :986 (post), :1130 (coordinate); state/events.jsonl exists",
+    "$ pytest -q tests/test_doc_paths.py -> 1 failed, 4 passed; only failure: 'README.md names paths that do not resolve: ['docs/SCORECARD.md: does not exist']' (deleted by the grading-clone protocol; ARCHITECTURE.md passes)"
+   ],
+   "note": "ARCHITECTURE.md diagrams the path from LLM proposal through the engine and gates to the broker. I checked every named file, function and exit code; each exists at the SHA."
+  },
+  {
+   "id": "AR4",
+   "met": true,
+   "evidence": [
+    "$ grep -nE \"\\.now\\(|\\.today\\(|time\\.time|open\\(|os\\.|environ|urllib|requests|socket|subprocess\" risk_engine/*.py -> only docstring hits and versions.py:197 'def params_from_env(environ: Mapping[str, str])' (environment passed in as an argument)",
+    "risk_engine/reconciliation.py:15@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (reconcile_protection(positions, orders, now: datetime))",
+    "risk_engine/weekly.py:29@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (trades_this_week(orders, now))",
+    "$ python3 -I -c '<sys.addaudithook recording open/socket/subprocess/time.sleep events whose nearest frame is in risk_engine/>; pytest tests/test_risk_engine*.py tests/test_reconciliation.py tests/test_versions.py' -> 279 passed; RISK_ENGINE_IO_HITS all have function '<module>' (import-time source loads plus a module-level ZoneInfo('America/New_York') tz read in accounting.py), none inside a decision function"
+   ],
+   "note": "Static and runtime checks agree: the engine's functions make no network, broker, filesystem or clock calls. Time and the environment come in as arguments. The only file reads happen at import time."
+  },
+  {
+   "id": "AR5",
+   "met": true,
+   "evidence": [
+    "$ for f in docs/adr/*.md; grep headings Context|Decision|Consequences -> all 15 files (0001-0015) have Context, Decision and Consequences sections, e.g. docs/adr/0001-decision-skill-is-advice-only.md:3,10,24@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ ls docs/adr | cut -c1-4 | sort | uniq -d -> (empty: no duplicate numbers)"
+   ],
+   "note": "15 ADRs, numbered 0001 to 0015 with none repeated, and each has Context, Decision and Consequences."
+  },
+  {
+   "id": "AR6",
+   "met": true,
+   "evidence": [
+    "README.md:270-281@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (component map: risk_engine/, scripts/*, replay/, ledger/, memory/, routines/)",
+    "$ per-script reference scan over routines/, .claude/, .github/, Makefile, scripts/ -> every scripts/* file referenced; the three with no code/workflow caller are documented: scripts/doctor.py (README.md 'Run it locally'), scripts/rerun_routine.py (docs/RUNBOOK.md:93,131), scripts/setup_drill_account.sh (docs/ACCOUNTS.md:49)",
+    "Makefile:12-14@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (make demo -> scripts/demo.py -> replay/cases)",
+    "dispatcher/worker.js documented at ARCHITECTURE.md:348-349 and ADR 0009; data/broker/* read by .github/workflows/dashboard.yml and scripts/performance.py; ledger/migrations used by ledger/store.py:26",
+    "$ grep for risk_engine submodule importers -> accounting, blotter, market_calendar, monitor, protection, reconciliation, versions, weekly each imported by scripts/ or engine.py"
+   ],
+   "note": "Every top-level package or service, including the dispatcher, replay, ledger, data/broker, docs/brain and the grading scripts, is reached from a workflow, routine, Makefile target or documented runbook command. I found no orphans."
+  },
+  {
+   "id": "AR7",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:6-11@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (dependencies = []; optional ledger = [\"psycopg[binary]>=3.1\"]; dev tools only)",
+    "ledger/store.py:21@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (import psycopg)",
+    "$ python3 -I <AST scan of all imports in risk_engine, ledger, scripts, excluding stdlib and first-party> -> {'psycopg': {'ledger/store.py'}}",
+    "dispatcher/package.json (no dependencies); $ grep -iE 'langchain|crewai|autogen|llama_index|anthropic|openai' pyproject.toml uv.lock dispatcher/package.json -> no output"
+   ],
+   "note": "No required runtime dependencies. The single optional runtime extra (psycopg) is imported, and there is no agent or orchestration framework: orchestration is plain Python and shell."
+  },
+  {
+   "id": "AR8",
+   "met": false,
+   "evidence": [
+    "$ grep -rnlE \"sys\\.modules|importlib|__import__|ast\\.(parse|walk)\" tests/ -> test_replay, test_build_brain_index, test_drills, test_t4_ledger_live_path, test_deployment_status, test_doc_paths, test_build_dashboard_data; none asserts on risk_engine's imports",
+    "tests/test_t4_ledger_live_path.py:408-422@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (checks that ledger/validate_order import without psycopg; not an engine boundary check)",
+    "$ grep -rnE \"import-linter|importlinter|tach|banned-api|flake8-tidy|TID\" pyproject.toml .github Makefile -> no output; pyproject.toml ruff select = [\"E4\",\"E7\",\"E9\",\"F\",\"B\",\"I\"]"
+   ],
+   "note": "The engine is pure in practice (AR4), but no test or lint rule enforces that it does not import broker, network or storage modules."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "AR8: add a test (or an import-linter / ruff banned-api rule run in CI) asserting that risk_engine/* imports nothing from scripts, ledger, psycopg, socket, urllib, http, subprocess or os.environ access; that would make the dimension an A.",
+  "AR2 (at risk under a stricter reading of 'core'): break the scripts/ dependency cycle (coordinator <-> replace_stop <-> validate_mutation <-> validate_order <-> refusal_inputs <-> blotter), currently hidden by function-local imports, by extracting shared pieces such as adapter and intent_of_attempt into a leaf module.",
+  "AR4 hardening: move the module-level ZoneInfo('America/New_York') load in risk_engine/accounting.py behind an injected tz, or cover it with the AR8 boundary test, so the engine does no filesystem reads even at import time."
+ ]
+}
