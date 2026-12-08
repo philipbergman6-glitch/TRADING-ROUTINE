@@ -142,7 +142,7 @@ def store_origin(store):
 @pytest.mark.parametrize("history", [[{"side": "buy"}] * 500, {"message": "not a list"}])
 def test_drill_missing_history_refuses_the_buy_with_exit_4(tmp_path, monkeypatch, history):
     store, broker = writer_store(tmp_path, make_origin(tmp_path), "routine"), Market()
-    account = {"account": {"equity": "100000", "cash": "25000"}, "positions": []}
+    account = {"account": {"equity": "100000", "cash": "100000"}, "positions": []}
     monkeypatch.setattr(
         validate_order, "adapter", lambda cmd, *a: history if cmd == "orders" else account[cmd]
     )

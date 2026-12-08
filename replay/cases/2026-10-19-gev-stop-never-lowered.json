@@ -46,7 +46,7 @@
       "reads": [
         {"args": ["asset", "GEV"], "result": {"symbol": "GEV", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "GEV", "side": "sell", "type": "stop",
+          {"symbol": "GEV", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "838.79", "from": "memory/TRADE-LOG.md:3874", "quote": "FixedStop (`type=stop`, trail null, $838.79, GTC)"}}
         ]},
         {"args": ["orders", "closed", "2026-10-19T13:24:00Z"], "result": []}

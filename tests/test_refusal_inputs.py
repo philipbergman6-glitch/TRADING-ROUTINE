@@ -57,7 +57,7 @@ def buy(**changes):
 def book(*positions):
     return PortfolioState(
         equity="100000",
-        cash="60000",
+        cash=str(100000 - sum(p.market_value for p in positions)),
         is_paper=True,
         reservations=(),
         positions=positions,
@@ -82,7 +82,7 @@ def test_a_refused_buy_leaves_inputs_that_replay_to_the_same_refusal(checkout):
 
     state = PortfolioState(
         equity="100000",
-        cash="60000",
+        cash="95000",
         is_paper=True,
         trades_this_week=1,
         positions=(Position("MSFT", 10, "5000", "Information Technology"),),
@@ -128,7 +128,13 @@ def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checko
             "tradable": True,
         },
         ("orders", "open"): [
-            {"symbol": "XLP", "side": "sell", "type": "stop", "stop_price": "79.91"}
+            {
+                "symbol": "XLP",
+                "side": "sell",
+                "type": "stop",
+                "status": "new",
+                "stop_price": "79.91",
+            }
         ],
         ("orders", "closed", "2026-09-17T13:45:00Z"): [],
     }
@@ -151,7 +157,13 @@ def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checko
         ["orders", "closed", "2026-09-17T13:45:00Z"],
     ]
     assert record["portfolio"]["positions"] == [
-        {"symbol": "XLP", "qty": "250", "market_value": "22012.50", "sector": "Consumer Staples"}
+        {
+            "symbol": "XLP",
+            "qty": "250",
+            "market_value": "22012.50",
+            "sector": "Consumer Staples",
+            "current_price": None,
+        }
     ]
     assert replay(record) == str(refused.value)
 

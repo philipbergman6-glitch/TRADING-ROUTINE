@@ -56,7 +56,7 @@
       "reads": [
         {"args": ["asset", "XLP"], "result": {"symbol": "XLP", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "XLP", "side": "sell", "type": "stop",
+          {"symbol": "XLP", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "79.91", "from": "memory/TRADE-LOG.md:3766", "quote": "XLP's $79.91 is `type=stop`"}}
         ]},
         {"args": ["orders", "closed", "2026-10-15T13:25:00Z"], "result": []}

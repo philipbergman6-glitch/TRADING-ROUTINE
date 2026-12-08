@@ -46,7 +46,11 @@ def check(body, snapshot, **state):
         read=lambda *args: snapshot[args],
         now=NOW,
         portfolio=PortfolioState(
-            equity="100000", cash="100000", is_paper=True, reservations=(), **state
+            equity="100000",
+            cash=str(100000 - sum(p.market_value for p in state.get("positions", ()))),
+            is_paper=True,
+            reservations=(),
+            **state,
         ),
     )
 
@@ -79,7 +83,9 @@ def test_broker_class_is_checked_even_for_stock_shaped_symbol(snapshot):
 
 
 def test_pending_buy_blocks_additional_commitment(snapshot):
-    snapshot[("orders", "open")] = [{"side": "buy", "symbol": "MSFT"}]
+    snapshot[("orders", "open")] = [
+        {"side": "buy", "symbol": "MSFT", "type": "market", "status": "new"}
+    ]
     with pytest.raises(ValueError, match="pending buy"):
         check(order(), snapshot)
 
@@ -112,7 +118,9 @@ def test_stale_future_or_naive_quote_refuses(snapshot, timestamp, reason):
 
 
 def test_actual_resting_stop_is_not_lowered(snapshot):
-    snapshot[("orders", "open")] = [{"symbol": "AAPL", "side": "sell", "stop_price": "117"}]
+    snapshot[("orders", "open")] = [
+        {"symbol": "AAPL", "side": "sell", "type": "stop", "status": "new", "stop_price": "117"}
+    ]
     snapshot[("orders", "closed", "2026-09-17T13:45:00Z")] = []
     with pytest.raises(ValueError, match="stop_never_lowered"):
         check(
@@ -203,7 +211,12 @@ def trailing_sell(snapshot, opens=(), closed=()):
 
 
 def test_a_well_formed_trailing_stop_passes(snapshot):
-    trailing_sell(snapshot, opens=[{"symbol": "MSFT", "side": "sell", "stop_price": "50"}])
+    trailing_sell(
+        snapshot,
+        opens=[
+            {"symbol": "MSFT", "side": "sell", "type": "stop", "status": "new", "stop_price": "50"}
+        ],
+    )
 
 
 @pytest.mark.parametrize("snapshot_key", ["opens", "closed"])

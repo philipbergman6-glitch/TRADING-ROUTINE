@@ -29,8 +29,14 @@ from risk_engine.weekly import trades_this_week as weekly_count
 
 
 def book(**overrides) -> PortfolioState:
+    rows = overrides.get("positions", ())
+    # Equity is cash plus positions (ADR 0017); a malformed `positions` is
+    # left for the constructor to refuse.
+    valued = isinstance(rows, tuple) and all(isinstance(p, Position) for p in rows)
+    held = sum(p.market_value for p in rows) if valued else 0
+    cash = overrides.pop("cash", str(100000 - held))
     return PortfolioState(
-        **{"equity": "100000", "cash": "100000", "is_paper": True, "reservations": (), **overrides}
+        **{"equity": "100000", "cash": cash, "is_paper": True, "reservations": (), **overrides}
     )
 
 
@@ -122,7 +128,7 @@ def test_an_exception_reading_the_book_is_raised_not_approved(side):
     proposal = replace(buy(), side=side)
     broken = BrokenBook(
         equity="100000",
-        cash="100000",
+        cash="99000",
         is_paper=True,
         reservations=(),
         positions=(Position("AAPL", 10, "1000"),),
@@ -143,7 +149,7 @@ def test_decimal_values_still_pass():
 
 
 def v2_buy() -> OrderProposal:
-    return OrderProposal("AAPL", 1, "buy", 100, stop_price=93, sector="Technology")
+    return OrderProposal("AAPL", 1, "buy", 100, stop_price=93, sector="Information Technology")
 
 
 @pytest.mark.parametrize("cooldown", [frozenset({"AAPL"}), {"aapl"}, ["AAPL"], ("AAPL",)])
@@ -382,22 +388,22 @@ def test_open_orders_that_are_not_a_collection_are_refused(orders):
 
 
 def test_an_open_order_that_is_not_an_object_is_refused():
-    with pytest.raises(TypeError, match="order must be an object"):
+    with pytest.raises(TypeError, match="order row must be an object"):
         expiring_protective_stops(["s1"], WEDNESDAY)
 
 
 @pytest.mark.parametrize("key", ["side", "type", "status"])
 @pytest.mark.parametrize("value", [None, ""])
 def test_a_stop_missing_a_key_is_refused_not_left_to_expire(key, value):
-    with pytest.raises(ValueError, match=f"missing \\['{key}'\\]"):
+    with pytest.raises(ValueError, match=f"{key} {value!r} is not one of"):
         expiring_protective_stops([stop_order(**{key: value})], WEDNESDAY)
     position = {"symbol": "AAPL", "qty": "10", "avg_entry_price": "100", "current_price": "100"}
-    with pytest.raises(ValueError, match="missing"):
+    with pytest.raises(ValueError, match="is not one of"):
         plan_protection([position], [stop_order(**{key: value})], WEDNESDAY)
 
 
 def test_an_order_with_an_unknown_side_is_refused():
-    with pytest.raises(ValueError, match="no buy/sell side: 'short'"):
+    with pytest.raises(ValueError, match="side 'short' is not one of"):
         expiring_protective_stops([stop_order(side="short")], WEDNESDAY)
 
 

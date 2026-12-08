@@ -292,13 +292,29 @@ def test_refused_add_to_a_held_position_with_no_verified_stop_is_an_incident():
     # The symbol is already held and nothing verifiably protects it: a refused add is
     # still an unprotected incident, whichever process lost the stop.
     broker = FakeBroker(placed=None, http="000")
-    broker.positions = [{"symbol": "AMD", "qty": "10", "market_value": "1000"}]
+    broker.positions = [
+        {
+            "symbol": "AMD",
+            "side": "long",
+            "qty": "10",
+            "market_value": "1000",
+            "current_price": "100",
+        }
+    ]
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_UNPROTECTED, "refused_position_unprotected")
     assert got.detail["coverage"]["ok"] is False and "REFUSED" in got.detail["reason"]
 
     covered = FakeBroker(placed=None, http="000")
-    covered.positions = [{"symbol": "AMD", "qty": "10", "market_value": "1000"}]
+    covered.positions = [
+        {
+            "symbol": "AMD",
+            "side": "long",
+            "qty": "10",
+            "market_value": "1000",
+            "current_price": "100",
+        }
+    ]
     covered.orders = [
         {
             "id": "s1",
@@ -318,7 +334,15 @@ def test_refused_add_to_a_held_position_with_no_verified_stop_is_an_incident():
 
 def test_broker_rejected_add_to_an_unprotected_position_is_an_incident():
     broker = FakeBroker(placed="rejected")
-    broker.positions = [{"symbol": "AMD", "qty": "10", "market_value": "1000"}]
+    broker.positions = [
+        {
+            "symbol": "AMD",
+            "side": "long",
+            "qty": "10",
+            "market_value": "1000",
+            "current_price": "100",
+        }
+    ]
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_UNPROTECTED, "broker_rejected_position_unprotected")
 
@@ -343,7 +367,9 @@ def test_unbound_runner_never_submits_an_entry(monkeypatch, version):
 def test_unbound_refusal_on_a_held_uncovered_symbol_is_an_incident(monkeypatch):
     monkeypatch.delenv("STRATEGY_VERSION")
     broker = FakeBroker()
-    broker.positions = [{"symbol": "AMD", "qty": "5", "market_value": "500"}]
+    broker.positions = [
+        {"symbol": "AMD", "side": "long", "qty": "5", "market_value": "500", "current_price": "100"}
+    ]
     got = outcome(broker)
     assert (got.code, got.state) == (
         EXIT_UNPROTECTED,

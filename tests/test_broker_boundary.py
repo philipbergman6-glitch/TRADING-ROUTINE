@@ -48,7 +48,8 @@ if "-X" in a:
         f.write(body + "\\n")
     data = {"id": "paper-order", "status": "accepted"}
 elif url.endswith("/account"):
-    data = {"account_number": "PATEST000001", "equity": "100000", "cash": "100000"}
+    data = {"account_number": "PATEST000001", "equity": "100000", "cash": "100000",
+            "long_market_value": "0", "short_market_value": "0"}
 elif "/orders?status=closed" in url and os.environ.get("FAKE_CLOSED_ORDERS"):
     data = json.loads(os.environ["FAKE_CLOSED_ORDERS"])
 elif url.endswith("/positions") or "/orders?" in url:

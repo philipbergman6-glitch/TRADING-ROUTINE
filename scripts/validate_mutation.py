@@ -43,6 +43,7 @@ from risk_engine import (
 )
 from risk_engine.engine import is_renewal_level
 from risk_engine.models import to_money
+from risk_engine.protection import check_order_row, trailing_level
 from scripts.refusal_inputs import record_refusal
 from scripts.strategy_version import bind
 from scripts.validate_order import adapter, buy_reservations, load_sectors, read_portfolio
@@ -72,14 +73,21 @@ def _require_order_rows(rows, label):
     for; it is malformed, not evidence of absence."""
     require(isinstance(rows, list) and len(rows) < 500, f"{label} snapshot incomplete")
     for row in rows:
-        require(
-            isinstance(row, dict)
-            and isinstance(row.get("symbol"), str)
-            and row["symbol"]
-            and row.get("side") in ("buy", "sell"),
-            f"{label} snapshot has a malformed row (no symbol or side): {row!r}",
-        )
+        _require_order_row(row, label)
     return rows
+
+
+def _require_order_row(row, label):
+    """One broker order row whose fields agree with each other (ADR 0017):
+    a ticker as the broker spells it, a known side, type and status, and a
+    trailing stop's stop_price equal to its high-water mark less the trail.
+    Anything else would drop out of the exact-match filters below, or set a
+    floor below the real stop."""
+    try:
+        check_order_row(row)
+    except (TypeError, ValueError) as exc:
+        require(False, f"{label} snapshot has a malformed row ({exc}): {row!r}")
+    return row
 
 
 def _check_stop_floor(body, symbol, level, price, read, now, params):
@@ -106,10 +114,9 @@ def _check_stop_floor(body, symbol, level, price, read, now, params):
     cid = str(body.get("client_order_id", ""))
     if cid.startswith((REPLACE_PREFIX, RESTORE_PREFIX)):
         old_id = cid[len(REPLACE_PREFIX) :]
-        old = read("order-info", old_id)
+        old = _require_order_row(read("order-info", old_id), "replaced-order")
         require(
-            isinstance(old, dict)
-            and old.get("id") == old_id
+            old.get("id") == old_id
             and old.get("symbol") == symbol
             and old.get("side") == "sell"
             and old.get("type") in _STOP_TYPES,
@@ -126,7 +133,7 @@ def _check_stop_floor(body, symbol, level, price, read, now, params):
                 "restore must be a fixed stop at the canceled stop's exact level",
             )
             return
-        floors = [floor]
+        floors = [trailing_level(old, price)]
     else:
         start = (now - RECENT_CANCEL_WINDOW).strftime("%Y-%m-%dT%H:%M:%SZ")
         closed = _require_order_rows(read("orders", "closed", start), "recent closed-order")
@@ -138,7 +145,7 @@ def _check_stop_floor(body, symbol, level, price, read, now, params):
             and o.get("type") in _STOP_TYPES
             and o.get("status") == "canceled"
         ]
-        floors = [o.get("stop_price") for o in live + recent]
+        floors = [trailing_level(o, price) for o in live + recent]
         require(
             all(f is not None for f in floors),
             "protective stop without stop_price; cannot verify floor",
@@ -272,11 +279,15 @@ def validate_mutation(
     # Fetching account data through read_portfolio is deliberately not optional
     # on the CLI. Tests inject the snapshot to avoid network access.
     if portfolio is None:
+        buying = command == "order" and body.get("side") == "buy"
         if reservations is None:
-            buying = command == "order" and body.get("side") == "buy"
             reservations = (lambda: _store_reservations(body)) if buying else ()
         portfolio = read_portfolio(
-            now or datetime.now(timezone.utc), None, params, reservations=reservations
+            now or datetime.now(timezone.utc),
+            None,
+            params,
+            reservations=reservations,
+            adds_risk=buying,
         )
     state = portfolio
     if seen is not None:

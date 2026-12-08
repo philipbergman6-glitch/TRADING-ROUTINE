@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -61,12 +62,23 @@ class FakeBroker:
                 "filled_qty": "0",
                 "status": status,
                 "stop_price": stop_price,
+                # The broker reports a trailing level with its mark and trail.
+                "trail_percent": "10" if stop_price else None,
+                "hwm": str(Decimal(stop_price) / Decimal("0.9")) if stop_price else None,
                 "time_in_force": "gtc",
                 "expires_at": "2026-12-18T21:00:00Z",
             }
         }
         self.by_client = {}
-        self.positions = [{"symbol": "AAPL", "qty": "100", "market_value": "12000"}]
+        self.positions = [
+            {
+                "symbol": "AAPL",
+                "side": "long",
+                "qty": "100",
+                "market_value": "12000",
+                "current_price": "120",
+            }
+        ]
         self.cancel_to, self.replacement, self.restore = cancel_to, replacement, restore
         self.fail_reads_after_cancel, self.cancel_ok = fail_reads_after_cancel, cancel_ok
         self.calls = []
@@ -289,6 +301,8 @@ def snapshot(old_status="canceled", opens=(), closed=()):
             "type": "trailing_stop",
             "status": old_status,
             "stop_price": "117",
+            "trail_percent": "10",
+            "hwm": "130",
         },
     }
 
@@ -322,6 +336,8 @@ def test_manual_cancel_then_order_still_sees_the_recent_floor():
         "type": "trailing_stop",
         "status": "canceled",
         "stop_price": "117",
+        "trail_percent": "10",
+        "hwm": "130",
     }
     with pytest.raises(ValueError, match="stop_never_lowered"):
         mutation(trail_body(), snapshot(closed=[recent]))
@@ -334,7 +350,9 @@ def test_replacement_requires_confirmed_cancel():
 
 def test_replacement_at_or_above_floor_is_allowed():
     snap = snapshot()
-    snap[("order-info", OLD)]["stop_price"] = "110"  # 5% trail at 120 starts at 114
+    snap[("order-info", OLD)].update(
+        stop_price="110", hwm=str(Decimal("110") / Decimal("0.9"))
+    )  # 5% trail at 120 starts at 114
     mutation(trail_body(client_order_id="rs-" + OLD), snap)
 
 
@@ -353,7 +371,9 @@ def test_restore_must_match_exact_level_but_skips_distance_rule():
         )
 
     snap = snapshot()
-    snap[("order-info", OLD)]["stop_price"] = "118.5"  # within 3% of 120: restore still allowed
+    snap[("order-info", OLD)].update(
+        stop_price="118.5", hwm=str(Decimal("118.5") / Decimal("0.9"))
+    )  # within 3% of 120: restore still allowed
     mutation(restore("118.5"), snap)
     with pytest.raises(ValueError, match="exact level"):
         mutation(restore("110"), snap)
@@ -387,7 +407,8 @@ STANDING = {
 
 def standing_snapshot(old_status="canceled", opens=()):
     snap = snapshot(old_status, opens=opens)
-    snap[("order-info", OLD)].update(type="stop", stop_price="118.5")  # 1.25% below 120
+    # 1.25% below 120
+    snap[("order-info", OLD)].update(type="stop", stop_price="118.5", trail_percent=None, hwm=None)
     return snap
 
 
@@ -430,7 +451,9 @@ class RenewalBroker(FakeBroker):
 
     def __init__(self, **kw):
         super().__init__(stop_price="118.5", **kw)
-        self.orders[OLD].update(type="stop", expires_at="2026-09-20T20:00:00Z")
+        self.orders[OLD].update(
+            type="stop", trail_percent=None, hwm=None, expires_at="2026-09-20T20:00:00Z"
+        )
         self.positions[0].update(avg_entry_price="110", current_price="120")
 
     def read(self, command, *args):
@@ -580,9 +603,10 @@ state_file = Path(os.environ["BROKER_STATE"]); st = json.loads(state_file.read_t
 method = a[a.index("-X") + 1] if "-X" in a else "GET"
 code, data = 200, None
 if path == "/account":
-    data = {"account_number": "PATEST000001", "equity": "100000", "cash": "88000"}
+    data = {"account_number": "PATEST000001", "equity": "100000", "cash": "88000",
+            "long_market_value": "12000", "short_market_value": "0"}
 elif path == "/positions":
-    data = [{"symbol": "AAPL", "qty": "100", "market_value": "12000"}]
+    data = [{"symbol": "AAPL", "side": "long", "qty": "100", "market_value": "12000", "current_price": "120"}]
 elif path == "/assets/AAPL":
     data = {"symbol": "AAPL", "class": "us_equity", "status": "active", "tradable": True}
 elif path == "/orders:by_client_order_id":
@@ -598,6 +622,8 @@ elif path == "/orders" and method == "POST":
     else:
         level = body.get("stop_price") or str(Decimal("120") * (1 - Decimal(body["trail_percent"]) / 100))
         data = {**body, "id": str(uuid.uuid4()), "status": "new", "stop_price": level, "filled_qty": "0"}
+        if body["type"] == "trailing_stop":
+            data["hwm"] = "120"
         st["orders"].append(data)
 elif path.startswith("/orders/") and method == "DELETE":
     next(o for o in st["orders"] if o["id"] == path.split("/")[-1])["status"] = "canceled"
@@ -651,6 +677,7 @@ def run_e2e(tmp_path, old_stop, trail, old_status="new", **env_extra):
                         "status": old_status,
                         "stop_price": old_stop,
                         "trail_percent": "10",
+                        "hwm": str(Decimal(old_stop) / Decimal("0.9")),
                         "time_in_force": "gtc",
                         "expires_at": "2099-01-01T00:00:00Z",
                     }
@@ -727,7 +754,7 @@ def test_unbound_gate_allows_replacement_after_confirmed_cancel_on_a_naked_posit
 ):
     unbound(monkeypatch)
     snap = snapshot()
-    snap[("order-info", OLD)]["stop_price"] = "110"
+    snap[("order-info", OLD)].update(stop_price="110", hwm=str(Decimal("110") / Decimal("0.9")))
     mutation(trail_body(client_order_id="rs-" + OLD), snap)
     assert "VERSION BINDING EXCEPTION" in capsys.readouterr().err
 
@@ -774,7 +801,7 @@ def test_unbound_gate_refuses_restoration_while_another_stop_rests(monkeypatch):
 def test_unbound_gate_refuses_a_stop_without_a_restoration_id(monkeypatch):
     unbound(monkeypatch)
     snap = snapshot()
-    snap[("order-info", OLD)]["stop_price"] = "110"
+    snap[("order-info", OLD)].update(stop_price="110", hwm=str(Decimal("110") / Decimal("0.9")))
     with pytest.raises(ValueError, match="version binding"):
         mutation(trail_body(), snap)
 

@@ -49,7 +49,7 @@
       "reads": [
         {"args": ["asset", "GS"], "result": {"symbol": "GS", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "GS", "side": "sell", "type": "stop",
+          {"symbol": "GS", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "796.13", "from": "memory/TRADE-LOG.md:4972", "quote": "--stop-price 796.13"}}
         ]},
         {"args": ["orders", "closed", "2026-11-19T14:22:00Z"], "result": []}

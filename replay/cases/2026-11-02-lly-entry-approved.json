@@ -100,7 +100,7 @@
       "reads": [
         {"args": ["asset", "LLY"], "result": {"symbol": "LLY", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "LLY", "side": "sell", "type": "stop",
+          {"symbol": "LLY", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "1257.75", "from": "memory/TRADE-LOG.md:4360", "quote": "fixed leg `97efb864` stop $1,257.75"}}
         ]},
         {"args": ["orders", "closed", "2026-11-02T14:32:00Z"], "result": []}

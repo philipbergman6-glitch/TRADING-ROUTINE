@@ -38,7 +38,12 @@ def portfolio(**overrides) -> PortfolioState:
         positions=(),
         trades_this_week=0,
     )
-    return PortfolioState(**{**defaults, **overrides})
+    merged = {**defaults, **overrides}
+    if "cash" not in overrides:
+        # A consistent book: equity is cash plus what is held (ADR 0017).
+        held = sum((Decimal(p.market_value) for p in merged["positions"]), Decimal(0))
+        merged["cash"] = Decimal(merged["equity"]) - held
+    return PortfolioState(**merged)
 
 
 def buy(**overrides) -> OrderProposal:
@@ -166,7 +171,7 @@ def test_v2_sector_cap_refuses_when_a_sector_is_unknown():
 
 def test_v2_top_up_of_existing_position_skips_sector_cap():
     tech = "Information Technology"
-    state = portfolio(positions=(pos("AMD", tech, "500"), pos("NVDA", tech)))
+    state = portfolio(positions=(pos("AMD", tech, "1000"), pos("NVDA", tech)))
     assert validate_order(buy(qty=Decimal("5")), state, V2).approved
 
 
@@ -175,7 +180,7 @@ def test_v2_top_up_of_existing_position_skips_sector_cap():
 
 def test_v2_refuses_sector_etfs_as_active_positions():
     for etf in sorted(SECTOR_ETFS):
-        result = validate_order(buy(symbol=etf, sector="Any"), portfolio(), V2)
+        result = validate_order(buy(symbol=etf, sector="Energy"), portfolio(), V2)
         assert result.broke(Rule.UNIVERSE), etf
     assert not validate_order(buy(), portfolio(), V2).broke(Rule.UNIVERSE)
 
@@ -202,7 +207,7 @@ def test_v2_fallback_is_exempt_from_slots_sector_and_weekly_count():
 
 def test_v2_fallback_still_needs_cash_and_deployment_headroom():
     spy = buy(symbol="SPY", qty=Decimal("90"), price=Decimal("100"), sector=None)
-    result = validate_order(spy, portfolio(cash=Decimal("8000")), V2)
+    result = validate_order(spy, portfolio(positions=(pos("XOM", "Energy", "2000"),)), V2)
     assert result.broke(Rule.SUFFICIENT_CASH) and result.broke(Rule.MAX_DEPLOYMENT_PCT)
 
 

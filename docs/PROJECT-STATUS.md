@@ -1,7 +1,7 @@
 # Engineering handoff
 
-Updated: **2026-12-08**. Baseline: `origin/main` `a59a7bf` + branch
-`308-ho-sweep` (ticket #308, map #236).
+Updated: **2026-12-08**. Baseline: `origin/main` `5740fde` + branch
+`306-re-sign` (ticket #306, map #236).
 
 ## Session 2026-12-08: every published figure dated, sourced and SPY-compared (#308)
 
@@ -34,6 +34,47 @@ the 2026-12-08 re-grade (`docs/scorecard/2026-12-08-final/HO.md`).
   errata addendum; brain index regenerated.
 - **Known gaps:** per-trade P&L (blotter, book) carries dates and source but
   no SPY (attribution, not a portfolio return; stated on the page).
+
+## Session 2026-12-08: engine refuses input that contradicts itself (#306)
+
+Branch `306-re-sign` on `origin/main` `5740fde` (ticket #306, map #236). The final grading's RE6
+counterexample, a 180-share long worth −$18,000, turned a 21% refusal into an
+approval. ADR 0017 states the rule for the class: a value whose sign or range
+its meaning implies, and a snapshot whose numbers disagree, raise; raising is
+never an approval (`validate_order.py` exits 4, the mutation gate refuses).
+
+- **Engine types (`risk_engine/models.py`):** positions long and positive,
+  `market_value` = `qty × current_price` within half a cent, held symbols
+  tickers (no zero-width or Cyrillic letters, `BRK.B` not `BRK-B`), GICS
+  sector names exact, cash ≥ 0, equity = cash + positions within 1% (limits
+  measured on the lower), stop and trail ranges. `Position.from_broker`
+  requires every field the engine reads and `side == "long"`.
+- **Engine sizing (`risk_engine/engine.py`):** one `_Sizing` shared by
+  `validate_order` and `max_affordable_shares`; a held name and every
+  reservation priced at the highest price known. A held name's stop must fit
+  both the quote and the mark.
+- **Broker rows:** `check_order_row` (`risk_engine/protection.py`) for the
+  gate's stop floor, the planner and renewal: exact vocabulary, positive
+  levels, a trailing `stop_price` equal to `hwm` less the trail. Any short
+  value refuses every mutation; a buy also reads the account on both sides of
+  the positions and requires the rows to sum to `long_market_value` within a
+  cent a row (sells, closes, cancels and stop changes skip this).
+- **Tests:** `tests/test_risk_engine_consistency.py` (the graders' exact
+  command, one refusal test per input, a sweep from two refused books).
+  Three blind adversarial passes found 4, 2 and 6 more holes; all closed.
+  Fixtures across the suite now carry the fields the broker always sends.
+- **Checks run:** full suite, coverage floors, `make demo`,
+  `build_brain_index`/`build_dashboard_data`/`readme_numbers --check`,
+  ruff, mypy. Live safety, GET only: every row both paper accounts hold
+  (122 orders, 44 trailing, 6 positions, 2 accounts) passes the new
+  contracts with no refusal; the check found and fixed one (a fixed OTO leg
+  echoing a dropped trail).
+- **Residual:** the engine cannot refuse a consistent falsehood. A price
+  whipsaw between the account and position reads can, rarely, refuse a buy
+  (exit 4); never a sell, close, cancel or stop change.
+  No fourth adversarial pass (coordinator's call).
+- **Remaining:** PR review and merge by the coordinator; then the resolution
+  comment on #306 and the map #236 line.
 
 ## Session 2026-12-08: routines follow the exchange clock across DST (#303)
 

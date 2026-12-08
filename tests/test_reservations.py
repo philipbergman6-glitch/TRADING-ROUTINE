@@ -33,7 +33,12 @@ def portfolio(**overrides) -> PortfolioState:
         positions=(),
         trades_this_week=0,
     )
-    return PortfolioState(**{**defaults, **overrides})
+    merged = {**defaults, **overrides}
+    if "cash" not in overrides:
+        # A consistent book: equity is cash plus what is held (ADR 0017).
+        held = sum((Decimal(p.market_value) for p in merged["positions"]), Decimal(0))
+        merged["cash"] = Decimal(merged["equity"]) - held
+    return PortfolioState(**merged)
 
 
 def reservation(**overrides) -> Reservation:
@@ -254,8 +259,11 @@ def test_reserved_notional_counts_as_deployed():
 
 
 def test_reserved_notional_is_not_available_cash():
-    assert validate_order(buy(), portfolio(cash=Decimal("10000")))
-    result = validate_order(buy(), portfolio(cash=Decimal("10000"), reservations=(reservation(),)))
+    # $10,000 cash (equity is cash plus positions): the order's cost, until a
+    # reservation promises some of it.
+    state = dict(positions=held(1, "90000"))
+    assert not validate_order(buy(), portfolio(**state)).broke(Rule.SUFFICIENT_CASH)
+    result = validate_order(buy(), portfolio(**state, reservations=(reservation(),)))
     assert result.broke(Rule.SUFFICIENT_CASH)
     assert "i-1" in " ".join(result.reasons())
 
@@ -268,7 +276,9 @@ def test_a_fallback_reservation_still_uses_cash_and_deployment():
     result = validate_order(v2_buy(), portfolio(reservations=spy), V2)
     assert result.broke(Rule.MAX_DEPLOYMENT_PCT)
     tight = validate_order(
-        v2_buy(), portfolio(cash=Decimal("10000"), reservations=(reservation(symbol="SPY"),)), V2
+        v2_buy(),
+        portfolio(positions=held(1, "90000"), reservations=(reservation(symbol="SPY"),)),
+        V2,
     )
     assert tight.broke(Rule.SUFFICIENT_CASH)
 
@@ -304,11 +314,11 @@ def test_an_add_to_held_reservation_is_not_counted_twice_in_its_sector():
 # --- Sizing uses the same view ----------------------------------------------
 
 
-def test_max_affordable_shares_leaves_reserved_cash_alone():
-    state = dict(cash=Decimal("10000"))
-    assert max_affordable_shares(portfolio(**state), "100", "AAPL") == 100
+def test_max_affordable_shares_leaves_reserved_capacity_alone():
+    state = dict(positions=held(1, "70000"))  # 85% cap leaves $15,000
+    assert max_affordable_shares(portfolio(**state), "100", "AAPL") == 150
     reserved = (reservation(qty="50"),)  # $5,000 reserved in MSFT
-    assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 50
+    assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 100
 
 
 def test_max_affordable_shares_counts_reserved_shares_in_the_same_name():
@@ -318,5 +328,5 @@ def test_max_affordable_shares_counts_reserved_shares_in_the_same_name():
 
 def test_max_affordable_shares_counts_reservations_as_deployed():
     state = dict(positions=held(5, "15000"), cash=Decimal("25000"))  # 85% cap leaves $10,000
-    reserved = (reservation(symbol="SYM0", qty="50"),)
+    reserved = (reservation(qty="50"),)  # $5,000 of MSFT
     assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 50

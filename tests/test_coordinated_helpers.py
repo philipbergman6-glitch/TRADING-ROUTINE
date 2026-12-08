@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import pytest
 
-from risk_engine import PortfolioState, build_oto_entry, fixed_stop_at_distance
+from risk_engine import PortfolioState, Position, build_oto_entry, fixed_stop_at_distance
 from scripts import coordinator, validate_order
 from scripts.close_position import close_position
 from scripts.coordinator import Outcome, Session, fold
@@ -43,16 +43,17 @@ class Market(Broker):
         return super().read(command, arg, *rest)
 
 
-def engine_gate(broker, cash="25000"):
-    """The real mutation gate and engine, on a fixed account: $100k equity, `cash` settled."""
+def engine_gate(broker):
+    """The real mutation gate and engine, on a fixed account: $100k equity, $60k of
+    it in KO and $40k cash, so the 85% deployment ceiling leaves $25,000 to buy."""
 
     def check(command, argument, reservations=(), composition_waiver=None):
         state = PortfolioState(
             equity="100000",
-            cash=cash,
+            cash="40000",
             is_paper=True,
             reservations=reservations,
-            positions=(),
+            positions=(Position("KO", "600", "60000"),),
             trades_this_week=0,
         )
         return validate_mutation(
@@ -104,7 +105,7 @@ def test_a_pending_entry_reservation_refuses_a_buy_broker_state_alone_would_allo
     assert (first.code, first.detail["intent_state"]) == (8, "lost")
     broker.orders.clear()  # the broker shows nothing at all
 
-    # Broker state alone ($25,000 cash, nothing held, nothing pending) allows a $10,000 buy
+    # Broker state alone ($25,000 of headroom, nothing pending) allows a $10,000 buy
     # (a single name: rule 14 refuses a broad ETF into an empty book) ...
     (tmp_path / "x").mkdir()
     control = entry(
@@ -115,7 +116,7 @@ def test_a_pending_entry_reservation_refuses_a_buy_broker_state_alone_would_allo
         100,
     )
     assert control.state == "submitted"
-    # ... the lost entry's reservation leaves $5,000 and refuses it, naming the intent.
+    # ... the lost entry's reservation leaves $5,000 of headroom and refuses it, naming the intent.
     second = entry(store, broker, clock, "MSFT", 100)
     assert (second.code, second.state) == (3, "refused") and ENTRY in second.detail["reason"]
     assert [p["symbol"] for p in broker.posts] == ["AMD"] * (1 + coordinator.LOST_REPOSTS)

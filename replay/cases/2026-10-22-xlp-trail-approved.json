@@ -58,11 +58,11 @@
       "reads": [
         {"args": ["asset", "XLP"], "result": {"symbol": "XLP", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "XLP", "side": "sell", "type": "stop",
+          {"symbol": "XLP", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "79.91", "from": "memory/TRADE-LOG.md:4039", "quote": "stop $80.46 ≥ old $79.91"}},
-          {"symbol": "TMO", "side": "sell", "type": "stop"},
-          {"symbol": "PSX", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "XLE", "side": "sell", "type": "trailing_stop"}
+          {"symbol": "TMO", "side": "sell", "status": "new", "type": "stop"},
+          {"symbol": "PSX", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLE", "side": "sell", "status": "new", "type": "trailing_stop"}
         ]},
         {"args": ["orders", "closed", "2026-10-22T16:50:36Z"], "result": []}
       ],

@@ -12,10 +12,12 @@ was automated.
 
 from __future__ import annotations
 
-import re
+from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
 
 from .models import (
+    EQUITY_SYMBOL,
+    OCC_OPTION,
     OrderProposal,
     PortfolioState,
     Position,
@@ -24,6 +26,7 @@ from .models import (
     Side,
     ValidationResult,
     Violation,
+    _clean_symbol,
     to_money,
 )
 from .versions import SECTOR_ETFS, V1, StrategyParams, is_broad_etf
@@ -55,11 +58,6 @@ MAX_TRADES_PER_WEEK = V1.max_trades_per_week  # rule 8: "Max 3 new trades per we
 MAX_DEPLOYMENT_PCT = V1.max_deployment_pct  # rule 2: "75-85% deployed" (upper bound)
 MIN_STOP_DISTANCE_PCT = V1.min_stop_distance_pct  # rule 7: "never within 3% of current price"
 BASE_TRAIL_PCT = V1.base_trail_pct  # rule 4: "10% trailing stop on every position"
-
-# OCC option symbol, e.g. AAPL260116C00150000. Rule 1 is "NO OPTIONS -- ever",
-# so this is a shape check on the symbol itself, not a lookup.
-_OCC_OPTION = re.compile(r"^[A-Z]{1,6}\d{6}[CP]\d{8}$")
-_EQUITY_SYMBOL = re.compile(r"^[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)?$")
 
 UNMECHANISED: dict[str, str] = {
     "sector_momentum": (
@@ -156,7 +154,7 @@ def validate_order(
         )
 
     # Rule 1: NO OPTIONS -- ever.
-    if _OCC_OPTION.match(proposal.symbol) or not _EQUITY_SYMBOL.fullmatch(proposal.symbol):
+    if OCC_OPTION.match(proposal.symbol) or not EQUITY_SYMBOL.fullmatch(proposal.symbol):
         violations.append(
             Violation(
                 Rule.STOCKS_ONLY,
@@ -165,7 +163,7 @@ def validate_order(
         )
 
     if proposal.side is Side.SELL:
-        violations.extend(_validate_sell(proposal, portfolio))
+        violations.extend(_validate_sell(proposal, portfolio, params))
         return ValidationResult(tuple(violations))
 
     violations.extend(_validate_buy(proposal, portfolio, params))
@@ -208,8 +206,11 @@ def _composition_mandate(
     )
 
 
-def _validate_sell(proposal: OrderProposal, portfolio: PortfolioState) -> list[Violation]:
-    """Sells reduce risk, so only coherence is checked, never sizing."""
+def _validate_sell(
+    proposal: OrderProposal, portfolio: PortfolioState, params: StrategyParams
+) -> list[Violation]:
+    """Sells reduce risk, so only coherence is checked, never sizing. A sell
+    that carries protection is a protective stop, so rule 7 places it."""
     held = portfolio.position_for(proposal.symbol)
     if held is None:
         return [
@@ -225,6 +226,22 @@ def _validate_sell(proposal: OrderProposal, portfolio: PortfolioState) -> list[V
                 f"cannot sell {proposal.qty} of {proposal.symbol}: only {held.qty} held",
             )
         ]
+    stop, trail = proposal.stop_price, proposal.trail_percent
+    if stop is not None and trail is not None:
+        return [Violation(Rule.STOP_REQUIRED, "specify exactly one protection type")]
+    if stop is not None:
+        # Placed against the lower of the proposal and the broker's mark: a
+        # price that overstates the market cannot lift a stop above it.
+        low_ref = min(proposal.price, held.mark)
+        return list(validate_stop_placement(stop, low_ref, params).violations)
+    if trail is not None and not params.min_stop_distance_pct <= trail <= params.base_trail_pct:
+        return [
+            Violation(
+                Rule.STOP_DISTANCE,
+                f"protective trail must be {params.min_stop_distance_pct}–"
+                f"{params.base_trail_pct}%, got {trail}%",
+            )
+        ]
     return []
 
 
@@ -232,8 +249,9 @@ def _validate_buy(
     proposal: OrderProposal, portfolio: PortfolioState, params: StrategyParams
 ) -> list[Violation]:
     violations: list[Violation] = []
-    notional = proposal.notional
-    existing = portfolio.position_for(proposal.symbol)
+    sizing = _Sizing.of(portfolio, proposal.symbol, proposal.price)
+    existing = sizing.existing
+    notional = proposal.qty * sizing.unit
     fallback = params.is_fallback(proposal.symbol)
     # The fallback (v2 rule 12) is not an active position: it is exempt from
     # the slot count, the sector cap and the weekly count, never from sizing.
@@ -259,10 +277,8 @@ def _validate_buy(
     # the resulting position -- held, reserved and proposed -- so topping up a
     # large holding is caught too.
     same_symbol = [r for r in portfolio.reservations if r.symbol == proposal.symbol]
-    resulting_value = (
-        notional + (existing.market_value if existing else Decimal(0)) + _notional(same_symbol)
-    )
-    position_pct = _pct(resulting_value, portfolio.equity)
+    resulting_value = notional + sizing.position_value
+    position_pct = _pct(resulting_value, portfolio.sizing_equity)
     if not fallback and position_pct > params.max_position_pct:
         violations.append(
             Violation(
@@ -319,31 +335,29 @@ def _validate_buy(
     # buying_power -- the account is a margin account, so buying_power runs
     # several times equity and would silently permit a leveraged buy. Cash
     # already promised to a reservation, the fallback's included, is not free.
-    reserved = list(portfolio.reservations)
-    available = portfolio.cash - _notional(reserved)
+    intents = list(portfolio.reservations)  # named in the refusal text
+    available = portfolio.cash - sizing.reserved
     if notional > available:
         violations.append(
             Violation(
                 Rule.SUFFICIENT_CASH,
-                f"costs {notional} but only {available} cash available" + _reserved_by(reserved),
+                f"costs {notional} but only {available} cash available" + _reserved_by(intents),
             )
         )
 
     # Rule 2: deployment band upper bound. The lower bound is a mandate to add
     # risk, not a reason to refuse -- see UNMECHANISED.
-    deployment_pct = _pct(
-        portfolio.deployed_value + _notional(reserved) + notional, portfolio.equity
-    )
+    deployment_pct = _pct(sizing.committed + notional, portfolio.sizing_equity)
     if deployment_pct > params.max_deployment_pct:
         violations.append(
             Violation(
                 Rule.MAX_DEPLOYMENT_PCT,
                 f"would deploy {deployment_pct:.2f}% of equity, max is {params.max_deployment_pct}%"
-                + _reserved_by(reserved),
+                + _reserved_by(intents),
             )
         )
 
-    violations.extend(_validate_protection(proposal, params))
+    violations.extend(_validate_protection(proposal, params, existing))
     return violations
 
 
@@ -359,8 +373,48 @@ def _pending_symbols(
     return pending
 
 
-def _notional(reservations: list[Reservation]) -> Decimal:
-    return sum((r.notional for r in reservations), Decimal(0))
+@dataclass(frozen=True)
+class _Sizing:
+    """What a buy of one name is sized against, counted once for both
+    validate_order and max_affordable_shares so the two cannot drift.
+
+    A held name is priced at the higher of the proposal and the broker's mark,
+    so neither figure can understate the buy or the holding it adds to. Every
+    reservation counts at the highest price known for it: its own, the mark
+    when the name is held, and `unit` when it is the name being bought, so a
+    stale or false reserved price cannot understate a position, the
+    deployment or the cash it has promised (ADR 0017).
+    """
+
+    existing: Position | None
+    unit: Decimal  # the per-share price the buy is sized at
+    position_value: Decimal  # held and reserved in this name, at `unit`
+    reserved: Decimal  # every reservation, the cash already promised
+    committed: Decimal  # deployed + reserved, the held name re-priced at `unit`
+
+    @classmethod
+    def of(cls, portfolio: PortfolioState, symbol: str | None, price: Decimal) -> _Sizing:
+        existing = portfolio.position_for(symbol) if symbol else None
+        unit = price if existing is None else max(price, existing.mark)
+        held = existing.qty * unit if existing else Decimal(0)
+        reserved = here = Decimal(0)
+        for r in portfolio.reservations:
+            r_price = r.price
+            held_name = portfolio.position_for(r.symbol)
+            if held_name is not None:
+                r_price = max(r_price, held_name.mark)
+            if r.symbol == symbol:
+                r_price = max(r_price, unit)
+                here += r.qty * r_price
+            reserved += r.qty * r_price
+        marked_up = held - (existing.market_value if existing else Decimal(0))
+        return cls(
+            existing=existing,
+            unit=unit,
+            position_value=held + here,
+            reserved=reserved,
+            committed=portfolio.deployed_value + marked_up + reserved,
+        )
 
 
 def _reserved_by(reservations: list[Reservation]) -> str:
@@ -411,12 +465,18 @@ def _validate_sector_cap(
     return []
 
 
-def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> list[Violation]:
+def _validate_protection(
+    proposal: OrderProposal, params: StrategyParams, existing: Position | None
+) -> list[Violation]:
     """Rule 4: every buy must carry its protective stop.
 
     The engine refuses to approve an unprotected buy at all, which is the
     structural answer to the buy-then-hope-the-stop-lands flow: protection is
     part of the order's definition, not a follow-up call that might fail.
+
+    For a held name a fixed stop must fit at both the proposal's price and the
+    broker's mark: not too close to (or above) the lower, not further than the
+    band from the higher. Neither price can stretch the stop (ADR 0017).
     """
     stop, trail = proposal.stop_price, proposal.trail_percent
     if stop is None and trail is None:
@@ -432,13 +492,16 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
         violations.append(Violation(Rule.STOP_REQUIRED, "specify exactly one protection type"))
     low, high = params.entry_stop_band
     if stop is not None:
+        prices = (proposal.price,) if existing is None else (proposal.price, existing.mark)
+        low_ref, high_ref = min(prices), max(prices)
         # Rule 7: never within min_stop_distance_pct of current price.
-        distance_pct = _pct(proposal.price - stop, proposal.price)
-        if stop >= proposal.price:
+        distance_pct = _pct(low_ref - stop, low_ref)
+        widest_pct = _pct(high_ref - stop, high_ref)
+        if stop >= low_ref:
             violations.append(
                 Violation(
                     Rule.STOP_DISTANCE,
-                    f"stop {stop} is not below entry {proposal.price}",
+                    f"stop {stop} is not below entry {low_ref}",
                 )
             )
         elif distance_pct < params.min_stop_distance_pct:
@@ -448,11 +511,16 @@ def _validate_protection(proposal: OrderProposal, params: StrategyParams) -> lis
                     f"stop is {distance_pct:.2f}% below price, minimum is {params.min_stop_distance_pct}%",
                 )
             )
-        if not low <= distance_pct <= high:
+        if not low <= distance_pct or not widest_pct <= high:
+            got = (
+                f"{distance_pct:.2f}%"
+                if low_ref == high_ref
+                else (f"{distance_pct:.2f}% below {low_ref} and {widest_pct:.2f}% below {high_ref}")
+            )
             violations.append(
                 Violation(
                     Rule.STOP_DISTANCE,
-                    f"entry fixed stop must be {low}–{high}% below entry, got {distance_pct:.2f}%",
+                    f"entry fixed stop must be {low}–{high}% below entry, got {got}",
                 )
             )
     if trail is not None and trail < params.min_stop_distance_pct:
@@ -585,6 +653,8 @@ def required_trail_percent(gain_pct: object, params: StrategyParams = V1) -> Dec
     once a threshold is crossed the tighter trail is required.
     """
     gain = to_money(gain_pct, "gain_pct")
+    if gain < -100:
+        raise ValueError(f"gain_pct below -100% is impossible for a long position, got {gain}")
     required = params.base_trail_pct
     for threshold, trail in params.trail_ladder:
         if gain >= threshold and trail < required:
@@ -607,22 +677,16 @@ def max_affordable_shares(
     if unit <= 0:
         raise ValueError(f"price must be positive, got {unit}")
 
-    existing = portfolio.position_for(symbol) if symbol else None
-    held_value = existing.market_value if existing else Decimal(0)
-    # Reservations count exactly as validate_order counts them: in the same
-    # name toward its size, all of them toward deployment and against cash.
-    reserved = list(portfolio.reservations)
-    target = symbol.strip().upper() if symbol else None
-    held_value += _notional([r for r in reserved if r.symbol == target])
-
-    position_headroom = (portfolio.equity * params.max_position_pct / 100) - held_value
-    deployment_headroom = (portfolio.equity * params.max_deployment_pct / 100) - (
-        portfolio.deployed_value + _notional(reserved)
-    )
-    budget = min(position_headroom, deployment_headroom, portfolio.cash - _notional(reserved))
+    target = _clean_symbol(symbol) if symbol else None
+    # Counted exactly as validate_order counts it (see _Sizing).
+    sizing = _Sizing.of(portfolio, target, unit)
+    equity = portfolio.sizing_equity
+    position_headroom = (equity * params.max_position_pct / 100) - sizing.position_value
+    deployment_headroom = (equity * params.max_deployment_pct / 100) - sizing.committed
+    budget = min(position_headroom, deployment_headroom, portfolio.cash - sizing.reserved)
     if budget <= 0:
         return 0
-    return int(budget / unit)
+    return int(budget / sizing.unit)
 
 
 def _pct(part: Decimal, whole: Decimal) -> Decimal:

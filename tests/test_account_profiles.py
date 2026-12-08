@@ -36,7 +36,8 @@ with open(os.environ["CALLS"], "a") as f:
     f.write(json.dumps({"key": key, "url": url, "post": "-X" in a}) + "\\n")
 by_key = json.loads(os.environ["ACCOUNT_BY_KEY"])
 if url.endswith("/account"):
-    data = {"account_number": by_key[key], "equity": "100000", "cash": "100000"}
+    data = {"account_number": by_key[key], "equity": "100000", "cash": "100000",
+            "long_market_value": "0", "short_market_value": "0"}
 elif "-X" in a:
     data = {"id": "paper-order", "status": "accepted"}
 elif url.endswith("/positions") or "/orders?" in url:

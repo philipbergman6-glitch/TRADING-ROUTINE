@@ -22,7 +22,8 @@ Exit codes:
     0  approved -- safe to submit (ledger_order_id printed with --json)
     3  refused  -- one or more rules broken (reasons on stderr; still ledgered)
     2  usage error
-    4  could not establish broker state (never assume; refuse to guess)
+    4  could not establish broker state, or it contradicts itself (never
+       assume; refuse to guess)
     6  ledger configured but record failed (fail closed)
    10  buy, and the state store is unreachable: its reservations are unknown
 
@@ -67,6 +68,7 @@ from risk_engine import (  # noqa: E402
     validate_order,
     weekly,
 )
+from risk_engine.models import to_money  # noqa: E402
 from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -163,12 +165,55 @@ def trades_this_week(now: datetime) -> int:
         sys.exit(EXIT_NO_STATE)
 
 
+# Alpaca reports each row's market_value and the account's long_market_value
+# from the same marks (gap 0 on 2026-12-08); a cent a row covers rounding.
+ROW_ROUNDING = Decimal("0.01")
+
+
+def _check_no_short(account: dict) -> None:
+    """The book is long-only: an account reporting any short value is refused
+    on every path (ADR 0017)."""
+    short = to_money(str(account["short_market_value"]), "short_market_value")
+    if short != 0:
+        raise ValueError(f"account reports short_market_value {short}; the book is long-only")
+
+
+def _check_rows_add_up(before: dict, after: object, state: PortfolioState) -> None:
+    """For a buy only: the positions listed must sum to long_market_value as
+    read just before and just after them (a cent a row for rounding). A price
+    that moves between the reads widens the band by that move alone; a row
+    missing from the read falls outside it however small it is, so it cannot
+    free a slot or shrink a top-up (ADR 0017). Prices tick between the reads
+    in market hours, so this never runs for a sell, close, cancel or stop
+    change: a false refusal there would block protection."""
+    if not isinstance(after, dict):
+        raise ValueError("account could not be read again after the positions")
+    _check_no_short(after)
+    longs = [
+        to_money(str(account["long_market_value"]), "long_market_value")
+        for account in (before, after)
+    ]
+    slack = ROW_ROUNDING * max(1, len(state.positions))
+    listed = state.deployed_value
+    if not min(longs) - slack <= listed <= max(longs) + slack:
+        raise ValueError(
+            f"account long_market_value {' then '.join(map(str, longs))} is not the "
+            f"positions listed ({listed})"
+        )
+
+
 def read_portfolio(
-    now: datetime, override_trades: int | None, params: StrategyParams = V1, *, reservations
+    now: datetime,
+    override_trades: int | None,
+    params: StrategyParams = V1,
+    *,
+    reservations,
+    adds_risk: bool,
 ) -> PortfolioState:
     """`reservations` is a tuple, or a zero-argument callable that reads them; it
     is called before account and positions so a fill landing between the reads
-    is counted twice rather than not at all (ADR 0010 section 6)."""
+    is counted twice rather than not at all (ADR 0010 section 6). `adds_risk`
+    (a buy) also reconciles the rows with the account's long_market_value."""
     if callable(reservations):
         reservations = reservations()
     account = adapter("account")
@@ -178,32 +223,39 @@ def read_portfolio(
     raw_positions = adapter("positions")
     if not isinstance(raw_positions, list):
         sys.exit(EXIT_NO_STATE)
+    account_after = adapter("account") if adds_risk else None
     sectors = load_sectors()
 
+    trades = override_trades if override_trades is not None else trades_this_week(now)
+    cooldown = cooldown_from_fills(now, params)
     # The adapter refuses non-paper endpoints outright (see alpaca.sh), but the
     # engine re-checks rather than trusting that upstream guard held.
-    return PortfolioState(
-        equity=str(account["equity"]),
-        # Rule 13 is cash-only: this must stay "cash" and never become
-        # "buying_power", which is ~4x equity on a margin account. Missing key
-        # falls back to 0, which fails closed (every buy refused).
-        cash=str(account.get("cash", "0")),
-        is_paper=_is_paper(),
-        reservations=tuple(reservations),
-        positions=tuple(
-            Position(
-                symbol=p["symbol"],
-                qty=str(p["qty"]),
-                market_value=str(p["market_value"]),
-                sector=sectors.get(str(p["symbol"]).upper()),
-            )
-            for p in raw_positions
-        ),
-        trades_this_week=(
-            override_trades if override_trades is not None else trades_this_week(now)
-        ),
-        cooldown_symbols=cooldown_from_fills(now, params),
-    )
+    try:
+        state = PortfolioState(
+            equity=str(account["equity"]),
+            # Rule 13 is cash-only: this must stay "cash" and never become
+            # "buying_power", which is ~4x equity on a margin account.
+            cash=str(account["cash"]),
+            is_paper=_is_paper(),
+            reservations=tuple(reservations),
+            # The engine refuses a row it cannot read as a long holding (a
+            # short, a value that is not the shares at the broker's price, a
+            # symbol that is not a ticker) and a snapshot whose equity is not
+            # cash plus positions (ADR 0017).
+            positions=tuple(
+                Position.from_broker(p, sectors.get(str(p.get("symbol")).upper()))
+                for p in raw_positions
+            ),
+            trades_this_week=trades,
+            cooldown_symbols=cooldown,
+        )
+        _check_no_short(account)
+        if adds_risk:
+            _check_rows_add_up(account, account_after, state)
+        return state
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"broker state is inconsistent; refusing to judge: {exc!r}", file=sys.stderr)
+        sys.exit(EXIT_NO_STATE)
 
 
 def buy_reservations(exclude: str | None = None):
@@ -275,7 +327,13 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     params = params_from_env(os.environ)
     reservations = (lambda: buy_reservations()) if args.side == Side.BUY.value else ()
-    state = read_portfolio(now, args.trades_this_week, params, reservations=reservations)
+    state = read_portfolio(
+        now,
+        args.trades_this_week,
+        params,
+        reservations=reservations,
+        adds_risk=args.side == Side.BUY.value,
+    )
     proposal = OrderProposal(
         symbol=args.symbol,
         qty=Decimal(args.qty),
