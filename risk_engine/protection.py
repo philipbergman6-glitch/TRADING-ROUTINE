@@ -39,7 +39,7 @@ __all__ = [
     "check_order_row",
     "trailing_level",
     "ORDER_STATUSES",
-    "UNFILLED_STATUSES",
+    "FILL_STATES",
     "broker_time",
     "ORDER_TYPES",
 ]
@@ -267,23 +267,45 @@ ORDER_STATUSES = frozenset(
         "held",
     }
 )
+
+
 # What each status says about the fill, from Alpaca's order lifecycle
-# (docs.alpaca.markets/us/docs/orders-at-alpaca and the trade_updates events).
-# `filled` is done with every share filled; `partially_filled` has filled some,
-# not all. Nothing has executed on an order that is still being accepted or
-# routed, held as an OTO leg, or rejected. Every other status (canceled,
-# expired, done_for_day, replaced, pending_cancel, pending_replace, stopped,
-# suspended, calculated) may end or pause with part of the order filled.
-UNFILLED_STATUSES = frozenset(
-    {"new", "accepted", "pending_new", "accepted_for_bidding", "held", "rejected"}
-)
-# Still resting at the broker: the readers take these as live orders, so a
-# resting row may not also say it ended.
-_RESTING_STATUSES = frozenset(
-    {"new", "accepted", "pending_new", "accepted_for_bidding", "held", "partially_filled"}
-)
-# When an order stopped resting. None of them precedes its submission.
-END_TIMES = ("filled_at", "canceled_at", "expired_at", "failed_at", "replaced_at")
+# (docs.alpaca.markets/us/docs/orders-at-alpaca and the trade_updates events):
+# how much of the order may have filled, whether it still rests at the broker,
+# and the end time it must carry. `filled` is done with every share filled and
+# `partially_filled` has filled some; nothing has executed on an order still
+# being accepted or routed, held as an OTO leg, or rejected. An order that
+# ended or paused otherwise (canceled, expired, replaced...) may have filled
+# part, not all: a full fill is `filled`. `calculated` is filled or done for
+# the day, settlement pending.
+@dataclass(frozen=True)
+class FillState:
+    filled: Literal["all", "some", "none", "part", "any"]
+    resting: bool = False
+    ends_with: str | None = None
+
+
+FILL_STATES: dict[str, FillState] = {
+    "new": FillState("none", resting=True),
+    "accepted": FillState("none", resting=True),
+    "pending_new": FillState("none", resting=True),
+    "accepted_for_bidding": FillState("none", resting=True),
+    "held": FillState("none", resting=True),
+    "partially_filled": FillState("some", resting=True),
+    "filled": FillState("all", ends_with="filled_at"),
+    "rejected": FillState("none"),
+    "canceled": FillState("part", ends_with="canceled_at"),
+    "expired": FillState("part"),
+    "done_for_day": FillState("part"),
+    "replaced": FillState("part"),
+    "pending_cancel": FillState("part"),
+    "pending_replace": FillState("part"),
+    "stopped": FillState("part"),
+    "suspended": FillState("part"),
+    "calculated": FillState("any"),
+}
+# When an order stopped resting. None precedes its submission.
+_END_TIMES = ("filled_at", "canceled_at", "expired_at", "failed_at", "replaced_at")
 # A trailing stop's stop_price is its high-water mark less the trail (a buy:
 # its low-water mark plus the trail). The broker reported it exactly on every
 # trailing row in the account's history (checked 2026-12-08); one cent allows
@@ -296,7 +318,7 @@ def _present(row: Mapping[str, Any], key: str) -> bool:
     return row.get(key) is not None and str(row.get(key)).strip() != ""
 
 
-def check_order_row(row: object) -> Mapping[str, Any]:
+def check_order_row(row: object, *, adds_risk: bool = False) -> Mapping[str, Any]:
     """A broker order row whose fields agree with each other, or ValueError.
 
     Every reader of order rows -- the mutation gate's stop floor, the
@@ -305,6 +327,12 @@ def check_order_row(row: object) -> Mapping[str, Any]:
     differently would drop out of those filters, and a trailing stop whose
     stop_price disagrees with its high-water mark and trail would set a floor
     below the real stop (ADR 0017).
+
+    `adds_risk` also requires the row's status to agree with its fill
+    (`_check_fill_state`). Only a reader that can approve a buy asks for it:
+    the weekly trade count. The readers that close, renew or repair
+    protection do not, so a row that turns contradictory mid-session can
+    never stop a de-risking action.
     """
     if not isinstance(row, Mapping):
         raise TypeError(f"order row must be an object, got {type(row).__name__}")
@@ -326,7 +354,8 @@ def check_order_row(row: object) -> Mapping[str, Any]:
     for key in ("qty", "stop_price", "hwm", "trail_price"):
         if _present(row, key) and to_money(str(row[key]), f"order {key}") <= 0:
             raise ValueError(f"order {oid!r}: {key} must be positive, got {row[key]!r}")
-    _check_fill_state(row, oid)
+    if adds_risk:
+        _check_fill_state(row, oid)
     trails = [k for k in ("trail_percent", "trail_price") if _present(row, k)]
     if row["type"] != "trailing_stop":
         # The broker echoes a trail it dropped on a fixed leg (docs/research
@@ -361,53 +390,51 @@ def check_order_row(row: object) -> Mapping[str, Any]:
 def _check_fill_state(row: Mapping[str, Any], oid: object) -> None:
     """The row's status agrees with what it says filled, and when (ADR 0017).
 
-    Each reader trusts one of these fields: the weekly count reads
-    `filled_qty`, the protection readers read `status`, the stop floor reads
-    `canceled_at`. A row where they disagree would be counted, or trusted, on
-    whichever field the reader happens to read: a buy marked filled with
-    nothing filled would drop out of the weekly count, and a stop marked new
-    that was canceled would stand as live protection.
+    The weekly count reads `filled_qty` and the time the buy filled or ended.
+    A row whose status disagrees with them could be counted on whichever field
+    is wrong: a buy marked filled with nothing filled, or one whose end time
+    falls before its own submission, would drop out of the count.
     """
     status = row["status"]
+    state = FILL_STATES[status]
     if not _present(row, "filled_qty"):
         raise ValueError(f"order {oid!r}: status {status!r} with no filled_qty")
     filled = to_money(row["filled_qty"], f"order {oid!r} filled_qty")
     if filled < 0:
         raise ValueError(f"order {oid!r}: filled_qty must not be negative, got {filled}")
-    qty = to_money(str(row["qty"]), "order qty") if _present(row, "qty") else None
+    qty = to_money(row["qty"], f"order {oid!r} qty") if _present(row, "qty") else None
     if qty is not None and filled > qty:
         raise ValueError(f"order {oid!r}: filled_qty {filled} exceeds qty {qty}")
     if filled == 0 and _present(row, "filled_at"):
         raise ValueError(f"order {oid!r}: a filled_at with nothing filled")
     if filled > 0 and not (
         _present(row, "filled_avg_price")
-        and to_money(str(row["filled_avg_price"]), "order filled_avg_price") > 0
+        and to_money(row["filled_avg_price"], f"order {oid!r} filled_avg_price") > 0
     ):
         raise ValueError(f"order {oid!r}: {filled} filled with no positive filled_avg_price")
-    if status == "filled" and (
-        filled == 0 or not _present(row, "filled_at") or (qty is not None and filled != qty)
-    ):
-        raise ValueError(
-            f"order {oid!r}: status filled with filled_qty {filled} of {qty} "
-            f"and filled_at {row.get('filled_at')!r}"
-        )
-    if status == "partially_filled" and (filled == 0 or (qty is not None and filled == qty)):
-        raise ValueError(
-            f"order {oid!r}: status partially_filled with filled_qty {filled} of {qty}"
-        )
-    if status in UNFILLED_STATUSES and filled > 0:
-        raise ValueError(f"order {oid!r}: status {status!r} with filled_qty {filled}")
-    ended = [k for k in END_TIMES if _present(row, k)]
-    if status in _RESTING_STATUSES and [k for k in ended if k != "filled_at"]:
+    complete = qty is not None and filled == qty
+    agrees = {
+        "all": filled > 0 and (qty is None or complete),
+        "some": filled > 0 and not complete,
+        "none": filled == 0,
+        "part": not complete,
+        "any": True,
+    }[state.filled]
+    if not agrees:
+        raise ValueError(f"order {oid!r}: status {status!r} with filled_qty {filled} of {qty}")
+    ended = [k for k in _END_TIMES if _present(row, k)]
+    if state.resting and [k for k in ended if k != "filled_at"]:
         raise ValueError(f"order {oid!r}: status {status!r} but it has {ended}")
+    if state.ends_with and state.ends_with not in ended:
+        raise ValueError(f"order {oid!r}: status {status!r} with no {state.ends_with}")
     if status == "filled" and ended != ["filled_at"]:
         raise ValueError(f"order {oid!r}: status filled but it has {ended}")
-    start_key = "submitted_at" if _present(row, "submitted_at") else "created_at"
-    if _present(row, start_key):
-        start = broker_time(row[start_key], f"order {oid!r} {start_key}")
-        for key in ended:
-            if broker_time(row[key], f"order {oid!r} {key}") < start:
-                raise ValueError(f"order {oid!r}: {key} {row[key]!r} precedes {start_key}")
+    if not _present(row, "submitted_at"):
+        raise ValueError(f"order {oid!r}: no submitted_at to order its fill and end times by")
+    start = broker_time(row["submitted_at"], f"order {oid!r} submitted_at")
+    for key in ended:
+        if broker_time(row[key], f"order {oid!r} {key}") < start:
+            raise ValueError(f"order {oid!r}: {key} {row[key]!r} precedes submitted_at")
 
 
 def broker_time(value: object, what: str) -> datetime:

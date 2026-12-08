@@ -84,7 +84,7 @@ def test_broker_class_is_checked_even_for_stock_shaped_symbol(snapshot):
 
 def test_pending_buy_blocks_additional_commitment(snapshot):
     snapshot[("orders", "open")] = [
-        {"side": "buy", "symbol": "MSFT", "type": "market", "filled_qty": "0", "status": "new"}
+        {"side": "buy", "symbol": "MSFT", "type": "market", "status": "new"}
     ]
     with pytest.raises(ValueError, match="pending buy"):
         check(order(), snapshot)
@@ -119,14 +119,7 @@ def test_stale_future_or_naive_quote_refuses(snapshot, timestamp, reason):
 
 def test_actual_resting_stop_is_not_lowered(snapshot):
     snapshot[("orders", "open")] = [
-        {
-            "symbol": "AAPL",
-            "side": "sell",
-            "type": "stop",
-            "filled_qty": "0",
-            "status": "new",
-            "stop_price": "117",
-        }
+        {"symbol": "AAPL", "side": "sell", "type": "stop", "status": "new", "stop_price": "117"}
     ]
     snapshot[("orders", "closed", "2026-09-17T13:45:00Z")] = []
     with pytest.raises(ValueError, match="stop_never_lowered"):
@@ -221,14 +214,7 @@ def test_a_well_formed_trailing_stop_passes(snapshot):
     trailing_sell(
         snapshot,
         opens=[
-            {
-                "symbol": "MSFT",
-                "side": "sell",
-                "type": "stop",
-                "filled_qty": "0",
-                "status": "new",
-                "stop_price": "50",
-            }
+            {"symbol": "MSFT", "side": "sell", "type": "stop", "status": "new", "stop_price": "50"}
         ],
     )
 
@@ -238,20 +224,8 @@ def test_a_well_formed_trailing_stop_passes(snapshot):
     "row",
     [
         {},
-        {
-            "symbol": "AAPL",
-            "type": "stop",
-            "stop_price": "117",
-            "filled_qty": "0",
-            "status": "canceled",
-        },
-        {
-            "side": "sell",
-            "type": "stop",
-            "stop_price": "117",
-            "filled_qty": "0",
-            "status": "canceled",
-        },
+        {"symbol": "AAPL", "type": "stop", "stop_price": "117", "status": "canceled"},
+        {"side": "sell", "type": "stop", "stop_price": "117", "status": "canceled"},
     ],
 )
 def test_a_malformed_order_row_refuses_a_stop(snapshot, snapshot_key, row):

@@ -227,7 +227,14 @@ def read_portfolio(
     account_after = adapter("account") if adds_risk else None
     sectors = load_sectors()
 
-    trades = override_trades if override_trades is not None else trades_this_week(now)
+    # Rule 8 judges buys only (the engine returns before it for a sell), so only
+    # a buy reads the closed-order history. A sell, a stop or a cancel never
+    # does: a history the count refuses can never block an order that reduces
+    # risk, and its portfolio carries a count of 0, not read and not judged.
+    if override_trades is not None:
+        trades = override_trades
+    else:
+        trades = trades_this_week(now) if adds_risk else 0
     cooldown = cooldown_from_fills(now, params)
     # The adapter refuses non-paper endpoints outright (see alpaca.sh), but the
     # engine re-checks rather than trusting that upstream guard held.

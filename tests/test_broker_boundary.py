@@ -173,7 +173,7 @@ def test_a_buy_marked_filled_with_nothing_filled_never_turns_a_refusal_into_a_po
     rewritten = week_of_buys(filled_qty="0", filled_at=None)
     result = run("order", payload("1"), FAKE_CLOSED_ORDERS=rewritten)
     assert result.returncode == 4, result.stderr
-    assert "status filled with filled_qty 0" in result.stderr
+    assert "status 'filled' with filled_qty 0 of 1" in result.stderr
     assert not (path / "posts").exists()
 
 

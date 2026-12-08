@@ -299,7 +299,6 @@ def snapshot(old_status="canceled", opens=(), closed=()):
             "symbol": "AAPL",
             "side": "sell",
             "type": "trailing_stop",
-            "filled_qty": "0",
             "status": old_status,
             "stop_price": "117",
             "trail_percent": "10",
@@ -335,7 +334,6 @@ def test_manual_cancel_then_order_still_sees_the_recent_floor():
         "symbol": "AAPL",
         "side": "sell",
         "type": "trailing_stop",
-        "filled_qty": "0",
         "status": "canceled",
         "stop_price": "117",
         "trail_percent": "10",
@@ -402,7 +400,6 @@ STANDING = {
     "symbol": "AAPL",
     "side": "sell",
     "type": "stop",
-    "filled_qty": "0",
     "status": "new",
     "stop_price": "118.5",
 }
@@ -794,7 +791,6 @@ def test_unbound_gate_refuses_restoration_while_another_stop_rests(monkeypatch):
         "symbol": "AAPL",
         "side": "sell",
         "type": "stop",
-        "filled_qty": "0",
         "status": "new",
         "stop_price": "100",
     }

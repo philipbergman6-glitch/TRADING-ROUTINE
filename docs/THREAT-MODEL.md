@@ -145,7 +145,7 @@ wrapper adds account-level guards that hold before any payload check:
   (`scripts/validate_mutation.py:295-298`). A steered model can strip every
   stop through the wrapper. Detection: the protection monitor reports a
   position whose verified protective quantity falls short
-  (`risk_engine/reconciliation.py:79-80`) and emails it
+  (`risk_engine/reconciliation.py:75-76`) and emails it
   (`.github/workflows/protection-monitor.yml:96`). It does not re-place the
   stop (T2.2). Follow-up: #284.
 
@@ -315,7 +315,7 @@ checks the quote is still there.
 - `scripts/account_pin.py:65-66` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
 - `scripts/alpaca.sh:52` quotes: «if [[ -n "${ALPACA_API_KEY:-}${ALPACA_SECRET_KEY:-}" && -n "${DRILL_ALPACA_API_KEY:-}${DRILL_ALPACA_SECRET_KEY:-}" ]]; then»
 - `scripts/validate_mutation.py:295-298` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
-- `risk_engine/reconciliation.py:79-80` quotes: «verified protective quantity {covered}»
+- `risk_engine/reconciliation.py:75-76` quotes: «verified protective quantity {covered}»
 - `.github/workflows/protection-monitor.yml:96` quotes: «python3 scripts/protection_monitor.py --email»
 - `scripts/alpaca.sh:67-69` quotes: «unset _KEY _SEC»
 - `scripts/protection_monitor.py:2` quotes: «Independent protection monitor: runs without Claude and without the ledger.»

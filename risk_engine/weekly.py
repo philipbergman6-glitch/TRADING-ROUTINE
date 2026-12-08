@@ -3,8 +3,8 @@
 Pure, so the count the engine judges is provable offline. A row this cannot
 read, or whose fields contradict each other, is an error, never skipped: a
 buy left out of the count lowers it, and a lower count turns a refused fourth
-buy into an approval. Every row is read through `check_order_row`, the
-contract every order-row reader shares (ADR 0017).
+buy into an approval. Every row is read through `check_order_row` with
+`adds_risk`: its status must agree with its fill quantity and times (ADR 0017).
 """
 
 from __future__ import annotations
@@ -20,7 +20,10 @@ __all__ = ["MAX_ORDER_ROWS", "trades_this_week", "week_start"]
 # The broker's page cap. A response this long may be cut short, and a cut-short
 # history undercounts.
 MAX_ORDER_ROWS = 500
-_ENDED = ("filled_at", "canceled_at", "expired_at", "updated_at")
+# The time a buy filled, or failing that the time it ended (it filled no later).
+# Not `updated_at`: it is no end time, so nothing checks it against the
+# submission, and a stale one could window a fill out of the week (#322).
+_ENDED = ("filled_at", "canceled_at", "expired_at")
 
 
 def week_start(now: datetime) -> datetime:
@@ -40,9 +43,9 @@ def trades_this_week(orders: object, now: datetime) -> int:
 
     Raises on a history that is not a list of order objects or may be
     truncated, on a row with no buy/sell side, and on any row
-    `check_order_row` refuses: one whose status contradicts its fill
-    quantity or times (a buy marked filled with nothing filled), or with an
-    unreadable or out-of-order timestamp.
+    `check_order_row(adds_risk=True)` refuses: one whose status contradicts
+    its fill quantity or times (a buy marked filled with nothing filled), or
+    with an unreadable timestamp or an end time before its submission.
     """
     monday = week_start(now)
     rows = require_collection(orders, "closed-order history")
@@ -58,7 +61,7 @@ def trades_this_week(orders: object, now: datetime) -> int:
         side = row.get("side")
         if side not in ("buy", "sell"):
             raise ValueError(f"closed order {oid!r} has no buy/sell side: {side!r}")
-        check_order_row(row)
+        check_order_row(row, adds_risk=True)
         if side == "sell":
             continue
         if to_money(row["filled_qty"], f"closed buy {oid!r} filled_qty") == 0:

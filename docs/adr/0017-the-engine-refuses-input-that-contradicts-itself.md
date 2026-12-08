@@ -156,56 +156,68 @@ rule 3b and one by rule 2.
 - **A missing `cash` figure is now `validate_order.py` exit 4.** It used to fall back to 0, which
   refused buys but approved sells against a book that was not read.
 
-## Amendment 2026-12-08: an order row's status agrees with its fill
+## Amendment 2026-12-08: a buy's order row agrees with its fill
 
 The fourth grading pass (RE6 at b1e5d47) found a row the contract above let
 through: a closed buy marked `filled` with `filled_qty` 0 and no `filled_at`.
 `risk_engine/weekly.py` never read `status`, so it skipped the row, the
 weekly count fell from 3 to 2, and a fourth buy that rule 8 refuses was
-approved and POSTed. Each reader trusted one field (the count `filled_qty`,
-the protection readers `status`, the stop floor `canceled_at`) and ignored
-any field that contradicted it (ticket #322).
+approved and POSTed (ticket #322).
 
-`check_order_row` now also refuses a row whose status disagrees with its
-fill, judged against Alpaca's order lifecycle
-(docs.alpaca.markets/us/docs/orders-at-alpaca):
+`check_order_row(row, adds_risk=True)` also refuses a row whose status
+disagrees with its fill. `FILL_STATES` (`risk_engine/protection.py`) gives
+each status, from Alpaca's order lifecycle
+(docs.alpaca.markets/us/docs/orders-at-alpaca), how much may have filled,
+whether the order still rests, and the end time it must carry:
 
 - `filled_qty` is present, not negative, and no more than `qty`. Anything
   filled has a positive `filled_avg_price`; a `filled_at` means something
   filled.
-- `filled` has every share filled, a `filled_at`, and no other end time.
-  `partially_filled` has filled some, not all.
-- Nothing has filled at `new`, `accepted`, `pending_new`,
-  `accepted_for_bidding`, `held` or `rejected`. The other statuses may end or
-  pause part-filled.
-- A resting row (`new`, `accepted`, `pending_new`, `accepted_for_bidding`,
-  `held`, `partially_filled`) has no `canceled_at`, `expired_at`, `failed_at`
-  or `replaced_at`: a stop marked new that says it was canceled is not live
-  protection.
-- No end time precedes the order's submission: a buy submitted this week
-  cannot be windowed out by a fill time in last week.
+- `filled` has every share filled, a `filled_at` and no other end time;
+  `partially_filled` has filled some, not all. Nothing has filled at `new`,
+  `accepted`, `pending_new`, `accepted_for_bidding`, `held` or `rejected`.
+  The statuses that end or pause an order otherwise (`canceled`, `expired`,
+  `replaced`, ...) may have filled part, never all: a full fill is `filled`.
+  `calculated` (filled or done for the day) may be either.
+- A resting row has no `canceled_at`, `expired_at`, `failed_at` or
+  `replaced_at`, and a `canceled` row has its `canceled_at`.
+- The row has a `submitted_at`, and no end time precedes it: a buy submitted
+  this week cannot be windowed out by a fill time in last week.
 
-The weekly count and the coverage reconciliation (`reconcile_protection`)
-now read rows through `check_order_row`, as the gate's stop floor, the
-protection planner and stop renewal already did. A row the count refuses
-makes `scripts/validate_order.py` exit 4, before any POST; a row the
-reconciliation refuses is reported as protection it cannot verify.
+The weekly count reads every row this way, and windows a buy by its
+`filled_at`, else its `canceled_at` or `expired_at`, never `updated_at`:
+that is no end time, nothing checks it against the submission, and the
+spec review of #322 used a stale one to drop a fill with no fill time from
+the week. A buy with no time at all is counted. A row the count refuses
+makes `scripts/validate_order.py` exit 4, before any POST.
 
-`tests/test_risk_engine_fail_closed.py` holds the graders' row, a consistent
-row for every status (and a check that each status is classified), a
-refusal test per contradiction, and a sweep that changes any one or two fill
-fields of a filled buy and checks the count is either unchanged or refused.
-Dropping a filled buy from the count takes three changes (a status other
-than filled, `filled_qty` 0, no `filled_at`), and that row is a consistent
-unfilled buy: the boundary above, a consistent falsehood, still holds.
-`tests/test_broker_boundary.py` runs the graders' row through
+**Only the risk-adding reader asks for it.** The gate's stop floor, the
+protection planner, stop renewal and the coverage reconciliation keep the
+contract above unchanged, so a row that turns contradictory mid-session can
+never stop a close, a stop renewal or a protection repair (the lesson of
+#311). Refusing there could only block an action that reduces risk; in the
+weekly count, a contradiction can only approve a buy. For the same reason
+`scripts/validate_order.py` reads the count for a buy only: rule 8 judges
+buys, so a sell, a stop or a cancel never reads the closed history, and its
+portfolio carries a count of 0, not read and not judged. (Before, any
+history the count refused, a sideless row included, made every order exit
+4, sells and stops too.)
+
+`tests/test_risk_engine_fail_closed.py` holds the graders' row, a check
+that every broker status has a fill state, a consistent row per status, a
+refusal test per contradiction, the spec review's `updated_at` rows, a test
+that the de-risking readers accept a contradictory stop the count refuses,
+and a sweep that changes any one or two fill fields of a filled buy (status,
+quantities, price, and every time the count could read) and checks the
+count is unchanged or refused. Dropping a filled buy takes three changes (a
+status other than filled, `filled_qty` 0, no `filled_at`), and that row is a
+consistent unfilled buy: the boundary above, a consistent falsehood, still
+holds. `tests/test_broker_boundary.py` runs the graders' row through
 `scripts/alpaca.sh` and `validate_order.py`: exit 4, nothing posted.
 
 Before merging, every order on both paper accounts (110 rows, GET only,
-2026-12-08) passed, and the weekly count over their closed history was
-unchanged at all 882 times sampled (three a day per account, from its first order to
-2026-12-14). One canceled, partly filled buy on the production account
-carries a `filled_at`; the old docstring said such a buy never does. The
-count windows it by that fill time, as before. Replay cases rebuilt from
-logs record which stops rested, not their fill counters: replay gives a
-recorded row whose status says nothing filled the broker's `filled_qty` of 0.
+2026-12-08) passed `adds_risk`, and the weekly count over their closed
+history was unchanged at all 882 times sampled (three a day per account,
+from its first order to 2026-12-14). One canceled, partly filled buy on the
+production account carries a `filled_at`; the old docstring said such a buy
+never does. The count windows it by that fill time, as before.

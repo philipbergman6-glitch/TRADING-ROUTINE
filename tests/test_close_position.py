@@ -73,8 +73,6 @@ class FakeBroker:
                     "filled_qty": "0",
                     "status": stop_status,
                     "stop_price": "95",
-                    "trail_percent": "10",
-                    "hwm": "105.56",
                     "time_in_force": "gtc",
                     "expires_at": "2026-12-18T21:00:00Z",
                 }

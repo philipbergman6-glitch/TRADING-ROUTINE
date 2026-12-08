@@ -304,6 +304,7 @@ def test_a_buy_partly_filled_then_canceled_counts_as_a_trade_this_week(monkeypat
             "qty": "10",
             "filled_qty": filled_qty,
             "filled_avg_price": "150" if filled_qty != "0" else None,
+            "submitted_at": "2026-10-09T14:00:00Z",
             **times,
         }
 

@@ -294,10 +294,8 @@ def test_snapshots_that_are_not_arrays_are_refused(positions, orders):
         (HELD + HELD, [stop()], "duplicate position"),
         ([{"symbol": "AAPL", "qty": "0"}], [], "expected a positive long position"),
         (HELD, [stop(expires_at="2026-12-04T14:00:00Z")], "expired or ambiguous expiry"),
-        (HELD, [stop(stop_price="0")], "stop_price must be positive"),
-        (HELD, [stop(filled_qty="10")], "filled with no positive filled_avg_price"),
-        # Marked new, but it says it was canceled: not live coverage.
-        (HELD, [stop(canceled_at="2026-12-04T15:00:00Z")], "status 'new' but it has"),
+        (HELD, [stop(stop_price="0")], "invalid stop price"),
+        (HELD, [stop(filled_qty="10")], "invalid stop price/remaining"),
         (HELD, [stop(qty="5")], "held 10, verified protective quantity 5"),
     ],
 )

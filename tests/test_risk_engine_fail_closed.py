@@ -23,7 +23,12 @@ from risk_engine.accounting import (
 from risk_engine.blotter import build_blotter, parse_fills
 from risk_engine.models import Reservation
 from risk_engine.monitor import plan_protection
-from risk_engine.protection import ORDER_STATUSES, UNFILLED_STATUSES, expiring_protective_stops
+from risk_engine.protection import (
+    FILL_STATES,
+    ORDER_STATUSES,
+    check_order_row,
+    expiring_protective_stops,
+)
 from risk_engine.versions import V1, V2, StrategyParams
 from risk_engine.weekly import MAX_ORDER_ROWS
 from risk_engine.weekly import trades_this_week as weekly_count
@@ -253,7 +258,7 @@ def test_a_buy_marked_filled_with_nothing_filled_is_refused():
     # fourth buy was approved.
     rows = three_buys()
     rows[2].update(filled_at=None, filled_qty="0")
-    with pytest.raises(ValueError, match="'b3': status filled with filled_qty 0"):
+    with pytest.raises(ValueError, match="'b3': status 'filled' with filled_qty 0 of 10"):
         weekly_count(rows, WEDNESDAY)
 
 
@@ -272,28 +277,22 @@ def test_the_order_gate_exits_with_no_state_on_a_self_contradicting_buy(monkeypa
 # consistent buy row in each, and whether it is a trade.
 PART = {"filled_qty": "4", "filled_at": None}
 NONE = {"filled_qty": "0", "filled_at": None, "filled_avg_price": None}
-MAY_PART_FILL = (
-    "canceled",
-    "expired",
-    "done_for_day",
-    "replaced",
-    "pending_cancel",
-    "pending_replace",
-    "stopped",
-    "suspended",
-    "calculated",
-)
+
+
+def test_every_broker_status_has_a_fill_state():
+    assert set(FILL_STATES) == ORDER_STATUSES
 
 
 def consistent_rows(status: str) -> list[tuple[dict, bool]]:
-    if status == "filled":
-        return [({}, True)]
-    if status == "partially_filled":
-        return [(PART, True)]
-    if status in UNFILLED_STATUSES:
-        return [(NONE, False)]
-    assert status in MAY_PART_FILL, f"{status}: classify it against the broker's docs"
-    return [(PART, True), (NONE, False)]
+    state = FILL_STATES[status]
+    ends = {state.ends_with: THIS_WEEK} if state.ends_with not in (None, "filled_at") else {}
+    return {
+        "all": [({}, True)],
+        "some": [(PART, True)],
+        "none": [(NONE, False)],
+        "part": [({**PART, **ends}, True), ({**NONE, **ends}, False)],
+        "any": [({**PART, **ends}, True), ({}, True), ({**NONE, **ends}, False)],
+    }[state.filled]
 
 
 @pytest.mark.parametrize("status", sorted(ORDER_STATUSES))
@@ -306,17 +305,24 @@ def test_every_broker_status_is_counted_as_the_broker_means_it(status):
 @pytest.mark.parametrize(
     "changes,error",
     [
-        ({"filled_at": None}, "status filled with filled_qty 10"),
-        ({"filled_qty": "4"}, "status filled with filled_qty 4 of 10"),
+        ({"filled_at": None}, "status 'filled' with no filled_at"),
+        ({"filled_qty": "4"}, "status 'filled' with filled_qty 4 of 10"),
         ({"filled_qty": "0"}, "a filled_at with nothing filled"),
         ({"canceled_at": THIS_WEEK}, "status filled but it has"),
-        ({"status": "partially_filled"}, "status partially_filled with filled_qty 10 of 10"),
-        ({"status": "partially_filled", **NONE}, "status partially_filled with filled_qty 0"),
+        ({"status": "partially_filled"}, "status 'partially_filled' with filled_qty 10 of 10"),
+        (
+            {"status": "partially_filled", **NONE},
+            "status 'partially_filled' with filled_qty 0 of 10",
+        ),
         ({"status": "rejected", "filled_at": None}, "status 'rejected' with filled_qty 10"),
         ({"status": "new", **PART}, "status 'new' with filled_qty 4"),
         ({"status": "held", **PART}, "status 'held' with filled_qty 4"),
         ({"status": "accepted", **NONE, "canceled_at": THIS_WEEK}, "status 'accepted' but it"),
         ({"status": "canceled", "filled_qty": "0"}, "a filled_at with nothing filled"),
+        ({"status": "canceled", "filled_at": None}, "status 'canceled' with filled_qty 10 of 10"),
+        ({"status": "canceled", **PART}, "status 'canceled' with no canceled_at"),
+        ({"status": "expired", "filled_at": None}, "status 'expired' with filled_qty 10 of 10"),
+        ({"submitted_at": None}, "no submitted_at"),
         ({"filled_qty": "11"}, "filled_qty 11 exceeds qty 10"),
         ({"filled_avg_price": None}, "no positive filled_avg_price"),
         ({"filled_avg_price": "0"}, "no positive filled_avg_price"),
@@ -344,6 +350,7 @@ FILL_FIELDS = {
     "canceled_at": [None, THIS_WEEK, LAST_WEEK],
     "expired_at": [None, LAST_WEEK],
     "submitted_at": [None, LAST_WEEK],
+    "updated_at": [None, LAST_WEEK],
 }
 
 
@@ -371,6 +378,84 @@ def test_no_one_or_two_field_change_to_a_filled_buy_lowers_the_count():
             continue
         assert count == 3, change
     assert refused > len(changes) // 2  # the sweep reaches the contract, not just the count
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"status": "canceled", "filled_at": None},
+        {"status": "expired", "filled_qty": "4", "filled_at": None},
+        {"status": "replaced", "filled_at": None},
+    ],
+)
+def test_a_stale_updated_at_never_windows_a_fill_out_of_the_week(changes):
+    # The spec review's row (#322): a fill with no fill or end time was windowed
+    # by updated_at, which nothing checks; last week's updated_at lowered the
+    # count to 2. It is refused, or counted: never dropped.
+    rows = [*three_buys()[:2], filled_buy("b3", updated_at=LAST_WEEK, **changes)]
+    try:
+        assert weekly_count(rows, WEDNESDAY) == 3
+    except ValueError:
+        pass
+
+
+# A row that turns contradictory mid-session must never stop a close, a stop
+# renewal or a protection repair: only the weekly count (adds_risk) refuses it.
+CONTRADICTORY_STOPS = [
+    {"status": "new", "filled_qty": "5"},
+    {"status": "new", "canceled_at": "2026-12-08T15:00:00Z"},
+    {"status": "filled", "filled_qty": "0"},
+    {"filled_qty": None},
+]
+
+
+@pytest.mark.parametrize("changes", CONTRADICTORY_STOPS)
+def test_only_the_risk_adding_reader_refuses_a_contradictory_stop(changes):
+    row = stop_order(**changes)
+    assert check_order_row(row) is row
+    with pytest.raises(ValueError):
+        check_order_row(row, adds_risk=True)
+    expiring_protective_stops([row], datetime(2026, 12, 9, tzinfo=timezone.utc))
+    plan_protection([], [row], datetime(2026, 12, 9, tzinfo=timezone.utc), V1)
+
+
+def _broker_with_a_refused_history(monkeypatch):
+    from scripts import validate_order as vo
+
+    rows = three_buys()
+    rows[2].update(filled_at=None, filled_qty="0")
+    reads = []
+
+    def adapter(*args):
+        reads.append(args[0])
+        if args[0] == "orders":
+            return rows
+        if args[0] == "account":
+            return {
+                "equity": "100000",
+                "cash": "100000",
+                "long_market_value": "0",
+                "short_market_value": "0",
+            }
+        return []
+
+    monkeypatch.setattr(vo, "adapter", adapter)
+    return vo, reads
+
+
+def test_a_sell_or_stop_never_reads_the_weekly_history(monkeypatch):
+    # Rule 8 judges buys only: a closed history the count refuses must never
+    # block an order that reduces risk (the #311 lesson, #322).
+    vo, reads = _broker_with_a_refused_history(monkeypatch)
+    state = vo.read_portfolio(WEDNESDAY, None, V1, reservations=(), adds_risk=False)
+    assert state.trades_this_week == 0 and "orders" not in reads
+
+
+def test_a_buy_reads_the_weekly_history_and_refuses_it(monkeypatch):
+    vo, reads = _broker_with_a_refused_history(monkeypatch)
+    with pytest.raises(SystemExit) as info:
+        vo.read_portfolio(WEDNESDAY, None, V1, reservations=(), adds_risk=True)
+    assert info.value.code == vo.EXIT_NO_STATE and "orders" in reads
 
 
 @pytest.mark.parametrize("side", [None, "", "short", 1, "BUY"])
