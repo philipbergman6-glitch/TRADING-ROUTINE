@@ -222,8 +222,8 @@ publishes it.
   names of key variables, never their values (`scripts/alpaca.sh:49-51`).
 - **Detection: gitleaks on every push.** The secret scan runs on every push
   and pull request, over full history (`.github/workflows/secret-scan.yml:14-16`,
-  `.github/workflows/secret-scan.yml:47`; #263, PR #274). The baseline graders
-  found no credential values in the record directories (SE4 met).
+  `.github/workflows/secret-scan.yml:47`; #263, PR #274). With the default
+  rules and no allowlist, the scan finds no credential values in the history.
 - **Residual.** The scan runs after the push, so a secret it finds is already
   public and must be rotated. Account data (positions, equity) is committed
   on purpose; the dashboard publishes it. Follow-up: #280 (a scan of the

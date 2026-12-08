@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: **2026-12-07**. Baseline: `origin/main` `3099fcc` + branch
+Updated: **2026-12-07**. Baseline: `origin/main` `37781a4` + branch
 `300-weekly-spy` (ticket #300, map #236).
 
 ## Session 2026-12-07: weekly review benchmarks against broker SPY (#300)
@@ -31,10 +31,29 @@ line below.
   row after SPY rows began hard-fails. `docs/THREAT-MODEL.md` citation moved
   to `routines/weekly-review.md:122-128`.
 
+## Session 2026-12-07: grading clone holds no earlier grades, history included (#295)
+
+Branch `295-grading-clone` on `origin/main` `bdcaea3`; from the isolation
+incident in the 2026-12-07-final run notes.
+
+- **History rewritten in the clone:** `scripts/grading/make_clone.sh` removes
+  `docs/SCORECARD.md` and `docs/scorecard/` from every commit (filter-branch,
+  only from the commits that touch them), redacts letter grades in commit
+  messages to `[grades redacted]` (`GRADE_TEXT` in `scripts/grading/grade.py`),
+  prunes the originals, and hard-fails unless no object, path or message
+  the clone can reach carries them. Unchanged commits keep their IDs.
+- **Pinned SHA:** the prompt keeps the real SHA. Rewritten commits get
+  `refs/replace/<old>`, so it resolves in the clone and CI finds it; HEAD is
+  the rewritten ID. `blame.ignoreRevsFile` is translated to the new IDs.
+- **Tests:** `tests/test_grading_clone.py` (a small history: side branch,
+  grades deleted and re-added, graded messages; pattern positives/negatives).
+- **Known gaps:** an abbreviated SHA of a rewritten commit doesn't resolve in
+  the clone (one cited: `49e7347` in this file); `git checkout <SHA>` then
+  `git gc` inside a clone fails. Details: `scripts/grading/README.md`.
+
 ## Session 2026-12-07: engine refuses every malformed input (#292)
 
-Branch `292-re-malformed` on `origin/main` `bdcaea3`; RE6 gaps from the
-final re-grade (docs/scorecard/2026-12-07-final/RE.md).
+Branch `292-re-malformed` on `origin/main` `bdcaea3`; addresses RE6.
 
 - **Collections are checked at the boundary:** `models.require_collection`
   refuses a string, a mapping or a non-iterable where records are expected.
@@ -57,8 +76,8 @@ final re-grade (docs/scorecard/2026-12-07-final/RE.md).
 
 ## Session 2026-12-07: dashboard and research figures dated and SPY-compared (#294)
 
-Branch `294-ho-dashboard` on `origin/main` `bdcaea3`; flips HO1, HO2, HO7
-from `docs/scorecard/2026-12-07-final/HO.md`.
+Branch `294-ho-dashboard` on `origin/main` `bdcaea3`; addresses HO1, HO2,
+HO7.
 
 - **Dashboard:** `build_dashboard_data.py` emits `PERF` (phase return, peak,
   max drawdown from `scripts/performance.py`, each with SPY over the same

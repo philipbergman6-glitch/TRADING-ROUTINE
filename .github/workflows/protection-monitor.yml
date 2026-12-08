@@ -10,8 +10,8 @@ name: protection-monitor
 # the exchange is open the newest successful run is never older than 90 min.
 # GitHub's schedule does not meet it (docs/research/0008: ~2 runs a day, the
 # first ~5 h after the open); the heartbeat measures the breach daily. The
-# level is met by dispatcher/worker.js (ADR 0009), a Cloudflare cron that
-# dispatches this workflow with dry_run=false in the same slots; the cron
+# intended fix, dispatcher/worker.js (ADR 0009), a Cloudflare cron sending
+# dry_run=false in the same slots, is not provisioned yet (#130); the cron
 # below stays as a second source. Manual dispatches default to dry_run=true.
 #
 # Exit 9 = the alert email could not be delivered (scripts/email.sh); the job
