@@ -9831,3 +9831,37 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO (or an Energy leader post-ban) only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-12-08 — Pre-Market Research (Tuesday, FOMC day 1)
+
+### Account snapshot
+- **Equity $100,800.66** (`last_equity` $100,885.20) · **Cash $16,179.54** · Long MV $84,621.12 · `buying_power` $301,657 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.84% · WMT 17.77% · LLY 14.17% · TMO 10.56% · JPM 9.39% · DUK 9.22%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 (hwm $133.1215) · JPM $296.919 (hwm $329.91) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.87091 (hwm $133.1899) · XLP $84.375 (hwm $93.75). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261208T113231Z-b0ea66`.
+
+### Market context
+- **WTI ~$81.2 (-0.5%) · Brent ~$89.5 (-0.4%)** — below $90 on surplus worries.
+- **ES ~7,253 (+0.3%)**; NVDA rebounding premarket after -5.7% Mon (delayed filing / controls concerns); TSLA weak after SpaceX merger talks ended. **VIX 22.3** (-4.0%; closed 23.26 Mon).
+- Today: **FOMC day 1** (decision Wed 2:00 ET; reports say a 25bp **hike** is expected); Oct trade balance 8:30. BMO earnings: AZO, ASO, UNFI, CNM, GME, SAIL, BTI. AMC: SNPS, LULU. No CPI/PPI/NFP. Upcoming: CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/07, single Perplexity source — differs from 12/06 FI Handbook): Energy +39.8% (**banned**, lifts 12/09 per blotter), Health Care +19.7%, Staples +19.0%, Utilities +17.9%, Materials +15.7%, Real Estate +10.7%, Industrials +9.6%, Tech +7.1%, Financials +2.4% (**banned**, lifts 12/21 per blotter), Discretionary +2.0%, Comm Svcs -6.6%. S&P ~+5.8% YTD.
+- Holdings: LLY — retatrutide beat Zepbound in 80-wk TRIUMPH-5 Ph3; UBS PT $1,720. XLP — ~$354M inflow. WMT — ex-div 12/11. TMO/JPM/DUK — no company news (Perplexity JPM quote $334 contradicts broker $315.50 — ignored).
+- Perplexity: 9 queries; 6 hit HTTP 429 when run in parallel, all succeeded on sequential retry (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.95%) — ideas are **contingent on a slot opening**. SO not in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities (top-4 YTD in today's source). Catalyst: Millers Branch solar online, SE data-center load growth, raised outlook. 99 sh @ $94.72 pm, **stop $85.25 (10%)**, target $113.67 (2:1). `validate_order.py --symbol SO --qty 99 --side buy --price 94.72 --stop-price 85.25 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.25%) — valid only after an exit.
+2. **Energy single name (e.g. XOM)** — Energy leads YTD; ban lifts **12/09** (blotter), not 12/08 as earlier entries said. Scout only after the lift and a freed slot.
+
+### Risk factors
+- FOMC: a hike would hit rate-sensitives (DUK, staples). AI/semis volatility. VIX 22.
+- Concentration: Consumer Staples ~40.6% (XLP+WMT), Health Care ~24.7% (LLY+TMO), Financials ~9.4%, Utilities ~9.2%. XLP 22.8% over cap on drift only — no trim.
+- Cushions (premarket marks): **WMT 4.28%** (nearest), JPM 5.89%, LLY 7.04%, TMO 7.76%, XLP 8.37%, DUK 9.78%. None within 3%. Worst unrealized JPM -3.31%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.95**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-07. No mandate.
+
+### Decision
+**HOLD.** In band at 84.0%, 6/6 positions, 0/3 weekly entries, FOMC tomorrow. No new entries; SO (or an Energy leader post-12/09) only if a stop frees a slot. No stop changes; all 6 stops active and correct.
