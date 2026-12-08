@@ -104,10 +104,10 @@ anything else):
 python3 scripts/run_record.py start --routine midday --trigger cloud \
     --command-file routines/midday.md --model "<your model id>"
 --model is the exact model ID your own system prompt states; never guess one
-(no environment variable exposes it). If it exits non-zero (10 = store
-unavailable, 2 = usage), email "RUN RECORD FAILED midday $DATE: <printed reason>
-<the "Run provenance (no run record):" line it printed, if any>" and STOP: a
-run that cannot be recorded makes no broker mutation (ADR 0004 section 1).
+(no environment variable exposes it). If it exits non-zero (10 = store unavailable,
+2 = store refused the line, 4 = no provenance), email "RUN RECORD FAILED midday $DATE:
+<printed reason> <the "Run provenance (no run record):" line it printed, if any>" and
+STOP: a run that cannot be recorded makes no broker mutation (ADR 0004 section 1).
 If the run STOPs anywhere after this point, run the finish step first with
 --incident naming why.
 
