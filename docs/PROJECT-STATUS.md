@@ -1,7 +1,25 @@
 # Engineering handoff
 
-Updated: **2026-12-08**. Baseline: `origin/main` `5ae1811` + branch
-`313-ho-figures` (ticket #313, map #236).
+Updated: **2026-12-08**. Baseline: `origin/main` `aafc583` (ticket #315
+merged as PR #316, map #236).
+
+## Session 2026-12-08: every run's model and rulebook version survive a store outage (#315)
+
+PR #316 on `origin/main` `c51a1d7`; addresses PL8 of
+`docs/scorecard/2026-12-08-final3/PL.md`.
+
+- **Writer:** `scripts/run_record.py start` builds the start line before it
+  opens the store. When the store fails, it saves and prints a `Run provenance
+  (no run record):` line. `provenance --in <log>` (exit 3) is the gate, and
+  `parse_provenance` reads the line back.
+- **Routines (both copies):** pre-market, daily-summary and weekly-review paste
+  the line as their entry's last line and run the gate before committing.
+  market-open and midday stop and mail it. Step 0b kept its line count, so
+  the THREAT-MODEL citations hold.
+- **2026-11-03:** a TRADE-LOG correction is appended. Rulebook v1.3 (pinned)
+  and the command hash are proven; the model is not (the trigger config is not
+  committed).
+- **Docs:** ADR 0012 amendment, RUNBOOK "State store unavailable".
 
 ## Session 2026-12-08: every figure in the docs has a window, a source and same-period SPY, enforced (#313)
 
