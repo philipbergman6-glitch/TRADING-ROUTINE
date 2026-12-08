@@ -68,6 +68,7 @@ from risk_engine import (  # noqa: E402
     validate_order,
     weekly,
 )
+from risk_engine.models import EQUITY_IDENTITY_TOLERANCE_PCT, to_money  # noqa: E402
 from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -164,6 +165,23 @@ def trades_this_week(now: datetime) -> int:
         sys.exit(EXIT_NO_STATE)
 
 
+def _check_rows_add_up(account: dict, state: PortfolioState) -> None:
+    """The account's own totals must agree with the rows: no short value, and
+    long_market_value within the equity tolerance of the positions listed. A
+    row missing from the positions read would otherwise free a slot and the
+    size of a top-up (ADR 0017)."""
+    short = to_money(str(account["short_market_value"]), "short_market_value")
+    if short != 0:
+        raise ValueError(f"account reports short_market_value {short}; the book is long-only")
+    long_value = to_money(str(account["long_market_value"]), "long_market_value")
+    slack = max(long_value, state.deployed_value) * EQUITY_IDENTITY_TOLERANCE_PCT / 100
+    if abs(long_value - state.deployed_value) > slack:
+        raise ValueError(
+            f"account long_market_value {long_value} is not the positions listed "
+            f"({state.deployed_value}) within {EQUITY_IDENTITY_TOLERANCE_PCT}%"
+        )
+
+
 def read_portfolio(
     now: datetime, override_trades: int | None, params: StrategyParams = V1, *, reservations
 ) -> PortfolioState:
@@ -186,7 +204,7 @@ def read_portfolio(
     # The adapter refuses non-paper endpoints outright (see alpaca.sh), but the
     # engine re-checks rather than trusting that upstream guard held.
     try:
-        return PortfolioState(
+        state = PortfolioState(
             equity=str(account["equity"]),
             # Rule 13 is cash-only: this must stay "cash" and never become
             # "buying_power", which is ~4x equity on a margin account.
@@ -198,18 +216,14 @@ def read_portfolio(
             # symbol that is not a ticker) and a snapshot whose equity is not
             # cash plus positions (ADR 0017).
             positions=tuple(
-                Position(
-                    symbol=p["symbol"],
-                    qty=str(p["qty"]),
-                    market_value=str(p["market_value"]),
-                    sector=sectors.get(str(p["symbol"]).upper()),
-                    current_price=str(p["current_price"]),
-                )
+                Position.from_broker(p, sectors.get(str(p.get("symbol")).upper()))
                 for p in raw_positions
             ),
             trades_this_week=trades,
             cooldown_symbols=cooldown,
         )
+        _check_rows_add_up(account, state)
+        return state
     except (KeyError, TypeError, ValueError) as exc:
         print(f"broker state is inconsistent; refusing to judge: {exc!r}", file=sys.stderr)
         sys.exit(EXIT_NO_STATE)

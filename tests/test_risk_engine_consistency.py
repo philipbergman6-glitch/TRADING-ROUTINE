@@ -12,7 +12,9 @@ check the verdict never turns into an approval.
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -305,6 +307,37 @@ def test_a_protective_sell_with_a_consistent_stop_is_approved():
     assert validate_order(sell(), held).approved
 
 
+# --- Protection is judged at every price the engine knows -------------------
+
+HELD_AT_200 = (Position("AAPL", 10, 2000, current_price=200),)
+
+
+@pytest.mark.parametrize(
+    ("proposal", "match"),
+    [
+        # A quote above the mark lifts a stop above the market.
+        (top_up(qty=5, price=300, stop_price=270), "stop 270 is not below entry 200"),
+        # A quote below the mark stretches the stop past the band.
+        (top_up(qty=5, price=100, stop_price=90), "below 100 and 55.00% below 200"),
+        # A protective sell priced above the mark.
+        (sell(price=300, stop_price=195), "within|below price"),
+    ],
+)
+def test_a_price_that_contradicts_the_mark_cannot_stretch_a_stop(proposal, match):
+    """The third blind pass: protection used the proposal's price alone, so a
+    quote of 300 on a name marked at 200 approved a stop at 270."""
+    result = validate_order(proposal, book(*HELD_AT_200))
+    assert not result.approved
+    assert result.broke(Rule.STOP_DISTANCE)
+    assert any(re.search(match, r) for r in result.reasons()), result.reasons()
+
+
+def test_a_stop_that_fits_both_prices_is_approved():
+    assert validate_order(top_up(qty=5, price=200, stop_price=180), book(*HELD_AT_200)).approved
+    assert validate_order(top_up(qty=5, price=201, stop_price=181), book(*HELD_AT_200)).approved
+    assert validate_order(sell(price=200, stop_price=190), book(*HELD_AT_200)).approved
+
+
 # --- Other engine inputs -----------------------------------------------------
 
 
@@ -314,24 +347,150 @@ def test_a_gain_below_minus_100_percent_is_refused():
     assert required_trail_percent("-100") == 10
 
 
-def test_the_monitor_refuses_a_value_that_is_not_the_shares_at_its_price():
-    """A trail set from 110 when the row's value says 100 could rest below the old stop."""
-    row = {
-        "symbol": "AAPL",
-        "qty": "20",
-        "market_value": "2000",
-        "avg_entry_price": "90",
-        "current_price": "110",
+GOOD_ROW = {
+    "symbol": "AAPL",
+    "side": "long",
+    "qty": "180",
+    "market_value": "18000",
+    "avg_entry_price": "90",
+    "current_price": "100",
+}
+GOOD_ACCOUNT = {
+    "equity": "100000",
+    "cash": "82000",
+    "long_market_value": "18000",
+    "short_market_value": "0",
+}
+DROP = object()
+
+
+def changed(base: dict, **changes) -> dict:
+    """`base` with each change applied; a change to DROP removes the key."""
+    merged = {**base, **changes}
+    return {k: v for k, v in merged.items() if v is not DROP}
+
+
+NOW = datetime(2026, 12, 8, 15, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize(
+    ("row", "match"),
+    [
+        (changed(GOOD_ROW, market_value="17000"), "is not 180 shares at 100"),
+        (changed(GOOD_ROW, qty="-180", market_value="-18000"), "qty must be positive"),
+        (changed(GOOD_ROW, side="short"), "side must be 'long'"),
+        (changed(GOOD_ROW, side=DROP), r"missing \['side'\]"),
+        (changed(GOOD_ROW, market_value=DROP), r"missing \['market_value'\]"),
+        (changed(GOOD_ROW, avg_entry_price="0"), "avg_entry_price must be positive"),
+        (changed(GOOD_ROW, avg_entry_price="-90"), "avg_entry_price must be positive"),
+        (changed(GOOD_ROW, avg_entry_price=DROP), "missing .'avg_entry_price'."),
+        (changed(GOOD_ROW, symbol="AAPL\u200b"), "not an equity ticker"),
+    ],
+)
+def test_the_monitor_refuses_a_position_row_that_contradicts_itself(row, match):
+    """The monitor sets a trail from current_price and the gain from the entry:
+    a row that disagrees with itself could rest a stop below the old one."""
+    assert plan_protection([GOOD_ROW], [], NOW).holds == []
+    with pytest.raises(ValueError, match=match):
+        plan_protection([row], [], NOW)
+
+
+# --- Broker order rows: the floor and the planner read them exactly ----------
+
+GOOD_TRAIL = {
+    "id": "t1",
+    "symbol": "AAPL",
+    "side": "sell",
+    "type": "trailing_stop",
+    "status": "new",
+    "qty": "180",
+    "stop_price": "99",
+    "hwm": "110",
+    "trail_percent": "10",
+}
+
+
+@pytest.mark.parametrize(
+    ("row", "match"),
+    [
+        (changed(GOOD_TRAIL, stop_price="50"), "is not hwm 110 less the trail"),
+        (changed(GOOD_TRAIL, hwm="200"), "is not hwm 200 less the trail"),
+        (changed(GOOD_TRAIL, trail_percent="40"), "less the trail"),
+        (changed(GOOD_TRAIL, hwm=DROP), "comes with its hwm and trail"),
+        (changed(GOOD_TRAIL, trail_percent=DROP), "comes with its hwm and trail"),
+        (changed(GOOD_TRAIL, trail_price="11"), "carries both"),
+        (changed(GOOD_TRAIL, trail_percent="0"), r"trail_percent must be in \(0, 100\)"),
+        (changed(GOOD_TRAIL, trail_percent="100"), r"trail_percent must be in \(0, 100\)"),
+        (changed(GOOD_TRAIL, side="buy"), "is not hwm 110 plus the trail"),
+        (changed(GOOD_TRAIL, symbol="aapl"), "not a ticker as the broker spells it"),
+        (changed(GOOD_TRAIL, symbol="AAPL "), "not a ticker as the broker spells it"),
+        (changed(GOOD_TRAIL, symbol=DROP), "not a ticker as the broker spells it"),
+        (changed(GOOD_TRAIL, type="STOP"), "type 'STOP' is not one of"),
+        (changed(GOOD_TRAIL, type=DROP), "type None is not one of"),
+        (changed(GOOD_TRAIL, status="CANCELED"), "status 'CANCELED' is not one of"),
+        (changed(GOOD_TRAIL, status=DROP), "status None is not one of"),
+        (changed(GOOD_TRAIL, side="SELL"), "side 'SELL' is not one of"),
+        (changed(GOOD_TRAIL, qty="0"), "qty must be positive"),
+        (changed(GOOD_TRAIL, type="stop"), "a stop order carries"),
+        (changed(GOOD_TRAIL, stop_price="-99"), "stop_price must be positive"),
+    ],
+)
+def test_an_order_row_that_contradicts_itself_is_refused_everywhere(row, match):
+    """The third blind pass: a trailing stop whose stop_price is below what its
+    hwm and trail imply set a floor of 50 under a real 99 and approved a stop
+    at 85; a row spelt `aapl`, `STOP` or `CANCELED`, or missing its status,
+    dropped out of the floor check. Each is now refused by the gate, the
+    planner and renewal alike."""
+    from scripts.validate_mutation import validate_mutation
+
+    held = book(Position("AAPL", 180, 18000))
+    body = json.dumps(
+        {
+            "symbol": "AAPL",
+            "side": "sell",
+            "type": "stop",
+            "time_in_force": "gtc",
+            "qty": "180",
+            "stop_price": "85",
+        }
+    )
+    reads = {
+        ("asset", "AAPL"): {
+            "symbol": "AAPL",
+            "class": "us_equity",
+            "status": "active",
+            "tradable": True,
+        },
+        ("orders", "closed", "2026-12-08T14:45:00Z"): [],
     }
-    with pytest.raises(ValueError, match="is not 20 shares at 110"):
-        plan_protection([row], [], datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
+
+    def read_with(opens):
+        return lambda *a: {**reads, ("orders", "open"): opens}[a]
+
+    with pytest.raises(ValueError, match="stop_never_lowered: stop may never move down: 99 -> 85"):
+        validate_mutation("order", body, read=read_with([GOOD_TRAIL]), now=NOW, portfolio=held)
+    with pytest.raises(ValueError, match=match):
+        validate_mutation("order", body, read=read_with([row]), now=NOW, portfolio=held)
+    with pytest.raises((TypeError, ValueError), match=match):
+        plan_protection([GOOD_ROW], [row], NOW)
 
 
-def test_the_monitor_refuses_a_short_position():
-    """A short would read as a gain to protect with a tighter trail."""
-    short = {"symbol": "AAPL", "qty": "-10", "avg_entry_price": "100", "current_price": "120"}
-    with pytest.raises(ValueError, match="qty must be positive"):
-        plan_protection([short], [], datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
+def test_a_consistent_buy_side_trailing_stop_is_read():
+    """The broker's buy-side trail sits above its low-water mark."""
+    from risk_engine.protection import check_order_row
+
+    buy_trail = changed(GOOD_TRAIL, side="buy", stop_price="121", hwm="110")
+    assert check_order_row(buy_trail) is buy_trail
+    assert check_order_row(changed(GOOD_TRAIL, stop_price=DROP, hwm=DROP)) is not None
+
+
+def test_a_trailing_stop_given_in_dollars_is_checked_in_dollars():
+    from risk_engine.protection import check_order_row
+
+    dollars = changed(GOOD_TRAIL, trail_percent=DROP, trail_price="11")
+    assert check_order_row(dollars) is dollars
+    with pytest.raises(ValueError, match="less the trail"):
+        check_order_row(changed(dollars, stop_price="50"))
 
 
 # --- The production gate: inconsistent broker state exits 4 ------------------
@@ -345,71 +504,65 @@ def broker_reads(account: dict, positions: list):
 
 
 @pytest.mark.parametrize(
-    ("account", "positions"),
+    ("account", "rows", "match"),
     [
-        (  # the graders' row: long shares, negative market value
-            {"equity": "100000", "cash": "82000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "-18000", "current_price": "100"}],
+        (GOOD_ACCOUNT, [changed(GOOD_ROW, market_value="-18000")], "market_value must be positive"),
+        (
+            changed(
+                GOOD_ACCOUNT, cash="118000", long_market_value="0", short_market_value="-18000"
+            ),
+            [changed(GOOD_ROW, side="short", qty="-180", market_value="-18000")],
+            "side must be 'long'",
         ),
-        (  # a short position
-            {"equity": "100000", "cash": "118000"},
-            [{"symbol": "AAPL", "qty": "-180", "market_value": "-18000", "current_price": "100"}],
+        (  # the third blind pass: a short whose qty and value say long
+            changed(GOOD_ACCOUNT, cash="100400", long_market_value="0", short_market_value="-400"),
+            [changed(GOOD_ROW, side="short", qty="4", market_value="400")],
+            "side must be 'long'",
         ),
-        (  # no cash figure (it used to fall back to 0)
-            {"equity": "100000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "18000", "current_price": "100"}],
+        (  # ... and the same with the row's side flipped too
+            changed(
+                GOOD_ACCOUNT, cash="100400", long_market_value="400", short_market_value="-400"
+            ),
+            [changed(GOOD_ROW, qty="4", market_value="400")],
+            "short_market_value",
         ),
-        (  # equity is not cash plus positions
-            {"equity": "1000000", "cash": "82000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "18000", "current_price": "100"}],
+        (  # a row missing from the positions read: the account's total disagrees
+            changed(GOOD_ACCOUNT, cash="81100", long_market_value="18900"),
+            [GOOD_ROW],
+            "long_market_value 18900 is not the positions listed",
         ),
-        (  # a value that is not the shares at the broker's price
-            {"equity": "12000", "cash": "8000"},
-            [{"symbol": "AAPL", "qty": "20", "market_value": "4000", "current_price": "100"}],
-        ),
-        (  # a held symbol with a zero-width space
-            {"equity": "100000", "cash": "82000"},
-            [
-                {
-                    "symbol": "AAPL\u200b",
-                    "qty": "180",
-                    "market_value": "18000",
-                    "current_price": "100",
-                }
-            ],
-        ),
-        (  # no broker price for the row
-            {"equity": "100000", "cash": "82000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "18000"}],
-        ),
-        (  # a margin debit
-            {"equity": "100000", "cash": "-5000"},
-            [{"symbol": "AAPL", "qty": "1050", "market_value": "105000", "current_price": "100"}],
+        (changed(GOOD_ACCOUNT, cash=DROP), [GOOD_ROW], "'cash'"),
+        (changed(GOOD_ACCOUNT, long_market_value=DROP), [GOOD_ROW], "'long_market_value'"),
+        (changed(GOOD_ACCOUNT, short_market_value=DROP), [GOOD_ROW], "'short_market_value'"),
+        (changed(GOOD_ACCOUNT, equity="1000000"), [GOOD_ROW], "is not cash 82000 plus positions"),
+        (GOOD_ACCOUNT, [changed(GOOD_ROW, market_value="17900")], "is not 180 shares at 100"),
+        (GOOD_ACCOUNT, [changed(GOOD_ROW, symbol="AAPL\u200b")], "not an equity ticker"),
+        (GOOD_ACCOUNT, [changed(GOOD_ROW, current_price=DROP)], "'current_price'"),
+        (GOOD_ACCOUNT, [changed(GOOD_ROW, side=DROP)], "'side'"),
+        (
+            changed(GOOD_ACCOUNT, cash="-5000", long_market_value="105000"),
+            [changed(GOOD_ROW, qty="1050", market_value="105000")],
+            "cash must not be negative",
         ),
     ],
 )
-def test_the_gate_exits_4_on_inconsistent_broker_state(monkeypatch, account, positions):
+def test_the_gate_exits_4_on_inconsistent_broker_state(monkeypatch, capsys, account, rows, match):
     from scripts import validate_order as vo
 
-    monkeypatch.setattr(vo, "adapter", broker_reads(account, positions))
+    monkeypatch.setattr(vo, "adapter", broker_reads(account, rows))
     with pytest.raises(SystemExit) as exited:
-        vo.read_portfolio(datetime(2026, 12, 8, 15, tzinfo=timezone.utc), 0, reservations=())
+        vo.read_portfolio(NOW, 0, reservations=())
     assert exited.value.code == vo.EXIT_NO_STATE
+    assert match in capsys.readouterr().err
 
 
 def test_the_gate_reads_a_consistent_broker_state(monkeypatch):
     from scripts import validate_order as vo
 
-    monkeypatch.setattr(
-        vo,
-        "adapter",
-        broker_reads(
-            {"equity": "100000", "cash": "82000"},
-            [{"symbol": "AAPL", "qty": "180", "market_value": "18000", "current_price": "100"}],
-        ),
-    )
-    state = vo.read_portfolio(datetime(2026, 12, 8, 15, tzinfo=timezone.utc), 0, reservations=())
+    monkeypatch.setattr(vo, "adapter", broker_reads(GOOD_ACCOUNT, [GOOD_ROW]))
+    state = vo.read_portfolio(NOW, 0, reservations=())
     assert not validate_order(top_up(), state).approved
+    assert validate_order(top_up(qty=10), state).approved
 
 
 # --- The sweep: every field, every inconsistent value ------------------------

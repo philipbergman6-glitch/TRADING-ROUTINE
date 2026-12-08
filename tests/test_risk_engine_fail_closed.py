@@ -388,22 +388,22 @@ def test_open_orders_that_are_not_a_collection_are_refused(orders):
 
 
 def test_an_open_order_that_is_not_an_object_is_refused():
-    with pytest.raises(TypeError, match="order must be an object"):
+    with pytest.raises(TypeError, match="order row must be an object"):
         expiring_protective_stops(["s1"], WEDNESDAY)
 
 
 @pytest.mark.parametrize("key", ["side", "type", "status"])
 @pytest.mark.parametrize("value", [None, ""])
 def test_a_stop_missing_a_key_is_refused_not_left_to_expire(key, value):
-    with pytest.raises(ValueError, match=f"missing \\['{key}'\\]"):
+    with pytest.raises(ValueError, match=f"{key} {value!r} is not one of"):
         expiring_protective_stops([stop_order(**{key: value})], WEDNESDAY)
     position = {"symbol": "AAPL", "qty": "10", "avg_entry_price": "100", "current_price": "100"}
-    with pytest.raises(ValueError, match="missing"):
+    with pytest.raises(ValueError, match="is not one of"):
         plan_protection([position], [stop_order(**{key: value})], WEDNESDAY)
 
 
 def test_an_order_with_an_unknown_side_is_refused():
-    with pytest.raises(ValueError, match="no buy/sell side: 'short'"):
+    with pytest.raises(ValueError, match="side 'short' is not one of"):
         expiring_protective_stops([stop_order(side="short")], WEDNESDAY)
 
 

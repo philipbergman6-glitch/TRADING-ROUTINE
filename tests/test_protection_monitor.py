@@ -30,6 +30,7 @@ def coordinated(tmp_path, monkeypatch):
 def position(symbol, qty="100", entry="100", price="100"):
     return {
         "symbol": symbol,
+        "side": "long",
         "qty": qty,
         "avg_entry_price": entry,
         "current_price": price,
@@ -38,7 +39,13 @@ def position(symbol, qty="100", entry="100", price="100"):
 
 
 def stop(oid, symbol, kind, level, qty="100", trail=None, expires=FAR, status="new"):
+    # A trailing stop's level is its high-water mark less the trail, as the
+    # broker reports it (ADR 0017).
+    hwm = None
+    if kind == "trailing_stop" and trail and level:
+        hwm = str(Decimal(level) / (1 - Decimal(trail) / 100))
     return {
+        "hwm": hwm,
         "id": oid,
         "symbol": symbol,
         "side": "sell",

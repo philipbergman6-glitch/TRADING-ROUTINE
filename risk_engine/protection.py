@@ -18,7 +18,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Mapping
 
 from .engine import BASE_TRAIL_PCT
-from .models import require_collection, to_money
+from .models import EQUITY_SYMBOL, require_collection, to_money
 
 __all__ = [
     "FixedStop",
@@ -36,6 +36,9 @@ __all__ = [
     "RENEWAL_WINDOW_DAYS",
     "build_fixed_stop",
     "expiring_protective_stops",
+    "check_order_row",
+    "ORDER_STATUSES",
+    "ORDER_TYPES",
 ]
 
 
@@ -236,6 +239,104 @@ RENEWAL_WINDOW_DAYS = 10
 
 _OPEN_STATUSES = ("new", "accepted", "held", "pending_new", "partially_filled")
 
+# The broker's vocabulary, spelt as the broker spells it. A row outside it is
+# malformed: the exact-match filters that find a resting or recently canceled
+# stop would otherwise skip it, and a skipped stop is a floor nobody checks.
+ORDER_TYPES = frozenset({"market", "limit", "stop", "stop_limit", "trailing_stop"})
+ORDER_STATUSES = frozenset(
+    {
+        "new",
+        "partially_filled",
+        "filled",
+        "done_for_day",
+        "canceled",
+        "expired",
+        "replaced",
+        "pending_cancel",
+        "pending_replace",
+        "accepted",
+        "pending_new",
+        "accepted_for_bidding",
+        "stopped",
+        "rejected",
+        "suspended",
+        "calculated",
+        "held",
+    }
+)
+# A trailing stop's stop_price is its high-water mark less the trail (a buy:
+# its low-water mark plus the trail). The broker reports it exactly (checked
+# 2026-12-08 on every trailing row in the account's history); half a cent
+# allows rounding and nothing more.
+TRAIL_TOLERANCE = Decimal("0.005")
+
+
+def _set(row: Mapping[str, Any], key: str) -> bool:
+    return row.get(key) is not None and str(row.get(key)).strip() != ""
+
+
+def check_order_row(row: object) -> Mapping[str, Any]:
+    """A broker order row whose fields agree with each other, or ValueError.
+
+    Every reader of order rows -- the mutation gate's stop floor, the
+    protection planner, stop renewal -- filters on exact symbol, side, type
+    and status, and reads a stop's level from stop_price. A row spelt
+    differently would drop out of those filters, and a trailing stop whose
+    stop_price disagrees with its high-water mark and trail would set a floor
+    below the real stop (ADR 0017).
+    """
+    if not isinstance(row, Mapping):
+        raise TypeError(f"order row must be an object, got {type(row).__name__}")
+    oid = row.get("id")
+    symbol = row.get("symbol")
+    if not isinstance(symbol, str) or not EQUITY_SYMBOL.fullmatch(symbol):
+        raise ValueError(
+            f"order {oid!r}: symbol {symbol!r} is not a ticker as the broker spells it"
+        )
+    for key, allowed in (
+        ("side", frozenset({"buy", "sell"})),
+        ("type", ORDER_TYPES),
+        ("status", ORDER_STATUSES),
+    ):
+        if row.get(key) not in allowed:
+            raise ValueError(
+                f"order {oid!r}: {key} {row.get(key)!r} is not one of {sorted(allowed)}"
+            )
+    for key in ("qty", "stop_price", "hwm", "trail_price"):
+        if _set(row, key) and to_money(str(row[key]), f"order {key}") <= 0:
+            raise ValueError(f"order {oid!r}: {key} must be positive, got {row[key]!r}")
+    trails = [k for k in ("trail_percent", "trail_price") if _set(row, k)]
+    if row["type"] != "trailing_stop":
+        if trails:
+            raise ValueError(f"order {oid!r}: a {row['type']} order carries {trails}")
+        return row
+    if len(trails) > 1:
+        raise ValueError(f"order {oid!r}: a trailing stop carries both {trails}")
+    if trails == ["trail_percent"]:
+        trail = to_money(str(row["trail_percent"]), "order trail_percent")
+        if not 0 < trail < 100:
+            raise ValueError(f"order {oid!r}: trail_percent must be in (0, 100), got {trail}")
+    # A level with nothing to check it against is refused; a row with no level
+    # at all is refused where a level is needed (the floor, the planner).
+    if _set(row, "stop_price") and not (trails and _set(row, "hwm")):
+        raise ValueError(
+            f"order {oid!r}: a trailing stop's stop_price comes with its hwm and trail"
+        )
+    if _set(row, "stop_price"):
+        hwm = to_money(str(row["hwm"]), "order hwm")
+        sign = -1 if row["side"] == "sell" else 1
+        if trails == ["trail_percent"]:
+            implied = hwm * (1 + sign * trail / 100)
+        else:
+            implied = hwm + sign * to_money(str(row["trail_price"]), "order trail_price")
+        stop = to_money(str(row["stop_price"]), "order stop_price")
+        if abs(stop - implied) > TRAIL_TOLERANCE:
+            raise ValueError(
+                f"order {oid!r}: trailing stop_price {stop} is not hwm {hwm} "
+                f"{'less' if sign < 0 else 'plus'} the trail ({implied})"
+            )
+    return row
+
 
 def expiring_protective_stops(
     orders: list[Mapping[str, Any]],
@@ -253,8 +354,7 @@ def expiring_protective_stops(
     cutoff = now + timedelta(days=window_days)
     due: list[dict[str, str]] = []
     for order in require_collection(orders, "orders"):
-        if not isinstance(order, Mapping):
-            raise TypeError(f"order must be an object, got {type(order).__name__}")
+        check_order_row(order)
         # Without these a resting stop is not recognised as protective and
         # would go unrenewed until it expired.
         missing = [k for k in ("side", "type", "status") if not order.get(k)]

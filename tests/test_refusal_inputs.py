@@ -128,7 +128,13 @@ def test_a_lowered_stop_refusal_replays_from_the_recorded_order_snapshots(checko
             "tradable": True,
         },
         ("orders", "open"): [
-            {"symbol": "XLP", "side": "sell", "type": "stop", "stop_price": "79.91"}
+            {
+                "symbol": "XLP",
+                "side": "sell",
+                "type": "stop",
+                "status": "new",
+                "stop_price": "79.91",
+            }
         ],
         ("orders", "closed", "2026-09-17T13:45:00Z"): [],
     }

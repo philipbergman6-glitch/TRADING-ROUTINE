@@ -128,6 +128,7 @@ class Broker:
     def hold(self, symbol, qty, price="100"):
         self.positions[symbol] = {
             "symbol": symbol,
+            "side": "long",
             "qty": str(qty),
             "market_value": str(int(qty) * int(price)),
             "current_price": str(price),

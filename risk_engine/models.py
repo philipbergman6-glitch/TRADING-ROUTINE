@@ -214,6 +214,38 @@ class Position:
                     f"{self.qty} shares at {price}"
                 )
 
+    @property
+    def mark(self) -> Decimal:
+        """The broker's per-share mark: market_value / qty."""
+        return self.market_value / self.qty
+
+    @classmethod
+    def from_broker(cls, row: object, sector: str | None = None) -> Position:
+        """A broker position row (Alpaca `/v2/positions`), every field the
+        engine reads required. `side` must be "long": a short reported with a
+        positive qty and value would otherwise pass as a holding (ADR 0017)."""
+        if not isinstance(row, Mapping):
+            raise TypeError(f"position row must be an object, got {type(row).__name__}")
+        missing = [
+            k
+            for k in ("symbol", "side", "qty", "market_value", "current_price")
+            if row.get(k) in (None, "")
+        ]
+        if missing:
+            raise ValueError(f"position {row.get('symbol')!r} missing {missing}")
+        if row["side"] != "long":
+            raise ValueError(
+                f"Position {row['symbol']}: side must be 'long' (long-only, cash-only book), "
+                f"got {row['side']!r}"
+            )
+        return cls(
+            row["symbol"],
+            to_money(str(row["qty"]), "Position.qty"),
+            to_money(str(row["market_value"]), "Position.market_value"),
+            sector,
+            to_money(str(row["current_price"]), "Position.current_price"),
+        )
+
 
 @dataclass(frozen=True)
 class Reservation:

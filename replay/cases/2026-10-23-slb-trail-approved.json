@@ -57,7 +57,7 @@
       "reads": [
         {"args": ["asset", "SLB"], "result": {"symbol": "SLB", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "SLB", "side": "sell", "type": "stop",
+          {"symbol": "SLB", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "45.07", "from": "memory/TRADE-LOG.md:4094", "quote": "--current-stop 45.07"}}
         ]},
         {"args": ["orders", "closed", "2026-10-23T16:50:00Z"], "result": []}

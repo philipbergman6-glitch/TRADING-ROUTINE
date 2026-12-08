@@ -62,10 +62,10 @@
       "reads": [
         {"args": ["asset", "TMO"], "result": {"symbol": "TMO", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "GEV", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "PSX", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "XLE", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "XLP", "side": "sell", "type": "stop"}
+          {"symbol": "GEV", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "PSX", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLE", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLP", "side": "sell", "status": "new", "type": "stop"}
         ]},
         {"args": ["quote", "TMO"], "result": {"quote": {
           "ap": {"value": "697.61", "from": "memory/TRADE-LOG.md:4022", "quote": "bid $695.65 / ask $697.61"},

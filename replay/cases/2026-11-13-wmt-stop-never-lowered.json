@@ -46,7 +46,7 @@
       "reads": [
         {"args": ["asset", "WMT"], "result": {"symbol": "WMT", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "WMT", "side": "sell", "type": "stop",
+          {"symbol": "WMT", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "114.84", "from": "memory/TRADE-LOG.md:4776", "quote": "FixedStop (`type=stop`, trail null, $114.84, GTC)"}}
         ]},
         {"args": ["orders", "closed", "2026-11-13T15:02:00Z"], "result": []}

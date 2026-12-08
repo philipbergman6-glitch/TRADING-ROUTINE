@@ -54,7 +54,7 @@
       "reads": [
         {"args": ["asset", "TMO"], "result": {"symbol": "TMO", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "TMO", "side": "sell", "type": "stop",
+          {"symbol": "TMO", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "627.85", "from": "memory/TRADE-LOG.md:4213", "quote": "--current-stop 627.85"}}
         ]},
         {"args": ["orders", "closed", "2026-10-28T13:29:50Z"], "result": []}

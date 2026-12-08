@@ -379,12 +379,13 @@ def test_trade_sell_is_cancel_then_close() -> None:
 def _open_stop(**over: object) -> dict[str, object]:
     base: dict[str, object] = {
         "id": "o1",
-        "symbol": "xlb",
+        "symbol": "XLB",
         "qty": "412",
         "side": "sell",
         "type": "trailing_stop",
         "status": "new",
         "stop_price": "48.771",
+        "hwm": "54.19",
         "trail_percent": "10",
         "expires_at": "2026-09-25T20:00:00Z",
     }
@@ -402,9 +403,9 @@ def test_expiring_stops_flags_within_window_and_rounds_level_up() -> None:
         [
             _open_stop(),
             _open_stop(id="o2", symbol="XLK", expires_at="2026-11-06T21:00:00Z"),
-            _open_stop(id="o3", side="buy"),
+            _open_stop(id="o3", side="buy", hwm="44.34", stop_price="48.774"),
             _open_stop(id="o4", status="filled"),
-            _open_stop(id="o5", type="limit"),
+            _open_stop(id="o5", type="limit", trail_percent=None, hwm=None),
         ],
         now,
         10,

@@ -48,7 +48,15 @@ class FakeBroker:
         remainder=None,
     ):
         self.positions = (
-            [{"symbol": "AMD", "qty": "10", "market_value": "1000", "current_price": "100"}]
+            [
+                {
+                    "symbol": "AMD",
+                    "side": "long",
+                    "qty": "10",
+                    "market_value": "1000",
+                    "current_price": "100",
+                }
+            ]
             if held
             else []
         )
@@ -116,6 +124,7 @@ class FakeBroker:
                     [
                         {
                             "symbol": "AMD",
+                            "side": "long",
                             "qty": self.remainder,
                             "market_value": "500",
                             "current_price": "100",
@@ -344,7 +353,15 @@ def test_new_same_day_position_is_not_reported_closed_from_old_exit():
         if command == "order-by-client":
             return {"id": "earlier-exit", "status": "filled", "symbol": "AMD", "qty": "10"}
         if command == "positions":
-            return [{"symbol": "AMD", "qty": "5", "market_value": "500", "current_price": "100"}]
+            return [
+                {
+                    "symbol": "AMD",
+                    "side": "long",
+                    "qty": "5",
+                    "market_value": "500",
+                    "current_price": "100",
+                }
+            ]
         if command == "orders":
             return []
         raise AssertionError(command)

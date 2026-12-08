@@ -293,7 +293,13 @@ def test_refused_add_to_a_held_position_with_no_verified_stop_is_an_incident():
     # still an unprotected incident, whichever process lost the stop.
     broker = FakeBroker(placed=None, http="000")
     broker.positions = [
-        {"symbol": "AMD", "qty": "10", "market_value": "1000", "current_price": "100"}
+        {
+            "symbol": "AMD",
+            "side": "long",
+            "qty": "10",
+            "market_value": "1000",
+            "current_price": "100",
+        }
     ]
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_UNPROTECTED, "refused_position_unprotected")
@@ -301,7 +307,13 @@ def test_refused_add_to_a_held_position_with_no_verified_stop_is_an_incident():
 
     covered = FakeBroker(placed=None, http="000")
     covered.positions = [
-        {"symbol": "AMD", "qty": "10", "market_value": "1000", "current_price": "100"}
+        {
+            "symbol": "AMD",
+            "side": "long",
+            "qty": "10",
+            "market_value": "1000",
+            "current_price": "100",
+        }
     ]
     covered.orders = [
         {
@@ -323,7 +335,13 @@ def test_refused_add_to_a_held_position_with_no_verified_stop_is_an_incident():
 def test_broker_rejected_add_to_an_unprotected_position_is_an_incident():
     broker = FakeBroker(placed="rejected")
     broker.positions = [
-        {"symbol": "AMD", "qty": "10", "market_value": "1000", "current_price": "100"}
+        {
+            "symbol": "AMD",
+            "side": "long",
+            "qty": "10",
+            "market_value": "1000",
+            "current_price": "100",
+        }
     ]
     got = outcome(broker)
     assert (got.code, got.state) == (EXIT_UNPROTECTED, "broker_rejected_position_unprotected")
@@ -350,7 +368,7 @@ def test_unbound_refusal_on_a_held_uncovered_symbol_is_an_incident(monkeypatch):
     monkeypatch.delenv("STRATEGY_VERSION")
     broker = FakeBroker()
     broker.positions = [
-        {"symbol": "AMD", "qty": "5", "market_value": "500", "current_price": "100"}
+        {"symbol": "AMD", "side": "long", "qty": "5", "market_value": "500", "current_price": "100"}
     ]
     got = outcome(broker)
     assert (got.code, got.state) == (

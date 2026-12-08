@@ -19,8 +19,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Mapping
 
 from .engine import required_trail_percent, validate_stop_change
-from .models import MARK_TOLERANCE, to_money
-from .protection import RENEWAL_WINDOW_DAYS, expiring_protective_stops, is_leftover_fixed_stop
+from .models import Position, to_money
+from .protection import (
+    RENEWAL_WINDOW_DAYS,
+    check_order_row,
+    expiring_protective_stops,
+    is_leftover_fixed_stop,
+)
 from .reconciliation import reconcile_protection
 from .versions import V1, StrategyParams
 
@@ -70,30 +75,18 @@ class Plan:
 
 
 def _position_fields(position: Mapping[str, Any]) -> tuple[str, Decimal, Decimal, Decimal]:
-    missing = [
-        k
-        for k in ("symbol", "qty", "avg_entry_price", "current_price")
-        if position.get(k) in (None, "")
-    ]
-    if missing:
-        raise ValueError(f"position {position.get('symbol')!r} missing {missing}")
-    qty = to_money(str(position["qty"]), "qty")
-    price = to_money(str(position["current_price"]), "current_price")
+    # The trail is set from current_price, so the row must agree with itself:
+    # long, positive, and its value the shares at that price (ADR 0017).
+    held = Position.from_broker(position)
+    if position.get("avg_entry_price") in (None, ""):
+        raise ValueError(f"position {held.symbol!r} missing ['avg_entry_price']")
     entry = to_money(str(position["avg_entry_price"]), "avg_entry_price")
-    if qty <= 0:
-        raise ValueError(f"{position['symbol']}: qty must be positive (long-only book), got {qty}")
-    if price <= 0 or entry <= 0:
-        raise ValueError(f"{position['symbol']}: prices must be positive")
-    if position.get("market_value") not in (None, ""):
-        # The trail is set from current_price: a row whose value says another
-        # price could rest the new stop below the old one (ADR 0017).
-        value = to_money(str(position["market_value"]), "market_value")
-        if abs(value - qty * price) > MARK_TOLERANCE:
-            raise ValueError(
-                f"{position['symbol']}: market_value {value} is not {qty} shares at {price}"
-            )
+    if entry <= 0:
+        raise ValueError(f"{held.symbol}: avg_entry_price must be positive, got {entry}")
+    price = held.current_price
+    assert price is not None  # from_broker requires it
     gain = ((price - entry) / entry * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return str(position["symbol"]).upper(), price, entry, gain
+    return held.symbol, price, entry, gain
 
 
 def plan_protection(
@@ -118,14 +111,14 @@ def plan_protection(
 
     by_symbol: dict[str, list[Mapping[str, Any]]] = {}
     for order in orders:
-        if not isinstance(order, Mapping):
-            continue
+        # A row the filters below cannot read exactly is refused, not skipped.
+        check_order_row(order)
         if (
             order.get("side") == "sell"
             and order.get("type") in ("stop", "trailing_stop")
             and order.get("status") in _OPEN
         ):
-            by_symbol.setdefault(str(order.get("symbol", "")).upper(), []).append(order)
+            by_symbol.setdefault(order["symbol"], []).append(order)
 
     for position in positions:
         symbol, price, entry, gain = _position_fields(position)

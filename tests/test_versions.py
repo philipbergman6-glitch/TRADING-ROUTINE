@@ -171,7 +171,7 @@ def test_v2_sector_cap_refuses_when_a_sector_is_unknown():
 
 def test_v2_top_up_of_existing_position_skips_sector_cap():
     tech = "Information Technology"
-    state = portfolio(positions=(pos("AMD", tech, "500"), pos("NVDA", tech)))
+    state = portfolio(positions=(pos("AMD", tech, "1000"), pos("NVDA", tech)))
     assert validate_order(buy(qty=Decimal("5")), state, V2).approved
 
 

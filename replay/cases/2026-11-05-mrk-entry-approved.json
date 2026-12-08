@@ -113,7 +113,7 @@
       "reads": [
         {"args": ["asset", "MRK"], "result": {"symbol": "MRK", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "MRK", "side": "sell", "type": "stop",
+          {"symbol": "MRK", "side": "sell", "status": "new", "type": "stop",
            "stop_price": {"value": "136.04", "from": "memory/TRADE-LOG.md:4502", "quote": "fixed leg `e19920cb` stop $136.04"}}
         ]},
         {"args": ["orders", "closed", "2026-11-05T14:21:24Z"], "result": []}

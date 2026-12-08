@@ -62,10 +62,10 @@
       "reads": [
         {"args": ["asset", "GEV"], "result": {"symbol": "GEV", "class": "us_equity", "status": "active", "tradable": true}},
         {"args": ["orders", "open"], "result": [
-          {"symbol": "MPC", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "PSX", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "XLE", "side": "sell", "type": "trailing_stop"},
-          {"symbol": "XLP", "side": "sell", "type": "stop"}
+          {"symbol": "MPC", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "PSX", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLE", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLP", "side": "sell", "status": "new", "type": "stop"}
         ]},
         {"args": ["quote", "GEV"], "result": {"quote": {
           "ap": {"value": "931.99", "from": "memory/TRADE-LOG.md:3874", "quote": "bid $928.53 / ask $931.99"},
