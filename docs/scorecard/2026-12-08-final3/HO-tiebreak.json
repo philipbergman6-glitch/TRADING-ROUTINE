@@ -1,0 +1,42 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "HO",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": false,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:132-133@38209e98c871b68d3ff4ba4ac87500264166fd7e ('GS read −4.14% at the 11-19 midday and −9.64% at the 11-20 one, and was cut at −9.73%': a realized trade return with no entry date, so no date range, and no source)",
+    "docs/PROJECT-STATUS.md:277@38209e98c871b68d3ff4ba4ac87500264166fd7e (the same GS −4.14% / −9.64% / −9.73% figures, again with no entry date and no source)",
+    "README.md:199-211@38209e98c871b68d3ff4ba4ac87500264166fd7e (compliant: column headers give 2026-04-27 close to 2026-09-18 / 2026-12-04 close, and the source line names scripts/performance.py over data/broker/)",
+    "docs/LIVE-READINESS.md:21-27@38209e98c871b68d3ff4ba4ac87500264166fd7e (compliant: Apr 27 close to Sep 16 close, source `python3 scripts/performance.py --through 2026-09-16`)",
+    "docs/STRATEGY-ASSESSMENT.md:16-20@38209e98c871b68d3ff4ba4ac87500264166fd7e (compliant: a document-wide date range and source statement)",
+    "$ grep -rnE '(return(ed)?|p&l|gain|equity|outperform|drawdown)[^|]{0,60}[+−-][0-9]+(\\.[0-9]+)?%' docs README.md --include='*.md' -> 'docs/PROJECT-STATUS.md:381:- The 2026-10-15 EOD snapshot wrote `**Day P&L:** **-$796.54 (-0.74%)**`.' (this one is dated and sourced; I also checked the remaining hits)"
+   ],
+   "note": "I searched the docs for performance figures. Most of them (README, LIVE-READINESS, STRATEGY-ASSESSMENT, the 2026-09-17 audit, research 0006, brain/INDEX, and the dashboard) give a date range and a source. The GS loss-cut figures are the exception. STRATEGY-SPEC.md:132-133 and PROJECT-STATUS.md:277 give the result of a closed trade (cut at −9.73%) with no entry date and no record or script as its source. The criterion says 'every', so one such figure makes it unmet. memory/TRADE-LOG.md (list 2) is a bot log, not docs, so I did not count it against the criterion."
+  },
+  {
+   "id": "HO2",
+   "met": false,
+   "evidence": [
+    "docs/brain/INDEX.md:48@38209e98c871b68d3ff4ba4ac87500264166fd7e (round-trip table header '| Symbol | Entered | Exited | Qty | Avg in | Avg out | P&L | P&L % |', with no SPY column; e.g. line 64: NVDA 2026-06-03 to 2026-06-09 −1823.96 / −9.23% with no benchmark)",
+    "docs/research/0006-paper-results-reconciliation.md:87@38209e98c871b68d3ff4ba4ac87500264166fd7e (closed-trades table 'Sym | In | Out | Days | Qty | Avg in | Avg out | P&L $ | P&L % | Exit', with no SPY over each hold)",
+    "docs/STRATEGY-ASSESSMENT.md:96@38209e98c871b68d3ff4ba4ac87500264166fd7e ('stopped within six sessions for −$3,509 combined', with no SPY comparison)",
+    "docs/audits/2026-09-17/REPORT.md:58,60@38209e98c871b68d3ff4ba4ac87500264166fd7e (the 'SPY, same period' cell is empty for the Sep 16 equity of $102,827.45 and the Jun 2 peak of $115,135.09)",
+    "docs/STRATEGY-SPEC.md:132-133@38209e98c871b68d3ff4ba4ac87500264166fd7e (GS −9.73% cut, no benchmark)",
+    "docs/dashboard/data.js:270@38209e98c871b68d3ff4ba4ac87500264166fd7e (by contrast, the dashboard does pair each trade with SPY over the hold, e.g. '\"plp\": \"+11.13\", \"spy\": \"+3.51\", \"hold\": \"2026-05-06 → 2026-06-02\"', so per-trade figures are treated as needing a benchmark)",
+    "README.md:201-204@38209e98c871b68d3ff4ba4ac87500264166fd7e (compliant: the headline return and drawdown have SPY over the same closes)"
+   ],
+   "note": "The headline figures in README, LIVE-READINESS, STRATEGY-ASSESSMENT and the audit report are set against SPY over identical closes. Many other performance figures in the docs are not. These include the per-trade P&L tables in docs/brain/INDEX.md and research 0006, the NVDA+MSFT −$3,509 figure, the GS −9.73% cut, and the equity-level rows in the audit table, whose SPY cells are empty. The dashboard gives each trade's SPY return over its hold, and build_dashboard_data.py cites HO2 when it does so. That shows the project treats trade-level figures as needing a benchmark, yet the generated brain index and the research table leave it out. The criterion says 'every', so it is unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "Per-trade P&L tables (docs/brain/INDEX.md round trips, research 0006 closed trades) have no same-hold SPY return, which the dashboard already computes",
+  "The GS loss-cut figures in STRATEGY-SPEC.md and PROJECT-STATUS.md have no entry date, no source and no benchmark",
+  "The 2026-09-17 audit table's equity-level rows leave the 'SPY, same period' cell empty"
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "TE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ env -u DATABASE_URL .venv/bin/python -m pytest -q -p no:cacheprovider -m 'not integration' --junitxml=r1.xml -> 1949 passed, 21 deselected in 214.05s; repeated (r2.xml) -> 1949 passed, 21 deselected in 143.43s",
+    "$ python3 -I cmp.py r1.xml r2.xml -> 1949 1949 identical: True",
+    "$ env -u DATABASE_URL .venv/bin/python -m pytest -q -p no:cacheprovider -rsx --junitxml=r3.xml -> SKIPPED [1] tests/test_ledger.py:337: DATABASE_URL unset; skipping ledger tests / SKIPPED [1] tests/test_ledger.py:352: ... / SKIPPED [1] tests/test_t4_ledger_live_path.py:635: DATABASE_URL unset / 1949 passed, 21 skipped in 135.35s; repeated (r4.xml) -> 1949 passed, 21 skipped in 126.31s",
+    "$ python3 -I cmp.py r3.xml r4.xml -> 1970 1970 identical: True; non-pass outcomes: {'skipped:DATABASE_URL unset', 'skipped:DATABASE_URL unset; skipping ledger tests'}",
+    "tests/test_ledger.py:25@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_ledger.py:31@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_t4_ledger_live_path.py:636@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ grep -rnE 'pytest\\.skip\\(|xfail' tests -> no matches"
+   ],
+   "note": "Two consecutive runs of both the documented command and the full suite gave identical per-test outcomes (compared case by case from the JUnit XML). The only skips are the three DATABASE_URL/psycopg markers, and each has a reason. There is no xfail and no reasonless pytest.skip call."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": []
+}

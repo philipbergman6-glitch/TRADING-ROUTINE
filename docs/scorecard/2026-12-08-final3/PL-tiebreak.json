@@ -1,0 +1,41 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "PL",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "PL7",
+   "met": true,
+   "evidence": [
+    "docs/rulebook-pins.json:3@38209e98c871b68d3ff4ba4ac87500264166fd7e (\"active\": \"v1.3\", pinned sha256)",
+    "$ shasum -a 256 memory/TRADING-STRATEGY.md -> 025e0702cb412f7066a806ac5175157d38e6129e3b66efa1d5d57a65e680b39c  memory/TRADING-STRATEGY.md",
+    "scripts/strategy_version.py:129-134@38209e98c871b68d3ff4ba4ac87500264166fd7e (hash != pin -> 'RULEBOOK CHANGED without version bump'); scripts/strategy_version.py:175-177 (main returns 5 on binding error)",
+    "$ echo '15. slipped rule' >> memory/TRADING-STRATEGY.md; STRATEGY_VERSION=v1 python3 scripts/strategy_version.py; echo exit $? -> 'RULEBOOK CHANGED without version bump: approved v1.3 pinned 025e0702cb41, file is 3c62b48ab4c4. ...' / 'exit 5' (unmodified file: 'STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned)' exit 0; file restored afterward)",
+    "scripts/submit_entry.py:227-228@38209e98c871b68d3ff4ba4ac87500264166fd7e (binding.error -> refuse version_binding_refused); scripts/validate_mutation.py:232-233@38209e98c871b68d3ff4ba4ac87500264166fd7e; scripts/replace_stop.py:214@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/market-open.md:119@38209e98c871b68d3ff4ba4ac87500264166fd7e (gate failure -> email, run_record finish --incident, exit 1)",
+    "tests/test_strategy_version.py:59@38209e98c871b68d3ff4ba4ac87500264166fd7e test_edited_rulebook_without_bump_is_an_error; tests/test_replay.py:56@38209e98c871b68d3ff4ba4ac87500264166fd7e test_the_unbumped_rulebook_edit_is_refused_by_the_pin_and_blocks_the_next_buy; tests/test_replace_stop.py:814 version_binding_refused",
+    "$ python3 -m pytest -q tests/test_strategy_version.py tests/test_run_record.py tests/test_mutation_validation.py tests/test_replace_stop.py tests/test_replay.py -> 302 passed in 86.55s"
+   ],
+   "note": "The rulebook is pinned by sha256 in docs/rulebook-pins.json. Every mutation script calls bind() and refuses on a mismatch, and the routine gate exits non-zero and halts the run. I reproduced the exit-5 halt after editing the rulebook, and tests cover both the hash mismatch and the resulting buy refusal."
+  },
+  {
+   "id": "PL8",
+   "met": false,
+   "evidence": [
+    "scripts/run_record.py:84-100@38209e98c871b68d3ff4ba4ac87500264166fd7e (start fields include rulebook_version, rulebook_sha256, model_id, model_source)",
+    "$ python3 scan of state/events.jsonl run starts -> 226 starts, 225 finishes; Counter({('claude-opus-5-5','self-reported'): 153, (None,'not-applicable'): 62, ('claude-opus-5','self-reported'): 11}); rulebook_version Counter({'v1.3': 226}); no start lacks rulebook_sha256",
+    "87d2c6e62daf15db030bd7c23f666e4ead3e3dac 'EOD snapshot 2026-11-03' (daily-summary run committed 2026-11-03 20:12 UTC)",
+    "$ jq -c 'select(.kind==\"run\" and (.at|startswith(\"2026-11-03\")))|[.op,.run]' state/events.jsonl -> pre-market, market-open, midday, protection-monitor starts/finishes only; no daily-summary start on 2026-11-03",
+    "memory/TRADE-LOG.md:4439@38209e98c871b68d3ff4ba4ac87500264166fd7e ('Run record unavailable (store fetch timed out; alert emailed).')",
+    "routines/daily-summary.md:37-39@38209e98c871b68d3ff4ba4ac87500264166fd7e (on run_record start failure: 'continue without a record')"
+   ],
+   "note": "Every run start that was recorded carries the rulebook version and hash, and every Claude-routine start carries a model id. But the 2026-11-03 daily-summary run happened (commit 87d2c6e) with no run record and no recorded model or rulebook version, and the routine explicitly allows running without a record. So not every run records them."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "PL8: runs can proceed without recording model and rulebook version (daily-summary 2026-11-03 has no run record). This would be met if every routine required a recorded start before going on, or wrote model and rulebook version into a fallback committed record such as the TRADE-LOG entry, and every past run had such a record."
+ ]
+}

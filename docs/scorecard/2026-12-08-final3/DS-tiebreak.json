@@ -1,0 +1,32 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "DS",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "$ git rev-parse 38209e98c871b68d3ff4ba4ac87500264166fd7e^{tree} HEAD^{tree} -> dc82300dca48c5bd91fe70b3b4b51ac7b8743881 (both), so the working tree is the graded tree",
+    "Sample: I used evidence list 2's ten claims because they cover the README, ARCHITECTURE.md, ADRs 0016/0017 and the CONTEXT.md glossary, and checked each one",
+    "1 holds: scripts/alpaca.sh:39@38209e98c871b68d3ff4ba4ac87500264166fd7e refuses any API other than https://paper-api.alpaca.markets/v2 with exit 4",
+    "3 holds: risk_engine/models.py:69-70@38209e98c871b68d3ff4ba4ac87500264166fd7e raises TypeError when it gets a float",
+    "4 holds: scripts/validate_mutation.py:231@38209e98c871b68d3ff4ba4ac87500264166fd7e require(command in (\"order\",\"close\",\"cancel\"), \"bulk mutations are disabled\")",
+    "9 holds: risk_engine/reconciliation.py:58@38209e98c871b68d3ff4ba4ac87500264166fd7e and :75 count only status new, GTC, unexpired stops and flag covered != qty",
+    "10 holds: risk_engine/versions.py:75@38209e98c871b68d3ff4ba4ac87500264166fd7e BROAD_ETFS = SECTOR_ETFS | INDEX_TRACKERS",
+    "2, 5, 7 and 8 hold: $ uv run --offline pytest -q tests/test_submit_entry.py::test_gate_refusal_is_exit_3_with_nothing_submitted_to_the_broker tests/test_broker_boundary.py tests/test_account_profiles.py tests/test_session_clock.py tests/test_risk_engine_consistency.py -> 294 passed in 39.58s",
+    "6 fails: ARCHITECTURE.md:167@38209e98c871b68d3ff4ba4ac87500264166fd7e says \"Exit 3 therefore means a verified stop rests and nothing changed\"",
+    "scripts/coordinator.py:339-340@38209e98c871b68d3ff4ba4ac87500264166fd7e live_coverage returns (None, None) when the symbol is not held",
+    "scripts/submit_entry.py:207-220@38209e98c871b68d3ff4ba4ac87500264166fd7e when coverage is None, refusal() returns Outcome(EXIT_REFUSED, ...), which is exit 3",
+    "tests/test_submit_entry.py:34@38209e98c871b68d3ff4ba4ac87500264166fd7e fixture sets positions and orders to []; tests/test_submit_entry.py:254-256@38209e98c871b68d3ff4ba4ac87500264166fd7e asserts code == EXIT_REFUSED. The test passed in the run above."
+   ],
+   "note": "Nine of the ten sampled claims hold, but ARCHITECTURE.md:167 does not. It says exit 3 means a verified stop rests, yet submit_entry.py returns exit 3 for a refused entry on a symbol that is not held, where no stop exists, and a passing test confirms it. The criterion needs every claim to hold, so it is unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "DS8: ARCHITECTURE.md:167 says exit 3 means a verified stop rests, but submit_entry.py returns exit 3 for a refused entry on a symbol that is not held. Changing the text to 'a verified stop rests, or the symbol is not held, and nothing changed' (and the same for ADR 0006:22, if it says the same thing) would fix it."
+ ]
+}

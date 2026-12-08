@@ -1,0 +1,133 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "DS",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:5@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:299@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ uv sync --locked --extra dev → Installed 14 packages in 30ms",
+    "$ env -i PATH=\"$PATH\" HOME=\"$HOME\" TMPDIR=\"$TMPDIR\" .venv/bin/python -m pytest -q -m 'not integration' → 1949 passed, 1 skipped, 1 deselected in 148.35s (0:02:28)",
+    "$ git rev-parse 'HEAD^{tree}' '38209e98c871b68d3ff4ba4ac87500264166fd7e^{tree}' → dc82300dca48c5bd91fe70b3b4b51ac7b8743881\ndc82300dca48c5bd91fe70b3b4b51ac7b8743881"
+   ],
+   "note": "The README describes the scheduled paper-trading system and gives a working credential-free test command. The prepared clone resolves the requested SHA through a Git replacement ref, and its checked-out tree matches."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:288@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ git ls-tree 38209e98c871b68d3ff4ba4ac87500264166fd7e ARCHITECTURE.md docs/STRATEGY-SPEC.md → 100644 blob a0b86fc9e41205fef0a8aec898065c512445989e\tARCHITECTURE.md\n100644 blob a2185b4a9e5474b2125544a9344b7110ff931fa7\tdocs/STRATEGY-SPEC.md"
+   ],
+   "note": "Both relative links resolve to committed documents at the graded SHA."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:8@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:12@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:292@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:130@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "By line 13 the reader knows the model could rewrite or skip prose rules and that deterministic checks now sit between its proposal and the broker. Installation begins near line 299."
+  },
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "ARCHITECTURE.md:120@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/coordinator.py:96@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/coordinator.py:1081@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/replace_stop.py:85@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ \"${TMPDIR:-/tmp}/ds-readme-BDFaED/bin/python\" scripts/readme_numbers.py --check && echo 'README generated counts and returns match' → README generated counts and returns match",
+    "$ jq -s '[.[] | select(.op==\"finish\" and .at[:10] <= \"2026-12-04\")] | [length, (map(select(.outcome==\"no-trade\")) | length)] | @csv' -r state/events.jsonl → 218,142",
+    "$ git show '11eed5f^:memory/TRADE-LOG.md' | rg -cF 'Daytrade count 0' → 37",
+    "risk_engine/versions.py:151@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The generated counts and returns reconcile, as do the 218 finished runs and 142 no-trade outcomes through December 4. The architecture guide says a failed outcome write after broker action yields exit 12, but the coordinator preserves exits 7 and 8 in that same failure path."
+  },
+  {
+   "id": "DS5",
+   "met": true,
+   "evidence": [
+    "README.md:224@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:39@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/accounts.json:2@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/models.py:389@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:169@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/protection-monitor.yml:36@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/loss_cuts.py:66@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/loss_cuts.py:109@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/performance.py:305@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The limitations section matches the paper-only write guard, the engine’s lack of a thesis-quality test, the scheduled protection checks and the loss-cut script that reports positions for midday action. The performance calculation uses observed equity and benchmark prices."
+  },
+  {
+   "id": "DS6",
+   "met": true,
+   "evidence": [
+    "README.md:245@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Co-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+    "03f35c760d251a76e4d9498eb9dcf598d27a2584 — Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "$ git show -s --format='%an | %s' 38209e98c871b68d3ff4ba4ac87500264166fd7e → philipbergman6-glitch | Merge pull request #311 from philipbergman6-glitch/306-re-sign"
+   ],
+   "note": "The README explicitly credits AI agents with writing code and the human maintainer with direction and review. Agent co-authorship on engine changes and the maintainer’s merge history corroborate that account."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "$ env -i PATH=\"$PATH\" LC_ALL=en_US.UTF-8 make demo → [2/5] 2026-10-29  market-open  BUY LLY 11 @ 1385.15, stop 1246.64 (10.0%)\n      model wrote: \"gapped to ~$1,385 (+7.3% vs $1,290.67 close; pre-market plan $1,312)\"\n      engine @ plan price     APPROVED  every engine rule cleared\n      broker gate @ live ask  REFUSED   stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%",
+    "$ env -i PATH=\"$PATH\" .venv/bin/python -m pytest -q tests/test_demo.py::test_the_readme_excerpt_is_verbatim_demo_output tests/test_replay.py::test_replay_needs_no_network_no_subprocess_and_no_credentials → 2 passed in 0.07s",
+    "scripts/replay.py:488@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/replay.py:507@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "One command replayed all five cases, including the explicitly labeled counterfactual. The LLY output matched the README verbatim, and replay passed with sockets and subprocesses disabled."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "1. README — paper-only trading endpoint: scripts/alpaca.sh:39@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "2. README — validation of the exact order body: tests/test_broker_boundary.py:120@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "3. README — rejection of floating-point money: risk_engine/models.py:69@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "4. Architecture — bulk close and cancel refused: scripts/validate_mutation.py:231@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "5. Architecture — account-pin mismatch blocks a write: tests/test_account_profiles.py:173@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "6. Architecture — exit 3 means a verified stop rests: ARCHITECTURE.md:167@38209e98c871b68d3ff4ba4ac87500264166fd7e. The fixture starts with empty positions and orders at tests/test_submit_entry.py:34@38209e98c871b68d3ff4ba4ac87500264166fd7e and asserts the ordinary refusal at tests/test_submit_entry.py:256@38209e98c871b68d3ff4ba4ac87500264166fd7e. The implementation returns that code at scripts/submit_entry.py:220@38209e98c871b68d3ff4ba4ac87500264166fd7e.",
+    "7. ADR 0016 — market-open requires an open broker session: tests/test_session_clock.py:66@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "8. ADR 0017 — negative cash is rejected: tests/test_risk_engine_consistency.py:219@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "9. Glossary — verified coverage requires live, unexpired GTC stops covering the held quantity: risk_engine/reconciliation.py:58@38209e98c871b68d3ff4ba4ac87500264166fd7e and risk_engine/reconciliation.py:75@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "10. Glossary — broad ETFs are the union of the maintained sector and index lists: risk_engine/versions.py:75@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "I selected ten operator-facing claims about order validation, failure handling and protection across all four document types. Nine held; a refused entry on an empty book returns exit 3 with no resting stop."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "f45a7633612bd670b4137bff7f36138595767f4a — initial scaffold per setup guide",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Add deterministic risk engine, Postgres ledger, and honest docs (#12)",
+    "$ git grep -l validate_order a9d41b0 -- routines .claude → a9d41b0:.claude/commands/trade.md",
+    "$ git show 'a9f1f5c:scripts/alpaca.sh' | rg -n validate_mutation → 82:    python3 \"$(dirname \"$0\")/validate_mutation.py\" \"$cmd\" \"${1:-}\" >&2",
+    "c92afdeb9af51e7e3aac70a84c8efdf0745f87bb — weekly review 2026-09-25",
+    "memory/TRADE-LOG.md:3113@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "445ff83845f72b72c08288ae7952dc7a106a3e36 — feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)",
+    "295d3f027a74832b314ebad42500b8fca0f032b8 — engine: enforce rule 14 composition mandate (#136) (#152)",
+    "8e9ae6308b664363b563fd181a9ead9afb5566c1 — routines: weekly-review and daily-summary take closed-trade stats from broker fills (#85)"
+   ],
+   "note": "The linked history shows why the initial engine was insufficient, when validation moved into the broker adapter, and how a routine-authored rule change led to version pinning and executable enforcement. The change to fill-derived statistics is also traceable to its implementation commit."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "DS4 — Correct the failed-write exit-code description in ARCHITECTURE.md. Exit 12 is the usual outcome, while restoration and unprotected-position outcomes retain exits 7 and 8.",
+  "DS8 — Correct the guide’s interpretation of exit 3. A refused entry can leave the account flat, so the exit code alone cannot establish that a protective stop exists."
+ ]
+}

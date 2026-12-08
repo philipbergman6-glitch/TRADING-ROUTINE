@@ -1,0 +1,99 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "HO",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "HO1",
+   "met": true,
+   "evidence": [
+    "README.md:201-211@38209e98c871b68d3ff4ba4ac87500264166fd7e (columns headed 'From the 2026-04-27 close to 2026-09-18 close / 2026-12-04 close'; source line names scripts/performance.py over data/broker/, fetched 2026-12-06)",
+    "docs/LIVE-READINESS.md:21-27@38209e98c871b68d3ff4ba4ac87500264166fd7e (2026-04-27 close to 2026-09-16 close, source `python3 scripts/performance.py --through 2026-09-16`)",
+    "docs/STRATEGY-ASSESSMENT.md:58-60@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/audits/2026-09-17/REPORT.md:54-63@38209e98c871b68d3ff4ba4ac87500264166fd7e (table has a Period column)",
+    "docs/dashboard/index.html:301-305@38209e98c871b68d3ff4ba4ac87500264166fd7e (each KPI label carries start–end dates and source)"
+   ],
+   "note": "Sample: every return or drawdown figure that grep found in README.md, LIVE-READINESS, STRATEGY-ASSESSMENT, research 0006, the 2026-09-17 audit report and the dashboard KPI tiles. Each one gives a date range and a source. I treated memory/ as agent logs, not docs."
+  },
+  {
+   "id": "HO2",
+   "met": true,
+   "evidence": [
+    "README.md:203-204@38209e98c871b68d3ff4ba4ac87500264166fd7e (SPY total return and SPY max drawdown in the same columns as the bot)",
+    "docs/LIVE-READINESS.md:23-25@38209e98c871b68d3ff4ba4ac87500264166fd7e (+2.81% against +5.71% SPY over the same closes)",
+    "docs/audits/2026-09-17/REPORT.md:54-62@38209e98c871b68d3ff4ba4ac87500264166fd7e ('SPY, same period' column)",
+    "docs/dashboard/index.html:301-303@38209e98c871b68d3ff4ba4ac87500264166fd7e ('SPY ${pct(PERF.spy)} same closes')",
+    "$ python3.13 scripts/performance.py --through 2026-09-11 -> 'Bot (broker equity)  +3.93% ... SPY total return     +7.14%', which matches the audit report's Sep 11 row"
+   ],
+   "note": "Every return and drawdown figure in the same sample is shown next to SPY over the same closes. Trade-level statistics (e.g. research 0006 profit factor) sit beside that document's own SPY comparison for the same window."
+  },
+  {
+   "id": "HO3",
+   "met": true,
+   "evidence": [
+    "commit f794693 'Headline performance from committed broker records, computed by a script (#270)' adds data/broker/{portfolio-history,activities,spy-daily-bars}.json (broker responses kept verbatim, fetched_at 2026-12-06T13:07:35Z)",
+    "$ python3.13 scripts/performance.py -> 'Bot (broker equity)  +1.08%  $100,000.00 → $101,078.12 / SPY total return +2.32% / Max drawdown −13.66%'",
+    "Independent recompute (my own script over data/broker/*.json, not using repo code) -> '2026-09-18 bot 3.28 maxdd -10.32 sessions 100 / 2026-12-04 bot 1.08 maxdd -13.66 sessions 154 / spy 7.04 2.32'"
+   ],
+   "note": "My own calculation from the raw broker JSON matches the README headline figures exactly."
+  },
+  {
+   "id": "HO4",
+   "met": true,
+   "evidence": [
+    "README.md:204-205@38209e98c871b68d3ff4ba4ac87500264166fd7e (max drawdown −10.32% / −13.66%; worst closed round trip NVDA −$1,823.96, GEV −$1,905.75)",
+    "Independent check of GEV fills in data/broker/activities.json -> \"[('2026-10-19','buy','21','930.12'), ('2026-10-22','sell','21','839.37')] pnl -1905.75 pct -9.76\""
+   ],
+   "note": "The worst trade and max drawdown appear next to the gains, and the GEV loss checks out against the raw fills."
+  },
+  {
+   "id": "HO5",
+   "met": true,
+   "evidence": [
+    "README.md:206@38209e98c871b68d3ff4ba4ac87500264166fd7e ('Average exposure (share of equity invested) | 61.8% | 66.9%')",
+    "$ python3.13 scripts/performance.py -> 'Average exposure     66.9%   (equity − cash) ÷ equity at each close'",
+    "docs/STRATEGY-ASSESSMENT.md:59-68@38209e98c871b68d3ff4ba4ac87500264166fd7e (exposure gap of 1.3 pp separated from selection gap of ~2.5 pp)"
+   ],
+   "note": "Average exposure is stated for both windows and is used to separate under-exposure from under-performance."
+  },
+  {
+   "id": "HO6",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-ASSESSMENT.md:59@38209e98c871b68d3ff4ba4ac87500264166fd7e ('Exposure-matched SPY ...; 1 configuration tried')",
+    "docs/research/0006-paper-results-reconciliation.md:61@38209e98c871b68d3ff4ba4ac87500264166fd7e and :251 ('Configurations tried: 1.'); :155/:256 withdraw an earlier figure whose configuration count was not recorded",
+    "$ grep -rnE '(would have|counterfactual|hypothetical|exposure-matched)...%' README.md docs -> only the exposure-matched SPY lines above"
+   ],
+   "note": "The only simulated figure (exposure-matched SPY +5.77%) states its configuration count. A figure without a count was withdrawn."
+  },
+  {
+   "id": "HO7",
+   "met": true,
+   "evidence": [
+    "README.md:207-209@38209e98c871b68d3ff4ba4ac87500264166fd7e ('Closed round trips / sessions | 15 / 100 | 24 / 154'; 'With 24 closed round trips, fewer than 30, neither figure supports a claim of edge either way.')",
+    "README.md:230@38209e98c871b68d3ff4ba4ac87500264166fd7e ('No claim to beat the market.')",
+    "docs/STRATEGY-ASSESSMENT.md:76-79@38209e98c871b68d3ff4ba4ac87500264166fd7e ('only six round trips had closed by May 29, too few to tell skill from luck')",
+    "$ python3.13 scripts/performance.py -> 'Closed round trips   24 ... Sessions 154'"
+   ],
+   "note": "Trade and session counts are stated and match the script. In the docs, no outperformance claim rests on fewer than 30 trades. Old edge claims in memory/WEEKLY-REVIEW.md each carry a dated withdrawal."
+  },
+  {
+   "id": "HO8",
+   "met": true,
+   "evidence": [
+    "README.md:199@38209e98c871b68d3ff4ba4ac87500264166fd7e (block generated by scripts/readme_numbers.py from scripts/performance.py)",
+    "$ python3.13 -c 'import readme_numbers as r; print(r.returns_block(r.load_performance_records()))' > /tmp/ho_rb.txt; diff <(sed -n '/readme-returns:start/,/readme-returns:end/p' README.md) /tmp/ho_rb.txt -> 'RETURNS_BLOCK_IDENTICAL'",
+    "tests/test_readme_numbers.py:183@38209e98c871b68d3ff4ba4ac87500264166fd7e (golden test: README returns block equals the script output)"
+   ],
+   "note": "The committed script regenerates the README returns block byte for byte. `readme_numbers.py --check` itself stopped at pytest collection because pytest is not installed here, so I called returns_block directly."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "Not a criterion gap: the requested SHA 38209e98 exists in this clone only as a git replace ref that resolves to HEAD dda5334 (tree dc82300). I graded that tree. A clean clone without replace refs would confirm the pin.",
+  "Smallest margin is HO2: trade-level statistics (research 0006 profit factor, the dashboard's realized P&L tile) point to a SPY comparison nearby rather than carrying one inline. Putting the same-window SPY figure on each would remove any doubt.",
+  "The edge-claim withdrawals for memory/WEEKLY-REVIEW.md are dated corrections next to the original claims. If memory/ counts as docs, HO7 depends on those corrections staying complete for every new week."
+ ]
+}
