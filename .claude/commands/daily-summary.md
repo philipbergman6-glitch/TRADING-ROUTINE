@@ -48,6 +48,18 @@ python3 scripts/blotter.py --check    # exit 4 = fills and positions disagree �
 python3 scripts/blotter.py --json | tee memory/BLOTTER.json   # round_trips[] + open_lots[]; fills are the record; the dashboard blotter is built from this file
 python3 scripts/reconcile_equity.py   # exit 4 = cash, holdings or daily equity do not reconcile → STOP, email "RECONCILIATION MISMATCH $DATE" with its output
 
+STEP 2c — BROKER RECORDS (#308): refresh data/broker/ so every day return the
+dashboard publishes sits beside SPY's over the same two closes:
+python3 scripts/performance.py --fetch   # GET only, via scripts/alpaca.sh; exit 4 = broker unavailable
+The records end at the previous session (its SIP close and 1D equity point are
+final); today's close joins them on the next run, and until then the dashboard
+shows today's equity from this snapshot with no return. A non-zero exit →
+--incident "performance fetch exit <N>: <printed reason>" and continue: the
+committed records stay as they were, and no return is estimated in their place.
+
+This local run commits nothing: the data/broker/ records the --fetch
+refreshed stay in the working tree, to be committed with the snapshot.
+
 STEP 2b — Unfinished intents (ADR 0010 section 5). This routine never takes
 the lease and never recovers; it reports what the writers left behind:
 STATUS_JSON=$(TRADING_STATE_STORE=local python3 scripts/coordinator.py status); STATUS_EXIT=$?

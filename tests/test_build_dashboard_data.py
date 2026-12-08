@@ -557,7 +557,10 @@ def test_research_0006_figures_are_computed_not_typed():
     assert not re.search(r"[+−-]\d+\.\d\d% vs SPY", b.STATIC_TAIL)
     _, _, out = build()
     assert "__RESEARCH_0006_RESULT__" not in out
-    assert "Bot +3.28% vs SPY +7.04% to Sep 18; the ETF segment is the drag." in out
+    assert (
+        "Bot +3.28% vs SPY +7.04%, Apr 27 close → Sep 18 close, broker records "
+        "(data/broker/, scripts/performance.py); the ETF segment is the drag." in out
+    )
 
 
 def test_research_0006_figures_must_cover_its_window():
@@ -575,7 +578,9 @@ def test_research_0006_figures_must_cover_its_window():
 
 def eq_rows(out):
     return re.findall(
-        r'^\{d:"([\d-]+)",n:(\d+),v:([\d.]+),cash:[\d.]+,dp:[-\d.]+,src:"(\w+)"', out, re.M
+        r'^\{d:"([\d-]+)",n:(\d+),v:([\d.]+),cash:[\d.]+,dp:(?:[-\d.]+|null),src:"(\w+)"',
+        out,
+        re.M,
     )
 
 
@@ -617,6 +622,8 @@ def test_log_snapshots_after_the_broker_records_are_tagged_log():
     assert all(
         r["n"] == sessions_between(date(2026, 4, 27), date.fromisoformat(r["d"])) for r in later
     )
+    # equity only: no return is published for a close SPY's records do not reach (HO2)
+    assert all(r["dp"] is None and r["spy"] is None and r["spyc"] is None for r in later)
 
 
 def test_dashboard_names_each_source_instead_of_one_unverified_badge():
@@ -670,7 +677,7 @@ def test_each_review_week_bar_is_its_performance_week_row():
     out = build()[2]
     bars = re.findall(
         r'^\{w:"[\d/]+", start:"([\d-]+)", end:"([\d-]+)", bb:([-\d.]+), spy:([-\d.]+), '
-        r"trips:(\d+), rel:([-\d.]+), ses:(\d+), tses:(\d+),",
+        r"trips:(\d+), rel:([-\d.]+), ses:(\d+), tses:(\d+)\}",
         out,
         re.M,
     )
@@ -699,7 +706,7 @@ def test_each_review_week_bar_is_its_performance_week_row():
     # the 12/04 review: Nov 25 close → Dec 3 close, as --week 2026-12-04 prints it
     assert re.search(
         r'^\{w:"12/04", start:"2026-11-25", end:"2026-12-03", bb:-0.78, spy:3.14, trips:24, '
-        r"rel:-3.91, ses:5, tses:153,",
+        r"rel:-3.91, ses:5, tses:153\}",
         out,
         re.M,
     )
@@ -750,8 +757,8 @@ def test_no_chart_note_claims_outperformance_by_hand():
     assert not [n for n in typed if re.search(r"beat|S&P|SPY|outperform|phase high|PEAK", n)]
     out = build()[2]
     assert (
-        'note:"Review Jul 3 (Jun 25 → Jul 2 close): bot +1.93% vs SPY +1.43% over 5 sessions; '
-        '13 closed trades in 46 sessions by then (under 30): no edge claim"' in out
+        'note:"Review Jul 3, broker records Jun 25 close → Jul 2 close: bot +1.93% vs SPY +1.43% '
+        'over 5 sessions; 13 closed trades in 46 sessions by then (under 30): no edge claim"' in out
     )
 
 
@@ -816,7 +823,8 @@ def test_an_unavailable_spy_week_stays_null_through_to_data_js():
     snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
     out = b.emit(snaps, weeks, b.read_state())
     assert re.search(
-        r'^\{w:"12/11", start:null, end:null, bb:null, spy:null, .*bm:"spy", spx:null, spxc:null,',
+        r'^\{w:"12/11", start:null, end:null, bb:null, spy:null, trips:null, rel:null, '
+        r"ses:null, tses:null\},?$",
         out,
         re.M,
     )
@@ -858,3 +866,127 @@ def test_no_index_row_after_spy_rows_began():
     )
     with pytest.raises(b.ParseError, match="after SPY rows began"):
         b.parse_weekly_review(text)
+
+
+# ---- Every published figure: window, source, same-period SPY (#308) --------
+# HO1/HO2 in docs/RUBRIC.md say "every" figure. These read the committed
+# data.js, the page's only data, so a figure the builder's guard missed fails too.
+
+
+def committed():
+    return b.OUT.read_text(encoding="utf-8")
+
+
+def test_committed_data_js_passes_the_published_figures_check():
+    b.check_published_figures(committed())
+
+
+def test_committed_data_js_holds_no_return_without_same_period_spy():
+    """Read independently of the builder's guard: every day return has SPY's
+    over the same two closes, from broker records; a log point carries none."""
+    out = committed()
+    eq = re.findall(r'dp:([-\d.]+|null),src:"(\w+)",spy:([-\d.]+|null),spyc:([-\d.]+|null)', out)
+    assert len(eq) == len(re.findall(r'^\{d:"\d{4}-', out, re.M))  # every EQ row read
+    for dp, src, spy, spyc in eq:
+        if dp != "null":
+            assert src == "broker" and spy != "null" and spyc != "null"
+        if src == "log":
+            assert (dp, spy, spyc) == ("null", "null", "null")
+    for bb, spy in re.findall(r"bb:([-\d.]+|null), spy:([-\d.]+|null)", out):
+        assert (bb == "null") == (spy == "null")
+
+
+def test_committed_weeks_publish_no_logged_figure():
+    """The 06/12 tooltip republished a logged bot −1.65% (Jun 8 → Jun 12) and an
+    unsourced 'S&P 500 index +0.70%' under a Jun 4 → Jun 11 header (HO1)."""
+    out = committed()
+    weeks = re.search(r"^const WEEKS = \[\n(.*?)\n\];$", out, re.M | re.S).group(1)
+    assert not re.search(r"\b(?:bot|spx|spxc|est|bm):", weeks)
+    html = (REPO / "docs" / "dashboard" / "index.html").read_text(encoding="utf-8")
+    assert "as logged that week" not in html and "S&amp;P 500 index ${" not in html
+    assert "w.spxc" not in html and "w.bot" not in html
+
+
+def test_committed_prose_holds_no_typed_pl_figure():
+    out = committed()
+    for text in b.PROSE.findall(out):
+        if b.SIGNED_FIGURE.search(text):
+            assert all(n in text for n in b.PROSE_FIGURE_NEEDS), text
+
+
+@pytest.mark.parametrize(
+    "old, new, match",
+    [
+        (  # the 12-07 bar the grader found: a log point's day return, no SPY close
+            'dp:0.76,src:"broker",spy:-0.13,spyc:4.41',
+            'dp:0.76,src:"log",spy:null,spyc:null',
+            "log row publishes a return",
+        ),
+        (  # a broker day return whose SPY figure went missing
+            "spy:-0.13,spyc:4.41",
+            "spy:null,spyc:4.41",
+            "broker row lacks",
+        ),
+        (  # a logged weekly figure republished beside the broker ones
+            "tses:3}",
+            'tses:3, bot:1.40, bm:"spx", spx:0.70}',
+            "broker figures only",
+        ),
+        (  # a week figure without its window
+            'start:"2026-04-27", end:"2026-04-30", bb:1.18',
+            "start:null, end:null, bb:1.18",
+            "without SPY's, its window",
+        ),
+        (  # a week figure without SPY's
+            "bb:1.18, spy:0.49",
+            "bb:1.18, spy:null",
+            "without SPY's, its window",
+        ),
+        (  # a typed trade P&L in the decision tape
+            "after 93 days (realized P&amp;L in the blotter)",
+            "after 93 days: −$947.79 (−4.50%)",
+            "no SPY, window or source",
+        ),
+        (  # a generated-looking figure that drops the window and source
+            "Bot +3.28% vs SPY +7.04%, Apr 27 close → Sep 18 close, broker records",
+            "Bot +3.28% vs SPY +7.04%",
+            "no SPY, window or source",
+        ),
+        (  # a chart note claiming a return by hand
+            'note:"AMD leads the book, up on cost"',
+            'note:"AMD +11.96% unrealized"',
+            "no SPY, window or source",
+        ),
+        (  # a phase figure with no SPY beside it
+            ", spy:",
+            ", spyX:",
+            "PERF lacks",
+        ),
+    ],
+)
+def test_published_figures_check_refuses(old, new, match):
+    out = committed()
+    target = out[out.index("const PERF") :] if old == ", spy:" else out
+    assert old in target, old
+    bad = out.replace(target, target.replace(old, new, 1), 1)
+    with pytest.raises(b.ParseError, match=match):
+        b.check_published_figures(bad)
+
+
+def test_the_build_refuses_to_publish_a_return_without_spy(monkeypatch):
+    """The guard runs inside emit: a builder change that published a log row's
+    day return would fail the build, not reach the page."""
+    real = b.build_equity
+
+    def leaky(snaps, records):
+        rows, latest = real(snaps, records)
+        for r in rows:
+            if r["src"] == "log":
+                r["dp"] = Decimal("-0.28")
+        return rows, latest
+
+    monkeypatch.setattr(b, "build_equity", leaky)
+    snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
+    weeks = b.parse_weekly_review(b.WEEKLY_REVIEW.read_text(encoding="utf-8"))
+    with pytest.raises(b.ParseError, match="log row publishes a return"):
+        b.emit(snaps, weeks, b.read_state())
