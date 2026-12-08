@@ -11,6 +11,9 @@ Fail closed: a fetch that fails, a push budget that runs out, a line that fails
 validation, or a claim that no longer wins after a rebase all raise
 StoreUnavailable, and the CLI exits EXIT_STORE_UNAVAILABLE. There is no flag to
 continue without the store.
+
+Exit codes (CLI): 0 ok · 2 usage: an argument the CLI cannot use (a ValueError,
+e.g. --fields that is not a JSON object) · 10 store unavailable (StoreUnavailable).
 """
 
 from __future__ import annotations

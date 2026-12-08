@@ -26,12 +26,13 @@ follow from that choice:
 2. **An entry has no retry identity.** After a cancelled, rejected or expired
    attempt the entry helper resubmits the same `en-` id. Alpaca rejects a
    duplicate `client_order_id` with HTTP 422 "client_order_id must be unique"
-   and never de-duplicates (research 0007 §1), so one dead attempt blocks the
+   and never de-duplicates (research 0007 (commit `7e659cc` on branch `research/alpaca-client-order-id`, never merged to `main`) §1), so one dead attempt blocks the
    symbol for the rest of the UTC day unless a human invents a `--tag`.
 3. **Identity rolls at 00:00 UTC.** A rerun after midnight derives a new id,
    finds nothing, and submits again. This is not theoretical: the evening
    monitor and heartbeat runs cluster 21:01–00:28Z (research 0008) and
-   after-hours trading ends at 00:00Z in winter.
+   after-hours trading ends at 20:00 ET: 01:00Z in winter, 00:00Z in summer.
+   *Corrected 2026-12-08:* this read "00:00Z in winter".
 
 Constraints that shape the fix: the durable store is an append-only JSONL
 file on `main` written before any POST (ADR 0004), but a crashed writer's
@@ -63,8 +64,10 @@ coordinator (#99) uses it as the key of its lease and reservation; the store
 
 **Intent ID format**: `<kind>-<YYYYMMDD>-<SYM>[-<seq>]`.
 
-- `kind` ∈ `en` (entry), `cl` (close). `rs`/`rr` (stop replace / restore,
-  ADR 0002) already key on the replaced broker order id and are unchanged.
+- `kind` ∈ `en` (entry), `cl` (close). `rs-`/`rr-` (stop replace / restore,
+  `scripts/replace_stop.py`; ADR 0011 §4) already key on the replaced broker
+  order id and are unchanged. *Corrected 2026-12-08:* this cited ADR 0002,
+  which does not define them.
 - `YYYYMMDD` is the UTC day the intent was **minted**. It is a human hint and
   a bound on how far recovery has to enumerate. **It is not identity**: a
   rerun on a later day that resolves to this intent keeps this ID.
@@ -179,6 +182,11 @@ requested: {qty, protection or reason},
 attempts: [{client_order_id, submitted_at, last_status, broker_order_id}],
 state: recorded | submitted | acknowledged | filled | dead | lost | complete
 ```
+
+*Update 2026-12-08:* refined as built by ADR 0010 ("Fit to the store as
+built"): a line's `id` is a per-line uuid and the intent ID is in an `intent`
+field, one line per state reached; `submitted` is never stored, and `refused`
+is a state (`STATES` in `scripts/coordinator.py`).
 
 The intent line is pushed **before** the first POST (ADR 0004 §2 write
 protocol) and followed by one line per attempt confirmation. Until #96 and

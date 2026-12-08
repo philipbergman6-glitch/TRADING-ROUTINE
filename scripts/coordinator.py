@@ -24,7 +24,8 @@ takes no lease. One call is one **coordinated action**:
      lost-response budget (research 0007): re-POST the same attempt id, a
      422 "must be unique" proves the order exists.
   5. Push 2: the intent's outcome, settled from broker state, plus `release`.
-     A failed push 2 after the broker acted exits EXIT_NOT_RECORDED and alerts.
+     A failed push 2 after the broker acted alerts and exits EXIT_NOT_RECORDED,
+     unless the helper's exit was 7 or 8: an incident keeps its code.
 
 Fail closed (ADR 0004 section 1): with the store unreachable every mutation is
 refused (EXIT_STORE_UNAVAILABLE) except placing a stop on a held position that
@@ -34,10 +35,11 @@ has none (`record(..., restoration=True)`), which proceeds and alerts.
     python3 scripts/coordinator.py recover   # one recovery-only coordinated action
 
 Exit codes (JSON on stdout): 0 ok · 8 recovery could not restore coverage ·
-10 store unavailable · 11 lease wait exhausted · 12 acted, outcome not recorded.
+10 store unavailable · 11 lease wait exhausted · 12 acted, outcome not recorded
+(a helper's 7 or 8 is kept instead) · 97 a drill fault point killed the process.
 
 Fault injection for drills (#112): COORDINATOR_FAULT=<point> kills the process
-(exit 97) at that point; honoured only with ALPACA_PROFILE=drill and a hard
+(EXIT_FAULT) at that point; honoured only with ALPACA_PROFILE=drill and a hard
 failure anywhere else. Points: FAULT_POINTS. `lose_response` does not kill:
 it discards the first POST's answer and the first lookup, so a real landed
 order goes through the lost-response path (re-POST, 422, adopt).
@@ -1078,6 +1080,8 @@ class Session:
                     helper_state=outcome.state,
                     helper_exit=outcome.code,
                 )
+                # 7 is replace_stop's EXIT_RESTORED (not importable here: replace_stop
+                # imports this module). An incident outranks the missing record.
                 if outcome.code not in (EXIT_UNPROTECTED, 7):
                     outcome.code, outcome.state = EXIT_NOT_RECORDED, "acted_outcome_not_recorded"
                 self.alerts.append(

@@ -25,7 +25,9 @@ Facts this leans on:
   planned on 2026-12-06; both copies stay) and the
   protection monitor on GitHub Actions.
 - **No environment we run in is known to expose the model ID.** The cloud
-  trigger pins `claude-opus-5` in the scheduler configuration, outside the
+  trigger pins `claude-opus-5` in the scheduler configuration (*update
+  2026-12-08:* `claude-opus-5-5` since 2026-10-18, self-reported in the run
+  records), outside the
   repo. A local Claude Code session exposes `CLAUDE_CODE_SESSION_ID` and
   `CLAUDE_EFFORT` but no model variable (checked 2026-10-12); the cloud
   environment is unverified. The model does know its own ID: the system prompt
@@ -101,6 +103,7 @@ never built: closed as not planned on 2026-12-06. *Corrected 2026-12-08.*)
   still due and they change nothing.
 - **Protection monitor**: start, monitor, finish from its JSON report. A
   failed start never blocks protection; the job fails afterwards with exit 10
+  (the last step of `.github/workflows/protection-monitor.yml`)
   so the heartbeat sees it. A missing or unreadable report is recorded as the
   incident.
 
@@ -202,7 +205,7 @@ these runs.
   with `outcome: incident`, and its start carries the model and rulebook
   fields. `tests/test_run_record.py` checks the order in all ten routine
   copies and the finish in all four gated ones.
-- **A model run must name its model.** `start` refuses (exit 2, nothing
+- **A model run must name its model.** `run_record.py start` refuses (exit 2, nothing
   written) a Claude routine or drill that has neither `--model` nor
   `ANTHROPIC_MODEL`. The protection monitor still records `not-applicable`.
   `unexposed` is no longer a valid `model_source`. A `model_id` must look like
@@ -234,7 +237,8 @@ these runs.
 
 ## Consequences
 
-- Two `state:` commits per run: ten a trading day from the routines, two per
+- Two `state:` commits per run: eight a trading day from the routines (ten on
+  Fridays, with the weekly review; *corrected 2026-12-08* from "ten"), two per
   monitor run (up to about 32 monitor runs a day with the dispatcher and
   GitHub's own schedule both firing). At roughly 0.5 KB a line that is about
   40 KB a day, so ADR 0004's 5 MB revisit trigger is reached in roughly six

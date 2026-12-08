@@ -10,7 +10,10 @@ York moves between UTC-4 (EDT) and UTC-5 (EST) twice a year, so a trigger set
 for one offset fires an hour off on the other. The triggers were set for EDT.
 After DST ended on 2026-11-01, market-open fired at about 08:33 ET, before
 the 09:30 open, and daily-summary at about 15:10 ET, before the 16:00 close,
-every weekday from 11-02 to 12-07. Nothing in the run noticed.
+from 11-02 to 12-07. Nothing in the run noticed. *Corrected 2026-12-08:* every
+market-open run in that span started before the open except 11-13 (10:13 ET),
+and 11-02's started at 09:14 ET (`memory/TRADE-LOG.md`, the appended
+2026-12-08 correction).
 
 The record shows what that cost. The MRK entry on 11-05 and the DUK entry on
 11-23 were refused for stale quotes: at 08:33 ET the latest quote was the
@@ -37,7 +40,9 @@ that trades or marks:
 - **daily-summary** is inside only once no session remains that New York
   day: after the close (early closes included), or on a day with none.
 - Both copies of both routines run it right after the run record starts
-  (market-open: after its strategy-version gate, STEP 0c).
+  (market-open: STEP 0d, after its STEP 0c strategy-version gate;
+  daily-summary: STEP 0c; *corrected 2026-12-08* from "after its
+  strategy-version gate, STEP 0c").
   Outside the window, the routine emails `SESSION CLOCK REFUSED`, finishes
   its run record with a `session clock:` incident, and stops. It does not
   wait for the open or write a log entry. The heartbeat then reports the

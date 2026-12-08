@@ -112,7 +112,8 @@ refusal.
 `tests/test_risk_engine_consistency.py` holds a refusal test for each, the
 graders' exact command, and a sweep that changes one field of a refused book
 at a time to a value that contradicts it and checks none approves. Before
-merging, a separate agent attacked the engine the graders' way, twice. The
+merging, a separate agent attacked the engine the graders' way, three times
+(*corrected 2026-12-08* from "twice"). The
 first pass found four more holes (a zero-width character in a held symbol, a
 misspelt sector, a `market_value` that disagreed with `current_price`, a
 same-name reservation priced below the mark), the second two more (`BRK-B`
@@ -147,10 +148,10 @@ rule 3b and one by rule 2.
   misspelt row was. The monitor exits 4 (`unreadable_broker_state`), as for
   any other broker state it cannot read.
 - **A price that whipsaws between two reads can refuse a buy**, rarely: the
-  rows must sit between the two account reads. The gate then exits 4 and
+  rows must sit between the two account reads. `validate_order.py` then exits 4 and
   nothing is bought until a later read agrees. Nothing that reduces risk is
   reconciled this way. A sell trail's floor follows the price read with the
   position; when that price is a new high, the real stop has already moved
   up with it, so the floor never exceeds the real stop.
-- **A missing `cash` figure is now exit 4.** It used to fall back to 0, which
+- **A missing `cash` figure is now `validate_order.py` exit 4.** It used to fall back to 0, which
   refused buys but approved sells against a book that was not read.

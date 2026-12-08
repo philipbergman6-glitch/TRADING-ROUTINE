@@ -1,6 +1,6 @@
 # 0013. A floor-preserving fixed stop is permitted protection
 
-Date: 2026-10-12. Status: accepted. Amends ADR 0002 ("transient leg").
+Date: 2026-10-12. Status: accepted. Amends ADR 0002 (its fixed leg as rule 4 v1.1's "transient leg"; *corrected 2026-12-08* from "Amends ADR 0002 ("transient leg")", a phrase ADR 0002 does not use).
 Wayfinder ticket #104 (decision, HITL with the owner), #107 (rulebook v1.2).
 
 ## Context
