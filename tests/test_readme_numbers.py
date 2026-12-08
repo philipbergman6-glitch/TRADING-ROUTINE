@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -230,3 +232,27 @@ def test_returns_block_turns_a_record_problem_into_a_source_error(monkeypatch):
     monkeypatch.setattr(performance, "RESEARCH_0006_END", date(2026, 9, 18))
     with pytest.raises(rn.SourceError, match="performance records: .*past the records"):
         rn.returns_block(synthetic(["1000", "1010", "1050", "1020"], ["100", "100", "101", "103"]))
+
+
+BLOCK_PSYCOPG = (
+    "import sys; sys.modules['psycopg'] = None; import pytest; "
+    "sys.exit(pytest.main(['--collect-only', '-q', '-rs', '-m', 'not integration', "
+    "'-p', 'no:cacheprovider']))"
+)
+
+
+def test_the_test_count_needs_no_ledger_extra():
+    """`--check` must pass in a clone set up with `uv sync --locked --extra dev` (#314, DS4):
+    with psycopg unimportable, collection skips no module and counts the same tests."""
+    done = subprocess.run(
+        [sys.executable, "-c", BLOCK_PSYCOPG],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        timeout=300,
+    )
+    m = rn.COLLECTED.search(done.stdout)
+
+    assert done.returncode == 0 and m, done.stdout[-500:] + done.stderr[-500:]
+    assert "SKIPPED" not in done.stdout
+    assert (int(m.group(2)), int(m.group(3))) == rn.collected_tests()

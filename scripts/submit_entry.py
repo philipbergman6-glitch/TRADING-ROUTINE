@@ -62,7 +62,8 @@ Exit codes (JSON on stdout):
        refused while the symbol is held without a verified protective stop
    10  state store unavailable; nothing submitted
    11  the lease stayed held past the wait budget; nothing submitted
-   12  submitted, but the outcome could not be recorded in the store (alerted)
+   12  submitted, but the outcome could not be recorded in the store (alerted); an
+       8 keeps its own code, which outranks the missing record
 """
 
 from __future__ import annotations

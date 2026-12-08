@@ -6,6 +6,9 @@ same-period SPY (docs/RUBRIC.md HO1, HO2). Offline, no credentials.
     python3 scripts/check_figures.py --list     # every figure found, with its verdict
     python3 scripts/check_figures.py FILE...    # scan only these files
 
+Exit codes: 0 clean · 1 a figure lacks a window, source or SPY · 2 usage: a
+file missing or outside the repo, or a code fence never closed.
+
 Scope: README.md and every Markdown file under docs/, except the grader output
 (docs/scorecard/, docs/SCORECARD.md) and the rubric (docs/RUBRIC.md), which
 quote figures to judge them. The append-only logs live in memory/ and are out

@@ -32,8 +32,9 @@ Exit codes:
     3  refused — one or more rules broken (reasons on stderr / --json)
     2  usage error
 
-Nothing here submits or cancels an order. #40 PATCH remains OPEN; callers
-still use TRAIL_TIGHTEN_STEPS = cancel then order after approval.
+Nothing here submits or cancels an order. An in-place PATCH was never verified
+(#40, closed as not planned), so callers use TRAIL_TIGHTEN_STEPS: cancel, then
+order after approval (scripts/replace_stop.py).
 """
 
 from __future__ import annotations

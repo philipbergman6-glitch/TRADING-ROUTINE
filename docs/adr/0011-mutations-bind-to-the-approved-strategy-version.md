@@ -60,7 +60,7 @@ lost the variable during a v2 segment, would trade under rules nobody approved.
      exits 6 and always alerts. With unreadable pins it still verifies and
      reports coverage, but acts on nothing.
 
-   Refusals keep ADR 0006: a refusal on a held position without verified
+   Refusals keep ADR 0006: a helper's refusal on a held position without verified
    coverage is exit 8 (`version_binding_refused_position_unprotected`), never
    exit 3. Read-only resume reports (`already_submitted`, `already_replaced`,
    `close_complete`) still answer, because they mutate nothing. Broken pins
