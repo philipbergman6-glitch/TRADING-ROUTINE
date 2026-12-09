@@ -5558,3 +5558,21 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (7.88% cushion) · JPM 10% trail $296.919 (5.10%) · LLY 10% trail $1,327.725 (5.87%) · TMO 10% trail $654.804 (5.84%) · WMT 10% trail $119.87091 (4.17%, nearest) · XLP 10% trail $84.375 (7.28%).
 
 **Live state (17:04 UTC):** equity $99,840.33, cash $16,179.54, LMV $83,660.79 → deployed **83.80%** (in band); 6 positions.
+
+---
+
+### Dec 09 — EOD Snapshot (Day 162, Wednesday)
+**Portfolio:** $100,029.13 | **Cash:** $16,179.54 (16.17%) | **Day P&L:** -$653.79 (-0.65%) | **Phase P&L:** +$29.13 (+0.03%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $129.78 | -0.68% | +$16.10 (+0.18%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| JPM | 30 | $326.3133 | $312.73 | +0.39% | -$407.50 (-4.16%) | $296.919 (10% trail GTC, hwm $329.91) |
+| LLY | 10 | $1,400.98 | $1,408.01 | -1.13% | +$70.30 (+0.50%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | 15 | $696.57 | $694.94 | -2.69% | -$24.45 (-0.23%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | 143 | $127.2073 | $126.0412 | -0.21% | -$166.75 (-0.92%) | $119.87091 (10% trail GTC, hwm $133.1899) |
+| XLP | 250 | $83.76 | $91.42 | -0.61% | +$1,915.00 (+9.15%) | $84.375 (10% trail GTC, hwm $93.75) |
+
+**Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/08 broker close $100,682.92 (last_equity), not the 12/08 snapshot's $100,545.95. FOMC decision day; five of six names red, TMO the drag (-2.69%, no company-specific negative per midday). JPM the only gainer (+0.39%) after the bank found no evidence of the claimed breach; still the laggard at -4.16%, above the -7% cut line. Phase P&L nearly flat at +0.03%. Book full 6/6, deployed 83.83% (in band), protection 6/6 one-for-one, all 10% trails; nearest stop WMT (4.89% cushion). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/08 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
