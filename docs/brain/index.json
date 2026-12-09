@@ -2976,6 +2976,16 @@
     "trade/2026-12-08/eod-snapshot/1"
    ],
    "week": null
+  },
+  "2026-12-09": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-09/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
+   "week": null
   }
  },
  "entries": {
@@ -9161,6 +9171,33 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Tuesday, FOMC day 1)",
+   "week": null
+  },
+  "research/2026-12-09/pre-market-research/1": {
+   "date": "2026-12-09",
+   "decision": [
+    "XOM"
+   ],
+   "decision_text": "**HOLD.** In band at 83.95%, 6/6 positions, 0/3 weekly entries, FOMC at 2:00 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-09/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 9874,
+   "log": "research",
+   "note": "Wednesday, FOMC decision day",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "JPM",
+    "LLY",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Wednesday, FOMC decision day)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -15356,7 +15393,7 @@
     "round_trips": 24
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 238
+    "entries": 239
    },
    "memory/TRADE-LOG.md": {
     "entries": 355,
@@ -21911,7 +21948,8 @@
     "research/2026-10-13/pre-market-research/1",
     "research/2026-11-13/pre-market-research/1",
     "research/2026-11-20/pre-market-research/1",
-    "research/2026-11-23/pre-market-research/1"
+    "research/2026-11-23/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -22001,7 +22039,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22540,7 +22579,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22661,7 +22701,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -23454,7 +23495,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24138,7 +24180,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -24345,7 +24388,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -26014,7 +26058,8 @@
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-02/pre-market-research/1",
     "research/2026-12-07/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -26376,7 +26421,8 @@
     "research/2026-06-10/midday-scan/1",
     "research/2026-06-10/pre-market-research/1",
     "research/2026-06-11/pre-market-research/1",
-    "research/2026-06-12/pre-market-research/1"
+    "research/2026-06-12/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-04-30/pre-market-research/1",
@@ -26419,9 +26465,9 @@
    ],
    "intents": [],
    "last_decision": {
-    "date": "2026-06-12",
-    "entry": "research/2026-06-12/pre-market-research/1",
-    "text": "**HOLD. No new trades today.** Hot inflation into a live FOMC + VIX 22 + oil breaking down = worst setup of the week to deploy. Keep 2 weekly slots unused (week resets Monday anyway). Manage XOM by the rules: manual cut at $139.63, trail at $137.24. Re-engage post-FOMC (Jun 18+) with the scout list above. Patience > activity. ---"
+    "date": "2026-12-09",
+    "entry": "research/2026-12-09/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.95%, 6/6 positions, 0/3 weekly entries, FOMC at 2:00 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct."
    },
    "open_lots": [],
    "research": [
@@ -26507,7 +26553,8 @@
     "research/2026-11-06/pre-market-research/1",
     "research/2026-11-09/pre-market-research/1",
     "research/2026-11-10/pre-market-research/1",
-    "research/2026-12-08/pre-market-research/1"
+    "research/2026-12-08/pre-market-research/1",
+    "research/2026-12-09/pre-market-research/1"
    ],
    "round_trips": [
     {
