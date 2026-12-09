@@ -9868,3 +9868,37 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 #### 2026-12-08 — Afternoon addendum (midday)
 - JPM -1.7% intraday to $309.52 (low $305.38, led big banks lower): early weakness attributed to an unverified X post by Dark Web Intelligence alleging a JPM data breach (no confirmation); also Dimon AI-cyber cost warning, Wells Fargo PT $390→$385 (OW). Perplexity, 1 query. Unrealized -5.15%, cushion to stop 4.07%. Thesis intact pending confirmation; no action. Watch for breach confirmation.
+
+---
+
+### 2026-12-09 — Pre-Market Research (Wednesday, FOMC decision day)
+
+### Account snapshot
+- **Equity $100,835.40** (`last_equity` $100,682.92) · **Cash $16,179.54** · Long MV $84,655.86 · `buying_power` $301,755 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.87% · WMT 17.94% · LLY 14.21% · TMO 10.62% · JPM 9.24% · DUK 9.07%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 (hwm $133.1215) · JPM $296.919 (hwm $329.91) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.87091 (hwm $133.1899) · XLP $84.375 (hwm $93.75). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261209T113229Z-9acc39`.
+
+### Market context
+- **WTI ~$82.4 (+0.2%) · Brent ~$90.9 (+0.2%)**.
+- **ES ~7,220–7,242 (-0.25% to -0.6%)**, lower into the Fed. **VIX 22.6** (+3.7%; closed 21.83 Tue).
+- Today: **FOMC decision 2:00 ET** + SEP/dots, presser 2:30 — 25bp **hike** broadly expected. NVDA delayed 10-Q deadline. BMO: CHWY, CPB, UEC, PLAB, DAKT. AMC: AVGO, ADBE (AI read-through). LULU cut FY outlook. Upcoming: CPI + claims Thu 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/08, single Perplexity source): Energy +42.2% (ban **lifted today**, blotter `banned: false`), Staples +21.6%, Health Care +21.4%, Real Estate +13.6%, Materials +11.8%, Industrials +9.5%, Tech +7.1%, Financials +4.1% (**banned**, lifts 12/21), Utilities +4.0%, Discretionary -1.1%, Comm Svcs -8.2%. S&P ~+7.2% YTD.
+- Holdings: **JPM** — bank says it investigated the dark-web breach claim and found no evidence of a leak (resolves Tue's headline); Paul Ryan joins board. DUK — routine ops PR. LLY/TMO/WMT/XLP — no company news. WMT ex-div 12/11.
+- Perplexity: 9 queries run sequentially, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.95%) — ideas are **contingent on a slot opening**.
+1. **Exxon Mobil (XOM)** — Energy (YTD leader, ban lifted 12/09). Catalyst: sector momentum, oil holding $82–91, balance-sheet strength. 61 sh @ $162.76 (12/08 close), **stop $146.48 (10%)**, target $195.32 (2:1). `validate_order.py --symbol XOM --qty 61 --side buy --price 162.76 --stop-price 146.48 --trades-this-week 0 --sector "Energy"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.80%) — valid only after an exit. Energy streak 2: a third loss re-bans.
+2. **Southern Co (SO)** — Utilities, now 9th YTD (+4.0%) in today's source → **fails rule 9**; demoted. Not in `memory/SECTORS.json`.
+
+### Risk factors
+- FOMC hike + hawkish dots would hit rate-sensitives (DUK, staples ~41%). AVGO/ADBE AMC and NVDA filing drive tech tone. VIX 22.6. CPI tomorrow.
+- Concentration: Consumer Staples ~40.8% (XLP+WMT), Health Care ~24.8% (LLY+TMO), Financials ~9.2%, Utilities ~9.1%. XLP 22.9% over cap on drift only — no trim.
+- Cushions (premarket marks): **JPM 4.37%** (nearest), WMT 5.26%, LLY 7.33%, TMO 8.30%, DUK 8.31%, XLP 8.54%. None within 3%. Worst unrealized JPM -4.85%; nothing at -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.95**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-08. No mandate.
+
+### Decision
+**HOLD.** In band at 83.95%, 6/6 positions, 0/3 weekly entries, FOMC at 2:00 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.
