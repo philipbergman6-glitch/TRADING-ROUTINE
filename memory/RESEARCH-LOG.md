@@ -9902,3 +9902,7 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 83.95%, 6/6 positions, 0/3 weekly entries, FOMC at 2:00 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+### 2026-12-09 — Midday Addendum
+
+- **TMO -2.6% intraday** ($695.42 at 17:04 UTC, from $714.15). Perplexity (1 query): no negative company-specific catalyst; Wells Fargo initiated **Overweight, $850 PT** this morning; Q3 beat and raised FY guide stand. Move reads as sector/market trading into the 2:00 ET FOMC decision. Thesis intact — HOLD on its 10% trail (cushion 5.84%).
