@@ -3003,11 +3003,13 @@
    "fills": [],
    "intents": [],
    "research": [
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-10/addendum/1"
    ],
    "runs": [],
    "trade_log": [
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "week": null
   }
@@ -9239,6 +9241,23 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Wednesday, FOMC decision day)",
+   "week": null
+  },
+  "research/2026-12-10/addendum/1": {
+   "date": "2026-12-10",
+   "decision": [],
+   "decision_text": "",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-10/addendum/1",
+   "ideas": [],
+   "kind": "addendum",
+   "line": 9944,
+   "log": "research",
+   "note": "",
+   "symbols": [
+    "JPM"
+   ],
+   "title": "Midday Addendum",
    "week": null
   },
   "research/2026-12-10/pre-market-research/1": {
@@ -15522,6 +15541,25 @@
    ],
    "title": "Market-Open (Day 163, Thursday)",
    "week": null
+  },
+  "trade/2026-12-10/midday-scan/1": {
+   "date": "2026-12-10",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-10/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5590,
+   "log": "trade",
+   "note": "Day 163, Thursday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "Midday Scan (Day 163, Thursday)",
+   "week": null
   }
  },
  "generated_from": {
@@ -15537,10 +15575,10 @@
     "round_trips": 24
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 241
+    "entries": 242
    },
    "memory/TRADE-LOG.md": {
-    "entries": 359,
+    "entries": 360,
     "eod_snapshots": 153
    },
    "memory/WEEKLY-REVIEW.md": {
@@ -22360,7 +22398,8 @@
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -22857,7 +22896,8 @@
     "research/2026-12-07/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-10/addendum/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22906,7 +22946,8 @@
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "weeks": [
     "2026-11-20",
@@ -23084,7 +23125,8 @@
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -24590,7 +24632,8 @@
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -24775,7 +24818,8 @@
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "weeks": [
     "2026-11-06",
@@ -26652,7 +26696,8 @@
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
-    "trade/2026-12-10/market-open-trades/1"
+    "trade/2026-12-10/market-open-trades/1",
+    "trade/2026-12-10/midday-scan/1"
    ],
    "weeks": [
     "2026-07-03",
