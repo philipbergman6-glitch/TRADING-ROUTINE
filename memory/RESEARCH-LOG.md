@@ -9906,3 +9906,37 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 ### 2026-12-09 — Midday Addendum
 
 - **TMO -2.6% intraday** ($695.42 at 17:04 UTC, from $714.15). Perplexity (1 query): no negative company-specific catalyst; Wells Fargo initiated **Overweight, $850 PT** this morning; Q3 beat and raised FY guide stand. Move reads as sector/market trading into the 2:00 ET FOMC decision. Thesis intact — HOLD on its 10% trail (cushion 5.84%).
+
+---
+
+### 2026-12-10 — Pre-Market Research (Thursday, CPI day)
+
+### Account snapshot
+- **Equity $99,916.21** (`last_equity` $100,064.70) · **Cash $16,179.54** · Long MV $83,736.67 · `buying_power` $299,181 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.81% · WMT 17.97% · LLY 14.08% · TMO 10.45% · JPM 9.37% · DUK 9.12%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (hwms unchanged). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261210T113235Z-cc6c45`.
+
+### Market context
+- **WTI ~$82.5 (+0.7%) · Brent ~$90.4**.
+- **ES ~7,213 (-0.70%)** after the Fed **hiked 25bp** Wed and signaled two more hikes in 2027. **VIX 21.2** (+2.2%; closed 20.73 Wed).
+- Today: **CPI + jobless claims 8:30 ET** (core ~+0.2% m/m, claims ~193k). AVGO beat (AI rev +245%) indicated higher; ADBE soft 2027 guide; NVDA filed delayed 10-Q with material control weaknesses; Nscale paused a WV data center (AI-financing worry). BMO: CIEN, BIRK, UEC, LOVE. No PPI (12/15), no NFP (1/8).
+- Sector YTD (rule 9, thru 12/09, ranges across sources): Energy +38–43% (ban lifted 12/09, streak 2), Health Care +20–22%, Staples +16–21%, Materials +13–14%, Tech +7–12%, Industrials +8–11%, Real Estate +9–11%, Utilities +5–8%, Financials +2–4% (**banned**, lifts 12/21), Discretionary ~-1%, Comm Svcs -4 to -9%.
+- Holdings: JPM — dividend held $1.65; breach claim cleared. WMT — Fiserv Pay-by-Bank launch; PhonePe profitable; ex-div **12/11**. DUK/LLY/TMO/XLP — no company news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band — ideas are **contingent on a slot opening**.
+1. **Exxon Mobil (XOM)** — Energy (YTD leader). Catalyst: sector momentum, Brent ~$90. 64 sh @ $153.95 (12/09 close bid), **stop $138.56 (10%)**, target $184.73 (2:1). `validate_order.py --symbol XOM --qty 64 --side buy --price 153.95 --stop-price 138.56 --trades-this-week 0 --sector "Energy"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.67%). Note XOM down ~5% from 12/08 ($162.76) — Energy "losing momentum"; a third Energy loss re-bans.
+2. **Linde (LIN)** — Materials (4th YTD). Scout only: 20 sh @ $490.42, stop $441.38, target $588.50. Not in `memory/SECTORS.json`; needs a specific catalyst before it passes the checklist.
+
+### Risk factors
+- CPI 8:30: a hot print after a hawkish hike hits rate-sensitives (DUK, staples ~40.8%). ES -0.7%, VIX 21. WMT ex-div tomorrow (mechanical ~drop toward stop).
+- Concentration: Consumer Staples ~40.8% (XLP+WMT), Health Care ~24.5% (LLY+TMO), Financials ~9.4%, Utilities ~9.1%. XLP 22.8% over cap on drift only — no trim.
+- Cushions (latest marks): **WMT 4.55%** (nearest), JPM 4.83%, LLY 5.64%, TMO 5.92%, XLP 7.45%, DUK 7.99%. None within 3%. Worst unrealized JPM -4.39%; nothing at -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.81**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-09. No mandate.
+
+### Decision
+**HOLD.** In band at 83.8%, 6/6 positions, 0/3 weekly entries, CPI at 8:30 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.
