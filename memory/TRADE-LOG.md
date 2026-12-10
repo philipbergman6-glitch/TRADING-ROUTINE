@@ -5584,3 +5584,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **No trades.** HOLD per today's research — book full (6/6 positions, max per rule 3), deployed 83.76% (in band), no rule-12 mandate (`deployment_status.py` exit 0, sessions_under_band 0, last_eod 2026-12-09). CPI day after Wednesday's 25bp hike. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261210T143312Z-24cc43`. Week of 2026-12-07 trade count: **0/3**.
 
 **Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 14:34 UTC: equity $99,610.91, cash $16,179.54, LMV $83,431.37. Stops: DUK $119.809 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC). Worst unrealized JPM -4.51%, above -7% cut line; no stop within 3% (nearest WMT 4.21%, JPM 4.71%).
+
+---
+
+### 2026-12-10 — Midday Scan (Day 163, Thursday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261210T170401Z-7b9ff8`. Week of 2026-12-07 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. Last protection-monitor run 2026-12-10 03:58 UTC (success). **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`. No stop within 3% of price (nearest JPM 3.14%).
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]`. Worst JPM -6.06% (closest to the -7% line), WMT -2.35%, TMO -2.16%, LLY -1.12%; DUK +0.12%, XLP +7.31%. **STEP 4:** `--print-required` 10 (max gain XLP +7.31%); all trails already 10 → nothing to tighten. **STEP 5:** JPM -2.0% intraday (~$306.4) on renewed dark-web data-leak headlines (bank again says no evidence of a breach) amid broad risk-off (QQQ ~-2%); also a raised 2027 expense outlook ($117B). No confirmed breach, regulatory action or guidance cut (Perplexity, 1 query). Thesis not broken — HOLD on its 10% trail; not at -7%. **STEP 6:** JPM addendum in RESEARCH-LOG.
+
+**Stops:** DUK 10% trail $119.80935 (7.63% cushion) · JPM 10% trail $296.919 (3.14%, nearest) · LLY 10% trail $1,327.725 (4.15%) · TMO 10% trail $654.804 (3.92%) · WMT 10% trail $119.87091 (3.50%) · XLP 10% trail $84.375 (6.13%).
+
+**Live state (17:04 UTC):** equity $98,760.29, cash $16,179.54, LMV $82,580.75 → deployed **83.62%** (in band); 6 positions.

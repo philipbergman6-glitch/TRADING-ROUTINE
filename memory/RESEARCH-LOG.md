@@ -9940,3 +9940,6 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 83.8%, 6/6 positions, 0/3 weekly entries, CPI at 8:30 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+### 2026-12-10 — Midday Addendum
+- **JPM -2.0% (~$306.4, -6.06% unrealized):** renewed dark-web claim (~40M customer profiles); JPMorgan again says no evidence of a breach. Broad risk-off amplifies (QQQ ~-2%). Also: 2027 expense outlook raised to $117B; Chase Germany hit 400k customers. No confirmed breach, regulatory action or guidance cut — thesis intact, HOLD. Stop $296.919 (3.14% cushion); -7% cut line ≈ $303.47. Perplexity, 1 query.
