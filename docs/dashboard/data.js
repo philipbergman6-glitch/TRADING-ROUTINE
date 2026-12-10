@@ -1,9 +1,9 @@
-// ============ DATA — origin/main, latest log 2026-12-09 ============
+// ============ DATA — origin/main, latest log 2026-12-10 ============
 
 // Two independent dates. LOG_ASOF moves nightly with the trade log;
 // ANALYSIS_ASOF only moves when a human rewrites the editorial prose.
 // The dashboard shows both, so curated text can never pass as live.
-const LOG_ASOF = "2026-12-09";
+const LOG_ASOF = "2026-12-10";
 const ANALYSIS_ASOF = "2026-12-08";
 
 // Equity at each session close. src "broker": data/broker/ (broker 1D equity, cash %
@@ -13,7 +13,7 @@ const ANALYSIS_ASOF = "2026-12-08";
 //  from the previous close, src, spy: SPY total return % over the same two closes,
 //  spyc: SPY total return % since the phase-start close; adjusted SIP closes in
 //  data/broker/. dp, spy, spyc are null for log points: no return without SPY's}
-const EQ_BROKER = {through: "2026-12-08", fetched: "2026-12-09"};
+const EQ_BROKER = {through: "2026-12-09", fetched: "2026-12-10"};
 const EQ = [
 {d:"2026-04-27",n:0,v:100000.00,cash:100.0,dp:0,src:"broker",spy:0.00,spyc:0.00,note:"Day 0 baseline"},
 {d:"2026-04-28",n:1,v:100759.69,cash:41.2,dp:0.76,src:"broker",spy:-0.49,spyc:-0.49,note:""},
@@ -172,14 +172,15 @@ const EQ = [
 {d:"2026-12-04",n:154,v:101078.12,cash:16.0,dp:0.80,src:"broker",spy:-1.50,spyc:2.32,note:""},
 {d:"2026-12-07",n:155,v:100885.20,cash:16.0,dp:-0.19,src:"broker",spy:-0.95,spyc:1.34,note:""},
 {d:"2026-12-08",n:156,v:100682.92,cash:16.1,dp:-0.20,src:"broker",spy:0.45,spyc:1.80,note:""},
-{d:"2026-12-09",n:157,v:100029.13,cash:16.2,dp:null,src:"log",spy:null,spyc:null,note:""}
+{d:"2026-12-09",n:157,v:100064.70,cash:16.2,dp:-0.61,src:"broker",spy:0.05,spyc:1.85,note:""},
+{d:"2026-12-10",n:158,v:98429.88,cash:16.4,dp:null,src:"log",spy:null,spyc:null,note:""}
 ];
 
 // Phase figures for the broker-recorded window (scripts/performance.py), each
 // with SPY's total return over the same closes. Percent. trips/sessions and
 // peakTrips/peakSes: closed round trips and sessions behind each figure; edgeN:
 // closed trades below which no outperformance is evidence of edge.
-const PERF = {start:"2026-04-27", end:"2026-12-08", bot:0.68, spy:1.80, dd:-13.66, ddPk:"2026-06-01", ddTr:"2026-11-20", spyDd:-11.46, spyDdPk:"2026-10-06", spyDdTr:"2026-11-20", peakOn:"2026-06-01", peak:114645.67, peakRet:14.65, peakSpy:6.06, peakTrips:6, peakSes:24, trips:24, sessions:156, edgeN:30};
+const PERF = {start:"2026-04-27", end:"2026-12-09", bot:0.06, spy:1.85, dd:-13.66, ddPk:"2026-06-01", ddTr:"2026-11-20", spyDd:-11.46, spyDdPk:"2026-10-06", spyDdTr:"2026-11-20", peakOn:"2026-06-01", peak:114645.67, peakRet:14.65, peakSpy:6.06, peakTrips:6, peakSes:24, trips:24, sessions:157, edgeN:30};
 
 // Weekly reviews, labelled by review date. start, end, bb, spy: the review window
 // (scripts/performance.py review_window: the close before the previous review date
@@ -223,13 +224,13 @@ const WEEKS = [
 {w:"12/04", start:"2026-11-25", end:"2026-12-03", bb:-0.78, spy:3.14, trips:24, rel:-3.91, ses:5, tses:153}
 ];
 
-const BOOK = [ // Dec 9 EOD
-{s:"DUK", q:70, in:129.55, c:129.78, pl:60.20, plp:0.66, spy:1.58, hold:"2026-11-24 14:32 UTC → 2026-12-08", stop:119.81, protection:"trailing", w:9.1},
-{s:"JPM", q:30, in:326.31, c:312.73, pl:-452.80, plp:-4.63, spy:-1.75, hold:"2026-11-19 14:38 UTC → 2026-12-08", stop:296.919, protection:"trailing", w:9.4},
-{s:"LLY", q:10, in:1400.98, c:1408.01, pl:228.80, plp:1.63, spy:-4.71, hold:"2026-11-02 14:46 UTC → 2026-12-08", stop:1, protection:"trailing", w:14.1},
-{s:"TMO", q:15, in:696.57, c:694.94, pl:167.85, plp:1.61, spy:-5.52, hold:"2026-10-22 13:44 UTC → 2026-12-08", stop:654.804, protection:"trailing", w:10.4},
-{s:"WMT", q:143, in:127.21, c:126.04, pl:-104.00, plp:-0.57, spy:-3.40, hold:"2026-11-13 15:16 UTC → 2026-12-08", stop:119.87, protection:"trailing", w:18.0},
-{s:"XLP", q:250, in:83.76, c:91.42, pl:2019.48, plp:9.64, spy:-2.03, hold:"2026-06-30 13:34 UTC → 2026-12-08", stop:84.375, protection:"trailing", w:22.8}
+const BOOK = [ // Dec 10 EOD
+{s:"DUK", q:70, in:129.55, c:129.07, pl:16.10, plp:0.18, spy:1.64, hold:"2026-11-24 14:32 UTC → 2026-12-09", stop:119.81, protection:"trailing", w:9.2},
+{s:"JPM", q:30, in:326.31, c:304.33, pl:-407.50, plp:-4.16, spy:-1.70, hold:"2026-11-19 14:38 UTC → 2026-12-09", stop:296.919, protection:"trailing", w:9.3},
+{s:"LLY", q:10, in:1400.98, c:1370.00, pl:70.30, plp:0.50, spy:-4.66, hold:"2026-11-02 14:46 UTC → 2026-12-09", stop:1, protection:"trailing", w:13.9},
+{s:"TMO", q:15, in:696.57, c:673.88, pl:-24.45, plp:-0.23, spy:-5.47, hold:"2026-10-22 13:44 UTC → 2026-12-09", stop:654.804, protection:"trailing", w:10.3},
+{s:"WMT", q:143, in:127.21, c:124.44, pl:-166.75, plp:-0.92, spy:-3.34, hold:"2026-11-13 15:16 UTC → 2026-12-09", stop:119.87, protection:"trailing", w:18.1},
+{s:"XLP", q:250, in:83.76, c:89.93, pl:1915.00, plp:9.15, spy:-1.98, hold:"2026-06-30 13:34 UTC → 2026-12-09", stop:84.375, protection:"trailing", w:22.8}
 ];
 
 // Run records (ADR 0012), from state/events.jsonl: machine-written by every
@@ -237,18 +238,18 @@ const BOOK = [ // Dec 9 EOD
 // before LOG_ASOF only. Runs before `since` (or all runs, while it is null)
 // are unprovenanced: no record of code, rulebook, prompt or model exists and
 // none is backfilled.
-const RUNS = {"outcomes": {"actions": 16, "incident": 29, "no-trade": 150, "refused": 35, "unfinished": 1}, "recent": [{"dirty": false, "e": "2026-12-08T23:57:47+00:00", "m": "not-applicable", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "protection-monitor", "rb": "v1.3", "run": "protection-monitor-20261208T235744Z-96674a", "s": "2026-12-08T23:57:45+00:00", "sha": "0281336", "t": "schedule"}, {"dirty": false, "e": "2026-12-08T21:10:14+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 1, "in": 0, "r": 0}, "o": "incident", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261208T210927Z-f6717f", "s": "2026-12-08T21:09:27+00:00", "sha": "ad0f5ef", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T17:04:39+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "midday", "rb": "v1.3", "run": "midday-20261208T170348Z-ebcca2", "s": "2026-12-08T17:03:48+00:00", "sha": "7e821e8", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T14:32:53+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "market-open", "rb": "v1.3", "run": "market-open-20261208T143215Z-a9c223", "s": "2026-12-08T14:32:15+00:00", "sha": "541ba02", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T11:33:37+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 1}, "o": "refused", "r": "pre-market", "rb": "v1.3", "run": "pre-market-20261208T113231Z-b0ea66", "s": "2026-12-08T11:32:31+00:00", "sha": "8edd877", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T02:50:44+00:00", "m": "not-applicable", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "protection-monitor", "rb": "v1.3", "run": "protection-monitor-20261208T025041Z-71653d", "s": "2026-12-08T02:50:41+00:00", "sha": "e298969", "t": "schedule"}, {"dirty": false, "e": "2026-12-07T20:10:01+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261207T200922Z-7bb834", "s": "2026-12-07T20:09:22+00:00", "sha": "3cf1f45", "t": "cloud"}, {"dirty": false, "e": "2026-12-07T17:04:37+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "midday", "rb": "v1.3", "run": "midday-20261207T170404Z-5f5495", "s": "2026-12-07T17:04:04+00:00", "sha": "4a9260d", "t": "cloud"}, {"dirty": false, "e": "2026-12-07T13:34:05+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "market-open", "rb": "v1.3", "run": "market-open-20261207T133319Z-051409", "s": "2026-12-07T13:33:19+00:00", "sha": "f8509c2", "t": "cloud"}, {"dirty": false, "e": "2026-12-07T11:33:33+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "pre-market", "rb": "v1.3", "run": "pre-market-20261207T113236Z-ee345a", "s": "2026-12-07T11:32:36+00:00", "sha": "3099fcc", "t": "cloud"}, {"dirty": true, "e": "2026-12-06T09:31:22+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 1, "in": 0, "r": 0}, "o": "incident", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261206T093002Z-bc3f79", "s": "2026-12-06T09:30:02+00:00", "sha": "d482561", "t": "local"}, {"dirty": true, "e": "2026-12-06T09:24:57+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 1, "in": 0, "r": 0}, "o": "incident", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261206T092329Z-11edc1", "s": "2026-12-06T09:23:29+00:00", "sha": "fac240d", "t": "local"}], "since": "2026-10-12", "through": "2026-12-08", "total": 231, "unfinished": 1};
+const RUNS = {"outcomes": {"actions": 16, "incident": 29, "no-trade": 153, "refused": 36, "unfinished": 1}, "recent": [{"dirty": false, "e": "2026-12-09T21:10:04+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261209T210918Z-2e1138", "s": "2026-12-09T21:09:18+00:00", "sha": "8bba74c", "t": "cloud"}, {"dirty": false, "e": "2026-12-09T17:04:40+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "midday", "rb": "v1.3", "run": "midday-20261209T170357Z-597db3", "s": "2026-12-09T17:03:57+00:00", "sha": "4bde696", "t": "cloud"}, {"dirty": false, "e": "2026-12-09T14:33:44+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "market-open", "rb": "v1.3", "run": "market-open-20261209T143314Z-629ae6", "s": "2026-12-09T14:33:14+00:00", "sha": "a0e6f02", "t": "cloud"}, {"dirty": false, "e": "2026-12-09T11:33:40+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 1}, "o": "refused", "r": "pre-market", "rb": "v1.3", "run": "pre-market-20261209T113229Z-9acc39", "s": "2026-12-09T11:32:29+00:00", "sha": "d246652", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T23:57:47+00:00", "m": "not-applicable", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "protection-monitor", "rb": "v1.3", "run": "protection-monitor-20261208T235744Z-96674a", "s": "2026-12-08T23:57:45+00:00", "sha": "0281336", "t": "schedule"}, {"dirty": false, "e": "2026-12-08T21:10:14+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 1, "in": 0, "r": 0}, "o": "incident", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261208T210927Z-f6717f", "s": "2026-12-08T21:09:27+00:00", "sha": "ad0f5ef", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T17:04:39+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "midday", "rb": "v1.3", "run": "midday-20261208T170348Z-ebcca2", "s": "2026-12-08T17:03:48+00:00", "sha": "7e821e8", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T14:32:53+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "market-open", "rb": "v1.3", "run": "market-open-20261208T143215Z-a9c223", "s": "2026-12-08T14:32:15+00:00", "sha": "541ba02", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T11:33:37+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 1}, "o": "refused", "r": "pre-market", "rb": "v1.3", "run": "pre-market-20261208T113231Z-b0ea66", "s": "2026-12-08T11:32:31+00:00", "sha": "8edd877", "t": "cloud"}, {"dirty": false, "e": "2026-12-08T02:50:44+00:00", "m": "not-applicable", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "protection-monitor", "rb": "v1.3", "run": "protection-monitor-20261208T025041Z-71653d", "s": "2026-12-08T02:50:41+00:00", "sha": "e298969", "t": "schedule"}, {"dirty": false, "e": "2026-12-07T20:10:01+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "daily-summary", "rb": "v1.3", "run": "daily-summary-20261207T200922Z-7bb834", "s": "2026-12-07T20:09:22+00:00", "sha": "3cf1f45", "t": "cloud"}, {"dirty": false, "e": "2026-12-07T17:04:37+00:00", "m": "claude-opus-5-5", "n": {"a": 0, "i": 0, "in": 0, "r": 0}, "o": "no-trade", "r": "midday", "rb": "v1.3", "run": "midday-20261207T170404Z-5f5495", "s": "2026-12-07T17:04:04+00:00", "sha": "4a9260d", "t": "cloud"}], "since": "2026-10-12", "through": "2026-12-09", "total": 235, "unfinished": 1};
 
 // Trade blotter from memory/BLOTTER.json (scripts/blotter.py --json: broker
 // fills, FIFO). Open lots first, newest entry first; then closed round trips,
 // newest exit first. Test symbols excluded: ['F'].
 const TRADES = [
-{"d": "2026-11-24", "s": "DUK", "sec": "oth", "lbl": "UTILITIES", "q": 70, "in": "129.55", "out": null, "days": 15, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
-{"d": "2026-11-19", "s": "JPM", "sec": "oth", "lbl": "FINANCIALS", "q": 30, "in": "326.31", "out": null, "days": 20, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
-{"d": "2026-11-13", "s": "WMT", "sec": "oth", "lbl": "STAPLES", "q": 143, "in": "127.21", "out": null, "days": 26, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
-{"d": "2026-11-02", "s": "LLY", "sec": "oth", "lbl": "HEALTH CARE", "q": 10, "in": "1400.98", "out": null, "days": 37, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
-{"d": "2026-10-22", "s": "TMO", "sec": "oth", "lbl": "HEALTH CARE", "q": 15, "in": "696.57", "out": null, "days": 48, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
-{"d": "2026-06-30", "s": "XLP", "sec": "etf", "lbl": "STAPLES ETF", "q": 250, "in": "83.76", "out": null, "days": 162, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-24", "s": "DUK", "sec": "oth", "lbl": "UTILITIES", "q": 70, "in": "129.55", "out": null, "days": 16, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-19", "s": "JPM", "sec": "oth", "lbl": "FINANCIALS", "q": 30, "in": "326.31", "out": null, "days": 21, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-13", "s": "WMT", "sec": "oth", "lbl": "STAPLES", "q": 143, "in": "127.21", "out": null, "days": 27, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-11-02", "s": "LLY", "sec": "oth", "lbl": "HEALTH CARE", "q": 10, "in": "1400.98", "out": null, "days": 38, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-10-22", "s": "TMO", "sec": "oth", "lbl": "HEALTH CARE", "q": 15, "in": "696.57", "out": null, "days": 49, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
+{"d": "2026-06-30", "s": "XLP", "sec": "etf", "lbl": "STAPLES ETF", "q": 250, "in": "83.76", "out": null, "days": 163, "pl": null, "plp": null, "spy": null, "hold": null, "pending": 0, "open": 1},
 {"d": "2026-11-19", "s": "GS", "sec": "oth", "lbl": "FINANCIALS", "q": 11, "in": "884.58", "out": "2026-11-20 · 798.52", "days": 1, "pl": {"v": "−946.66", "up": 0}, "plp": "−9.73", "spy": "−5.06", "hold": "2026-11-19 14:36 UTC → 2026-11-20 17:05 UTC", "pending": 0, "open": 0},
 {"d": "2026-11-05", "s": "MRK", "sec": "oth", "lbl": "HEALTH CARE", "q": 110, "in": "151.25", "out": "2026-11-18 · 139.68", "days": 13, "pl": {"v": "−1,272.36", "up": 0}, "plp": "−7.65", "spy": "−4.25", "hold": "2026-11-05 14:33 UTC → 2026-11-18 17:05 UTC", "pending": 0, "open": 0},
 {"d": "2026-10-23", "s": "SLB", "sec": "enrg", "lbl": "ENERGY", "q": 277, "in": "50.08", "out": "2026-11-10 · 48.75", "days": 18, "pl": {"v": "−368.41", "up": 0}, "plp": "−2.66", "spy": "−1.60", "hold": "2026-10-23 13:36 UTC → 2026-11-10 14:32 UTC", "pending": 0, "open": 0},
@@ -305,7 +306,7 @@ const FEED = [
 {d:"04/30", b:"hold", x:"XOM idea 6/10 — <b>below the 8/10 bar. DO NOT BUY.</b>"}
 ];
 
-const RULES = [{"ok": "?", "c": "warn", "t": "Logged protection", "v": "6 trailing / 0 fixed; broker status unverified"}, {"ok": "?", "c": "warn", "t": "Historical rule compliance", "v": "not independently verified"}, {"ok": "✓", "c": "up", "t": "Logged deployment", "v": "83.8% as of 2026-12-09"}];
+const RULES = [{"ok": "?", "c": "warn", "t": "Logged protection", "v": "6 trailing / 0 fixed; broker status unverified"}, {"ok": "?", "c": "warn", "t": "Historical rule compliance", "v": "not independently verified"}, {"ok": "✓", "c": "up", "t": "Logged deployment", "v": "83.6% as of 2026-12-10"}];
 
 const RISK = [
 {t:"Evidence", v:"Fills reconciled to equity to the cent at 2026-09-18 (research 0006); blotter rebuilt from broker fills each EOD", c:"up"},

@@ -2991,7 +2991,12 @@
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-09/addendum/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261209T113229Z-9acc39",
+    "market-open-20261209T143314Z-629ae6",
+    "midday-20261209T170357Z-597db3",
+    "daily-summary-20261209T210918Z-2e1138"
+   ],
    "trade_log": [
     "trade/2026-12-09/market-open-trades/1",
     "trade/2026-12-09/midday-scan/1",
@@ -3009,7 +3014,8 @@
    "runs": [],
    "trade_log": [
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "week": null
   }
@@ -15523,6 +15529,25 @@
    "title": "Midday Scan (Day 162, Wednesday)",
    "week": null
   },
+  "trade/2026-12-10/eod-snapshot/1": {
+   "date": "2026-12-10",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-10/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5604,
+   "log": "trade",
+   "note": "Day 163, Thursday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "EOD Snapshot (Day 163, Thursday)",
+   "week": null
+  },
   "trade/2026-12-10/market-open-trades/1": {
    "date": "2026-12-10",
    "file": "memory/TRADE-LOG.md",
@@ -15563,9 +15588,9 @@
   }
  },
  "generated_from": {
-  "broker_records": "data/broker/ through the 2026-12-08 close, fetched 2026-12-09",
+  "broker_records": "data/broker/ through the 2026-12-09 close, fetched 2026-12-10",
   "excerpts": "log and run-record text quoted verbatim, each figure replaced by '[figure omitted]': read it at the entry's source line or run record",
-  "run_cutoff": "started before 2026-12-09 (UTC)",
+  "run_cutoff": "started before 2026-12-10 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
     "excluded_symbols": [
@@ -15578,18 +15603,18 @@
     "entries": 242
    },
    "memory/TRADE-LOG.md": {
-    "entries": 360,
-    "eod_snapshots": 153
+    "entries": 361,
+    "eod_snapshots": 154
    },
    "memory/WEEKLY-REVIEW.md": {
     "weeks": 32
    },
    "state/events.jsonl": {
     "intents": 35,
-    "runs": 231
+    "runs": 235
    }
   },
-  "trade_log_asof": "2026-12-09"
+  "trade_log_asof": "2026-12-10"
  },
  "intents": {
   "cl-20261118-MRK": {
@@ -17194,6 +17219,14 @@
    "source": "run",
    "symbol": null,
    "text": "validate_order SO 99 buy refused exit 3: max_positions 7>6, deployment 93.25% (contingent idea, not submitted)"
+  },
+  {
+   "at": "2026-12-09T11:33:40+00:00",
+   "routine": "pre-market",
+   "run": "pre-market-20261209T113229Z-9acc39",
+   "source": "run",
+   "symbol": "XOM",
+   "text": "validate_order REFUSED buy 61 XOM (max_positions 7>6, deployment 93.80%) — contingent idea only"
   }
  ],
  "runs": {
@@ -18065,6 +18098,25 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "daily-summary-20261209T210918Z-2e1138": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "8bba74c3961544a492c90c5188a68589758b2174",
+   "ended_at": "2026-12-09T21:10:04+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261209T210918Z-2e1138",
+   "started_at": "2026-12-09T21:09:18+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "market-open-20261015T133553Z-a47d04": {
    "actions": [],
    "code_dirty": false,
@@ -18911,6 +18963,25 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "market-open-20261209T143314Z-629ae6": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "a0e6f02e0b2728dfd882d0822079ead49de3ce99",
+   "ended_at": "2026-12-09T14:33:44+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261209T143314Z-629ae6",
+   "started_at": "2026-12-09T14:33:14+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "midday-20261019T171051Z-67d107": {
    "actions": [],
    "code_dirty": false,
@@ -19650,6 +19721,25 @@
    "rulebook_version": "v1.3",
    "run": "midday-20261208T170348Z-ebcca2",
    "started_at": "2026-12-08T17:03:48+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261209T170357Z-597db3": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "4bde696eb6cba72198c249a5c7a73a2a435a9b70",
+   "ended_at": "2026-12-09T17:04:40+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261209T170357Z-597db3",
+   "started_at": "2026-12-09T17:03:57+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -20482,6 +20572,29 @@
    "run": "pre-market-20261208T113231Z-b0ea66",
    "started_at": "2026-12-08T11:32:31+00:00",
    "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261209T113229Z-9acc39": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "d24665252ca117232dcd01732e24503ad4d50d02",
+   "ended_at": "2026-12-09T11:33:40+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "refused",
+   "refusals": [
+    "validate_order REFUSED buy 61 XOM (max_positions 7>6, deployment 93.80%) — contingent idea only"
+   ],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261209T113229Z-9acc39",
+   "started_at": "2026-12-09T11:32:29+00:00",
+   "symbols": [
+    "XOM"
+   ],
    "trigger": "cloud"
   },
   "protection-monitor-20261012T213829Z-783273": {
@@ -22399,7 +22512,8 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -22947,7 +23061,8 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-20",
@@ -23126,7 +23241,8 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -24633,7 +24749,8 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -24819,7 +24936,8 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-06",
@@ -26697,7 +26815,8 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1",
     "trade/2026-12-10/market-open-trades/1",
-    "trade/2026-12-10/midday-scan/1"
+    "trade/2026-12-10/midday-scan/1",
+    "trade/2026-12-10/eod-snapshot/1"
    ],
    "weeks": [
     "2026-07-03",
@@ -26944,7 +27063,9 @@
      "symbol": "XOM"
     }
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261209T113229Z-9acc39"
+   ],
    "sector": "Energy",
    "trade_log": [
     "trade/2026-05-01/market-open-review/1",
