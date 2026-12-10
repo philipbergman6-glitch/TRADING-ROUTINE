@@ -5576,3 +5576,11 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/08 broker close $100,682.92 (last_equity), not the 12/08 snapshot's $100,545.95. FOMC decision day; five of six names red, TMO the drag (-2.69%, no company-specific negative per midday). JPM the only gainer (+0.39%) after the bank found no evidence of the claimed breach; still the laggard at -4.16%, above the -7% cut line. Phase P&L nearly flat at +0.03%. Book full 6/6, deployed 83.83% (in band), protection 6/6 one-for-one, all 10% trails; nearest stop WMT (4.89% cushion). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/08 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-10 — Market-Open (Day 163, Thursday)
+
+**No trades.** HOLD per today's research — book full (6/6 positions, max per rule 3), deployed 83.76% (in band), no rule-12 mandate (`deployment_status.py` exit 0, sessions_under_band 0, last_eod 2026-12-09). CPI day after Wednesday's 25bp hike. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261210T143312Z-24cc43`. Week of 2026-12-07 trade count: **0/3**.
+
+**Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 14:34 UTC: equity $99,610.91, cash $16,179.54, LMV $83,431.37. Stops: DUK $119.809 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC). Worst unrealized JPM -4.51%, above -7% cut line; no stop within 3% (nearest WMT 4.21%, JPM 4.71%).
