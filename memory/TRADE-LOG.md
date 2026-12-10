@@ -5598,3 +5598,21 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (7.63% cushion) · JPM 10% trail $296.919 (3.14%, nearest) · LLY 10% trail $1,327.725 (4.15%) · TMO 10% trail $654.804 (3.92%) · WMT 10% trail $119.87091 (3.50%) · XLP 10% trail $84.375 (6.13%).
 
 **Live state (17:04 UTC):** equity $98,760.29, cash $16,179.54, LMV $82,580.75 → deployed **83.62%** (in band); 6 positions.
+
+---
+
+### Dec 10 — EOD Snapshot (Day 163, Thursday)
+**Portfolio:** $98,429.88 | **Cash:** $16,179.54 (16.44%) | **Day P&L:** -$1,634.82 (-1.63%) | **Phase P&L:** -$1,570.12 (-1.57%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $129.07 | -0.55% | -$33.60 (-0.37%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| JPM | 30 | $326.3133 | $304.3267 | -2.68% | -$659.60 (-6.74%) | $296.919 (10% trail GTC, hwm $329.91) |
+| LLY | 10 | $1,400.98 | $1,370.00 | -2.68% | -$309.80 (-2.21%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | 15 | $696.57 | $673.88 | -3.23% | -$340.35 (-3.26%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | 143 | $127.2073 | $124.4401 | -1.41% | -$395.71 (-2.18%) | $119.87091 (10% trail GTC, hwm $133.1899) |
+| XLP | 250 | $83.76 | $89.93 | -1.60% | +$1,542.50 (+7.37%) | $84.375 (10% trail GTC, hwm $93.75) |
+
+**Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/09 broker close $100,064.70 (last_equity), not the 12/09 snapshot's $100,029.13. Broad risk-off on CPI day after Wednesday's hike: all six names red, TMO (-3.23%), JPM and LLY (-2.68% each) the drags. Phase P&L turned negative (-1.57%). JPM now -6.74%, just inside the -7% cut line — midday must cut it if it breaches; its stop cushion is 2.43%, TMO 2.83%, LLY 3.09%, so a trail fill is possible on further weakness. Book full 6/6, deployed 83.56% (in band), protection 6/6 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0, performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.

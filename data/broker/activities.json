@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-09T21:09:33Z",
+ "fetched_at": "2026-12-10T21:09:40Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
