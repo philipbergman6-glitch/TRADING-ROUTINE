@@ -202,3 +202,78 @@ class Broker:
             self.lose_responses -= 1
             return False, "000", "", "adapter timed out; outcome unknown"
         return True, "200", json.dumps(order), ""
+
+
+# --- hermetic runs outside tests/ (PR #168 incident) ----------------------------
+#
+# tests/conftest.py isolates everything under tests/, but a conftest only covers
+# its own folder. On 2026-12-11 the archived audit probes in docs/audits/ were
+# run by explicit path, so close_position opened this checkout's store and
+# pushed two refused intents to origin/main (8c28052, f567576). Code outside
+# tests/ that pytest can run goes through isolate_from_real_store instead.
+
+REAL_CHECKOUT = Path(__file__).resolve().parent.parent
+BROKER_KEY_VARS = (
+    "ALPACA_API_KEY",
+    "ALPACA_SECRET_KEY",
+    "DRILL_ALPACA_API_KEY",
+    "DRILL_ALPACA_SECRET_KEY",
+)
+DEAD_ENDPOINT = "http://127.0.0.1:9"  # the discard port: nothing answers
+
+
+class RealStoreRefused(RuntimeError):
+    """A hermetic run tried to open the real state store."""
+
+
+def remote_url(repo: Path, remote: str = "origin") -> str | None:
+    """`remote`'s URL in `repo`, or None when `repo` is not a checkout with that remote."""
+    if not repo.is_dir():
+        return None
+    done = subprocess.run(
+        ["git", "remote", "get-url", remote], cwd=repo, capture_output=True, text=True
+    )
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def isolate_from_real_store(monkeypatch, tmp_path: Path) -> list[str]:
+    """Make this process unable to write the real state store, reach the broker
+    or record refusals, whatever path the code under test takes:
+
+    - every StateStore built from now on refuses (RealStoreRefused) if its
+      repository is this checkout or its remote is this checkout's origin;
+    - TRADING_STATE_REPO names a fresh temporary store, so every open_store,
+      however imported, lands there;
+    - both broker key pairs are set to dummies, which alpaca.sh refuses (exit 6)
+      before reading any credential file or sending a request;
+    - the ledger and refusal-input recording are off.
+
+    Returns the list of refused store paths, for the caller to assert empty at
+    teardown in case the code under test swallowed the exception."""
+    from scripts import refusal_inputs
+
+    real = {str(REAL_CHECKOUT)}
+    origin = remote_url(REAL_CHECKOUT)
+    if origin:
+        real.add(origin)
+    refused: list[str] = []
+    build = StateStore.__init__
+
+    def guarded(self, repo, remote="origin", branch="main"):
+        path = Path(repo).resolve()
+        if str(path) in real or remote_url(path, remote) in real:
+            refused.append(str(path))
+            raise RealStoreRefused(f"hermetic run refused the real state store at {path}")
+        build(self, repo, remote, branch)
+
+    monkeypatch.setattr(StateStore, "__init__", guarded)
+    store = fresh_stores(tmp_path)()
+    monkeypatch.setenv("TRADING_STATE_REPO", str(store.repo))
+    for name in ("TRADING_STATE_STORE", "COORDINATOR_FAULT", "ALPACA_PROFILE", "DATABASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    for name in BROKER_KEY_VARS:
+        monkeypatch.setenv(name, "hermetic-not-a-key")
+    monkeypatch.setenv("ALPACA_ENDPOINT", DEAD_ENDPOINT)
+    monkeypatch.setenv("ALPACA_DATA_ENDPOINT", DEAD_ENDPOINT)
+    monkeypatch.setattr(refusal_inputs, "REPO", None)
+    return refused

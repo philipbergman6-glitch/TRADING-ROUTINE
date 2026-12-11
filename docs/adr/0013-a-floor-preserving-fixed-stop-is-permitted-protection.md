@@ -18,7 +18,7 @@ stop a violation, and rule 7 ("never within 3% of current price") gave no
 instruction when price drifts toward a resting stop (XLB, 2.4% above its
 renewed fixed stop on 2026-09-18).
 
-The audit ([`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md), commit `180a10c` on an audit branch never merged to `main`) required every v1 rule
+The audit ([`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md), commit `180a10c`, merged to `main` by PR [#168](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/pull/168)) required every v1 rule
 to be consistent across rulebook, scripts and routines. Either the routines
 change to match the text, or the text changes to match the routines.
 
