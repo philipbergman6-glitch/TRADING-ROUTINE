@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/portfolio/history?period=1A&timeframe=1D (scripts/alpaca.sh portfolio-history 1A)",
- "fetched_at": "2026-12-11T21:09:30Z",
+ "fetched_at": "2026-12-11T22:05:27Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": {
   "timestamp": [

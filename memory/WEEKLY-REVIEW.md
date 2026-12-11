@@ -2426,3 +2426,90 @@ Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues
 > **Correction (2026-12-08, #308):** "three weeks chained from 11/13 the bot is -1.95% vs S&P -3.04% (+1.09pp), all from the 11/20 week" (Key Lessons) above is withdrawn as an outperformance claim: it rests on three weeks, the whole lead from one down week, and by Dec 4 the account had 24 closed round trips in 154 sessions, below the 30 closed trades an outperformance claim needs. On broker records from the Nov 13 close to the Dec 4 close the bot returned −2.07% against SPY −3.49%, +1.41 pp (`--through 2026-11-13 --json` and `--through 2026-12-04 --json`); an observation, not evidence of edge. Weekly broker figures for this week are in the correction above.
 
 ---
+
+## Week ending 2026-12-11
+
+### Stats
+| Metric | Value |
+|--------|-------|
+| Starting portfolio | $101,078.12 (Mon Dec 7 AM = Fri Dec 4 logged EOD close) |
+| Ending portfolio | $98,108.96 (Dec 11 logged EOD snapshot, 21:09 UTC) |
+| Week return | -$2,969.16 (-2.94%) |
+| SPY week | −4.83% total return (Dec 3 close → Dec 10 close, 5 sessions; data/broker/ fetched 2026-12-11, scripts/performance.py --week 2026-12-11) |
+| Bot vs SPY | +2.97 pp: bot −1.85% (broker equity $100,277.21 → $98,417.40) vs SPY −4.83%, same closes; one week; 24 closed round trips in 158 sessions since the Apr 27 close: under 30, no beat, alpha or edge claim |
+| Trades | 0 new (W:0 / L:0 / open:6); 0 closed |
+| Win rate | n/a (0 closed) |
+| Best trade | n/a (no closed trades) |
+| Worst trade | n/a (no closed trades) |
+| Profit factor | n/a ($0 winners / $0 losers) |
+
+Arithmetic: week return = $98,108.96 - $101,078.12 = **-$2,969.16**; -2,969.16 / 101,078.12 = **-2.94%**. Phase: $98,108.96 vs $100,000 = **-1.89%**.
+Day-by-day (broker `last_equity` closes): Mon -$192.92 ($100,885.20) · Tue -$202.28 ($100,682.92) · Wed -$618.22 ($100,064.70) · Thu -$1,647.30 ($98,417.40) · Fri -$308.44 ($98,108.96). Sum -$2,969.16.
+Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues, 6 open lots match broker): **no round_trips exited Mon 12/07 - Fri 12/11.** W = 0, L = 0, open = 6; win rate and PF n/a. Realized **$0.00**. No entries (0/3). TRADE-LOG and blotter agree.
+SPY rows from `performance.py --fetch` exit 0, `--week 2026-12-11 --markdown` exit 0 (Thu→Thu window; the "Week return" row is logged equity Fri→Fri and is not compared with SPY).
+
+### Closed Trades
+| Ticker | Entry | Exit | P&L | Notes |
+|--------|-------|------|-----|-------|
+| — | — | — | — | No round trips exited this week. |
+
+### Open Positions at Week End
+| Ticker | Entry | Close | Unrealized | Stop |
+|--------|-------|-------|------------|------|
+| XLP | $83.76 | $89.3284 | +$1,392.10 (+6.65%) | $84.375 (10% trail GTC, hwm $93.75) |
+| DUK | $129.55 | $126.85 | -$189.00 (-2.08%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| LLY | $1,400.98 | $1,377.10 | -$238.80 (-1.70%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | $696.57 | $671.3421 | -$378.42 (-3.62%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | $127.2073 | $124.33 | -$411.45 (-2.26%) | $119.87091 (10% trail GTC, hwm $133.1899) |
+| JPM | $326.3133 | $303.25 | -$691.90 (-7.07%) | $296.919 (10% trail GTC, hwm $329.91) |
+
+**Deployed:** $81,929.42 / $98,108.96 = **83.51%**, in band. Cash $16,179.54 (16.49%). **6 positions**, rule-3 max. Weights: **XLP ~22.8% (over 20% on drift only — no trim) · WMT ~18.1% · LLY ~14.0% · TMO ~10.3% · JPM ~9.3% · DUK ~9.1%**. **Consumer Staples ≈ 40.9%, Health Care ≈ 24.3%, Financials ≈ 9.3%, Utilities ≈ 9.1%.** Protection 6/6 one-for-one, all 10% trails, none lowered. Cushions: **JPM 2.09%, TMO 2.46%** (within 3%, left per rule 7), LLY 3.59%, WMT 3.59%, DUK 5.55%, XLP 5.55%. `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Bans: Financials to 12/21; Energy lifted 12/09 (streak 2).
+
+### What Worked
+- **Last week's top defect is fixed:** daily-summary wrote an EOD snapshot all five sessions, marked after the close from 12/08 on the moved trigger; `deployment_status.py` exit 0 every market-open.
+- **Risk machinery held through a hike + CPI risk-off:** protection 6/6 one-for-one every session, no stop lowered, `blotter --check` exit 0, reconcile and coordinator clean every run, `strategy_version.py` exit 0 everywhere.
+- **Headline discipline on JPM:** two unverified dark-web breach claims were checked (1 Perplexity query each), the bank found no evidence, no panic sale — the -7% rule, not the headline, decides.
+- The broker-record SPY benchmark ran end to end (fetch exit 0, week exit 0) — first review on the #300 method.
+
+### What Didn't Work
+- **-2.94% week; phase P&L flipped negative (-1.89%)** — all six names fell in the hike/CPI sell-off; Thursday alone -$1,647.
+- **JPM closed Friday at -7.07%, past the -7% cut line**, after touching -7.05% at the open and recovering to -6.51% at midday — the once-a-day midday check missed both breaches. It sits 2.09% above its stop.
+- No closed trade for a sixth straight week; no entry possible (6/6, in band) — the book is static while concentration (Staples ~41%) persists.
+- Four of six cushions are now under 3.6%; a further leg down fills several trails at once.
+
+### Key Lessons
+- A rule that checks -7% only at midday lets a position close past the line two days running; the loss is decided by the clock, not the level.
+- A full, in-band book with no slot turns the bot into a buy-and-hold of its last six picks — the trailing stops are now the only exit path.
+- One week of a smaller drawdown than SPY is an observation (24 closed round trips in 158 sessions, under 30); it says nothing about the strategy.
+
+### Adjustments for Next Week
+- **Mon 12/14 midday: run `loss_cuts.py` first — JPM is past -7% at Friday's close and must be cut if still there.** Its trail may fill first.
+- Freed slot → best-ranked candidate from an unbanned, unsaturated sector (XOM if oil stabilizes; Energy streak 2, a third loss re-bans). No Staples, no Financials (ban to 12/21).
+- Week slots reset Mon 12/14 (0/3). PPI 12/15 per earlier entries (verify — 12/11 pre-market logged PPI as Friday).
+
+### Proposed Rule Change (rule 15 — sector/factor exposure cap) — RE-PROPOSED, eleventh week, text unchanged
+
+**Not applied.** `memory/TRADING-STRATEGY.md` is hash-pinned (active **v1.3**); the owner applies the change and bumps the version.
+
+**Proposed text (identical to the last ten weeks):**
+
+> 15. Sector exposure cap — no more than 35% of equity in any one GICS sector,
+>     counting broad-sector ETFs and single names together (an ETF counts at
+>     100% toward its own sector). Measured at the moment of entry against
+>     post-trade equity: a buy that would take a sector above 35% is rejected
+>     and the next-ranked candidate is taken instead. The cap never forces a
+>     sale — an existing overweight reached by appreciation or by a stop-out
+>     elsewhere is held and decays naturally, but no new position may be added
+>     in an over-cap sector until it is back under 35%. The reason for any
+>     candidate rejected by this cap is logged in that session's pre-market
+>     RESEARCH-LOG entry.
+
+**New evidence from this week:**
+- No entry, so no breach by entry; Staples held ~41% by drift all week (no trim, consistent with the proposed text).
+- Staples (XLP+WMT) lost ~$1,170 of the week's $2,969 (XLP -$822.90, WMT -$347.49 incl. the 12/11 ex-div drop, Dec 4 → Dec 11 closes) as rate-sensitives sold off after the hike — still the largest single driver of the result.
+
+**Would start:** v1.4, on owner approval.
+
+### Overall Grade: C
+
+**-2.94% (logged equity) in a hike/CPI risk-off week; on broker records bot −1.85% vs SPY −4.83% Thu→Thu, one week, 24 closed round trips in 158 sessions — no edge claim.** Every safety check held, the EOD-snapshot defect from last week is fixed, and no rule was broken. Not higher, because the phase P&L turned negative, there was no closed trade for a sixth week, and JPM closed past the -7% line twice without a same-day cut being possible. Not lower, because nothing was lost to process and protection stayed 6/6.
