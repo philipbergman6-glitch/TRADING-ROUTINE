@@ -80,7 +80,9 @@ def wrapper(tmp_path):
         "PATH": f"{tmp_path}:{Path(sys.executable).parent}:/usr/bin:/bin",
         "CALLS": str(calls),
         "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
-        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "store-clone").repo),
+        "TRADING_STATE_REPO": str(
+            writer_store(tmp_path, make_origin(tmp_path), "store-clone").repo
+        ),
         "ACCOUNT_BY_KEY": json.dumps({"prod-key": "PAPROD000001", "drill-key": "PADRILL00001"}),
     }
 

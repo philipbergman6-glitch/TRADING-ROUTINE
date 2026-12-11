@@ -80,7 +80,9 @@ else:
         "ALPACA_HTTP_STATUS_FILE": str(tmp_path / "status"),
         "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
         # An empty, reachable state store: no reservations (ADR 0010).
-        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "store-clone").repo),
+        "TRADING_STATE_REPO": str(
+            writer_store(tmp_path, make_origin(tmp_path), "store-clone").repo
+        ),
     }
 
     def run(command, body="", **extra):
