@@ -5,7 +5,7 @@
     python3 scripts/submit_entry.py --symbol AMD --qty 10 --stop-price 93
     python3 scripts/submit_entry.py --symbol AMD --qty 10 --price 100 --tag b      # deliberate 2nd entry today
     python3 scripts/submit_entry.py --symbol AMD --qty 10 --price 100 --intent en-20261012-AMD   # rerun, any day
-    python3 scripts/submit_entry.py --symbol XLV --qty 10 --price 100 --composition-waiver "<reason>"
+    python3 scripts/submit_entry.py --symbol XLV --qty 10 --price 100 --composition-waiver no-catalyst
 
 The buy is one entry *intent* (ADR 0005) named en-<YYYYMMDD>-<SYMBOL>[-<tag>],
 derived from the mint day and the name rather than generated. Each POST is an
@@ -38,7 +38,11 @@ The fixed protective leg is derived at the approved version's entry distance
 when --price is given. An entry is never protective restoration: when the run
 is not bound to the approved strategy version (ADR 0011,
 scripts/strategy_version.py) nothing is submitted (version_binding_refused). A broad ETF bought while the book holds no single name (rule 14) needs
---composition-waiver, the reason already written to RESEARCH-LOG. The waiver is
+--composition-waiver CODE: a reason code from
+risk_engine.COMPOSITION_WAIVER_REASONS, never free text (#282: the routine
+reads it from a research log that fetched text can reach); anything else is a
+usage error (exit 2) and nothing is submitted. The specific reason is already
+written to RESEARCH-LOG. The waiver is
 recorded on the entry intent in the state store, which is where the gate inside
 alpaca.sh reads it: an attempt whose intent carries none is refused there.
 
@@ -80,7 +84,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from risk_engine import FixedStop, build_oto_entry, fixed_stop_at_distance  # noqa: E402
+from risk_engine import (  # noqa: E402
+    COMPOSITION_WAIVER_REASONS,
+    FixedStop,
+    build_oto_entry,
+    check_composition_waiver,
+    fixed_stop_at_distance,
+)
 from scripts import coordinator  # noqa: E402
 from scripts import validate_mutation as _validate_mutation  # noqa: E402
 from scripts.execution_identity import (  # noqa: E402
@@ -132,11 +142,7 @@ def submit_entry(
 ) -> None:
     """One coordinated entry; always ends by raising an Outcome."""
     binding = binding or bind(os.environ)
-    if composition_waiver is not None and (
-        not isinstance(composition_waiver, str) or not composition_waiver.strip()
-    ):
-        raise ValueError("composition_waiver must state the reason; omit it when there is none")
-    waiver = composition_waiver.strip() if composition_waiver else None
+    waiver = check_composition_waiver(composition_waiver)
     if "client_order_id" in body:
         raise ValueError(
             "client_order_id is assigned from the intent; pass --intent or --tag instead"
@@ -333,12 +339,14 @@ def main() -> int:
     )
     parser.add_argument(
         "--composition-waiver",
-        help="rule 14: why no single name passed the entry checklist "
-        "(already written to RESEARCH-LOG); recorded on the entry intent",
+        choices=list(COMPOSITION_WAIVER_REASONS),
+        metavar="CODE",
+        help="rule 14: why no single name passed the entry checklist, as a reason code "
+        "(" + "; ".join(f"{c}: {m}" for c, m in COMPOSITION_WAIVER_REASONS.items()) + "). "
+        "Never free text from research (#282); the specific reason goes in that "
+        "session's RESEARCH-LOG entry" + "; recorded on the entry intent",
     )
     args = parser.parse_args()
-    if args.composition_waiver is not None and not args.composition_waiver.strip():
-        parser.error("--composition-waiver needs the reason; omit it when there is none")
     try:
         binding = bind(os.environ)
         params = binding.params

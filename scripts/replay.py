@@ -29,7 +29,8 @@ number anywhere in a gate's inputs is refused at load time. A broker read's
 
 Gates and their inputs, keyed as in #255's refusal records (scripts/refusal_inputs.py):
 `validate_order` (`body`: symbol, qty, side, price, stop_price?, trail_percent?,
-sector?), `validate_mutation` (`body`: the order body; `now`; `reads`:
+sector?; and the step's own `composition_waiver?`, a malformed one being the
+engine's refusal of that input), `validate_mutation` (`body`: the order body; `now`; `reads`:
 [{"args", "result"}] answering every broker read), `validate_stop_change`
 (`current_stop`, `new_stop`, `price`) and `bind` (the case's rulebook binding).
 `validate_order` and `validate_mutation` judge `portfolio`: the case's, or the
@@ -61,6 +62,7 @@ from risk_engine import (  # noqa: E402
     OrderProposal,
     PortfolioState,
     Position,
+    check_composition_waiver,
     validate_order,
     validate_stop_change,
 )
@@ -484,8 +486,13 @@ def _engine(step, case, binding):
         trail_percent=o.get("trail_percent"),
         sector=o.get("sector"),
     )
+    waiver = step.get("composition_waiver")
+    try:
+        check_composition_waiver(waiver)
+    except ValueError as exc:  # the engine refuses this input before judging any rule
+        return REFUSED, str(exc)
     return _engine_ruling(
-        validate_order(proposal, _portfolio(step, case), binding.params),
+        validate_order(proposal, _portfolio(step, case), binding.params, composition_waiver=waiver),
         "every engine rule cleared",
     )
 

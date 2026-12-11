@@ -11,12 +11,14 @@ The model may propose a trade. It may not bypass this module.
 
 from .engine import (
     BASE_TRAIL_PCT,
+    COMPOSITION_WAIVER_REASONS,
     MAX_DEPLOYMENT_PCT,
     MAX_POSITION_PCT,
     MAX_POSITIONS,
     MAX_TRADES_PER_WEEK,
     MIN_STOP_DISTANCE_PCT,
     UNMECHANISED,
+    check_composition_waiver,
     max_affordable_shares,
     required_trail_percent,
     validate_order,
@@ -66,6 +68,8 @@ from .versions import (
 
 __all__ = [
     "BASE_TRAIL_PCT",
+    "COMPOSITION_WAIVER_REASONS",
+    "check_composition_waiver",
     "MAX_DEPLOYMENT_PCT",
     "MAX_POSITIONS",
     "MAX_POSITION_PCT",
