@@ -9943,3 +9943,38 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### 2026-12-10 — Midday Addendum
 - **JPM -2.0% (~$306.4, -6.06% unrealized):** renewed dark-web claim (~40M customer profiles); JPMorgan again says no evidence of a breach. Broad risk-off amplifies (QQQ ~-2%). Also: 2027 expense outlook raised to $117B; Chase Germany hit 400k customers. No confirmed breach, regulatory action or guidance cut — thesis intact, HOLD. Stop $296.919 (3.14% cushion); -7% cut line ≈ $303.47. Perplexity, 1 query.
+
+---
+
+### 2026-12-11 — Pre-Market Research (Friday, PPI day)
+
+### Account snapshot
+- **Equity $98,434.71** (`last_equity` $98,417.40) · **Cash $16,179.54** · Long MV $82,255.17 · `buying_power` $295,033 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.88% · WMT 18.06% · LLY 13.92% · TMO 10.26% · JPM 9.27% · DUK 9.17%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (hwms unchanged). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261211T113244Z-ab0045`.
+
+### Market context
+- **WTI ~$78.0 (-4.8%) · Brent ~$84.1 (-4.6%)** — oil slump on supply expectations, pressuring Energy.
+- **ES ~7,022–7,054 (-0.45% to -0.6%)**: global risk-off deepens (AI-financing worries + hawkish Fed path). **VIX ~25.7–27.7** (closed 26.23 Thu).
+- Today: **PPI 8:30 ET**; prelim UMich sentiment/inflation expectations 10:00; Fed's Waller 2:00 ET (payments); **Russell reconstitution at the 4:00 close** (heavy auction flows). Thu CPI: headline -0.1% m/m, core +0.2%. BMO earnings minor (JOUT, GENC, PFX). Next NFP 1/8.
+- Sector YTD (rule 9, thru 12/10, ranges across sources): Energy +40–43% (streak 2, a 3rd loss re-bans), Health Care +19–21%, Staples +21%, Materials +12–14%, Industrials +8–13%, Tech +4–11%, Utilities +4.6%, Financials +3–4% (**banned**, lifts 12/21), Real Estate ~+0.5%, Discretionary ~-2.5%, Comm Svcs -4 to -11%. S&P ~+6% YTD.
+- Holdings: **JPM** — Daniel Pinto departing (~$115M package); bank still finds no evidence of the claimed data leak. WMT — **ex-div today** (mechanical dip). LLY/TMO/DUK/XLP — no company news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band — ideas are **contingent on a slot opening** (most likely JPM, at -6.78% premarket, 0.22 pt from the -7% cut line ≈ $303.47).
+1. **Exxon Mobil (XOM)** — Energy (YTD leader). Catalyst: sector leadership; but oil -4.8% today → wait for oil to stabilize before acting. 64 sh @ $155.07 (12/10 close bid), **stop $139.56 (10%)**, target $186.09 (2:1). `validate_order.py --symbol XOM --qty 64 --side buy --price 155.07 --stop-price 139.56 --trades-this-week 0 --sector "Energy"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.65%) — valid only after an exit.
+2. **Linde (LIN)** — Materials (4th YTD). Scout only; not in `memory/SECTORS.json`, no specific catalyst → fails checklist today.
+
+### Risk factors
+- Risk-off tape (ES -0.5%, VIX ~26), PPI 8:30, Russell rebalance close. Rate-sensitives (DUK, staples ~41%) exposed to hawkish data.
+- **Rule 7 — stops within 3% of price (premarket marks; leave, record):** **JPM 2.39%** ($304.19 vs $296.919) and **TMO 2.79%** ($673.60 vs $654.804). Next: LLY 3.08%, WMT 3.57% (ex-div today), XLP 6.33%, DUK 7.12%.
+- **JPM -6.78% unrealized** — midday must cut at -7% (≈$303.47) if breached; trail may fill first.
+- Concentration: Consumer Staples ~40.9% (XLP+WMT), Health Care ~24.2%, Financials ~9.3%, Utilities ~9.2%. XLP 22.9% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.56**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-10. No mandate.
+
+### Decision
+**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).
