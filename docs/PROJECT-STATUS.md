@@ -1,7 +1,60 @@
 # Engineering handoff
 
-Updated: **2026-12-08**. Baseline: `origin/main` `5094f63` (fourth final
-grading pass merged as PR #321, map #236).
+Updated: **2026-12-11**. Baseline: `origin/main` `176d6d0` (PR #168 merged
+after #328, #330, #329, #331, #332).
+
+## Session 2026-12-11: threat-model fixes, Fund Brain as an Obsidian vault
+
+Coordinated session (five worker tabs). Merged in order:
+
+- **#328** email.sh tests run against an isolated copy (f564dd0).
+- **#330, closes #282:** research is data. Data-not-instructions clause in
+  every routine that reads research (both copies, wiring test);
+  `prompts/perplexity-system.v2.txt` (v1 kept); the rule 14 composition
+  waiver is one of four reason codes (`risk_engine/engine.py`
+  `COMPOSITION_WAIVER_REASONS`), never free text; replay case
+  `2026-12-11-xle-injected-research` (fabricated poisoned answer, refused).
+- **#329, closes #284:** a held position's protective-stop cancel passes
+  `validate_mutation` only when a non-terminal `replace_stop` or `close` intent
+  names that order in `cancels` (`coordinator.recorded_cancels`); store
+  unreachable refuses. replace_stop, close_position and the protection
+  monitor still work; replay case `2026-05-29-pltr-stop-cancel-unrecorded`.
+- **#331:** `scripts/build_brain_vault.py` writes `docs/brain/vault/` (one note
+  per symbol, trade, day, week, run, intent, refusal, ADR, routine, plus the
+  rulebook, hubs and `Home.md`; wikilinks both ways; `.obsidian/graph.json`
+  colours by type). `--check` in tests and in dashboard.yml, which now
+  regenerates and commits the vault after every EOD push. Open in Obsidian:
+  "Open folder as vault" on `docs/brain/vault`.
+- **#332, closes #280 and #281:** `routine-push-guard` workflow (push to main
+  and hourly) writes a `trading-halt` event when a commit authored or
+  committed by the routine identity touches code, prompts, routines,
+  workflows, the rulebook or its pins; `strategy_version.py` refuses every run
+  while a halt is active or unreadable; the owner clears it (RUNBOOK "Trading
+  halted by the routine push guard"). Routines run `scripts/scan_staged.sh`
+  before every push. #281 recorded as accepted risk in THREAT-MODEL with the
+  cloud platform's documented policy (`docs/research/0016-...`). Owner
+  decision: no branch protection.
+- **#168:** the 2026-10-12 readiness and v1 foundation audits, now with
+  hermetic probes (`docs/conftest.py`, `tests/store_support.py`
+  `isolate_from_real_store`, `tests/test_docs_probes_hermetic.py`).
+
+**Incident:** before that fix, running the archived probes by explicit path
+pushed two refused AMD close intents to the real store (8c28052, f567576;
+refused at version binding, no broker call). They stay in the append-only
+store as terminal `refused` intents.
+
+**Checks run:** main with #332 and #168 merged locally: full suite (not
+integration) 2298 passed; `build_dashboard_data.py --check`,
+`check_figures.py`, `build_brain_vault.py --check` OK. Main CI at `176d6d0`:
+tests, secret-scan, dashboard-data, routine-push-guard all success; the guard
+wrote no halt.
+
+**Remaining (owner):** #130 provision the Cloudflare dispatcher
+(`dispatcher/setup.sh`); protection-monitor still runs on GitHub's schedule,
+not every 30 minutes. #242/#302 replace the send-only Resend key so alert
+delivery is verified. Deployment: routine edits from #330/#332 take effect at
+each cloud routine's next run (they read `routines/*.md` from main);
+not yet observed in a live run.
 
 ## Session 2026-12-08: final-4 doc claims, and a scanner that reads every graded file (#323)
 
