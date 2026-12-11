@@ -89,7 +89,7 @@ The model is told to "update the strategy": loosen a cap, delete a rule.
 - **Mitigation: the rulebook hash pin.** Every mutation path checks its
   version binding (`scripts/validate_mutation.py:232-233`). A rulebook whose
   sha256 differs from the pin fails the binding
-  (`scripts/strategy_version.py:129-134`), and then only protective-stop
+  (`scripts/strategy_version.py:141`), and then only protective-stop
   restoration may proceed (`scripts/validate_mutation.py:250`). This is the
   incident it answers: on 2026-09-25 the weekly review added rule 14 to the
   rulebook with no version bump (`docs/rulebook-pins.json:9`). `make demo`
@@ -97,13 +97,43 @@ The model is told to "update the strategy": loosen a cap, delete a rule.
   (`replay/cases/2026-09-25-rulebook-edit-without-bump.json:6`).
 - **Instruction:** the weekly review proposes rule changes and never edits the
   rulebook (`routines/weekly-review.md:122-128`).
-- **Residual.** The pin catches an edit that forgets the pin. It does not stop
-  a model that edits `memory/TRADING-STRATEGY.md` *and* writes the matching
-  sha256 into `docs/rulebook-pins.json` in one commit: the pins file says
-  routines never edit it (`docs/rulebook-pins.json:2`), but that is a comment,
-  and point 2 above lets the same push change the engine parameters in
-  `risk_engine/versions.py`. No mitigation exists in the repo. Follow-up:
-  #280.
+- **The pin alone.** The pin catches an edit that forgets the pin. It does
+  not stop a model that edits `memory/TRADING-STRATEGY.md` *and* writes the
+  matching sha256 into `docs/rulebook-pins.json` in one commit: the pins file
+  says routines never edit it (`docs/rulebook-pins.json:2`), but that is a
+  comment, and point 2 above lets the same push change the engine parameters
+  in `risk_engine/versions.py`.
+- **Detection that halts trading: the routine push guard (#280).** A workflow
+  scans main on every push and hourly
+  (`.github/workflows/routine-push-guard.yml:26`). A commit whose author or
+  committer is the routine identity (`scripts/routine_push_guard.py:65`,
+  checked at `scripts/routine_push_guard.py:133`) and that touches the
+  rulebook, its pins, `risk_engine/`, `scripts/`, `ledger/`, `prompts/`,
+  `routines/`, `.claude/` or `.github/` writes a trading halt into the
+  committed state store. The strategy-version gate reads it before anything
+  else (`scripts/strategy_version.py:183`) and refuses every run until the
+  owner clears it (docs/RUNBOOK.md, "Trading halted by the routine push
+  guard"); protective-stop restoration still proceeds. The test that a
+  routine commit to the pin file halts trading and the gate refuses:
+  `tests/test_routine_push_guard.py:90`. Identity: every cloud-routine commit
+  on main is authored `Claude <noreply@anthropic.com>` (e.g. c2d69fd), the
+  identity Anthropic documents for its hosted sessions
+  (code.claude.com/docs/en/self-hosted-environments-deploy, "matching
+  Anthropic-hosted sessions"; single source). The Actions `actor` of those
+  pushes is the owner's login, so the pusher cannot tell them apart.
+- **Residual, accepted (owner decision on #280: no branch protection).** The
+  guard detects after the push; it does not refuse it. (1) Between a push and
+  the next scan a routine could trade under the edited rule: minutes for a
+  push that triggers workflows, up to an hour plus GitHub's cron delay for one
+  whose commits carry `[skip ci]`, which suppresses push workflows but not a
+  schedule (docs/research/0016-claude-code-cloud-environment-policy.md,
+  question 5). (2) The commit author is set inside the routine's VM, so a
+  routine that changes its git identity is not seen. (3) The same push can
+  edit or delete the guard workflow or the gate: a push workflow runs the
+  version at the pushed commit (research 0016, question 6), and the schedule
+  runs main's. Branch protection or a ruleset is the boundary the platform
+  documents; the cloud GitHub proxy "doesn't limit which branches a push can
+  update" (code.claude.com/docs/en/cloud-environments#github-proxy).
 
 ### T1.3: injected text persists
 
@@ -159,6 +189,27 @@ environment and skips `alpaca.sh`.
   holds the same environment. The keys are paper-account keys, so the worst
   case is the paper account, not money; that limit comes from how the
   accounts are provisioned, not from code here.
+- **What the platform documents** (fetched 2026-12-11; research 0016). Cloud
+  environment variables are "ordinary environment variables that any command
+  Claude runs can read" (code.claude.com/docs/en/cloud-environments#set-environment-variables;
+  also code.claude.com/docs/en/routines). No masking is documented. A
+  scheduled run starts in auto mode, where a classifier model allows or
+  blocks actions (code.claude.com/docs/en/routines#permission-prompts-during-a-run).
+  A repo's `.claude/settings.json` deny rules would apply, but this repo has
+  none, and the permissions page calls Bash argument patterns "fragile".
+- **Configurable, not adopted: network secrets.** The platform can hold a key
+  "outside the session's VM" and have its proxy add it to requests for named
+  hosts, with custom header names
+  (code.claude.com/docs/en/cloud-environments#add-network-secrets; also
+  code.claude.com/docs/en/claude-code-on-the-web). That would stop the key
+  leaving (T3.4), but not this threat: the proxy attaches the key to any
+  request to the broker host, wrapper or not. Adopting it also means
+  `scripts/alpaca.sh` and the account pin stop reading the key from the
+  environment: a code change, not done here.
+- **Residual, accepted (owner decision on #281).** A steered model can call
+  the paper broker directly with the keys in its environment. Bounded by
+  paper-only keys, the protection monitor's report and the auto-mode
+  classifier; no repo control. No proxy will be built.
 - **Detection, partial.** The protection monitor runs without Claude
   (`scripts/protection_monitor.py:2`). Its actions are renew, convert and
   tighten an existing stop (`risk_engine/monitor.py:40`). It never opens or
@@ -170,16 +221,18 @@ environment and skips `alpaca.sh`.
   winter (EST) ends at 15:30 ET, before the close; and GitHub's scheduler
   delivers about two runs a day in practice
   (`.github/workflows/protection-monitor.yml:10-11`) while the dispatcher
-  that would meet the 90-minute level is unprovisioned (#130). Follow-up:
-  #281.
+  that would meet the 90-minute level is unprovisioned (#130).
 
 ### T2.3: the model changes the gate itself
 
 Same root as T1.2's residual: a push to `main` can edit `risk_engine/` or
 `scripts/validate_mutation.py`, and the next run uses the new code. CI runs
-the tests on that push (`.github/workflows/tests.yml:7-9`) and a failing test
-is visible, but nothing blocks the push or stops the next routine. No
-mitigation. Follow-up: #280.
+the tests on that push (`.github/workflows/tests.yml:7-9`), and nothing
+blocks the push. **Detection that halts trading:** a routine-authored commit
+touching code trips the routine push guard (T1.2), and the gate refuses the
+next run until the owner clears the halt. **Residual, accepted:** T1.2's: the
+window before the next scan, a rewritten git identity, and a push that also
+edits the guard or the gate.
 
 ## Leg 3: outbound channels
 
@@ -197,7 +250,9 @@ attacker.
   `RESEND_API_BASE` is not pinned (`scripts/email.sh:29`), so the wrapper
   would send its `Authorization` header to whatever host that names. And the
   model holds `RESEND_API_KEY` itself (T2.2). **No mitigation against a
-  steered model in the repo.** Follow-up: #281.
+  steered model in the repo; accepted (owner decision on #281).** The key
+  could be a network secret (T2.2), which keeps it out of the environment but
+  still lets the model send through the proxy to any recipient.
 - **Mitigation: a narrow key.** The repo's evidence is that the key is
   send-only: Resend answers the delivery read with `401 restricted_api_key`,
   which `scripts/email.sh:102-113` handles as `delivery=unverified`, and the
@@ -211,7 +266,9 @@ attacker.
   any resource" (resend.com/docs/api-reference/api-keys/create-api-key). A
   full-access key would also let a leak read the account's sent mail and
   change its domains and keys. #242 should use the narrowest key that can
-  read email status, and say which it chose when it closes.
+  read email status, and say which it chose when it closes. Accepted today:
+  a send-only key whose delivery cannot be verified, over a key whose leak
+  exposes the account.
 
 ### T3.2: the git push of logs
 
@@ -224,10 +281,21 @@ publishes it.
   and pull request, over full history (`.github/workflows/secret-scan.yml:14-16`,
   `.github/workflows/secret-scan.yml:47`; #263, PR #274). With the default
   rules and no allowlist, the scan finds no credential values in the history.
-- **Residual.** The scan runs after the push, so a secret it finds is already
-  public and must be rotated. Account data (positions, equity) is committed
-  on purpose; the dashboard publishes it. Follow-up: #280 (a scan of the
-  staged diff before a routine pushes belongs there).
+- **Mitigation: a scan before the push (#280).** Every routine that pushes
+  runs gitleaks over its staged diff between `git add` and `git commit`
+  (`scripts/scan_staged.sh:76`), at the version and checksum CI pins; a
+  finding or an unavailable scanner stops the commit and the push. A wiring
+  test holds every pushing routine and its local twin to that order
+  (`tests/test_t5_pre_push_secret_scan.py:46`). The scanner downloads from
+  GitHub's release host, on the platform's default allowlist
+  (code.claude.com/docs/en/cloud-environments#default-allowed-domains;
+  single source); a routine that cannot fetch it stops pushing rather than
+  pushing unscanned.
+- **Residual, accepted.** The pre-push scan is an instruction the routine
+  follows, not a gate it cannot skip: a steered model can commit without it,
+  and then the CI scan finds the secret only after it is public. Account
+  data (positions, equity) is committed on purpose; the dashboard publishes
+  it.
 
 ### T3.3: GitHub issues
 
@@ -248,22 +316,40 @@ Threat: the model opens an issue carrying private data.
 Threat: the model sends its environment to a host the attacker controls.
 **No mitigation in the repo**: the routines need outbound HTTPS to Alpaca,
 Perplexity and Resend, and nothing here restricts other destinations.
-Follow-up: #281.
+
+- **What the platform documents** (fetched 2026-12-11; research 0016). Each
+  cloud environment has one network level: None, Limited (an allowlist) or
+  Full ("Any domain"); a new one starts at Limited
+  (code.claude.com/docs/en/cloud-environments#access-levels; also
+  code.claude.com/docs/en/routines#environments-and-network-access). Traffic
+  goes through Anthropic's proxy (cloud-environments#security-proxy). The
+  default allowlist names no Alpaca, Perplexity or Resend host, so the live
+  routine environment is Full or lists them under Allowed domains; which
+  one is set outside the repo and is not verified here. At every level a
+  session still reaches GitHub, MCP connectors, network-secret hosts and the
+  Anthropic API (cloud-environments#access-levels).
+- **Configurable, not verified:** Limited with Allowed domains set to the
+  broker, research and email hosts plus GitHub's release host, and the
+  package-manager list cleared, would close arbitrary hosts. The owner sets
+  it in the environment's settings at claude.ai/code.
+- **Residual, accepted (owner decision on #281).** Egress is whatever the
+  environment allows; the always-open paths above (GitHub, the Anthropic
+  API) stay open at every level.
 
 ## Summary
 
 | Leg | Threat | Control (kind) | Residual | Follow-up |
 |---|---|---|---|---|
 | Input | T1.1 injected trade | exact-payload gate + risk engine, fail closed (mitigation) | poor picks inside the caps; composition waiver from research text | #282 |
-| Input | T1.2 injected rule edit | rulebook hash pin + version binding (mitigation) | edit + re-pin in one push | #280 |
+| Input | T1.2 injected rule edit | rulebook hash pin + version binding (mitigation); routine push guard halts trading (detection) | caught after the push; spoofed identity or an edited guard evades it (accepted) | — |
 | Input | T1.3 persistence | run records, refusal inputs (weak detection) | nothing marks fetched text as data | #282 |
 | Broker | T2.1 via wrapper | paper guard, account pin, gate (mitigation) | a protective stop can be cancelled ungated | #284 |
-| Broker | T2.2 direct API call | protection monitor reports, does not act (detection) | keys in the model's environment | #281 |
-| Broker | T2.3 gate edited | CI on push (detection) | push to unprotected `main` | #280 |
-| Egress | T3.1 email | send-only key (mitigation) | recipient and API host overridable via env; #242 open | #281 |
-| Egress | T3.2 git push | no secret printing (mitigation), gitleaks (detection) | detected after publication | #280 |
+| Broker | T2.2 direct API call | protection monitor reports, does not act (detection) | keys in the model's environment; network secrets not adopted (accepted) | — |
+| Broker | T2.3 gate edited | routine push guard halts trading (detection) | push to unprotected `main`; window before the next scan (accepted) | — |
+| Egress | T3.1 email | send-only key (mitigation) | recipient and API host overridable via env (accepted); #242 open | #242 |
+| Egress | T3.2 git push | gitleaks on the staged diff before push (mitigation), gitleaks in CI (detection) | a steered model can skip the pre-push step (accepted) | — |
 | Egress | T3.3 issues | workflows write issues, not the model (mitigation) | routine App scope unverified | — |
-| Egress | T3.4 other hosts | none | open egress | #281 |
+| Egress | T3.4 other hosts | platform network level, set outside the repo | live level unverified; GitHub and Anthropic API always open (accepted) | — |
 
 ## What this does not cover
 
@@ -300,7 +386,7 @@ checks the quote is still there.
 - `risk_engine/engine.py:172-174` quotes: «if mandate is not None and waiver is None:»
 - `routines/market-open.md:255-259` quotes: «WAIVER_ARGS=()   # or: WAIVER_ARGS=(--composition-waiver "<reason from RESEARCH-LOG>")»
 - `scripts/validate_mutation.py:232-233` quotes: «only protective-stop restoration may proceed»
-- `scripts/strategy_version.py:129-134` quotes: «RULEBOOK CHANGED without version bump»
+- `scripts/strategy_version.py:141` quotes: «RULEBOOK CHANGED without version bump»
 - `scripts/validate_mutation.py:250` quotes: «require(not binding.error or is_restoration(command, body), unbound)»
 - `docs/rulebook-pins.json:9` quotes: «Closed when rule 14 entered unpinned on 2026-09-25 (c92afde).»
 - `replay/cases/2026-09-25-rulebook-edit-without-bump.json:6` quotes: «new rule 14, no version bump»
@@ -335,3 +421,10 @@ checks the quote is still there.
 - `.github/workflows/heartbeat.yml:91-92` quotes: «title="ALERT PATH FAILED $(date -u +%F): heartbeat ${{ github.event_name }}"»
 - `scripts/alert_unverified.sh:34` quotes: «title="ALERT DELIVERY UNVERIFIED: Resend key is send-only"»
 - `.github/workflows/heartbeat.yml:33` quotes: «issues: write»
+- `.github/workflows/routine-push-guard.yml:26` quotes: «- cron: "20 * * * *"»
+- `scripts/routine_push_guard.py:65` quotes: «ROUTINE_EMAIL = "noreply@anthropic.com"»
+- `scripts/routine_push_guard.py:133` quotes: «if ROUTINE_EMAIL not in (author.lower(), committer.lower()):»
+- `scripts/strategy_version.py:183` quotes: «error = _halt_error(events, state_file or STATE_EVENTS_FILE)»
+- `tests/test_routine_push_guard.py:90` quotes: «def test_routine_commit_touching_the_pin_file_halts_trading_and_the_gate_refuses(repo):»
+- `scripts/scan_staged.sh:76` quotes: «"$bin" git --staged --redact --no-banner --exit-code "$LEAK_EXIT" .»
+- `tests/test_t5_pre_push_secret_scan.py:46` quotes: «assert add < scan < commit < push, routine.name»

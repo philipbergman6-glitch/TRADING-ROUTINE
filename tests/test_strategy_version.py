@@ -119,3 +119,70 @@ def test_cli_exit_codes(monkeypatch, capsys, environ, code):
     assert sv.main() == code
     out = capsys.readouterr()
     assert ("STRATEGY_VERSION: v1 " in out.out) if code == 0 else ("STRATEGY_VERSION" in out.err)
+
+
+# Trading halt (#280): the state store's halt flag is part of the binding.
+
+
+def _halt_events():
+    from scripts.state_store import new_event
+    from scripts.trading_halt import CLEAR_KIND, HALT_KIND
+
+    commit = {
+        "sha": "b" * 40,
+        "author": "noreply@anthropic.com",
+        "subject": "pre-market research",
+        "reasons": ["docs/rulebook-pins.json"],
+    }
+    halt = new_event(HALT_KIND, "routine-push-guard-1", head="a" * 40, commits=[commit])
+    clear = new_event(CLEAR_KIND, "owner", halt=halt["id"], reason="reviewed")
+    return halt, clear
+
+
+def test_an_active_halt_refuses_an_otherwise_bound_run_but_keeps_the_params():
+    halt, _ = _halt_events()
+    b = bind({"STRATEGY_VERSION": "v1"}, pins=pins(), text=V11_DOC, events=[halt])
+    assert b.error.startswith("TRADING HALTED") and halt["id"] in b.error
+    assert b.approved == "v1.1" and b.params is V1  # stop restoration proceeds (ADR 0011)
+    with pytest.raises(VersionBindingError, match="TRADING HALTED"):
+        b.require()
+
+
+def test_the_halt_is_reported_before_an_env_mismatch():
+    halt, _ = _halt_events()
+    assert bind({}, pins=pins(), text=V11_DOC, events=[halt]).error.startswith("TRADING HALTED")
+
+
+def test_a_cleared_halt_no_longer_refuses():
+    halt, clear = _halt_events()
+    b = bind({"STRATEGY_VERSION": "v1"}, pins=pins(), text=V11_DOC, events=[halt, clear])
+    assert b.error is None
+
+
+def test_halt_state_that_cannot_be_read_refuses(tmp_path):
+    b = bind(
+        {"STRATEGY_VERSION": "v1"}, pins=pins(), text=V11_DOC, state_file=tmp_path / "none.jsonl"
+    )
+    assert "trading halt state unreadable" in b.error
+
+
+def test_corrupt_halt_state_refuses(tmp_path):
+    from scripts.state_store import encode
+
+    halt, clear = _halt_events()
+    state = tmp_path / "events.jsonl"
+    state.write_text(encode(clear))  # a clear naming no earlier halt
+    b = bind({"STRATEGY_VERSION": "v1"}, pins=pins(), text=V11_DOC, state_file=state)
+    assert "trading halt state" in b.error and "names no earlier halt" in b.error
+
+
+def test_cli_refuses_with_exit_5_while_halted(monkeypatch, capsys, tmp_path):
+    from scripts.state_store import encode
+
+    halt, _ = _halt_events()
+    state = tmp_path / "events.jsonl"
+    state.write_text(encode(halt))
+    monkeypatch.setattr(sv, "STATE_EVENTS_FILE", state)
+    monkeypatch.setenv("STRATEGY_VERSION", "v1")
+    assert sv.main() == 5
+    assert "TRADING HALTED" in capsys.readouterr().err

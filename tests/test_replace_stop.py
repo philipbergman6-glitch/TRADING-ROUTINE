@@ -652,6 +652,8 @@ def run_e2e(tmp_path, old_stop, trail, old_status="new", **env_extra):
     for name in ("docs/rulebook-pins.json", "memory/TRADING-STRATEGY.md"):
         (tmp_path / name).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
+    (tmp_path / "state").mkdir()  # the gate reads the trading halt here (#280)
+    (tmp_path / "state" / "events.jsonl").write_text("")
     (tmp_path / "scripts" / "_env.sh").write_text(":\n")
     # The alert channel: record instead of calling Resend.
     (tmp_path / "scripts" / "email.sh").write_text(f'printf "%s" "$1" > "{tmp_path}/alert.txt"\n')
@@ -693,7 +695,7 @@ def run_e2e(tmp_path, old_stop, trail, old_status="new", **env_extra):
         "TMPDIR": str(tmp_path),
         "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
         "TRADING_STATE_REPO": str(
-            writer_store(tmp_path, origin := make_origin(tmp_path), "state").repo
+            writer_store(tmp_path, origin := make_origin(tmp_path), "store-clone").repo
         ),
         **env_extra,
     }

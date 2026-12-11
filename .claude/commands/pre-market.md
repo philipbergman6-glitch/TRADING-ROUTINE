@@ -103,6 +103,8 @@ must be one the parser already knows for this routine ("Pre-market Research"),
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then STEP 5
 python3 scripts/run_record.py provenance --routine pre-market --in memory/RESEARCH-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then going on; exit 4 = this run's model and rulebook are on record nowhere (no stored start, no owed line) → STOP, email "RUN RECORD FAILED pre-market $DATE: <printed reason>", no commit
+Whoever commits this entry runs, after `git add` and before `git commit` or `git push`:
+bash scripts/scan_staged.sh   # secret scan of the staged diff (#280): exit 1 = a secret is staged, exit 3 = scanner unavailable → git reset, no commit, no push; email "SECRET SCAN BLOCKED pre-market $DATE: exit <N>" and add --incident "secret scan exit <N>" to the run record finish
 
 STEP 5 — Notification: silent unless urgent.
 bash scripts/email.sh "<one line>"

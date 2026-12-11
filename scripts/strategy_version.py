@@ -13,6 +13,11 @@ docs/rulebook-pins.json (ADR 0011). Three things must agree with it:
    ("v1.1"). Unset is refused, not read as v1: a runner that lost the variable
    is a deployment fault, and only the major part selects engine parameters.
 
+Before those three, the committed state store (state/events.jsonl) must hold no
+active trading halt (#280, scripts/trading_halt.py): the routine push guard
+writes one when a routine-authored commit touches code, the rulebook or its
+pins, and only the owner clears it. Halt state that cannot be read is refused.
+
 `bind()` is called by every mutation path (submit_entry, close_position,
 replace_stop, validate_mutation, protection_monitor). A failed check still
 yields the approved version's parameters, because protective-stop restoration
@@ -22,7 +27,8 @@ version raise VersionBindingError: nothing can proceed.
 
     python3 scripts/strategy_version.py   # routine gate
 
-Exit codes: 0 bound · 1 pins file unreadable or invalid · 5 env, marker or hash disagrees.
+Exit codes: 0 bound · 1 pins file unreadable or invalid · 5 trading halted (or halt
+state unreadable), or env, marker or hash disagrees.
 """
 
 from __future__ import annotations
@@ -38,10 +44,13 @@ from typing import Any, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from risk_engine.versions import STRATEGY_VERSION_ENV, VERSIONS, StrategyParams  # noqa: E402
+from scripts import trading_halt  # noqa: E402
+from scripts.state_store import STATE_FILE, StoreUnavailable, replay  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STRATEGY_FILE = ROOT / "memory" / "TRADING-STRATEGY.md"
 PINS_FILE = ROOT / "docs" / "rulebook-pins.json"
+STATE_EVENTS_FILE = ROOT / STATE_FILE
 MARKER = re.compile(r"^- Active strategy version:\s*(v\d+(?:\.\d+)?)\b", re.MULTILINE)
 VERSION = re.compile(r"v\d+(?:\.\d+)?")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -135,6 +144,19 @@ def _rulebook_error(text: str, approved: str, sha: str) -> str | None:
     return None
 
 
+def _halt_error(events: list[dict] | None, state_file: Path) -> str | None:
+    if events is None:
+        try:
+            events = replay(state_file.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, StoreUnavailable) as exc:
+            return f"trading halt state unreadable ({state_file.name}): {exc}"
+    try:
+        halts = trading_halt.active_halts(events)
+    except trading_halt.HaltStateError as exc:
+        return f"trading halt state is invalid: {exc}"
+    return trading_halt.refusal(halts) if halts else None
+
+
 def bind(
     environ: Mapping[str, str] | None = None,
     *,
@@ -142,9 +164,13 @@ def bind(
     text: str | None = None,
     pins_file: Path | None = None,
     rulebook: Path | None = None,
+    events: list[dict] | None = None,
+    state_file: Path | None = None,
 ) -> Binding:
     """The approved version and whether this run is bound to it. Raises only when no
-    version is approved; every other disagreement is returned in `error`."""
+    version is approved; every other disagreement, an active trading halt
+    included, is returned in `error`. `events` (else `state_file`, else the
+    checkout's state/events.jsonl) is where the halt flag is read."""
     environ = os.environ if environ is None else environ
     pins_file, rulebook = pins_file or PINS_FILE, rulebook or STRATEGY_FILE
     if pins is None:
@@ -154,7 +180,9 @@ def bind(
             raise VersionBindingError(f"rulebook pins unreadable: {exc}") from exc
     approved, sha = approved_version(pins)
     params = VERSIONS[engine_version(approved)]
-    error = _env_error(environ.get(STRATEGY_VERSION_ENV), approved)
+    error = _halt_error(events, state_file or STATE_EVENTS_FILE)
+    if error is None:
+        error = _env_error(environ.get(STRATEGY_VERSION_ENV), approved)
     if error is None:
         if text is None:
             try:

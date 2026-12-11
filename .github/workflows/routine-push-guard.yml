@@ -1,0 +1,53 @@
+name: routine-push-guard
+
+# #280: cloud routines push straight to an unprotected main (routines/README.md,
+# prerequisite 1). This job scans main for a routine-authored commit (author or
+# committer noreply@anthropic.com) that touches code, the rulebook or its pins,
+# and writes a trading halt into the committed state store. The strategy-version
+# gate (scripts/strategy_version.py) then refuses every run until the owner
+# clears it: docs/RUNBOOK.md, "Trading halted by the routine push guard".
+#
+# Loud: a new halt fails this job (exit 3) and the heartbeat's workflow_run
+# trigger emails "WORKFLOW FAILED: routine-push-guard". An earlier halt still
+# active leaves the job green with a warning; the gate's refusal is the signal.
+#
+# Triggers: a push to main runs it at once. A push whose commit messages carry
+# [skip ci] starts no push workflow; a schedule is unaffected
+# (docs/research/0016-claude-code-cloud-environment-policy.md, question 5).
+# So the hourly schedule rescans the whole range from the baseline, and a
+# skipped push is caught within about an hour plus GitHub's cron delay
+# (docs/research/0008). This is detection, not prevention: the push it flags
+# can also edit this file or the gate (docs/THREAT-MODEL.md T1.2).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: routine-push-guard
+  cancel-in-progress: false
+
+# contents: write appends the halt to state/events.jsonl on main (ADR 0004).
+# Pushes made with GITHUB_TOKEN start no other workflow, so the halt commit
+# does not retrigger this one.
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the scan reads main back to the guard's baseline
+          ref: main
+      # Standard library and repo code only, as in protection-monitor.yml.
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Scan main for routine commits to guarded paths
+        run: python3 scripts/routine_push_guard.py scan --writer "routine-push-guard-${{ github.run_id }}"

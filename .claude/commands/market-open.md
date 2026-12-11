@@ -350,6 +350,8 @@ machine-read (dashboard, brain index, rule-12 gate): the kind after the dash
 must be one the parser already knows for this routine ("Market-Open", "Market-Open Trades", "Market-Open Review"),
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then STEP 7
+Whoever commits this entry runs, after `git add` and before `git commit` or `git push`:
+bash scripts/scan_staged.sh   # secret scan of the staged diff (#280): exit 1 = a secret is staged, exit 3 = scanner unavailable → git reset, no commit, no push; email "SECRET SCAN BLOCKED market-open $DATE: exit <N>" and add --incident "secret scan exit <N>" to the run record finish
 
 STEP 7 — Notification: only if a trade was placed.
 bash scripts/email.sh "<tickers, shares, fill prices, one-line why>"

@@ -125,6 +125,7 @@ Tomorrow: <one-line plan>"
 
 STEP 6 — COMMIT, PUSH, VERIFY (mandatory — tomorrow's Day P&L depends on this):
 git add memory/TRADE-LOG.md memory/BLOTTER.json data/broker/   # the records STEP 2a refreshed
+bash scripts/scan_staged.sh   # secret scan of the staged diff (#280): exit 1 = a secret is staged, exit 3 = scanner unavailable → STOP: git reset, email "SECRET SCAN BLOCKED daily-summary $DATE: exit <N>", no commit, no push; the run record finish gets --incident "secret scan exit <N>"
 git commit -m "EOD snapshot $DATE"
 git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 Never force-push.

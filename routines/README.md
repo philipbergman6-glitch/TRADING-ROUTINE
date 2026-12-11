@@ -66,3 +66,10 @@ The scheduler fires a few minutes after the cron time (13:33Z for `30 13`).
    `ALPACA_PROFILE` on a production routine: `scripts/alpaca.sh` refuses any
    process holding both key pairs (docs/ACCOUNTS.md). Drill runs get only the
    `DRILL_*` pair plus `ALPACA_PROFILE=drill`.
+3. `main` stays unprotected by owner decision (#280). The
+   `routine-push-guard` workflow halts trading when a routine-authored commit
+   touches code, the rulebook or its pins (docs/RUNBOOK.md, "Trading halted by
+   the routine push guard"), and each routine scans its staged diff with
+   `scripts/scan_staged.sh` before it commits, which downloads the pinned
+   gitleaks from GitHub's release host: keep that host reachable from the
+   routine's environment (docs/THREAT-MODEL.md T3.2, T3.4).

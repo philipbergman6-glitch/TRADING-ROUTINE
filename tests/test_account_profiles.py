@@ -68,6 +68,8 @@ def wrapper(tmp_path):
     ):  # version binding (ADR 0011)
         (tmp_path / name).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
+    (tmp_path / "state").mkdir()  # the gate reads the trading halt here (#280)
+    (tmp_path / "state" / "events.jsonl").write_text("")
     (tmp_path / "scripts" / "_env.sh").write_text(":\n")
     (tmp_path / "scripts" / "accounts.json").write_text(json.dumps(PINS))
     curl = tmp_path / "curl"
@@ -78,7 +80,7 @@ def wrapper(tmp_path):
         "PATH": f"{tmp_path}:{Path(sys.executable).parent}:/usr/bin:/bin",
         "CALLS": str(calls),
         "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
-        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "state").repo),
+        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "store-clone").repo),
         "ACCOUNT_BY_KEY": json.dumps({"prod-key": "PAPROD000001", "drill-key": "PADRILL00001"}),
     }
 

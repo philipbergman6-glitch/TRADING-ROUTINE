@@ -98,6 +98,8 @@ only the four labels are bold, the values are plain — no **bold** or other
 markup around a number. Emphasis belongs in Notes. Then, BEFORE committing:
 python3 scripts/build_brain_index.py --parse   # exit 1 = the snapshot you just wrote (Portfolio line or "### <date> — EOD Snapshot" header) does not parse → fix the line, re-run, only then STEP 5
 python3 scripts/run_record.py provenance --routine daily-summary --in memory/TRADE-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then going on; exit 4 = this run's model and rulebook are on record nowhere (no stored start, no owed line) → STOP, email "RUN RECORD FAILED daily-summary $DATE: <printed reason>", no commit
+Whoever commits this entry runs, after `git add` and before `git commit` or `git push`:
+bash scripts/scan_staged.sh   # secret scan of the staged diff (#280): exit 1 = a secret is staged, exit 3 = scanner unavailable → git reset, no commit, no push; email "SECRET SCAN BLOCKED daily-summary $DATE: exit <N>" and add --incident "secret scan exit <N>" to the run record finish
 
 STEP 5 — Send ONE email (always, even on no-trade days). <= 15 lines:
 bash scripts/email.sh "EOD MMM DD
