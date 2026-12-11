@@ -1,0 +1,33 @@
+---
+type: run
+tags:
+  - run
+outcome: "refused"
+routine: "protection-monitor"
+---
+
+# protection-monitor-20261021T213155Z-3e9312
+
+Up: [[Runs]] · [[Home]]
+
+Routine [[routines/protection-monitor|protection-monitor]], started 2026-10-21T21:31:55+00:00, ended 2026-10-21T21:31:57+00:00, outcome **refused**, trigger schedule. Day: [[days/2026-10-21|2026-10-21]].
+
+Code `d754ec431731`; [[Rulebook|rulebook]] v1.3 (pinned); model `None` (not-applicable). Source: `state/events.jsonl`.
+
+## Refusals (quoted)
+
+- XLP: HOLD fixed 79.91: stop_never_lowered: stop may never move down: 79.91 -> 78.309
+
+## Linked notes
+
+### Symbols
+
+- [[symbols/XLP|XLP]]
+
+### Trades
+
+- [[trades/XLP-2026-06-30-open|XLP 2026-06-30 → open]]
+
+### Refusals
+
+- [[refusals/20261021T213157-XLP|refusal 2026-10-21 21:31 XLP]]

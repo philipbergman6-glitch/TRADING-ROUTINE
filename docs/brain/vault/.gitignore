@@ -1,0 +1,5 @@
+# Obsidian writes workspace and personal settings here; only the generated
+# graph colour config is committed (scripts/build_brain_vault.py).
+.obsidian/*
+!.obsidian/graph.json
+.trash/
