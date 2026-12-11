@@ -386,6 +386,7 @@ must be one the parser already knows for this routine ("Market-Open", "Market-Op
 never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then git add
 git add memory/TRADE-LOG.md
+bash scripts/scan_staged.sh   # secret scan of the staged diff (#280): exit 1 = a secret is staged, exit 3 = scanner unavailable → STOP: git reset, email "SECRET SCAN BLOCKED market-open $DATE: exit <N>", no commit, no push; the run record finish gets --incident "secret scan exit <N>"
 git commit -m "$SUBJECT"
 git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 Never force-push.

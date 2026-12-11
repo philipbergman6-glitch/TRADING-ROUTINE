@@ -25,6 +25,8 @@ def broker(tmp_path):
     ):  # version binding (ADR 0011)
         (tmp_path / name).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
+    (tmp_path / "state").mkdir()  # the gate reads the trading halt here (#280)
+    (tmp_path / "state" / "events.jsonl").write_text("")
     (tmp_path / "scripts" / "_env.sh").write_text(":\n")
     (tmp_path / "scripts" / "accounts.json").write_text(
         '{"production": {"account_number": "PATEST000001", "id": null}, "drill": {"account_number": null, "id": null}}'
@@ -78,7 +80,9 @@ else:
         "ALPACA_HTTP_STATUS_FILE": str(tmp_path / "status"),
         "STRATEGY_VERSION": os.environ["STRATEGY_VERSION"],
         # An empty, reachable state store: no reservations (ADR 0010).
-        "TRADING_STATE_REPO": str(writer_store(tmp_path, make_origin(tmp_path), "state").repo),
+        "TRADING_STATE_REPO": str(
+            writer_store(tmp_path, make_origin(tmp_path), "store-clone").repo
+        ),
     }
 
     def run(command, body="", **extra):

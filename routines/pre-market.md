@@ -131,6 +131,7 @@ never a new word, and the EOD Portfolio line keeps plain values.
 python3 scripts/build_brain_index.py --parse   # exit 1 = an entry you just wrote does not parse → fix it, re-run, only then git add
 python3 scripts/run_record.py provenance --routine pre-market --in memory/RESEARCH-LOG.md   # exit 3 = the run record start failed and the entry lacks the provenance line it printed (printed again here) → append it to the entry, re-run, only then git add; exit 4 = this run's model and rulebook are on record nowhere (no stored start, no owed line) → STOP, email "RUN RECORD FAILED pre-market $DATE: <printed reason>", no commit
 git add memory/RESEARCH-LOG.md
+bash scripts/scan_staged.sh   # secret scan of the staged diff (#280): exit 1 = a secret is staged, exit 3 = scanner unavailable → STOP: git reset, email "SECRET SCAN BLOCKED pre-market $DATE: exit <N>", no commit, no push; the run record finish gets --incident "secret scan exit <N>"
 git commit -m "pre-market research $DATE"
 git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 Never force-push.

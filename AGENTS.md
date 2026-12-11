@@ -27,6 +27,7 @@ If they disagree, identify the discrepancy rather than silently changing policy.
 | Accounting reconciliation | `risk_engine/accounting.py`, `scripts/reconcile_equity.py`, `memory/RECONCILIATION-EXCEPTIONS.json`, `docs/adr/0008-equity-reconciles-to-sip-closes-with-recorded-exceptions.md`; `tests/test_accounting.py`, `tests/test_reconcile_equity.py` |
 | Protection payloads / coverage | `risk_engine/protection.py`, `risk_engine/reconciliation.py`, `scripts/validate_stop_change.py`, `scripts/doctor.py`; corresponding tests |
 | Committed state store (durable intent) | `scripts/state_store.py`, `.gitattributes`, `docs/adr/0004-durable-intent-lives-in-a-committed-state-file.md`; `tests/test_state_store.py` |
+| Routine push guard and trading halt (#280) | `scripts/routine_push_guard.py`, `scripts/trading_halt.py`, `.github/workflows/routine-push-guard.yml`, `scripts/scan_staged.sh` (pre-push secret scan); `tests/test_routine_push_guard.py`, `tests/test_trading_halt.py`, `tests/test_scan_staged.py`, `tests/test_t5_pre_push_secret_scan.py`; recovery in `docs/RUNBOOK.md` |
 | Run records (per-run provenance) | `scripts/run_record.py`, `docs/adr/0012-run-records-live-in-the-state-store.md`; `tests/test_run_record.py` |
 | Replay cases / `make demo` | `scripts/replay.py`, `scripts/demo.py`, `replay/cases/`, `Makefile`; `tests/test_replay.py`, `tests/test_demo.py` |
 | Ledger / database | `ledger/live_path.py`, `ledger/store.py`, `ledger/migrations/`; `tests/test_ledger.py`, `tests/test_t4_ledger_live_path.py` |

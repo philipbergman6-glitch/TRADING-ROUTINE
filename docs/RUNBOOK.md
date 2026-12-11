@@ -41,6 +41,8 @@ narrower: the coordinator settling unfinished intents
 | [Unprotected position](#unprotected-position) | monitor or helper exit 8; `UNPROTECTED <SYM>` email | `coordinator.py recover`, `replace_stop.py`, `close_position.py` |
 | [Stale quote](#stale-quote) | exit 3 `quote must be no more than 60 seconds old` | rerun the same `submit_entry.py` command |
 | [Rulebook pin mismatch](#rulebook-pin-mismatch) | `strategy_version.py` exit 5; helpers refuse `version_binding_refused`; monitor exit 6 | fix the variable or the rulebook, then `strategy_version.py` |
+| [Trading halted by the routine push guard](#trading-halted-by-the-routine-push-guard) | `WORKFLOW FAILED: routine-push-guard` email; `strategy_version.py` exit 5 `TRADING HALTED …` | review the commit, then `routine_push_guard.py --local clear` |
+| [Secret scan blocked a push](#secret-scan-blocked-a-push) | `SECRET SCAN BLOCKED <routine> <date>` email; `scan_staged.sh` exit 1 or 3 | remove the secret, or restore the scanner download; then `rerun_routine.py` |
 | [Ledger down](#ledger-down) | `validate_order.py` exit 6 `LEDGER FAIL: …` | `validate_order.py` once the database is back |
 | [Alert delivery unverified or failed](#alert-delivery-unverified-or-failed) | issue `ALERT DELIVERY UNVERIFIED: Resend key is send-only`; exit 9; issue `ALERT PATH FAILED …` | `gh secret set RESEND_API_KEY`, then `email.sh` |
 | [State store unavailable](#state-store-unavailable) | exit 10 `store_unavailable`; `STORE UNAVAILABLE` alert | `coordinator.py status`, then rerun the refused command |
@@ -459,6 +461,80 @@ and only the owner can set it. Locally, prefix the run with
 STRATEGY_VERSION=v1 python3 scripts/strategy_version.py   # exit 0: "STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned)"
 gh variable get STRATEGY_VERSION              # v1
 ```
+
+---
+
+## Trading halted by the routine push guard
+
+A cloud routine pushed a commit that touches code, the rulebook or its pins
+(#280, `docs/THREAT-MODEL.md` T1.2). The guard does not undo the push; it
+writes a `trading-halt` event to `state/events.jsonl` on main, and every run
+refuses until you clear it.
+
+**Detect.**
+
+- The `routine-push-guard` workflow fails (exit 3) and the heartbeat emails
+  `WORKFLOW FAILED: routine-push-guard`. The job log names the halt id, each
+  commit and the paths it touched.
+- `python3 scripts/strategy_version.py` exits **5** with
+  `TRADING HALTED by the routine push guard (#280): halt <id> …`; market-open
+  and midday email `STRATEGY_VERSION MISMATCH <date>` with that text. Entries,
+  closes and stop changes refuse with `version_binding_refused`; the protection
+  monitor exits 6 and still restores a missing protective stop.
+
+**Recover.** Review first, then clear. Never clear a halt you have not read.
+
+```bash
+python3 scripts/routine_push_guard.py status          # the active halts, with commits and paths
+git fetch origin main && git show <sha>               # each commit the halt names
+```
+
+If the change is unwanted, revert it in a reviewed commit of your own (never
+a force push), and rotate any credential the run could have read. Whether you
+keep or revert it, then clear the halt through the store's dedicated clone:
+
+```bash
+python3 scripts/routine_push_guard.py --local clear --halt <id> \
+    --reason "<what you reviewed and what you did>"
+```
+
+`clear` refuses an unknown or already-cleared halt and an empty reason. Clear
+each active halt separately. A clear written by a routine trips the guard
+again, so only your own clear lifts a halt.
+
+**Verify.**
+
+```bash
+python3 scripts/routine_push_guard.py status          # prints nothing: no active halt
+git pull --ff-only origin main && STRATEGY_VERSION=v1 python3 scripts/strategy_version.py   # exit 0
+```
+
+A missed market-open or midday reruns with `rerun_routine.py <routine>`.
+
+---
+
+## Secret scan blocked a push
+
+`scripts/scan_staged.sh` runs between `git add` and `git commit` in every
+routine that pushes (#280). The routine stopped before committing.
+
+**Detect.** `SECRET SCAN BLOCKED <routine> <date>: exit <N>` email; the run
+record finish carries `--incident "secret scan exit <N>"`; the heartbeat then
+reports the missing log commit.
+
+- Exit **1**: gitleaks found a secret in the staged diff (redacted in the
+  output). Nothing left the VM through git.
+- Exit **3**: the scanner was unavailable: unsupported platform, the pinned
+  release download failed (the cloud environment must reach GitHub's release
+  host, on its default allowlist), checksum mismatch, or a gitleaks error.
+
+**Recover.** Exit 1: find what wrote the value into a memory or data file,
+remove it, and rotate the credential: the routine's VM held it in a file.
+Exit 3: check the environment's network level at claude.ai/code. Then rerun:
+`rerun_routine.py <routine>`.
+
+**Verify.** Locally, stage the same files and run
+`bash scripts/scan_staged.sh`: exit 0 prints `SECRET SCAN CLEAN: staged diff`.
 
 ---
 

@@ -453,7 +453,10 @@ def _binding(spec: dict) -> Binding:
         pinned = (ROOT / rb["pinned"]).read_text(encoding="utf-8")
         edited = (ROOT / rb["edited"]).read_text(encoding="utf-8")
         pins = {"active": approved, approved: {"sha256": rulebook_sha256(pinned)}}
-        return bind({"STRATEGY_VERSION": engine_version(approved)}, pins=pins, text=edited)
+        # events=[]: a case replays the rulebook pin only; no state store is read.
+        return bind(
+            {"STRATEGY_VERSION": engine_version(approved)}, pins=pins, text=edited, events=[]
+        )
     # The run record says the run was bound to this version (rulebook pinned),
     # and the rulebook text of that day is not vendored, so the binding is
     # rebuilt from the record rather than recomputed by bind().

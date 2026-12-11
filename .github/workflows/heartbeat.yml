@@ -23,7 +23,7 @@ on:
   schedule:
     - cron: "45 22 * * 1-5"
   workflow_run:
-    workflows: [protection-monitor, dashboard-data, tests]
+    workflows: [protection-monitor, dashboard-data, tests, routine-push-guard]
     types: [completed]
   workflow_dispatch:
 
