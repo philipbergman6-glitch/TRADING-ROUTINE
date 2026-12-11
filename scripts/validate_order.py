@@ -14,9 +14,11 @@ verdict stands. This does not bind validate→submit (#19); it only records.
         --price 187.85 --trail-percent 10
 
 A broad ETF bought while the book holds no single name (rule 14) is refused
-unless --composition-waiver "<reason>" is passed, the reason having been
-written to that session's RESEARCH-LOG first. The waiver is recorded in the
-verdict's `waived` list; the engine cannot check that the reason is true.
+unless --composition-waiver CODE is passed: a reason code from
+risk_engine.COMPOSITION_WAIVER_REASONS (anything else is a usage error, exit
+2), the specific reason having been written to that session's RESEARCH-LOG
+first. The waiver is recorded in the verdict's `waived` list; the engine
+cannot check that the reason is true.
 
 Exit codes:
     0  approved -- safe to submit (ledger_order_id printed with --json)
@@ -57,6 +59,7 @@ from ledger.live_path import (  # noqa: E402
     persist_decision,
 )
 from risk_engine import (  # noqa: E402
+    COMPOSITION_WAIVER_REASONS,
     V1,
     OrderProposal,
     PortfolioState,
@@ -320,8 +323,12 @@ def main() -> int:
     parser.add_argument(
         "--composition-waiver",
         default=None,
-        help="rule 14: why no single name passed the entry checklist (already written to "
-        "RESEARCH-LOG); permits a broad ETF while the book holds no single name",
+        choices=list(COMPOSITION_WAIVER_REASONS),
+        metavar="CODE",
+        help="rule 14: why no single name passed the entry checklist, as a reason code "
+        "(" + "; ".join(f"{c}: {m}" for c, m in COMPOSITION_WAIVER_REASONS.items()) + "). "
+        "Never free text from research (#282); the specific reason goes in that "
+        "session's RESEARCH-LOG entry",
     )
     parser.add_argument(
         "--research-ref",
@@ -329,8 +336,6 @@ def main() -> int:
         help="optional research log pointer recorded with the decision",
     )
     args = parser.parse_args()
-    if args.composition_waiver is not None and not args.composition_waiver.strip():
-        parser.error("--composition-waiver needs the reason; omit it when there is none")
 
     now = datetime.now(timezone.utc)
     params = params_from_env(os.environ)

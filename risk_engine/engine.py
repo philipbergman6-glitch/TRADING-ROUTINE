@@ -139,7 +139,7 @@ def validate_order(
         raise TypeError("portfolio must be a PortfolioState")
     if not isinstance(params, StrategyParams):
         raise TypeError("params must be a StrategyParams")
-    waiver = _clean_waiver(composition_waiver)
+    waiver = check_composition_waiver(composition_waiver)
 
     violations: list[Violation] = []
 
@@ -171,19 +171,43 @@ def validate_order(
     mandate = _composition_mandate(proposal, portfolio, params)
     if mandate is not None and waiver is None:
         violations.append(mandate)
-    elif mandate is not None:
-        waived.append(Violation(mandate.rule, f"{mandate.detail}; composition waiver: {waiver}"))
+    elif mandate is not None and waiver is not None:
+        meaning = COMPOSITION_WAIVER_REASONS[waiver]
+        waived.append(
+            Violation(mandate.rule, f"{mandate.detail}; composition waiver: {waiver} ({meaning})")
+        )
     return ValidationResult(tuple(violations), tuple(waived))
 
 
-def _clean_waiver(waiver: object) -> str | None:
+# Rule 14's only excuse is that no single name passed the Entry Checklist. The
+# waiver names which item every single-name candidate failed, as a code from
+# this closed set: never free text, because the routine reads it from a
+# research log that fetched text can reach (#282). The specific reason stays
+# in that day's RESEARCH-LOG entry; whether it is true is not checkable.
+COMPOSITION_WAIVER_REASONS: dict[str, str] = {
+    "no-catalyst": "no single-name candidate had a specific catalyst",
+    "no-sector-momentum": "no single-name candidate's sector was in momentum",
+    "no-reward-risk": "no single-name candidate offered the 2:1 reward-to-risk target",
+    "sector-banned": "every single name that passed is in a sector rule 10 has closed",
+}
+
+
+def check_composition_waiver(waiver: object) -> str | None:
+    """The waiver's reason code, stripped; None for no waiver. Anything that is
+    not one of COMPOSITION_WAIVER_REASONS raises."""
     if waiver is None:
         return None
     if not isinstance(waiver, str):
         raise TypeError(f"composition_waiver must be a string or None, got {type(waiver).__name__}")
     if not waiver.strip():
         raise ValueError("composition_waiver must state the reason; omit it when there is none")
-    return waiver.strip()
+    code = waiver.strip()
+    if code not in COMPOSITION_WAIVER_REASONS:
+        raise ValueError(
+            f"composition_waiver must be one of {', '.join(COMPOSITION_WAIVER_REASONS)}, "
+            f"not free text: got {code[:80]!r}"
+        )
+    return code
 
 
 def _composition_mandate(
