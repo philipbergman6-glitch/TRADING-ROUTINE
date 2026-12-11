@@ -3018,6 +3018,16 @@
     "trade/2026-12-10/eod-snapshot/1"
    ],
    "week": null
+  },
+  "2026-12-11": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-11/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
+   "week": null
   }
  },
  "entries": {
@@ -9291,6 +9301,33 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Thursday, CPI day)",
+   "week": null
+  },
+  "research/2026-12-11/pre-market-research/1": {
+   "date": "2026-12-11",
+   "decision": [
+    "JPM",
+    "TMO",
+    "XOM"
+   ],
+   "decision_text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-11/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 9949,
+   "log": "research",
+   "note": "Friday, PPI day",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Friday, PPI day)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -15600,7 +15637,7 @@
     "round_trips": 24
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 242
+    "entries": 243
    },
    "memory/TRADE-LOG.md": {
     "entries": 361,
@@ -22463,7 +22500,8 @@
     "research/2026-12-07/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22954,7 +22992,8 @@
    "decisions": [
     "research/2026-06-08/pre-market-research/1",
     "research/2026-06-25/pre-market-research/1",
-    "research/2026-11-19/pre-market-research/1"
+    "research/2026-11-19/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-02/pre-market-research/1",
@@ -22968,9 +23007,9 @@
     "rs-a29d1fd2-cf6f-49e1-a3f5-836e77d219b0"
    ],
    "last_decision": {
-    "date": "2026-11-19",
-    "entry": "research/2026-11-19/pre-market-research/1",
-    "text": "**HOLD — refill-ready.** Under band at 64.4% (streak 1); no mandate. GS is the first add at market-open if WMT print and open are orderly (VIX easing ~22); JPM second. Add both to SECTORS.json before entry. No stop changes; all 4 stops active and correct. ---"
+    "date": "2026-12-11",
+    "entry": "research/2026-12-11/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7)."
    },
    "open_lots": [
     {
@@ -23011,7 +23050,8 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-10/addendum/1"
+    "research/2026-12-10/addendum/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -23140,7 +23180,8 @@
     "research/2026-12-07/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -24566,7 +24607,8 @@
   "TMO": {
    "decisions": [
     "research/2026-10-21/pre-market-research/1",
-    "research/2026-10-22/pre-market-research/1"
+    "research/2026-10-22/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "ideas": [],
    "intents": [
@@ -24575,9 +24617,9 @@
     "rs-3e064925-0851-4011-aa49-ccc1a6bbc1fa-2"
    ],
    "last_decision": {
-    "date": "2026-10-22",
-    "entry": "research/2026-10-22/pre-market-research/1",
-    "text": "**TRADE (discretionary): BUY TMO 15 sh at market-open, 10% stop**, subject to live re-validation at a verified print. Restores band and 5th position before rule 12 forces it. Existing book HOLD — no stop changes; all 4 stops active and correct. ---"
+    "date": "2026-12-11",
+    "entry": "research/2026-12-11/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7)."
    },
    "open_lots": [
     {
@@ -24628,7 +24670,8 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-09/addendum/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -24843,7 +24886,8 @@
     "research/2026-12-07/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -26520,7 +26564,8 @@
     "research/2026-12-07/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -26890,7 +26935,8 @@
     "research/2026-06-11/pre-market-research/1",
     "research/2026-06-12/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-04-30/pre-market-research/1",
@@ -26933,9 +26979,9 @@
    ],
    "intents": [],
    "last_decision": {
-    "date": "2026-12-10",
-    "entry": "research/2026-12-10/pre-market-research/1",
-    "text": "**HOLD.** In band at 83.8%, 6/6 positions, 0/3 weekly entries, CPI at 8:30 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct."
+    "date": "2026-12-11",
+    "entry": "research/2026-12-11/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7)."
    },
    "open_lots": [],
    "research": [
@@ -27023,7 +27069,8 @@
     "research/2026-11-10/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-11/pre-market-research/1"
    ],
    "round_trips": [
     {
