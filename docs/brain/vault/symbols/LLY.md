@@ -23,7 +23,7 @@ Sector: Health Care.
 
 ## Counts
 
-Research entries naming it: 38 (as a trade idea: 0, in a decision: 7). Trade-log entries: 93. Runs: 3. Intents: 4. Weekly reviews: 7.
+Research entries naming it: 38 (as a trade idea: 0, in a decision: 7). Trade-log entries: 94. Runs: 3. Intents: 4. Weekly reviews: 7.
 
 ## Linked notes
 

@@ -65,6 +65,19 @@ def test_the_unbumped_rulebook_edit_is_refused_by_the_pin_and_blocks_the_next_bu
     assert result.holds
 
 
+def test_pltrs_hand_written_stop_cancel_is_refused_without_a_recorded_intent():
+    result = case("2026-05-29-pltr-stop-cancel-unrecorded")
+
+    [gate] = result.steps
+    assert gate.ruling == "REFUSED"
+    assert (
+        "protective stop 1dfb4fc7 on held PLTR has no recorded replace_stop or close intent"
+        in gate.reason
+    )  # TRADE-LOG.md:787 "Cancelled order 1dfb4fc7"
+    assert result.case.counterfactual  # the gate arrived with #284, after the cancel
+    assert result.holds
+
+
 # --------------------------------------------------------------------------- drift and malformed cases
 
 import json  # noqa: E402

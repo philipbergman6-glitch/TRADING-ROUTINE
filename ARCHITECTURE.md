@@ -55,7 +55,9 @@ ledger decision step. `ALPACA_RISK_OK=1` is only caller intent: `alpaca.sh` also
 runs `scripts/validate_mutation.py` against the exact command/body it will send.
 The mutation gate checks actual broker asset class and current portfolio;
 buys require a fresh ask, no outstanding buy, a GTC OTO and compliant fixed
-protection. Bulk `cancel-all` and `close-all` are refused.
+protection. Bulk `cancel-all` and `close-all` are refused. A held position's
+protective stop is cancelled only when an unfinished `replace_stop` or `close`
+intent in the state store names it (#284): a bare `cancel <stop id>` refuses.
 
 This closes the old payload-versus-approval gap. It does not isolate credentials
 from the agent or make cancel→place atomic.

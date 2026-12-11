@@ -5616,3 +5616,13 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/09 broker close $100,064.70 (last_equity), not the 12/09 snapshot's $100,029.13. Broad risk-off on CPI day after Wednesday's hike: all six names red, TMO (-3.23%), JPM and LLY (-2.68% each) the drags. Phase P&L turned negative (-1.57%). JPM now -6.74%, just inside the -7% cut line — midday must cut it if it breaches; its stop cushion is 2.43%, TMO 2.83%, LLY 3.09%, so a trail fill is possible on further weakness. Book full 6/6, deployed 83.56% (in band), protection 6/6 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0, performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-11 — Market-Open (Day 164, Friday)
+
+**No trades.** HOLD per today's research — book full (6/6 positions, max per rule 3), deployed 83.55% (in band), no rule-12 mandate (`deployment_status.py` exit 0, sessions_under_band 0, last_eod 2026-12-10). PPI day, risk-off tape. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261211T143315Z-96edb6`. Week of 2026-12-07 trade count: **0/3**.
+
+**Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 14:34 UTC: equity $98,369.77, cash $16,179.54, LMV $82,190.23. Stops: DUK $119.809 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC).
+
+**Rule 7 (stops within 3%, left per rule):** JPM 2.11% ($303.315), TMO 2.26% ($669.96), LLY 2.78% ($1,365.66). **JPM -7.05% unrealized at open — past the -7% cut line; flagged for midday (market-open places no exits).**

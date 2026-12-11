@@ -329,6 +329,10 @@ def replay(record: dict) -> str | None:
             params=params,
             now=datetime.fromisoformat(record["now"]) if record["now"] else None,
             reservations=(),  # judged with the recorded portfolio: no store read
+            # A refused protective-stop cancel had no recorded intent naming it (#284);
+            # the record does not carry the store, so one refused because the store
+            # was unreachable replays as that same missing intent.
+            recorded_cancels=frozenset() if record["command"] == "cancel" else None,
             composition_waiver=record["composition_waiver"],
             sectors={record["body"].get("symbol"): sector}
             if sector and isinstance(record["body"], dict)

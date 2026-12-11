@@ -420,6 +420,19 @@ def recorded_waiver(store: StateStore, intent: str) -> str | None:
     return iv.first.get("composition_waiver") if iv is not None and iv.action == "entry" else None
 
 
+def recorded_cancels(store: StateStore) -> frozenset[str]:
+    """Broker order ids an unfinished replace_stop or close intent recorded it
+    will cancel (#284). The exact-payload gate admits a protective-stop cancel
+    only for these: the cancel is part of a coordinated action whose recovery
+    re-places the stop. Raises StoreUnavailable."""
+    return frozenset(
+        oid
+        for iv in fold(store.fetch().events).non_terminal()
+        if iv.action in ("replace_stop", "close")
+        for oid in iv.first["cancels"]
+    )
+
+
 def intent_of_attempt(client_order_id: str) -> str:
     """en-20261012-AMD-r2 -> en-20261012-AMD (ADR 0005 attempt suffix)."""
     return re.sub(r"-r\d+$", "", client_order_id)
