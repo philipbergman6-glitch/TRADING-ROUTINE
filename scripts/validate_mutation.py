@@ -19,6 +19,12 @@ A broad-ETF buy refused under rule 14 (composition mandate) passes only with a
 composition waiver: the caller's, or, when the gate runs inside alpaca.sh and
 sees only the body, the one its entry intent was recorded with in the state
 store (scripts/submit_entry.py --composition-waiver).
+
+A cancel of a held position's protective stop passes only when an unfinished
+replace_stop or close intent in the state store names that order in `cancels`
+(#284): the coordinated action that records it before cancelling, and whose
+recovery re-places the stop. A bare `alpaca.sh cancel <stop id>` refuses, and
+so does any protective-stop cancel while the store is unreachable.
 """
 
 from __future__ import annotations
@@ -203,6 +209,20 @@ def _store_waiver(body):
         ) from None
 
 
+def _store_cancels():
+    """The stop ids unfinished coordinated actions recorded they will cancel. An
+    unreachable store is a refusal, not a guess."""
+    from scripts.coordinator import open_store, recorded_cancels  # noqa: E402  (local: avoids a cycle)
+    from scripts.state_store import StoreUnavailable  # noqa: E402
+
+    try:
+        return recorded_cancels(open_store())
+    except StoreUnavailable as exc:
+        raise ValueError(
+            f"state store unreachable; a protective-stop cancel needs its recorded intent: {exc}"
+        ) from None
+
+
 def validate_mutation(
     command,
     argument,
@@ -216,6 +236,7 @@ def validate_mutation(
     composition_waiver=None,
     sectors=None,
     seen=None,
+    recorded_cancels=None,
 ):
     """Raise on unsafe/unsupported input; injectable reads keep tests offline.
     Returns the validated OrderProposal (None for cancel). `reservations` and
@@ -253,6 +274,7 @@ def validate_mutation(
         require(re.fullmatch(r"[A-Za-z0-9-]+", argument) is not None, "invalid order id")
         body = read("order-info", argument)
         require(isinstance(body, dict) and body.get("id") == argument, "order identity mismatch")
+        _require_order_row(body, "cancel-target")  # a misspelt stop must not pass as no stop
         require(
             body.get("status") in ("new", "accepted", "held", "pending_new", "partially_filled"),
             "order is not cancelable; reconcile broker state",
@@ -296,6 +318,15 @@ def validate_mutation(
     if command == "cancel":
         if body.get("side") == "sell":
             require(state.position_for(symbol) is not None, "cancel target has no held position")
+            if body.get("type") in _STOP_TYPES or body.get("stop_price") is not None:
+                if recorded_cancels is None:
+                    recorded_cancels = _store_cancels()
+                require(
+                    argument in recorded_cancels,
+                    f"protective stop {argument} on held {symbol} has no recorded replace_stop "
+                    "or close intent naming it; cancel it only through scripts/replace_stop.py "
+                    "or scripts/close_position.py",
+                )
         return None
 
     if command == "close":
