@@ -6,7 +6,7 @@
 # repo defect, not a reason to fall back.
 #
 # The system prompt lives in prompts/ (AGENTS.md task map). To change it, add
-# the next version's file (perplexity-system.v2.txt) and point PROMPT_FILE at
+# the next version's file (perplexity-system.v3.txt) and point PROMPT_FILE at
 # it, so the version that ran on a given date is readable from git history.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ if [[ -z "$query" ]]; then
   exit 1
 fi
 
-PROMPT_FILE="$ROOT/prompts/perplexity-system.v1.txt"   # ROOT: set by _env.sh
+PROMPT_FILE="$ROOT/prompts/perplexity-system.v2.txt"   # ROOT: set by _env.sh
 if [[ ! -f "$PROMPT_FILE" ]]; then
   echo "ERROR: system prompt file missing: $PROMPT_FILE" >&2
   exit 2
