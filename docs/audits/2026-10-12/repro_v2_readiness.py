@@ -22,6 +22,10 @@ from scripts import validate_order as vo
 from scripts.close_position import close_position
 from scripts.replace_stop import Outcome
 
+# Hermetic: docs/conftest.py cuts this module off from the real state store and
+# broker; without that conftest the fixture is missing and every test errors.
+pytestmark = pytest.mark.usefixtures("hermetic_store")
+
 NOW = datetime(2026, 10, 12, 15, tzinfo=timezone.utc)
 
 

@@ -13,6 +13,10 @@ from scripts.validate_stop_change import validate_trail_path
 
 ROOT = Path(__file__).resolve().parents[3]
 
+# Hermetic: docs/conftest.py cuts this module off from the real state store and
+# broker; without that conftest the fixture is missing and every test errors.
+pytestmark = pytest.mark.usefixtures("hermetic_store")
+
 
 def test_tightening_must_not_lower_actual_resting_stop():
     # A high of 130 with a 10% trail leaves a 117 stop. Price has fallen
