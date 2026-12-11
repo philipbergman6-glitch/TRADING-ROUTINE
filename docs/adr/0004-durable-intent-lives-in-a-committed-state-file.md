@@ -7,7 +7,7 @@ on map [#93](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/93)
 ## Context
 
 The v1 audit of 2026-10-12 ([`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md) package 2 and
-[`READINESS.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/READINESS.md) item 1; commit `180a10c` on an audit branch never merged to `main`) requires one
+[`READINESS.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/READINESS.md) item 1; commit `180a10c`, merged to `main` by PR [#168](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/pull/168)) requires one
 durable, account-wide owner that serializes competing writers, reserves
 capacity, persists intent before submission and reconciles outcomes, and
 says a process-local lock is insufficient. Today nothing is shared across

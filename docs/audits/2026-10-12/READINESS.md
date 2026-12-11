@@ -1,5 +1,7 @@
 # Trading Routine v2 readiness assessment
 
+> **Archive note, 2026-12-11 (PR #168).** Written 2026-10-12 at baseline `73da017`, first committed in `180a10c`; the findings below are unchanged and describe that baseline, not current `main`. Since then [the probe file](repro_v2_readiness.py) was reformatted for the repository's ruff rules only (import order, layout and one unused import dropped; assertions unchanged). Re-run on `main` at `2950a7c`: 1 passed, 7 failed, each failure a `TypeError`, `ImportError`, strategy-version refusal or fixture mismatch raised before its assertion, because interfaces changed after the audit. To reproduce the audited result, run the probes in a checkout of `73da017`.
+
 **Scope correction:** this assessment answers readiness to activate and score v2, not the owner's intended question of whether v1 is ready to serve as the foundation for building v2. Use [the corrected v1 foundation assessment](V1-FOUNDATION.md) for project grades and prerequisite work. The v2 findings remain future implementation evidence; they must not be counted as current v1 defects.
 
 Assessment date: 2026-10-12. Code baseline: `73da017e15fdb5d2ee283760e8032b634910b673`, initially clean `main`. Scope: the proposed $10,000 v2 paper evaluation in `docs/STRATEGY-SPEC.md`, not live trading.

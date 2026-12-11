@@ -22,7 +22,7 @@ follow from that choice:
    returns `already_closed` as soon as any filled `cl-` order for today exists,
    before reading holdings. V1 permits a same-day re-entry, so a second close
    request on the re-entered position is wrongly reported complete (audit
-   defect 1, [`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md); commit `180a10c` on an audit branch never merged to `main`).
+   defect 1, [`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md); commit `180a10c`, merged to `main` by PR [#168](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/pull/168)).
 2. **An entry has no retry identity.** After a cancelled, rejected or expired
    attempt the entry helper resubmits the same `en-` id. Alpaca rejects a
    duplicate `client_order_id` with HTTP 422 "client_order_id must be unique"
@@ -218,7 +218,7 @@ names here are a floor, #99 may refine the transitions.
   copies while #78 is open).
 - `ARCHITECTURE.md` lines describing idempotency "per deterministic client id"
   are reworded to intent/attempt; ADR 0003 §3 is amended by this ADR.
-- The audit probe `repro_v1_foundation.py:31` (with the audit, at commit
-  `180a10c` on an audit branch never merged to `main`) becomes a normal regression test
+- The audit probe `test_new_same_day_position_is_not_reported_closed_from_old_exit` in
+  `docs/audits/2026-10-12/repro_v1_foundation.py` (commit `180a10c`, merged by PR #168) becomes a normal regression test
   in #96, alongside: repeated close, same-day re-entry then close, entry retry
   after a dead attempt, and a cross-midnight rerun with `--intent` and without.

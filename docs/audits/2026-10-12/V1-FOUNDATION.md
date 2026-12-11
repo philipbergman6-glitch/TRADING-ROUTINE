@@ -1,5 +1,7 @@
 # V1 foundation assessment before building v2
 
+> **Archive note, 2026-12-11 (PR #168).** Written 2026-10-12 at baseline `73da017`, first committed in `180a10c`; the findings below are unchanged and describe that baseline, not current `main`. Since then [the probe file](repro_v1_foundation.py) was reformatted for the repository's ruff rules only (import order and layout; assertions unchanged). Re-run on `main` at `2950a7c`: 3 passed, 1 failed with a `TypeError` (`PortfolioState` now requires `reservations`) raised before its assertion. To reproduce the audited result, run the probes in a checkout of `73da017`.
+
 Assessed 2026-10-12 at code baseline `73da017`. The active system is rulebook v1.1 with v1 engine parameters. The owner wants to finish a high-quality v1 foundation before building v2. This is different from readiness to activate the v2 paper experiment.
 
 **Verdict: retain the architecture and complete a bounded v1 hardening milestone. Overall v1 project grade: 6.5/10.** The deterministic core is credible; execution coordination, recovery, operational verification and accounting need more work before adding strategy complexity. v2 design can proceed now; its implementation should build on the hardened boundary. A rewrite is not justified by these findings.
