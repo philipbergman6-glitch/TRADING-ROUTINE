@@ -5626,3 +5626,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok. Account 14:34 UTC: equity $98,369.77, cash $16,179.54, LMV $82,190.23. Stops: DUK $119.809 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.871 · XLP $84.375 (all 10% trail GTC).
 
 **Rule 7 (stops within 3%, left per rule):** JPM 2.11% ($303.315), TMO 2.26% ($669.96), LLY 2.78% ($1,365.66). **JPM -7.05% unrealized at open — past the -7% cut line; flagged for midday (market-open places no exits).**
+
+---
+
+### 2026-12-11 — Midday Scan (Day 164, Friday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261211T170355Z-63a838`. Week of 2026-12-07 trade count: **0/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. Last protection-monitor run 2026-12-11 06:27 UTC (success). **STEP 2b:** no fixed legs (6 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7 (stops within 3%, left per rule):** STANDING JPM stop 296.919 is 2.68% below 305.085 (rule 7: left, recorded). STANDING TMO stop 654.804 is 2.62% below 672.44 (rule 7: left, recorded).
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]`. JPM recovered to -6.51% (+0.63% today, back above the -7% line flagged at open); TMO -3.46%, WMT -1.56%, LLY -1.19%, DUK -0.72%; XLP +7.81%. **STEP 4:** `--print-required` 10 (max gain XLP +7.81%); all trails already 10 → nothing to tighten. **STEP 5:** no sharp moves (all within ±1.1% today); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** DUK 10% trail $119.80935 (6.85% cushion) · JPM 10% trail $296.919 (2.68%) · LLY 10% trail $1,327.725 (4.09%) · TMO 10% trail $654.804 (2.62%, nearest) · WMT 10% trail $119.87091 (4.27%) · XLP 10% trail $84.375 (6.57%).
+
+**Live state (17:04 UTC):** equity $98,753.47, cash $16,179.54, LMV $82,573.93 → deployed **83.62%** (in band); 6 positions.
