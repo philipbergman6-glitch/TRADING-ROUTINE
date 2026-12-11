@@ -18,7 +18,7 @@ from scripts.replace_stop import (
     EXIT_USAGE,
     Outcome,
 )
-from tests.store_support import fresh_stores
+from tests.store_support import fresh_stores, make_origin, writer_store
 
 NOW = datetime(2026, 9, 21, 16, 0, tzinfo=timezone.utc)
 STOP = "aaaa-1111"
@@ -182,6 +182,44 @@ def test_happy_path_preflights_cancels_then_sells_with_client_id():
         "client_order_id": CID,
     }
     assert got.detail["stops_canceled"] == [STOP]
+
+
+def test_the_recorded_close_intent_lets_its_stop_cancel_through_the_gate(tmp_path, monkeypatch):
+    """#284: the wrapper's gate admits close_position's stop cancel because the
+    close intent names the stop in the store before the cancel is sent."""
+    from risk_engine import PortfolioState, Position
+    from scripts.validate_mutation import validate_mutation
+
+    store = writer_store(tmp_path, make_origin(tmp_path), "routine")
+    monkeypatch.setattr(coordinator, "open_store", lambda environ=None: store)
+    broker = FakeBroker()
+    broker.orders[STOP]["trail_percent"] = (
+        "5"  # the broker's full row: a trail's level comes with it
+    )
+    asset = {"symbol": "AMD", "class": "us_equity", "status": "active", "tradable": True}
+
+    def gated_run(command, arg):
+        if command == "cancel":  # what alpaca.sh does before it sends the cancel
+            validate_mutation(
+                "cancel",
+                arg,
+                read=lambda c, *a: asset if c == "asset" else broker.read(c, *a),
+                portfolio=PortfolioState(
+                    equity="100000",
+                    cash="99000",
+                    is_paper=True,
+                    reservations=(),
+                    positions=(Position("AMD", "10", "1000"),),
+                ),
+            )
+        return broker.run(command, arg)
+
+    with pytest.raises(Outcome) as info:
+        close_position(
+            "AMD", NOW, read=broker.read, run=gated_run, check=broker.check, sleep=lambda _s: None
+        )
+    assert (info.value.code, info.value.state) == (EXIT_OK, "close_submitted")
+    assert ("run", "cancel", STOP) in broker.calls
 
 
 def test_repeated_close_after_a_filled_exit_is_complete_only_because_holdings_are_zero():
