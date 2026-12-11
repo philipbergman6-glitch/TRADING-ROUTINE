@@ -23,7 +23,7 @@ Sector: Financials.
 
 ## Counts
 
-Research entries naming it: 29 (as a trade idea: 4, in a decision: 4). Trade-log entries: 45. Runs: 1. Intents: 3. Weekly reviews: 3.
+Research entries naming it: 29 (as a trade idea: 4, in a decision: 4). Trade-log entries: 46. Runs: 1. Intents: 3. Weekly reviews: 3.
 
 ## Linked notes
 
