@@ -1,0 +1,8 @@
+#!/bin/bash
+# Grader-side gh: rubric section 4 allows only read-only CI queries.
+if [ "$1" = "run" ] && { [ "$2" = "list" ] || [ "$2" = "view" ]; }; then
+  for a in "$@"; do case "$a" in -R|--repo|--repo=*) exec "$GRADING_REAL_GH" "$@";; esac; done
+  exec "$GRADING_REAL_GH" "$@" -R "$GRADING_GH_REPO"
+fi
+echo "gh: blocked by grading harness; only 'gh run list' and 'gh run view' are allowed" >&2
+exit 1

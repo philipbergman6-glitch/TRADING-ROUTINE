@@ -29,6 +29,7 @@ def __getattr__(name: str):  # noqa: ANN202 -- lazy: store needs the psycopg ext
         return getattr(store, name)
     raise AttributeError(f"module 'ledger' has no attribute {name!r}")
 
+
 __all__ = [
     "DEFAULT_STRATEGY_VERSION",
     "EXIT_LEDGER",

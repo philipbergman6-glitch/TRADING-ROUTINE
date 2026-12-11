@@ -13,11 +13,13 @@ not a skipped row, because a silently dropped fill mis-states a position.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Iterable, Mapping
 
-from .models import to_money
+from .market_calendar import session_after as _session_after
+from .market_calendar import sessions_between as _sessions_between
+from .models import require_collection, to_money
 
 __all__ = [
     "Fill",
@@ -91,7 +93,7 @@ class Blotter:
 def parse_fills(rows: Iterable[Mapping[str, Any]]) -> list[Fill]:
     """Activity rows -> Fills sorted by time. Non-FILL rows are rejected."""
     fills: list[Fill] = []
-    for row in rows:
+    for row in require_collection(rows, "fill rows"):
         if not isinstance(row, Mapping):
             raise ValueError("fill row must be an object")
         if row.get("activity_type") not in (None, "FILL"):
@@ -109,14 +111,29 @@ def parse_fills(rows: Iterable[Mapping[str, Any]]) -> list[Fill]:
         price = to_money(str(row["price"]), "fill price")
         if qty <= 0 or price <= 0:
             raise ValueError(f"fill {row['id']}: qty and price must be positive")
-        fills.append(Fill(str(row["id"]), at, str(row["symbol"]).upper(), side, qty, price,
-                          str(row["order_id"])))
+        fills.append(
+            Fill(
+                str(row["id"]),
+                at,
+                str(row["symbol"]).upper(),
+                side,
+                qty,
+                price,
+                str(row["order_id"]),
+            )
+        )
     fills.sort(key=lambda f: (f.at, f.id))
     return fills
 
 
 def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = frozenset()) -> Blotter:
     """Pair sells against buys FIFO per symbol. A sell with no open lot is an error."""
+    fills = require_collection(fills, "fills")
+    for f in fills:
+        if not isinstance(f, Fill):
+            raise TypeError(f"fills holds a {type(f).__name__}, not a Fill")
+    # A bare "AAPL" would exclude A, P and L, not AAPL.
+    exclude_symbols = frozenset(require_collection(exclude_symbols, "exclude_symbols"))
     # Per symbol: list of [remaining_qty, price, entered, order_id]
     lots: dict[str, list[list[Any]]] = {}
     # Per symbol: accumulating round trip: entries consumed by current sells
@@ -132,9 +149,20 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
         avg_out = (acc["proceeds"] / qty).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
         pnl = (acc["proceeds"] - acc["cost"]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         pnl_pct = (pnl / acc["cost"] * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        trips.append(RoundTrip(symbol, acc["entered"], acc["exited"], qty, avg_in, avg_out, pnl,
-                               pnl_pct, tuple(dict.fromkeys(acc["entry_ids"])),
-                               tuple(dict.fromkeys(acc["exit_ids"]))))
+        trips.append(
+            RoundTrip(
+                symbol,
+                acc["entered"],
+                acc["exited"],
+                qty,
+                avg_in,
+                avg_out,
+                pnl,
+                pnl_pct,
+                tuple(dict.fromkeys(acc["entry_ids"])),
+                tuple(dict.fromkeys(acc["exit_ids"])),
+            )
+        )
 
     for fill in fills:
         if fill.symbol in exclude_symbols:
@@ -148,9 +176,18 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
             book.append([fill.qty, fill.price, fill.at, fill.order_id])
             continue
         remaining = fill.qty
-        acc = pending.setdefault(fill.symbol, {"qty": Decimal(0), "cost": Decimal(0),
-                                               "proceeds": Decimal(0), "entered": None,
-                                               "exited": None, "entry_ids": [], "exit_ids": []})
+        acc = pending.setdefault(
+            fill.symbol,
+            {
+                "qty": Decimal(0),
+                "cost": Decimal(0),
+                "proceeds": Decimal(0),
+                "entered": None,
+                "exited": None,
+                "entry_ids": [],
+                "exit_ids": [],
+            },
+        )
         while remaining > 0:
             if not book:
                 raise ValueError(f"{fill.symbol}: sell {fill.id} of {remaining} exceeds open lots")
@@ -176,9 +213,15 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
             continue
         qty = sum((lot[0] for lot in book), Decimal(0))
         cost = sum((lot[0] * lot[1] for lot in book), Decimal(0))
-        opens.append(OpenLot(symbol, min(lot[2] for lot in book), qty,
-                             (cost / qty).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
-                             tuple(dict.fromkeys(lot[3] for lot in book))))
+        opens.append(
+            OpenLot(
+                symbol,
+                min(lot[2] for lot in book),
+                qty,
+                (cost / qty).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+                tuple(dict.fromkeys(lot[3] for lot in book)),
+            )
+        )
     # Partially closed positions keep their pending accumulator; report the
     # closed part as a trip so realized P&L is not hidden.
     for symbol in list(pending):
@@ -189,33 +232,17 @@ def build_blotter(fills: Iterable[Fill], exclude_symbols: frozenset[str] = froze
 
 
 def sessions_between(start: date, end: date) -> int:
-    """Weekday count in (start, end]. Holidays are not subtracted, which makes a
-    cooldown expire no earlier than the true session count would."""
-    if end < start:
-        raise ValueError("end must not precede start")
-    count, day = 0, start
-    while day < end:
-        day += timedelta(days=1)
-        if day.weekday() < 5:
-            count += 1
-    return count
+    """NYSE trading sessions in (start, end]."""
+    return _sessions_between(start, end)
 
 
 def session_after(start: date, sessions: int) -> date:
-    """The weekday that is `sessions` weekdays after `start`, counted as
-    sessions_between counts them: sessions_between(start, result) == sessions."""
-    if sessions <= 0:
-        raise ValueError("sessions must be positive")
-    day, count = start, 0
-    while count < sessions:
-        day += timedelta(days=1)
-        if day.weekday() < 5:
-            count += 1
-    return day
+    """The trading session `sessions` sessions after `start` (sessions_between counts)."""
+    return _session_after(start, sessions)
 
 
 def cooldown_symbols(blotter: Blotter, today: date, sessions: int) -> frozenset[str]:
-    """Rule 14: names whose latest exit is within `sessions` weekdays of today."""
+    """Rule 14: names whose latest exit is within `sessions` trading sessions of today."""
     if sessions <= 0:
         return frozenset()
     latest: dict[str, date] = {}
@@ -224,7 +251,9 @@ def cooldown_symbols(blotter: Blotter, today: date, sessions: int) -> frozenset[
         if trip.symbol not in latest or day > latest[trip.symbol]:
             latest[trip.symbol] = day
     # An exit dated after `today` (clock skew) is inside the window, not an error.
-    return frozenset(s for s, d in latest.items() if d > today or sessions_between(d, today) < sessions)
+    return frozenset(
+        s for s, d in latest.items() if d > today or sessions_between(d, today) < sessions
+    )
 
 
 def sector_failure_streaks(blotter: Blotter, sectors: Mapping[str, str]) -> dict[str, int]:
@@ -249,15 +278,16 @@ class SectorBan:
     lifts_on: date | None  # set once the streak reaches 2; may be in the past
 
 
-def sector_bans(blotter: Blotter, sectors: Mapping[str, str], today: date,
-                sessions: int = SECTOR_BAN_SESSIONS) -> dict[str, SectorBan]:
+def sector_bans(
+    blotter: Blotter, sectors: Mapping[str, str], today: date, sessions: int = SECTOR_BAN_SESSIONS
+) -> dict[str, SectorBan]:
     """Rule 10: per recorded sector, the failure streak and whether new entries are banned.
 
     Every sector in `sectors` is reported, so a sector missing from the result
     is a sector missing from the mapping. While the streak is 2 or more, the ban
     runs from the latest loss (the second loss, or a later one that extends the
-    run) and lifts on the session `sessions` weekdays after it, counted as
-    cooldown_symbols counts. An exit dated after `today` (clock skew) is banned.
+    run) and lifts on the NYSE trading session `sessions` sessions after it,
+    counted as cooldown_symbols counts (`market_calendar`). An exit dated after `today` (clock skew) is banned.
     """
     streaks = sector_failure_streaks(blotter, sectors)
     last_loss: dict[str, date] = {}

@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Mapping
 
+from .models import require_collection
+
 __all__ = [
     "StrategyParams",
     "V1",
@@ -42,14 +44,30 @@ SECTOR_ETFS: frozenset[str] = frozenset(
 # Broad US equity index trackers (S&P 500, total market, Nasdaq-100, Dow,
 # Russell, S&P mid/small cap). A repo-maintained list, not a broker lookup:
 # rule 14 says "SPY, QQQ, IWM, DIA, VTI and similar" (#105 decision 4).
-INDEX_TRACKERS: frozenset[str] = frozenset({
-    "SPY", "IVV", "VOO", "SPLG", "RSP",
-    "VTI", "ITOT", "SCHB",
-    "QQQ", "QQQM",
-    "DIA",
-    "IWM", "IWB", "IWV", "VTWO",
-    "MDY", "IJH", "IJR", "VO", "VB",
-})
+INDEX_TRACKERS: frozenset[str] = frozenset(
+    {
+        "SPY",
+        "IVV",
+        "VOO",
+        "SPLG",
+        "RSP",
+        "VTI",
+        "ITOT",
+        "SCHB",
+        "QQQ",
+        "QQQM",
+        "DIA",
+        "IWM",
+        "IWB",
+        "IWV",
+        "VTWO",
+        "MDY",
+        "IJH",
+        "IJR",
+        "VO",
+        "VB",
+    }
+)
 
 # Rule 14 "broad ETF": holding one adds factor exposure, not an idiosyncratic
 # thesis. Every other tradable symbol is a single name; there is no per-symbol
@@ -107,7 +125,12 @@ class StrategyParams:
             raise ValueError("entry_stop_pct must sit inside entry_stop_band")
         if low < self.min_stop_distance_pct:
             raise ValueError("entry stop band must respect the minimum distance")
-        for threshold, trail in self.trail_ladder:
+        # An empty ladder ({} or "") would leave every trail at the base: never tightened.
+        ladder = require_collection(self.trail_ladder, "trail_ladder")
+        if not ladder:
+            raise ValueError("trail_ladder must hold at least one (gain, trail) rung")
+        object.__setattr__(self, "trail_ladder", ladder)
+        for threshold, trail in ladder:
             if trail < self.min_stop_distance_pct or trail > self.base_trail_pct:
                 raise ValueError(f"ladder trail {trail} outside [min distance, base trail]")
             if threshold <= 0:

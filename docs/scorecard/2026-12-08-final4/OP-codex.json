@@ -1,0 +1,117 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "OP",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "OP1",
+   "met": true,
+   "evidence": [
+    "9ab07b90b65eb566738011d302c14815ce794736 EOD snapshot 2026-10-12",
+    "b18cda3b451be7d3509764e6101c5e92613a848b EOD snapshot 2026-12-07",
+    "$ python3 -c 'import json; from scripts.run_record import fold; runs=[r for r in fold(list(map(json.loads,open(\"state/events.jsonl\")))) if r.trigger==\"cloud\" and r.ended_at]; days=sorted({r.started_at[:10] for r in runs}); print(len(runs),\"finished cloud runs on\",len(days),\"dates from\",days[0],\"to\",days[-1])' -> 162 finished cloud runs on 43 dates from 2026-10-12 to 2026-12-08"
+   ],
+   "note": "Dated paper-trading artifacts and 43 distinct dates with completed cloud runs establish more than 30 days of scheduled operation."
+  },
+  {
+   "id": "OP2",
+   "met": false,
+   "evidence": [
+    "state/events.jsonl:346@b1e5d47f754d3526e47430eaba501c875322c344",
+    "memory/TRADE-LOG.md:4731@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -c 'import json; from scripts.run_record import fold; runs=fold(list(map(json.loads,open(\"state/events.jsonl\")))); print([(r.run,r.outcome,r.ended_at) for r in runs if r.ended_at is None]); print(sum(r.ended_at is not None for r in runs),\"finished of\",len(runs))' -> [('market-open-20261112T133336Z-668c3c', None, None)]\n226 finished of 227"
+   ],
+   "note": "The November 12 market-open run has a start and no machine-checkable terminal outcome. The midday entry documents the interruption, but the committed record still folds to an unfinished run."
+  },
+  {
+   "id": "OP3",
+   "met": true,
+   "evidence": [
+    "scripts/heartbeat.py:230@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/heartbeat.py:374@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alert_delivery.py:27@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/heartbeat.yml:60@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/heartbeat.yml:97@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -m pytest -q tests/test_heartbeat.py tests/test_protection_monitor.py tests/test_rerun_routine.py -> 101 passed in 5.38s"
+   ],
+   "note": "The heartbeat emails missing routine expectations, and a failed watched workflow triggers a separate email. If alert delivery fails, the workflow opens or updates a GitHub issue."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "README.md:48@b1e5d47f754d3526e47430eaba501c875322c344",
+    "c92afdeb9af51e7e3aac70a84c8efdf0745f87bb weekly review 2026-09-25",
+    "445ff83845f72b72c08288ae7952dc7a106a3e36 feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)",
+    "README.md:63@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git grep -l validate_order a9d41b0 -- routines .claude -> a9d41b0:.claude/commands/trade.md",
+    "a9f1f5c1d2e8da655e5395167819570eff7bf34e fix(safety): implement 2026-09-17 audit findings",
+    "README.md:156@b1e5d47f754d3526e47430eaba501c875322c344",
+    "memory/TRADE-LOG.md:2789@b1e5d47f754d3526e47430eaba501c875322c344",
+    "ae380d526cddc3f2d08567691c76f2c5d4b9403b fix(ledger): make ledger optional so orders unblock; fix CI + dashboard"
+   ],
+   "note": "Three writeups match their fixing diffs. A weekly review edited the rulebook and prompted hash pinning, unattended order paths omitted validation and prompted an adapter-level gate, and a mandatory ledger dependency blocked orders until the unconfigured path became optional."
+  },
+  {
+   "id": "OP5",
+   "met": true,
+   "evidence": [
+    "scripts/submit_entry.py:191@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/close_position.py:270@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/replace_stop.py:305@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_coordinator.py:717@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -m pytest -q tests/test_submit_entry.py::test_unknown_outcome_after_submit_is_exit_8_and_rerun_resolves_it tests/test_replace_stop.py::test_rerun_after_crash_post_cancel_resumes_without_duplicates tests/test_close_position.py::test_repeated_close_after_a_filled_exit_is_complete_only_because_holdings_are_zero -> 3 passed in 5.91s"
+   ],
+   "note": "Retries resolve the original intent using stable broker client order IDs and current holdings. Offline tests confirmed that an ambiguous buy, an interrupted stop replacement, and a repeated close each avoid a duplicate mutation."
+  },
+  {
+   "id": "OP6",
+   "met": true,
+   "evidence": [
+    "docs/RUNBOOK.md:76@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/RUNBOOK.md:135@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/RUNBOOK.md:336@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/RUNBOOK.md:343@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:141@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/coordinator.py:1368@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_rerun_routine.py:186@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_coordinator.py:411@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_close_position.py:239@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The broker-outage entry verifies the account and reconciles interrupted work. The missed-run entry invokes the guarded rerun script, and the unprotected-position entry identifies when to restore the stop or close the position."
+  },
+  {
+   "id": "OP7",
+   "met": false,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 -c 'import json; from datetime import date,timedelta; a=date(2026,11,8); b=date(2026,12,8); rows=list(map(json.loads,open(\"state/events.jsonl\"))); w=sum((a+timedelta(days=i)).weekday()<5 for i in range((b-a).days)); print(w*16, \"cron slots;\", sum(r.get(\"routine\")==\"protection-monitor\" and r.get(\"trigger\")==\"schedule\" and str(a)<=r[\"at\"][:10]<str(b) for r in rows), \"scheduled starts\")' -> 336 cron slots; 23 scheduled starts",
+    "state/events.jsonl:562@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/research/0008-protection-monitor-cadence.md:20@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "November 8 through December 7 contained 336 configured weekday monitor slots and only 23 recorded scheduled starts. The cadence investigation explains an earlier period, and no incident record accounts for the outstanding slots in this window."
+  },
+  {
+   "id": "OP8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/protection-monitor.yml:96@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/protection_monitor.py:197@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/monitor.py:101@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/reconciliation.py:43@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/reconciliation.py:76@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_protection_monitor.py:70@b1e5d47f754d3526e47430eaba501c875322c344",
+    "state/events.jsonl:563@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The scheduled workflow invokes Python directly. It reads positions and open orders, checks each holding against the remaining quantity of valid protective stops, and reports coverage mismatches without an LLM call."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "OP2 determines the letter grade because it is a C criterion. Persist a terminal incident linked to the abandoned November 12 run and ensure interrupted runs receive a machine-checkable outcome.",
+  "OP7 requires an accounting for every expected monitor slot. Reconcile the schedule against actual runs and retain dated incident records identifying any missed slots."
+ ]
+}

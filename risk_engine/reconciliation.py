@@ -3,23 +3,26 @@
 This reports coverage at observation time, not guaranteed execution prices or
 continuous protection. Conditional/held/pending orders do not certify coverage.
 """
+
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from .models import to_money
+from .weekly import MAX_ORDER_ROWS
 
 
-def reconcile_protection(positions: list, orders: list, now: datetime) -> dict:
+def reconcile_protection(positions: list[Any], orders: list[Any], now: datetime) -> dict[str, Any]:
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     if not isinstance(positions, list) or not isinstance(orders, list):
         raise ValueError("positions and orders must be arrays")
     issues = []
-    if len(orders) >= 500:
+    if len(orders) >= MAX_ORDER_ROWS:
         issues.append("order response may be truncated; coverage cannot be certified")
-    flat = {}
+    flat: dict[str, Any] = {}
 
-    def visit(order):
+    def visit(order: object) -> None:
         if not isinstance(order, dict):
             issues.append("malformed broker order")
             return
@@ -59,7 +62,9 @@ def reconcile_protection(positions: list, orders: list, now: datetime) -> dict:
                 if expiry.tzinfo is None or expiry <= now:
                     raise ValueError("expired or ambiguous expiry")
                 level = to_money(order["stop_price"], "stop_price")
-                remaining = to_money(order["qty"], "qty") - to_money(order["filled_qty"], "filled_qty")
+                remaining = to_money(order["qty"], "qty") - to_money(
+                    order["filled_qty"], "filled_qty"
+                )
                 if level <= 0 or remaining <= 0:
                     raise ValueError("invalid stop price/remaining quantity")
             except (KeyError, ValueError, TypeError) as exc:
@@ -69,5 +74,12 @@ def reconcile_protection(positions: list, orders: list, now: datetime) -> dict:
             covering.append(order["id"])
         if covered != qty:
             issues.append(f"{symbol}: held {qty}, verified protective quantity {covered}")
-        rows.append({"symbol": symbol, "held_qty": str(qty), "covered_qty": str(covered), "order_ids": covering})
+        rows.append(
+            {
+                "symbol": symbol,
+                "held_qty": str(qty),
+                "covered_qty": str(covered),
+                "order_ids": covering,
+            }
+        )
     return {"ok": not issues, "observed_at": now.isoformat(), "issues": issues, "positions": rows}

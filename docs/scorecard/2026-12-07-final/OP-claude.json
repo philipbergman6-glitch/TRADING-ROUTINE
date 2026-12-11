@@ -1,0 +1,105 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "OP",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP1",
+   "met": true,
+   "evidence": [
+    "commit a20f352 (2026-04-30, author Claude): 'pre-market research 2026-04-30'",
+    "$ git log --format='%ad' --date=short | sort | uniq -c -> commits on almost every weekday from 2026-06-09 through 2026-12-07",
+    "$ git log --since=2026-11-01 --format='%h %ad %an %s' | grep -iE 'pre-market|market-open|midday|summary' -> e.g. '0ef101d 2026-12-01 Claude state: pre-market-20261201T113304Z-eca45f run-finish [skip ci]', 'a17f159 2026-12-04 Claude state: weekly-review-20261204T210214Z-a5d884 run-finish [skip ci]'"
+   ],
+   "note": "Dated routine commits (pre-market, market-open, midday, daily-summary, weekly-review) run from 2026-04-30 to 2026-12-06 in git history, much more than 30 days of scheduled paper runs."
+  },
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "state/events.jsonl:1@0017cfe5410be1bf2b587a163c5a440146e5fae4 (JSON record with kind 'run', op 'start', routine 'daily-summary', code_sha, rulebook_sha256)",
+    "state/events.jsonl:2@0017cfe5410be1bf2b587a163c5a440146e5fae4 (op 'finish', outcome 'incident', incidents [...])",
+    ".github/workflows/protection-monitor.yml:86@0017cfe5410be1bf2b587a163c5a440146e5fae4 (run_record.py start) and :107 (run_record.py finish)",
+    "commit a17f159 'state: weekly-review-20261204T210214Z-a5d884 run-finish [skip ci]' (adds one line to state/events.jsonl)"
+   ],
+   "note": "Each run writes JSON start and finish records, with run id, routine, outcome and incidents, to the committed state store."
+  },
+  {
+   "id": "OP3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/heartbeat.yml:22@0017cfe5410be1bf2b587a163c5a440146e5fae4 (cron '45 22 * * 1-5'), plus the workflow_run trigger on failure of protection-monitor, dashboard-data or tests",
+    ".github/workflows/heartbeat.yml:75@0017cfe5410be1bf2b587a163c5a440146e5fae4 (python3 scripts/heartbeat.py)",
+    "scripts/heartbeat.py:184@0017cfe5410be1bf2b587a163c5a440146e5fae4 (\"routine {routine}: no commit ... on main\")",
+    "scripts/heartbeat.py:315@0017cfe5410be1bf2b587a163c5a440146e5fae4 (emails 'HEARTBEAT <date>: N missed expectation(s)' through send_alert)",
+    "$ pytest tests/test_heartbeat.py ... -> included in '300 passed in 114.76s'"
+   ],
+   "note": "A missing routine commit or a failed watched workflow triggers an email. If the email fails, a GitHub issue is opened (heartbeat.yml issue step)."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "README.md:45-87@0017cfe5410be1bf2b587a163c5a440146e5fae4 (incidents A, B and C, each with cause and fix commit)",
+    "commit 445ff83 'feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)' (body: 'Rule 14 was added by the weekly review on 2026-09-25 (c92afde) without a bump, and MPC 2026-09-28 traded on it.')",
+    "commit a9f1f5c 'fix(safety): implement 2026-09-17 audit findings' (incident B fix)",
+    "commit 8e9ae63 'routines: weekly-review and daily-summary take closed-trade stats from broker fills (#85)' (incident C fix)",
+    "memory/WEEKLY-REVIEW.md:2352@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('Root cause: the 11/27 early-close portfolio-history point (stamped 22:00Z) was dated 11/26; fixed by PR #233 + PR #248')",
+    "commit fac240d 'Merge pull request #233: NYSE holiday handling for EOD reconcile...'; commit d482561 'Merge pull request #248 from .../fix/session-equity-eastern-date'"
+   ],
+   "note": "Four production incidents are written up with a root cause, and each fix commit exists in history: the rulebook self-edit, the engine that was never called, the fabricated daytrade count, and the DUK holiday EOD reconcile."
+  },
+  {
+   "id": "OP5",
+   "met": true,
+   "evidence": [
+    "scripts/submit_entry.py:12@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('client_order_id = the intent id, then -r1 .. -r5')",
+    "scripts/submit_entry.py:237@0017cfe5410be1bf2b587a163c5a440146e5fae4 (attempt = {**body, 'client_order_id': cid})",
+    "tests/test_submit_entry.py:118@0017cfe5410be1bf2b587a163c5a440146e5fae4 (test_rerun_finds_the_earlier_buy_and_does_not_submit asserts broker.submitted == [])",
+    "tests/test_replace_stop.py:195@0017cfe5410be1bf2b587a163c5a440146e5fae4 (test_rerun_after_crash_post_cancel_resumes_without_duplicates)",
+    "$ uv run --offline pytest -q tests/test_submit_entry.py tests/test_replace_stop.py tests/test_close_position.py tests/test_heartbeat.py tests/test_protection_monitor.py tests/test_run_record.py tests/test_rerun_routine.py -> '300 passed in 114.76s (0:01:54)'"
+   ],
+   "note": "Client order ids derived from the intent let a rerun find the earlier order instead of submitting again. Tests cover rerun without a duplicate for entry, stop replacement and close."
+  },
+  {
+   "id": "OP6",
+   "met": true,
+   "evidence": [
+    "docs/RUNBOOK.md:36@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Broker unavailable -> alpaca.sh verify-account, coordinator.py recover, rerun_routine.py)",
+    "docs/RUNBOOK.md:37@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Missed scheduled run -> rerun_routine.py)",
+    "docs/RUNBOOK.md:39@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Unprotected position -> coordinator.py recover, replace_stop.py, close_position.py)",
+    "$ ls scripts -> rerun_routine.py, coordinator.py, replace_stop.py, close_position.py, alpaca.sh all present"
+   ],
+   "note": "The runbook covers all three named failure modes, plus others. Each entry names a recovery script, and each named script exists."
+  },
+  {
+   "id": "OP7",
+   "met": false,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@0017cfe5410be1bf2b587a163c5a440146e5fae4 (cron '0,30 13-20 * * 1-5', i.e. 16 scheduled runs per weekday)",
+    "$ python3 -I (count protection-monitor run-start records per day in state/events.jsonl) -> [('2026-11-09', 1), ('2026-11-10', 1), ..., ('2026-11-20', 1), ('2026-11-24', 2), ..., ('2026-12-04', 2)]; no records at all on 2026-11-23 or 2026-11-30",
+    "$ grep -n market-open-20261112 state/events.jsonl -> only line 346, op 'start'; no finish record"
+   ],
+   "note": "Window 2026-11-07..2026-12-07. Method: grouped every run record in state/events.jsonl by day and routine, for the five Claude routines and protection-monitor. The Claude routines are nearly complete. The scheduled protection-monitor has 0–2 records a day against 16 expected, with none on 11-23 or 11-30, and no incident record explains these gaps. The 11-12 market-open has no finish record and is only cited as a runbook example."
+  },
+  {
+   "id": "OP8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@0017cfe5410be1bf2b587a163c5a440146e5fae4 (scheduled cron)",
+    ".github/workflows/protection-monitor.yml:96@0017cfe5410be1bf2b587a163c5a440146e5fae4 (python3 scripts/protection_monitor.py --email)",
+    "scripts/protection_monitor.py:64-77@0017cfe5410be1bf2b587a163c5a440146e5fae4 (imports only risk_engine.monitor, risk_engine.reconciliation and repo scripts; no LLM client)",
+    "$ grep -nE 'anthropic|claude|openai' scripts/protection_monitor.py -> no matches"
+   ],
+   "note": "A GitHub Actions cron runs a deterministic Python protection check that reconciles coverage and fixes gaps. It makes no LLM call. Records in state/events.jsonl show it ran in production."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "OP7: scheduled protection-monitor runs (16 per weekday by cron) mostly have no run record over 2026-11-07..12-07 (0–2 a day, none on 11-23 and 11-30), and nothing explains the gap. To satisfy it, record every expected run, or define the expected schedule to match what actually runs (the dispatcher slots) and write incident records for the misses.",
+  "OP7: market-open-20261112T133336Z-668c3c has a start record but no finish. To satisfy it, close it with run_record.py finish --incident, or add an incident record explaining the gap.",
+  "OP4 (strengthening only): incidents are spread across README and WEEKLY-REVIEW and cite PR numbers. A dedicated incidents log, with root cause and fix SHA per entry, would make the evidence easier to verify."
+ ]
+}

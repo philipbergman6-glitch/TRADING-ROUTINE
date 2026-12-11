@@ -35,7 +35,12 @@ def portfolio(**overrides) -> PortfolioState:
         positions=(),
         trades_this_week=0,
     )
-    return PortfolioState(**{**defaults, **overrides})
+    merged = {**defaults, **overrides}
+    if "cash" not in overrides:
+        # A consistent book: equity is cash plus what is held (ADR 0017).
+        held = sum((Decimal(p.market_value) for p in merged["positions"]), Decimal(0))
+        merged["cash"] = Decimal(merged["equity"]) - held
+    return PortfolioState(**merged)
 
 
 def buy(**overrides) -> OrderProposal:
@@ -67,9 +72,7 @@ def test_a_clean_order_is_approved():
 
 
 def test_paper_account_passes():
-    assert not validate_order(buy(), portfolio(is_paper=True)).broke(
-        Rule.PAPER_ACCOUNT_ONLY
-    )
+    assert not validate_order(buy(), portfolio(is_paper=True)).broke(Rule.PAPER_ACCOUNT_ONLY)
 
 
 def test_live_account_is_refused():
@@ -117,9 +120,7 @@ def test_seventh_position_is_refused():
 def test_adding_to_an_existing_position_does_not_open_a_slot():
     held = positions(MAX_POSITIONS)
     topping_up = buy(symbol=held[0].symbol)
-    assert not validate_order(topping_up, portfolio(positions=held)).broke(
-        Rule.MAX_POSITIONS
-    )
+    assert not validate_order(topping_up, portfolio(positions=held)).broke(Rule.MAX_POSITIONS)
 
 
 # --- Rule 3b: max 20% per position ------------------------------------------
@@ -147,9 +148,7 @@ def test_cap_is_measured_on_the_resulting_position_not_the_order():
 
 
 def test_third_trade_of_the_week_is_allowed():
-    assert not validate_order(buy(), portfolio(trades_this_week=2)).broke(
-        Rule.MAX_TRADES_PER_WEEK
-    )
+    assert not validate_order(buy(), portfolio(trades_this_week=2)).broke(Rule.MAX_TRADES_PER_WEEK)
 
 
 def test_fourth_trade_of_the_week_is_refused():
@@ -161,14 +160,18 @@ def test_fourth_trade_of_the_week_is_refused():
 # --- Cash --------------------------------------------------------------------
 
 
+# Equity is cash plus positions (ADR 0017), so cash is short only when the
+# book is deployed past rule 2's ceiling: rule 13 never binds alone, and stays
+# as the backstop that names the margin.
+
+
 def test_order_within_cash_is_allowed():
-    assert not validate_order(buy(), portfolio(cash=Decimal("10000"))).broke(
-        Rule.SUFFICIENT_CASH
-    )
+    held = positions(1, value="90000")  # $10,000 cash left, the order's cost
+    assert not validate_order(buy(), portfolio(positions=held)).broke(Rule.SUFFICIENT_CASH)
 
 
 def test_order_exceeding_cash_is_refused():
-    result = validate_order(buy(), portfolio(cash=Decimal("9999")))
+    result = validate_order(buy(), portfolio(positions=positions(1, value="90001")))
     assert not result
     assert result.broke(Rule.SUFFICIENT_CASH)
 
@@ -288,8 +291,10 @@ def test_max_affordable_shares_respects_the_20pct_cap():
     assert max_affordable_shares(portfolio(), price="100") == 200
 
 
-def test_max_affordable_shares_respects_cash():
-    assert max_affordable_shares(portfolio(cash=Decimal("5000")), price="100") == 50
+@pytest.mark.parametrize("deployed", ["0", "20000", "80000", "84000", "99000"])
+def test_max_affordable_shares_never_spends_more_than_cash(deployed):
+    state = portfolio(positions=positions(1, value=deployed) if deployed != "0" else ())
+    assert max_affordable_shares(state, price="100") * 100 <= state.cash
 
 
 def test_max_affordable_shares_respects_existing_holding():
@@ -393,7 +398,7 @@ def test_validate_order_rejects_wrong_types():
 def test_every_violated_rule_is_reported_not_just_the_first():
     result = validate_order(
         buy(qty=Decimal("500"), trail_percent=None),  # oversized AND unprotected
-        portfolio(trades_this_week=5, cash=Decimal("1000")),
+        portfolio(trades_this_week=5, positions=positions(1, value="99000")),
     )
     broken = {v.rule for v in result.violations}
     assert Rule.MAX_POSITION_PCT in broken
@@ -408,3 +413,24 @@ def test_unmechanised_rules_are_documented_not_dropped():
     assert "sector_momentum" in UNMECHANISED
     assert "sector_exit_after_two_failures" in UNMECHANISED
     assert all(len(reason) > 20 for reason in UNMECHANISED.values())
+
+
+# Every entry-checklist item in the rulebook, with what answers for it: an engine
+# rule, or the UNMECHANISED key that says why the engine does not (rubric RE7).
+CHECKLIST = {
+    "Specific catalyst?": "documented_catalyst",
+    "Sector in momentum?": "checklist_sector_in_momentum",
+    "Stop level: 10% below entry (rule 4 band 9.5–10.5%)": Rule.STOP_DISTANCE,
+    "Target (min 2:1 R:R)": "checklist_target_two_to_one",
+}
+
+
+def test_every_checklist_item_is_enforced_or_has_a_reason():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "memory" / "TRADING-STRATEGY.md").read_text()
+    section = text.split("## Entry Checklist", 1)[1].split("\n## ", 1)[0]
+    items = [line[2:].strip() for line in section.splitlines() if line.startswith("- ")]
+    assert items == list(CHECKLIST)
+    for item, answer in CHECKLIST.items():
+        assert isinstance(answer, Rule) or answer in UNMECHANISED, item

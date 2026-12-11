@@ -27,7 +27,8 @@ the midday **routine's** position review (cut losers at −7%, tighten stops,
 re-check theses). It generates no candidates. The two senses are kept apart by
 the `Midday` qualifier; bare "Scan" always means idea generation. Midday
 entries are prose-only audit trail and never feed the equity curve, which is a
-daily-close series built from `EOD Snapshot` headers alone.
+daily-close series: broker equity records, extended past their last fetch by
+`EOD Snapshot` headers alone.
 
 **Verification**:
 The deep, citing pass that adversarially vets each candidate — confirms a cited
@@ -150,12 +151,29 @@ monitoring miss, not an unprotected window: the broker still holds the stops.
 _Avoid_: outage, downtime (both suggest nothing was protected)
 ### Rule enforcement
 
+**Session window**:
+The part of the exchange's day a routine must run in, read from the broker's
+clock, never the machine's: market-open while the market is open,
+daily-summary once no session remains that day. A run outside it is refused
+before it trades or marks (ADR 0016).
+_Avoid_: schedule, trigger time (the cron is how a run is started, not when it may act)
+
 **Enforcement class**:
-How a rulebook rule is held to: **Engine** (an order that breaks it is refused
-before any broker mutation), **Script** (a script computes the state and
-reports it; the routine must act), or **Advisory** (routine text only; nothing
-checks it). Every rule has exactly one class.
+How a rulebook clause is held to: **Engine** (an order that breaks it is
+refused before any broker mutation), **Script** (a script computes the state
+and reports it; the routine must act), **Monitor** (the scheduled protection
+monitor checks or acts on resting stops without the model), **Judgement**
+(deliberately left to the model, with the reason recorded and the rules that
+bound a bad call named), or **Advisory** (routine text only; nothing checks
+it). Each clause has exactly one class; a rule with several clauses can carry
+several. Judgement is a choice, Advisory is a gap: no whole rule is Advisory.
 _Avoid_: mechanised, hard rule, soft rule
+
+**Cut list**:
+The held positions at or below the rule-5 loss line at a scheduled check.
+Computed, never judged: every name on it is validated and closed, or its
+refusal is logged.
+_Avoid_: losers to watch, candidates
 
 **Broad ETF**:
 A sector or index fund on the repo's maintained list (the SPDR sector funds
@@ -184,9 +202,31 @@ _Avoid_: override, exception
 **Sector failure streak**:
 The count of consecutive closed round trips in one sector that ended at a
 loss, computed from broker fills. At two, that sector is closed to new entries
-(including its own broad ETF) for 20 sessions from the second loss; open
-positions in it stay on their stops.
+(including its own broad ETF) for 20 trading sessions from the streak's
+latest loss; open positions in it stay on their stops.
 _Avoid_: sector exit, consecutive losers
+
+**Proposal**:
+A broker action someone wants taken (a sized entry, a close, a stop change)
+before any gate has judged it. Most come from the routine's model; the
+protection monitor's ladder makes its own. Only a proposal that every gate
+clears goes on to become an intent.
+_Avoid_: trade idea (pre-market's unsized candidate), order (what the broker
+holds), intent (already cleared to go)
+
+**Refusal**:
+A gate's recorded no to a proposal, naming the rule it breaks and why. A
+refused proposal reaches the broker in no form. Count refusals of the model's
+proposals apart from the monitor's own: only the first show the model being
+overruled.
+_Avoid_: rejection (the broker's word for an order it turns down), block, veto
+
+**Refusal inputs**:
+Exactly what a gate judged when it refused: the proposal, the broker's
+answers (the quote and its time among them), the portfolio, the gate's clock
+and the rules named. Carried on the run record's finish; enough to replay the
+refusal offline unchanged (ADR 0012).
+_Avoid_: refusal context, snapshot (a snapshot is broker state alone)
 
 ### Execution identity
 
@@ -217,8 +257,11 @@ _Avoid_: position (ambiguous between the holding and the episode), trade
 **Coordinator**:
 The single account-wide owner of execution state: it records intents before
 anything reaches the broker, holds reservations, and reconciles every
-unfinished intent against the broker before accepting a new one. Every writer
-that changes the broker goes through it.
+unfinished intent against the broker before accepting a new one. The entry,
+close and stop-replacement helpers go through it, and the protection monitor
+acts only through the stop helper. A direct `alpaca.sh` order does not: it
+takes no lease and records no intent, though the adapter's payload gate still
+counts the reservations.
 _Avoid_: lock manager, scheduler, order router
 
 **Lease**:
@@ -266,10 +309,21 @@ outcome (actions taken, refusals, incidents, or no trade) with the intents it
 created. It is reconciled evidence; the trade and research logs are narrative.
 _Avoid_: log entry, audit trail (the logs are prose written by the run itself)
 
+**Replay case**:
+One recorded proposal kept as a file (`replay/cases/`): the gates it went
+through, the ruling each gave on the day (APPROVED or REFUSED), the rule each
+refusal named, and every input rebuilt from a cited log line or run record. It
+**holds** when today's gates give the same rulings and name the same rules. `make demo`
+shows five; the golden replay runs them all.
+_Avoid_: test fixture, scenario (a replay case is evidence, not a made-up input)
+
 **Unprovenanced**:
-Said of a run with no run record, which is every run before run records
-began. What code or model it used is unknown and is never reconstructed after
-the fact; its narrative log stands, labelled as such.
+Said of a run with neither a run record nor a provenance line in its log:
+every run before run records began, the runs a gate stopped before their
+start (2026-10-13, 10-16), and the 2026-11-03 daily summary. Since #324 a
+run that cannot record its provenance stops rather than running
+unprovenanced. What code or model it used is unknown and is never reconstructed after the fact; its narrative
+log stands, labelled as such.
 _Avoid_: legacy, unverified (unverified suggests a check could still be run)
 
 ### Accounting

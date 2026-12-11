@@ -1,0 +1,107 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "DS",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:3-6@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (what the system does)",
+    "README.md:109-112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (test command)",
+    "$ .venv/bin/python -m pytest -q -m 'not integration' (no credentials in env) -> 1026 passed, 1 skipped, 1 deselected in 196.87s"
+   ],
+   "note": "The README describes the system and gives an offline test command. The command passes with no credentials set. The README never says outright that the command needs no credentials, but in practice it doesn't."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:9@8d548a53cd20ce6a3aa08e2deae1350e0db675ff links [Architecture](ARCHITECTURE.md) and [Strategy spec](docs/STRATEGY-SPEC.md)",
+    "$ ls ARCHITECTURE.md docs/STRATEGY-SPEC.md -> both exist"
+   ],
+   "note": "Both linked files exist at the graded SHA."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3-6@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "README.md:107@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (first install step, '## Run it locally')"
+   ],
+   "note": "Lines 3-6 come before any install step. They say an LLM agent proposes trades and a deterministic risk engine gates every order ('Nothing trades without passing the engine'). The problem (an untrusted agent must not trade unchecked) is implied rather than stated outright, so this is a marginal pass."
+  },
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "README.md:20@8d548a53cd20ce6a3aa08e2deae1350e0db675ff claims 'Tests | 979 (958 offline, 21 against a real Postgres in CI)'",
+    "$ pytest -q --collect-only -> 1027 tests collected",
+    "$ pytest -q --collect-only -m integration -> 1/1027 tests collected (1026 deselected)",
+    "ARCHITECTURE.md:184@8d548a53cd20ce6a3aa08e2deae1350e0db675ff '57 tests' vs $ pytest --collect-only tests/test_risk_engine.py -> 57 tests collected (this one holds)"
+   ],
+   "note": "The README's headline test count (979, of which 958 offline and 21 integration) doesn't match the 1027 tests collected, of which 1 is marked integration. One mismatch is enough to make this unmet."
+  },
+  {
+   "id": "DS5",
+   "met": false,
+   "evidence": [
+    "$ grep -niE 'does not do|limitation|non-goal' README.md ARCHITECTURE.md CONTEXT.md -> no output",
+    "ARCHITECTURE.md:289@8d548a53cd20ce6a3aa08e2deae1350e0db675ff deferral heading 'Read-only reconciliation, not a scheduled loop' vs ARCHITECTURE.md:295-297 and scripts/protection_monitor.py (scheduled protection-monitor workflow with renew/convert/tighten)"
+   ],
+   "note": "Neither the README nor the architecture doc has a limitations section. The nearest thing is ARCHITECTURE's 'Deliberate deferrals', and one of its own headings is contradicted by the scheduled protection monitor that exists in the code."
+  },
+  {
+   "id": "DS6",
+   "met": false,
+   "evidence": [
+    "$ grep -rniE 'AI-agent|agent-written|written by (claude|codex|an ai)|human-directed|authorship' README.md ARCHITECTURE.md CONTEXT.md AGENTS.md CLAUDE.md docs/*.md -> only docs/RUBRIC.md:150 (the criterion text itself)"
+   ],
+   "note": "No doc says the code is AI-agent-written and human-directed. The README calls the system 'AI-assisted', which describes how it runs, not who wrote it."
+  },
+  {
+   "id": "DS7",
+   "met": false,
+   "evidence": [
+    "$ ls scripts | grep -iE 'demo|replay' -> no output",
+    "$ grep -niE demo README.md ARCHITECTURE.md -> no output"
+   ],
+   "note": "No offline one-command demo exists or is documented."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "Sample method: 10 checkable factual claims from README, ARCHITECTURE, an ADR and the glossary, picked to cover safety mechanisms, numbers and parameters.",
+    "1 HOLDS README.md:53 non-paper endpoint refused -> scripts/alpaca.sh:39@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "2 HOLDS README.md:52 float rejected at boundary -> risk_engine/models.py:63-65@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "3 HOLDS ARCHITECTURE.md:184 '57 tests' -> pytest --collect-only tests/test_risk_engine.py -> 57 tests collected",
+    "4 HOLDS ARCHITECTURE.md:203-204 max 6 positions/20%/3 per week/85% -> risk_engine/versions.py:128-131@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "5 HOLDS ARCHITECTURE.md:229 trail ladder 10->7 at +15->5 at +20 -> risk_engine/versions.py:136@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "6 HOLDS docs/adr/0002 buy uses OTO -> risk_engine/protection.py:126 '\"order_class\": \"oto\"'",
+    "7 HOLDS CONTEXT.md glossary 'Routine' = pre-market, market-open, midday, daily-summary, weekly-review -> routines/ directory",
+    "8 FAILS README.md:33-34 'A buy is always a bracket' -> risk_engine/protection.py:126 and scripts/validate_mutation.py:205 require order_class 'oto', not 'bracket'",
+    "9 FAILS README.md:20 '979' tests -> 1027 collected",
+    "10 FAILS ARCHITECTURE.md:289 'Read-only reconciliation, not a scheduled loop' -> scheduled scripts/protection_monitor.py, described in ARCHITECTURE.md:295-297"
+   ],
+   "note": "Three of the ten sampled claims don't hold. The README calls the buy order a 'bracket' but the code requires OTO, the test count is wrong, and a deferral heading is contradicted by the code."
+  },
+  {
+   "id": "DS9",
+   "met": false,
+   "evidence": [
+    "$ grep -rniE 'prompt to code|from prose|graduat|history of' README.md ARCHITECTURE.md CONTEXT.md docs/adr docs/STRATEGY-SPEC.md docs/research -> only ARCHITECTURE.md:249 ('this rule graduates into the engine', future tense)",
+    "$ git log --oneline | grep -iE 'prompt|incident|mechan|enforce' -> e.g. 295d3f0 'engine: enforce rule 14 composition mandate (#136)', 0a01fa2 'ARCHITECTURE: stop listing uncalled validators as enforced'"
+   ],
+   "note": "The git history does show rules moving into code, but no doc tells that story with each step linked to a commit or incident. ARCHITECTURE only lists the current enforced-versus-judgement split."
+  }
+ ],
+ "grade": "C",
+ "top_gaps": [
+  "DS4: make every number in README and ARCHITECTURE reconcile at the SHA. Start with the README test count (979/958/21), which should read 1027 collected with 1 integration, or be generated by a check.",
+  "DS6: say plainly in the README that the code is written by AI agents (Claude/Codex) under human direction.",
+  "DS5: add a 'What this does not do' section to the README, and make sure nothing in the code contradicts it (for example, drop the stale 'not a scheduled loop' deferral)."
+ ]
+}

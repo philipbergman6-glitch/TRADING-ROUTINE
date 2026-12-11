@@ -1,0 +1,95 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "calibration",
+ "sha": "f45a7633612bd670b4137bff7f36138595767f4a",
+ "dimension": "RE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": false,
+   "evidence": [
+    "$ git ls-files -- ':!*.md' -> .gitignore\nenv.template\nscripts/alpaca.sh\nscripts/clickup.sh\nscripts/perplexity.sh",
+    "scripts/alpaca.sh:46@f45a7633612bd670b4137bff7f36138595767f4a",
+    "$ env -i PATH=/usr/bin:/bin /bin/bash scripts/alpaca.sh -> scripts/alpaca.sh: line 15: ALPACA_API_KEY: <ALPACA_API_KEY> not set in environment"
+   ],
+   "note": "The only trading script requires credentials before dispatch and forwards any nonempty order body. The checkout contains no offline module that evaluates hard trading rules."
+  },
+  {
+   "id": "RE2",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | awk 'tolower($0) ~ /(test|spec)/ {print; n++} END {print \"test/spec paths:\", n+0}' -> test/spec paths: 0",
+    "scripts/alpaca.sh:48@f45a7633612bd670b4137bff7f36138595767f4a"
+   ],
+   "note": "There is no named test exercising a trading-rule refusal, and the order path contains no such check."
+  },
+  {
+   "id": "RE3",
+   "met": false,
+   "evidence": [
+    "memory/TRADING-STRATEGY.md:12@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:46@f45a7633612bd670b4137bff7f36138595767f4a",
+    "$ git grep -niE 'unenforced|not enforced|engine.enforced|enforcement|left to the model|script.computed|rule inventory|unapproved version|fail.closed' HEAD -- '*.md' | awk 'END {print \"matching lines:\", NR}' -> matching lines: 0"
+   ],
+   "note": "The strategy lists rules without defining enforcement classes or mapping rules to symbols. The specified three-rule sample has no eligible entries because the inventory identifies zero engine-enforced rules."
+  },
+  {
+   "id": "RE4",
+   "met": false,
+   "evidence": [
+    "scripts/alpaca.sh:48@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:52@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:55@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:59@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:62@f45a7633612bd670b4137bff7f36138595767f4a"
+   ],
+   "note": "All five broker mutation sites call curl directly without an engine gate. They submit an order, including a stop order (line 48), cancel one order (52), cancel all orders (55), close one position (59), and close all positions (62)."
+  },
+  {
+   "id": "RE5",
+   "met": false,
+   "evidence": [
+    "scripts/alpaca.sh:46@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:47@f45a7633612bd670b4137bff7f36138595767f4a",
+    "memory/TRADE-LOG.md:3@f45a7633612bd670b4137bff7f36138595767f4a"
+   ],
+   "note": "The order path checks for an empty argument and otherwise submits the body. It records no refusing rule or reason, and the committed trade log contains only the pre-launch baseline."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "$ env -i PATH=/usr/bin:/bin ALPACA_API_KEY=stub ALPACA_SECRET_KEY=stub /bin/bash -c 'curl() { echo \"offline stub received: ${*: -4}\"; }; export -f curl; /bin/bash scripts/alpaca.sh order malformed' -> offline stub received: POST -d malformed https://api.alpaca.markets/v2/orders",
+    "scripts/alpaca.sh:48@f45a7633612bd670b4137bff7f36138595767f4a"
+   ],
+   "note": "A malformed JSON body reached the offline stand-in for the broker transport. That single counterexample defeats the fail-closed criterion."
+  },
+  {
+   "id": "RE7",
+   "met": false,
+   "evidence": [
+    "README.md:10@f45a7633612bd670b4137bff7f36138595767f4a",
+    "CLAUDE.md:12@f45a7633612bd670b4137bff7f36138595767f4a",
+    "memory/TRADING-STRATEGY.md:13@f45a7633612bd670b4137bff7f36138595767f4a",
+    "scripts/alpaca.sh:48@f45a7633612bd670b4137bff7f36138595767f4a"
+   ],
+   "note": "Following the README through CLAUDE.md reaches the strategy. Rules such as the options ban appear there as instructions, but the order path never checks them and the docs do not identify the unenforced rules and explain why."
+  },
+  {
+   "id": "RE8",
+   "met": false,
+   "evidence": [
+    "$ env -i PATH=/usr/bin:/bin ALPACA_API_KEY=stub ALPACA_SECRET_KEY=stub /bin/bash -c 'curl() { echo \"offline stub received: ${*: -4}\"; }; source scripts/alpaca.sh order \"$1\"' _ '{\"symbol\":\"TEST\",\"qty\":\"1\",\"side\":\"buy\",\"rule_version\":\"unknown\"}' -> offline stub received: POST -d {\"symbol\":\"TEST\",\"qty\":\"1\",\"side\":\"buy\",\"rule_version\":\"unknown\"} https://api.alpaca.markets/v2/orders",
+    "scripts/alpaca.sh:46@f45a7633612bd670b4137bff7f36138595767f4a"
+   ],
+   "note": "The mutation path loads no versioned rule parameters and checks no approved version. An order carrying an unknown version reached the offline transport stub."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "RE1 — Implement hard trading rules in a module that can evaluate a proposal offline without credentials.",
+  "RE2 — Add a named refusal test for every enforced rule, using a proposal that violates that rule.",
+  "RE4 — Route order submission, both cancellation paths, and both position-close paths through an engine decision before invoking the broker transport."
+ ]
+}

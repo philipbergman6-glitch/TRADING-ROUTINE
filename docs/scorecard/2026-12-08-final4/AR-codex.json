@@ -1,0 +1,119 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "AR",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "AR1",
+   "met": true,
+   "evidence": [
+    "routines/README.md:23@b1e5d47f754d3526e47430eaba501c875322c344",
+    "README.md:280@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/perplexity.sh:27@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/grading/run_grader.sh:18@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/grading/run_tiebreak.sh:19@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ pytest -q tests/test_perplexity_prompt.py tests/test_grading_prompts.py tests/test_t1_validate_gate.py -> 34 passed in 2.99s"
+   ],
+   "note": "The documented layout matches the checkout: cloud routines and local commands have separate Markdown files, research and grading scripts load prompt text from prompts/, and order validation lives in Python. The research test changed the prompt file and observed the changed message in a stubbed request."
+  },
+  {
+   "id": "AR2",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:24@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ python3 - <<'PY'\nimport ast, pathlib, graphlib\nfiles = {str(p.with_suffix('')).replace('/', '.').removesuffix('.__init__'): p for d in ('risk_engine','ledger') for p in pathlib.Path(d).glob('*.py')}\ngraph = {}\nfor m,p in files.items():\n    refs = set()\n    for n in ast.walk(ast.parse(p.read_text())):\n        if isinstance(n,ast.Import): refs.update(a.name for a in n.names)\n        if isinstance(n,ast.ImportFrom):\n            prefix = m.split('.')[0]+'.' if n.level else ''\n            refs.update(prefix+x for x in ([n.module] if n.module else [a.name for a in n.names]))\n    graph[m] = refs & files.keys()\nprint(len(tuple(graphlib.TopologicalSorter(graph).static_order())), 'core modules topologically sorted')\nPY\n-> 14 core modules topologically sorted"
+   ],
+   "note": "The import graph for both packaged cores, risk_engine and ledger, has a topological ordering. The scan includes function-local and type-checking imports."
+  },
+  {
+   "id": "AR3",
+   "met": true,
+   "evidence": [
+    "ARCHITECTURE.md:29@b1e5d47f754d3526e47430eaba501c875322c344",
+    "routines/market-open.md:261@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_order.py:346@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:130@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:78@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:271@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/record_broker_response.py:109@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ pytest -q tests/test_doc_paths.py -k 'ARCHITECTURE' -> 4 passed, 79 deselected in 0.28s",
+    "$ pytest -q tests/test_broker_boundary.py -k 'validated_body_is_the_body_posted or changed_quantity_never_reaches_post' -> 2 passed, 9 deselected in 2.38s"
+   ],
+   "note": "The diagram traces a proposal through engine preflight, exact-payload validation and account-pin verification to paper submission and optional ledger recording. The architecture path checks passed, and the stubbed broker received the approved body while an oversized order stopped before POST."
+  },
+  {
+   "id": "AR4",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:122@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:543@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/monitor.py:94@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/weekly.py:29@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_order.py:327@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ pytest -q tests/test_risk_engine.py tests/test_reconciliation.py tests/test_risk_engine_fail_closed.py -> 178 passed in 0.52s"
+   ],
+   "note": "Order and stop decisions compute from the supplied proposal, portfolio, prices and strategy parameters. The CLI reads the clock and assembles the snapshot; time-sensitive engine functions accept now as an argument."
+  },
+  {
+   "id": "AR5",
+   "met": true,
+   "evidence": [
+    "$ awk '/^## Context([ :]|$)/ {c[FILENAME]=1} /^## Decision([ :]|$)/ {d[FILENAME]=1} /^## Consequences([ :]|$)/ {k[FILENAME]=1} END {for(i=1;i<ARGC;i++){f=ARGV[i]; ids[substr(f,10,4)]++; if(!(c[f]&&d[f]&&k[f])) missing++} print ARGC-1,\"ADRs,\",length(ids),\"distinct IDs,\",missing+0,\"missing section sets\"}' docs/adr/*.md -> 17 ADRs, 17 distinct IDs, 0 missing section sets",
+    "docs/adr/0016-routines-refuse-outside-their-session-window-on-the-broker-clock.md:29@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/session_clock.py:140@b1e5d47f754d3526e47430eaba501c875322c344",
+    "routines/market-open.md:131@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ pytest -q tests/test_session_clock.py -> 27 passed in 0.13s"
+   ],
+   "note": "ADRs 0001 through 0017 each contain context, a decision and consequences. ADR 0016 has a traceable implementation: the routine invokes the session guard, and tests exercise pre-open refusal, in-session acceptance and unreadable-clock handling."
+  },
+  {
+   "id": "AR6",
+   "met": true,
+   "evidence": [
+    "README.md:280@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_order.py:346@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_order.py:376@b1e5d47f754d3526e47430eaba501c875322c344",
+    "ledger/live_path.py:63@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docker-compose.yml:9@b1e5d47f754d3526e47430eaba501c875322c344",
+    "dispatcher/wrangler.toml:10@b1e5d47f754d3526e47430eaba501c875322c344",
+    "dispatcher/worker.js:74@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/protection-monitor.yml:96@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/heartbeat.yml:77@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/dashboard.yml:50@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ pytest -q tests/test_protection_dispatcher.py -> 6 passed in 0.28s"
+   ],
+   "note": "Order preflight reaches both packaged Python components, and the configured ledger connects to Postgres. The Worker cron reaches the protection workflow, while heartbeat and dashboard generation each have a workflow that calls their script."
+  },
+  {
+   "id": "AR7",
+   "met": true,
+   "evidence": [
+    "pyproject.toml:6@b1e5d47f754d3526e47430eaba501c875322c344",
+    "pyproject.toml:9@b1e5d47f754d3526e47430eaba501c875322c344",
+    "ledger/store.py:21@b1e5d47f754d3526e47430eaba501c875322c344",
+    "ledger/store.py:37@b1e5d47f754d3526e47430eaba501c875322c344",
+    "dispatcher/package.json:1@b1e5d47f754d3526e47430eaba501c875322c344",
+    "dispatcher/worker.js:36@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The base Python runtime dependency list is empty. The optional ledger imports psycopg and calls psycopg.connect, and the dispatcher uses the Worker runtime’s fetch API with no npm dependencies or orchestration framework."
+  },
+  {
+   "id": "AR8",
+   "met": false,
+   "evidence": [
+    "pyproject.toml:38@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:46@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_t4_ledger_live_path.py:415@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git grep -nE 'ast\\.Import|lint-imports|importlinter|banned-api|sys\\.meta_path|grimp' -- tests scripts .github pyproject.toml | wc -l -> 0",
+    "$ probe=$(mktemp -d) && git archive HEAD | tar -x -C \"$probe\" && (cd \"$probe\" && sed -i.bak '/^import re$/a\\\nimport socket as socket\n' risk_engine/models.py && rg -n '^import socket' risk_engine/models.py && pytest -q tests/test_risk_engine.py tests/test_t4_ledger_live_path.py -m 'not integration') -> 11:import socket as socket\n109 passed, 1 deselected in 0.23s"
+   ],
+   "note": "The ledger test blocks psycopg to verify optional installation. I found no engine-wide import restriction, and adding a socket import to risk_engine/models.py in a temporary copy left the engine and ledger-boundary tests green."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "AR8 — Add an import-boundary test over every risk_engine module. It should fail when an engine module imports a network client, broker adapter or storage module, including inside a function."
+ ]
+}

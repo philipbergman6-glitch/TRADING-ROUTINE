@@ -1,0 +1,66 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "DS",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:5-6@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"A Claude agent trades an Alpaca paper account through scheduled routines every market day\")",
+    "README.md:287-297@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"None of these needs credentials\"; uv sync --locked --extra dev; .venv/bin/python -m pytest -q -m 'not integration')",
+    "$ uv sync --locked --extra dev -> \" + ruff==0.17.6 / + typing-extensions==4.16.0\", rc 0",
+    "$ env -i HOME=$HOME TMPDIR=$TMPDIR PATH=$PATH .venv/bin/python -m pytest -q -m 'not integration' -p no:cacheprovider -> \"1 failed, 1562 passed, 1 skipped, 1 deselected in 161.14s\"; the only failure: \"FAILED tests/test_doc_paths.py::test_every_named_path_exists[README.md] ... ['docs/SCORECARD.md: does not exist']\"",
+    "scripts/grading/make_clone.sh:21@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (HIDE=(docs/SCORECARD.md docs/scorecard)) and :64 (filter-branch git rm --cached of HIDE): the grading clone removes that file as RUBRIC section 4 step 2 requires",
+    "$ touch docs/SCORECARD.md && .venv/bin/python -m pytest -q tests/test_doc_paths.py -> \"5 passed in 0.01s\" (placeholder removed afterwards; git status clean)",
+    "$ env -i HOME=$HOME PATH=$PATH make demo -> \"[1/5] ... [5/5]\", rc=0"
+   ],
+   "note": "The README says what the system does and gives a test command that needs no credentials. That command passes except for one test, which fails only because the rubric's clone preparation deletes docs/SCORECARD.md, a file README links to. With a placeholder at that path, the test passes, so the command works on the graded tree as the repository ships it."
+  },
+  {
+   "id": "DS4",
+   "met": true,
+   "evidence": [
+    "$ uv sync --locked --extra dev --extra ledger; .venv/bin/python -m pytest --collect-only -q -> \"1584 tests collected\"; -m integration -> \"21/1584 tests collected\" (README.md:27,29: 1,584 tests, 21 need Postgres)",
+    "$ touch docs/SCORECARD.md; .venv/bin/python scripts/readme_numbers.py --check -> rc=0 (generated blocks README.md:24-30 and 196-209 current; placeholder removed)",
+    "$ python3 -I fold of state/events.jsonl -> \"finished 225 refusals 56\", \"monitor 29\", first/last finish 2026-10-12T20:19:15 / 2026-12-08T02:50:44, \"thru 12-04 218 Counter({'no-trade': 142, ...})\" (README.md:27-29, 211-213)",
+    "$ python3 -I scripts/performance.py --through 2026-09-18 -> \"+3.28%\", \"SPY total return +7.04%\", \"Relative −3.76 pp\", \"−10.32%\", \"−4.49%\", \"NVDA −$1,823.96 (−9.23%)\", \"61.8%\", \"15\", \"100\"; without --through -> \"+1.08%\", \"+2.32%\", \"−1.24 pp\", \"−13.66%\", \"−11.46%\", \"GEV −$1,905.75 (−9.76%)\", \"66.9%\", \"24\", \"154\", \"fetched 2026-12-06\" (README.md:197-208)",
+    "$ git log -1 --date=short f45a763 2d52cda c92afde 6d1fc06 445ff83 a9d41b0 a9f1f5c ae380d5 -> 2026-04-19, 07-28, 09-25, 08-07, 09-29, 08-11, 09-17, 09-16; date diffs -> \"114 37\" (README.md:37-73,151)",
+    "memory/TRADE-LOG.md:3113@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (\"Rule-14 entry\", MPC buy 2026-09-28, three days after 09-25)",
+    "$ git show '11eed5f^:memory/TRADE-LOG.md' | grep -c 'Daytrade count 0' -> 37; git grep day-trade-zero lines at 11eed5f^ -> 45 RESEARCH-LOG + 47 TRADE-LOG, of which 9 TRADE-LOG lines are 'forced midday trade' prose -> 83 (README.md:8,79-82)",
+    "$ git grep -l validate_order 41fe823 -- routines .claude -> \".claude/commands/trade.md\" only (README.md:71 four of five paths)",
+    "risk_engine/versions.py:150-165@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (6 positions, 20%, 3/week, 85%, 3%, band 9.5–10.5, ladder 15→7, 20→5; README.md:172-185, ARCHITECTURE.md:208-234)",
+    "docs/STRATEGY-SPEC.md:104@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (rule 7: 3% on placement/change, renewal exempt; README.md:178 summarises it, and 3% matches versions.py min_stop_distance_pct)",
+    "scripts/coordinator.py:85-97@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (MUTATION_DEADLINE 5 min, SKEW 2 min, POLL_S 15, exits 8/11/12/97); scripts/state_store.py:32 (exit 10); scripts/validate_mutation.py:58,64 (15 min, 60 s); scripts/execution_identity.py:32 (MAX_RETRIES = 5); scripts/account_pin.py:24 (EXIT_PIN = 8); scripts/validate_order.py:74 (EXIT_REFUSED = 3); scripts/alpaca.sh:122-126 (exit 5); scripts/protection_sla.py:26 (MAX_DELAY 90 min) (ARCHITECTURE.md:34-141,343)",
+    "docs/research/0008-protection-monitor-cadence.md:23,90-127@31a76b79c6cc463cde1a710b2a61447d0b28ff03 (first successful in-hours runs 18:16–19:15Z = 14:16–15:15 EDT, none on 10-05, heartbeat 2.7–3.8 h late) vs ARCHITECTURE.md:351-353; .github/workflows/protection-monitor.yml:36 cron \"0,30 13-20 * * 1-5\""
+   ],
+   "note": "Every README and ARCHITECTURE number I checked matches a command or cited file: test counts, run/refusal counts, returns, dates, day counts, rule parameters, exit codes, timeouts and monitor cadence. The 3% in README:178 matches the code; renewal being exempt from 3% is a detail of the rule spec, not a wrong number."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "Sample: 10 claims, at least two from each doc type, favouring mechanics that can be checked in code, plus two claims that earlier evidence flagged as suspect:",
+    "1 README.md:105@31a76b79c6cc463cde1a710b2a61447d0b28ff03 floats rejected -> risk_engine/models.py:65@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "2 README.md:122-124 run records hold code SHA, rulebook version, model, outcome, refusals -> state/events.jsonl line 1-2 fields code_sha, rulebook_version, model_id, outcome, refusals ✓",
+    "3 README.md:216-218@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'the benchmark uses S&P 500 levels the agent typed into its weekly reviews, not broker data' -> CONTRADICTED: scripts/build_dashboard_data.py:876-880@31a76b79c6cc463cde1a710b2a61447d0b28ff03 computes \"spyc\" from records.spy (data/broker SIP closes) and docs/dashboard/index.html:320-321@31a76b79c6cc463cde1a710b2a61447d0b28ff03 plots that line (\"SPY: the same starting capital in SPY (total return, adjusted SIP closes)\")",
+    "4 ARCHITECTURE.md:36 missing intent flag exits 5 -> scripts/alpaca.sh:122-126@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "5 ARCHITECTURE.md:74-82 poll 15 s, stale at expiry + 2 min, 5-minute deadline -> scripts/coordinator.py:85-88@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "6 ARCHITECTURE.md:114 store unreachable -> exit 10 -> scripts/state_store.py:32@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "7 docs/adr/0014-isolated-drill-account-with-key-only-isolation-and-a-committed-pin.md:25 both key pairs exit 6 before HTTP -> scripts/alpaca.sh:52@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "8 docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:24 exactly −7% is on the cut list -> tests/test_loss_cuts.py:40@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "9 CONTEXT.md:84 verified coverage needs live, unexpired GTC stops over full qty -> risk_engine/reconciliation.py:58,75@31a76b79c6cc463cde1a710b2a61447d0b28ff03 ✓",
+    "10 CONTEXT.md:250-253@31a76b79c6cc463cde1a710b2a61447d0b28ff03 'Every writer that changes the broker goes through [the coordinator]' -> CONTRADICTED: $ grep -n 'coordinator\\|lease' scripts/alpaca.sh -> no matches; routines/market-open.md:54@31a76b79c6cc463cde1a710b2a61447d0b28ff03 and routines/midday.md:53@31a76b79c6cc463cde1a710b2a61447d0b28ff03 write directly with 'ALPACA_RISK_OK=1 bash scripts/alpaca.sh order \"$ORDER_JSON\"' (no lease, no intent)"
+   ],
+   "note": "Two of the ten sampled claims fail. The README says the dashboard benchmark comes from S&P levels the agent typed, but the code plots SPY total return from broker bars. The glossary says every broker writer goes through the coordinator, but the routines still call alpaca.sh order directly, with no lease."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "DS8: README.md:216-218 says the dashboard benchmark uses S&P levels the agent typed, but scripts/build_dashboard_data.py:880 and docs/dashboard/index.html:321 plot SPY from broker bars",
+  "DS8: CONTEXT.md:252 says every broker writer goes through the coordinator, but routines/market-open.md:54 and routines/midday.md:53 call alpaca.sh order directly with no lease",
+  "DS1 (caveat): the documented test command fails one test in the grading clone only because the clone prep deletes docs/SCORECARD.md, which README links"
+ ]
+}

@@ -1,0 +1,126 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "DS",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:3-13@b1e5d47f754d3526e47430eaba501c875322c344 (what the system does: Claude agent trades an Alpaca paper account; rules run in code between model and broker)",
+    "README.md:296-307@b1e5d47f754d3526e47430eaba501c875322c344 ('None of these needs credentials' … uv sync --locked --extra dev; .venv/bin/python -m pytest -q -m 'not integration')",
+    "$ uv sync --locked --extra dev && .venv/bin/python -m pytest -q -m 'not integration' -> '2102 passed, 21 deselected in 235.18s (0:03:55)' (no credentials in env)"
+   ],
+   "note": "The README says what the system does and gives the credential-free test command. I ran that exact command in the clone and it passed."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:292-294@b1e5d47f754d3526e47430eaba501c875322c344 '[Architecture](ARCHITECTURE.md) · [Strategy spec](docs/STRATEGY-SPEC.md)'",
+    "README.md:172-173@b1e5d47f754d3526e47430eaba501c875322c344 link to docs/STRATEGY-SPEC.md §2.1",
+    "$ ls ARCHITECTURE.md docs/STRATEGY-SPEC.md -> both exist"
+   ],
+   "note": "The README links both the architecture doc and the strategy/rule spec, and both targets exist."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3-13@b1e5d47f754d3526e47430eaba501c875322c344 (problem: the model rewrote the rulebook, reported a broker value it lacked, and left the engine unused; decision: 'every rule that can be checked now runs in code, between the model and the broker')",
+    "README.md:296-307@b1e5d47f754d3526e47430eaba501c875322c344 (installation steps come only at 'Run it locally', far below line 40)"
+   ],
+   "note": "The first 13 lines state the problem and the key design decision ('The LLM proposes; deterministic Python disposes'). No install steps appear before them."
+  },
+  {
+   "id": "DS4",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python scripts/readme_numbers.py --check -> rc=0",
+    "$ pytest -m 'not integration' -> '2102 passed, 21 deselected' (2,123 tests, 21 need Postgres; README.md:27,29)",
+    "$ python3 recount over state/events.jsonl -> 226 finish records, 57 refusals, monitor 29 / model 28; finishes through 2026-12-04: 218, no-trade 142 (README.md:27,29,218-220)",
+    "$ python3 scripts/performance.py --through 2026-09-18 -> +3.28%, SPY +7.04%, MDD −10.32%/−4.49%, NVDA −$1,823.96, 61.8%, 15/100; without --through -> +1.08%, +2.32%, −13.66%/−11.46%, GEV −$1,905.75, 66.9%, 24/154 (README.md:204-213)",
+    "$ git show 11eed5f^:memory/TRADE-LOG.md | grep -cE ... -> 38; RESEARCH-LOG -> 45; 'Daytrade count 0' -> 37 (README.md:81-88, total 83)",
+    "$ git log -1 f45a763/a9d41b0/a9f1f5c -> 2026-04-19, 2026-08-11, 2026-09-17 (114 and 37 days, README.md:37,67); git grep -lE 'alpaca.sh (order|close|cancel)' a9d41b0 -- routines .claude -> 5 mutating files (market-open x2, midday x2, trade.md); git grep -l validate_order a9d41b0 -> only .claude/commands/trade.md (README.md:71-73)",
+    "scripts/coordinator.py:87-90@b1e5d47f754d3526e47430eaba501c875322c344 MUTATION_DEADLINE 5 min, SKEW 2 min, POLL_S 15 (ARCHITECTURE.md:78-86); scripts/execution_identity.py:32 MAX_RETRIES = 5 (-r1..-r5); scripts/validate_mutation.py:59 RECENT_CANCEL_WINDOW 15 min; scripts/validate_mutation.py:65 QUOTE_MAX_AGE 60 s",
+    "scripts/protection_sla.py:26 MAX_DELAY 90 min; risk_engine/market_calendar.py:23 EARLY_CLOSE 13:00; .github/workflows/heartbeat.yml:24 cron '45 22 * * 1-5'; scripts/heartbeat.py:91 NEXT_SESSION_STARTS_UTC 11:30; dispatcher/wrangler.toml:18 '0,30 13-20 * * MON-FRI'; scripts/state_store.py:35 EXIT_STORE_UNAVAILABLE=10; scripts/coordinator.py:97-99 exits 8/11/12/97",
+    "$ gh run list --workflow heartbeat.yml --event schedule -> {'createdAt': '2026-12-08T07:52:09Z'} (ARCHITECTURE.md:362)",
+    "docs/research/0008-protection-monitor-cadence.md:23-24 (2.7–3.8 h late; first success 18:16–19:15Z = 14:16–15:15 ET; monitor succeeding from 2026-09-29) matches ARCHITECTURE.md:327,367-370",
+    "risk_engine/versions.py V1: max_positions 6, 20%, 3/week, 85%, 3% min stop distance, band 9.5–10.5, ladder 15→7 / 20→5 (README.md:177-192, ARCHITECTURE.md:219-245); scripts/deployment_status.py:41,44 BAND_LOW 75, MANDATE_SESSIONS 3"
+   ],
+   "note": "I checked every README and ARCHITECTURE number I found: counts, dates, returns, constants, cron slots, exit codes and day spans. Each one reconciles with a command or a code location, and I found no mismatch."
+  },
+  {
+   "id": "DS5",
+   "met": true,
+   "evidence": [
+    "README.md:228-245@b1e5d47f754d3526e47430eaba501c875322c344 'What this does not do'",
+    "scripts/alpaca.sh:31,39-40@b1e5d47f754d3526e47430eaba501c875322c344 (paper endpoint hard-coded; refuses any other); scripts/heartbeat.py:295 startswith('https://paper-api.alpaca.markets') (prefix check, as stated)",
+    "risk_engine/engine.py:63-66,101@b1e5d47f754d3526e47430eaba501c875322c344 (rules 9/11 listed in UNMECHANISED, no check exists)",
+    "scripts/accounts.json keys -> ['production', 'drill'] (one scored account, one drill)",
+    "scripts/loss_cuts.py:2-11 (rule 5 is a midday-computed cut list, not a resting order)",
+    ".github/workflows/protection-monitor.yml:13-14,36 (dispatcher 'not provisioned yet (#130)'; cron 0,30 13-20)"
+   ],
+   "note": "The limitations section exists. Each item matches the code: paper-only, two paper accounts, rules 9/11 unchecked, the monitor not continuous, and rule 5 late by design."
+  },
+  {
+   "id": "DS6",
+   "met": true,
+   "evidence": [
+    "README.md:249-253@b1e5d47f754d3526e47430eaba501c875322c344 'The code is agent-written and human-directed. AI coding agents, Claude Code and Codex, wrote it. I directed the work…'",
+    "$ git log --format=%B | grep -ciE 'co-authored-by: (claude|codex)' -> 410"
+   ],
+   "note": "Authorship is stated plainly. The commit trailers are consistent with it."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "$ env -i PATH=/usr/bin:/bin:/opt/homebrew/bin HOME=$HOME make demo -> rc=0; '[2/5] 2026-10-29 market-open BUY LLY 11 @ 1385.15 … broker gate @ live ask REFUSED stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%' (identical to README.md:17-21)",
+    "scripts/demo.py:18-41, scripts/replay.py:49-72@b1e5d47f754d3526e47430eaba501c875322c344 (imports: stdlib, risk_engine, local scripts only; no urllib/socket/subprocess)",
+    "Demo output per case matches README.md:140-146: rulebook pin + version binding; stop_distance; max_positions + max_deployment_pct; stop_never_lowered; 'quote must be no more than 60 seconds old'",
+    "Demo footer: '28 refusals of the model's own proposals … protection monitor's 29 are counted apart' matches README.md:27"
+   ],
+   "note": "`make demo` runs in 0.25 s with no credentials and no network imports. It shows recorded proposals allowed or refused, with the rule and reason, exactly as the README describes."
+  },
+  {
+   "id": "DS8",
+   "met": true,
+   "evidence": [
+    "Sample (chosen to span all four doc types, favouring checkable claims): (1) README.md:101-102 alpaca.sh refuses non-paper endpoint -> scripts/alpaca.sh:39-40 ✓",
+    "(2) README.md:146 60-second quote rule -> scripts/validate_mutation.py:65,344 ✓",
+    "(3) README.md:218-220 218 finished runs / 142 no-trade through 12-04 -> events.jsonl recount 218/142 ✓",
+    "(4) ARCHITECTURE.md:78-86 poll 15 s, skew 2 min, 5-min deadline -> scripts/coordinator.py:87-90 ✓",
+    "(5) ARCHITECTURE.md:147 attempts -r1..-r5 -> scripts/execution_identity.py:32 ✓",
+    "(6) ARCHITECTURE.md:360 monitor replaces only 0,5,6,10 with exit 9 -> scripts/protection_monitor.py:79-81,146-157 ✓",
+    "(7) ADR 0016 session_clock exit 0 inside/3 outside/4 unreadable; STEP 0d after 0c -> scripts/session_clock.py:45, routines/market-open.md:115,127 ✓",
+    "(8) ADR 0017 Position refuses negative qty, 'BRK-B', 'AAPL​' -> python check: 'refused AAPL ValueError qty must be positive', 'refused BRK-B … not an equity ticker', 'refused AAPL​ … not an equity ticker' ✓",
+    "(9) ADR 0011 / README.md:113-117 only rs-/rr- restoration passes an unbound version -> scripts/validate_mutation.py:57-58,164,232,250 ✓",
+    "(10) CONTEXT.md:217-221 Refusal counted apart from monitor -> events recount model 28 / monitor 29, demo footer same ✓"
+   ],
+   "note": "I sampled 10 factual claims across the README, ARCHITECTURE, ADRs 0011/0016/0017 and CONTEXT.md. All 10 hold in code or command output."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "README.md:35-94@b1e5d47f754d3526e47430eaba501c875322c344 (prose era → engine → gate in adapter → pinned rulebook → broker-fill stats, each tied to an incident and commit)",
+    "$ git log -1 a9d41b0 -> '2026-08-11 Add deterministic risk engine, Postgres ledger, and honest docs (#12)'",
+    "$ git show a9f1f5c -- scripts/alpaca.sh -> '+    python3 \"$(dirname \"$0\")/validate_mutation.py\" \"$cmd\" …' (check moved into adapter, 2026-09-17)",
+    "$ git show --stat 445ff83 -> 'feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)', scripts/strategy_version.py, tests/test_strategy_version.py",
+    "$ git show --stat c92afde -- memory/TRADING-STRATEGY.md -> '16 insertions(+)' (incident A edit); memory/TRADE-LOG.md:3113 'Rule-14 entry'",
+    "$ git log -1 8e9ae63 -> 'routines: weekly-review and daily-summary take closed-trade stats from broker fills (#85)'",
+    "README.md:177-192 per-rule enforcement table with ADR 0015 rationale"
+   ],
+   "note": "The README tells how and why rules moved from prose to code, through three incidents. Each step links a commit that exists and does what the README says."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "None unmet. Weakest point, DS4: README.md:241-243 and ARCHITECTURE.md:364 describe the Cloudflare dispatcher differently (README: not provisioned; ARCHITECTURE: described as live, with 'Until the owner deploys it' at line 375-376). One sentence in ARCHITECTURE's dispatcher row saying it is not provisioned would remove the ambiguity.",
+  "DS9 rests on the README narrative plus commits. A per-rule timeline (rule → date moved to code → commit/incident) in STRATEGY-SPEC would make it harder to dispute.",
+  "DS7 relies on code inspection for 'no network'. A test that runs scripts/demo.py with sockets disabled would prove it."
+ ]
+}

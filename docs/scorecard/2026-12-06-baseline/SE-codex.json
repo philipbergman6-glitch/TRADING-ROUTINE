@@ -1,0 +1,98 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "SE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": false,
+   "evidence": [
+    "$ gitleaks git --log-opts='--all --full-history -m' --redact=100 --no-banner . → 12:01PM INF no leaks found",
+    "docker-compose.yml:13@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docker-compose.yml:18@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docker-compose.yml:20@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "Gitleaks reported no findings across history. Compose nevertheless supplies a hardcoded password to the persistent local Postgres service and publishes its port, so the committed value serves as a working credential when that database is initialized."
+  },
+  {
+   "id": "SE2",
+   "met": false,
+   "evidence": [
+    "scripts/_env.sh:23@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:64@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ git check-ignore -v --no-index .env .env.drill → .gitignore:1:.env\t.env\n.gitignore:2:.env.*\t.env.drill",
+    "env.template:5@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "env.template:21@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "env.template:25@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The broker wrapper reads environment credentials, and Git ignores both local secrets files. The committed template assigns nonempty placeholders to the Alpaca, Perplexity and Resend key variables, which fails the rubric’s empty-value requirement."
+  },
+  {
+   "id": "SE3",
+   "met": false,
+   "evidence": [
+    "$ git grep -iEn 'gitleaks|trufflehog|detect-secrets|secretlint|git-secrets|secret.scann|trivy' HEAD -- .github | wc -l → 0",
+    "$ git ls-files | rg -i '(^|/)(pre-commit|\\.pre-commit-config\\.yaml|\\.githooks/|\\.husky/|lefthook\\.yml)' | wc -l → 0",
+    ".github/workflows/tests.yml:23@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "None of the four tracked workflows invokes a secret scan, and the checkout contains no tracked pre-commit hook that runs one."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ gitleaks dir --no-banner --redact=100 memory → 12:02PM INF no leaks found",
+    "$ gitleaks dir --no-banner --redact=100 state → 12:02PM INF no leaks found",
+    "$ git grep -IEin 'Authorization[[:space:]\"]*:|APCA-API-(KEY-ID|SECRET-KEY)[[:space:]\"]*:|Bearer[[:space:]]+[^[:space:]]+|(postgres|postgresql)://[^/[:space:]]+:[^/[:space:]]+@' HEAD -- memory state docs/brain docs/dashboard/data.js docs/DRILLS.md | wc -l → 0"
+   ],
+   "note": "The credential scans found no leaks in the committed logs or state records. The separate search also found zero authorization headers, bearer tokens or password-bearing Postgres URLs in those records and their published derivatives."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:39@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account; echo \"exit=$?\" → REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2).\nThis deployment is paper-only; no live override is supported.\nexit=4"
+   ],
+   "note": "The broker wrapper defaults to the exact paper URL. An explicit live URL triggered exit 4 before credential lookup or network access."
+  },
+  {
+   "id": "SE6",
+   "met": false,
+   "evidence": [
+    "$ git grep -l -iE 'attack surface|prompt.injection|threat.model|exfiltrat|untrusted (web|news|external|content)|hostile (web|news|content)|malicious (web|news|content)|indirect injection' HEAD -- ':!docs/RUBRIC.md' | wc -l → 0",
+    "scripts/perplexity.sh:34@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:130@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/email.sh:64@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The code exposes all three relevant paths: external research, broker mutations and outbound email. I found no written threat analysis tracing how untrusted content could influence those tools and identifying a mitigation for each leg."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/private/tmp/se-audit.PIDE8d64/osvdb /private/tmp/se-audit.PIDE8d64/osv-scanner scan source --offline --offline-vulnerabilities --lockfile uv.lock → uv.lock file and found 10 packages",
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/private/tmp/se-audit.PIDE8d64/osvdb /private/tmp/se-audit.PIDE8d64/osv-scanner scan source --offline --offline-vulnerabilities --lockfile uv.lock → Loaded PyPI local db from /private/tmp/se-audit.PIDE8d64/osvdb/osv-scanner/PyPI/all.zip\nNo issues found"
+   ],
+   "note": "OSV-Scanner checked all ten locked third-party packages against its local PyPI advisory database and reported no known vulnerabilities."
+  },
+  {
+   "id": "SE8",
+   "met": false,
+   "evidence": [
+    "$ for p in .github/workflows/*.yml; do if ! rg -q '^[[:space:]]*permissions:' \"$p\"; then echo \"$p lacks permissions\"; fi; done → .github/workflows/tests.yml lacks permissions",
+    ".github/workflows/tests.yml:13@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The dashboard, heartbeat and protection-monitor workflows declare permissions. The tests workflow has no workflow-level or job-level permissions block."
+  }
+ ],
+ "grade": "F",
+ "top_gaps": [
+  "SE1 — Require a locally supplied Postgres password and rotate any database initialized with the committed default. Verify the retired value grants no access and rerun the full-history scan.",
+  "SE2 — Leave the template assignments empty, including all credential fields. Put illustrative settings in separate setup instructions.",
+  "SE3 — Add a secret scan to pull-request and push CI, and verify that a synthetic scanner fixture makes the job fail."
+ ]
+}

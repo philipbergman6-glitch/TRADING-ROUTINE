@@ -10,17 +10,74 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only token: no job here writes to the repository, issues or packages.
+permissions:
+  contents: read
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev
+      # Rule set and file scope live in pyproject.toml [tool.ruff], so a local
+      # `ruff check` and CI agree. The format check fails on any file ruff
+      # would rewrite; the one-time reformat is in .git-blame-ignore-revs.
+      - name: ruff check
+        run: ruff check --output-format=github .
+      - name: ruff format --check
+        run: ruff format --check .
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev
+      # mypy --strict over risk_engine/ (files and flags in pyproject.toml).
+      - name: mypy
+        run: mypy
+
+  golden-replay:
+    # The offline golden set: every recorded LLM proposal in replay/cases/
+    # replayed through the real gates, each ruling compared with the one the
+    # live run recorded. Its own job so a drifted gate shows by name.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev
+      - name: Golden replay (tests/test_replay.py, at least 20 cases)
+        run: pytest -v tests/test_replay.py
+      - name: make demo (recorded proposals replayed offline)
+        # Exits 1 if any replay no longer refuses on its recorded rule.
+        run: make demo
+
   risk-engine:
     # The safety tests are pure -- no services, no network, no database. They
     # must never be blocked by infrastructure being unavailable.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Install from the committed uv.lock, not pip's resolution of the ranges
+      # in pyproject.toml: --locked fails the job if the lock is stale. Python
+      # comes from .python-version (uv downloads that exact build), and the
+      # activated .venv puts pytest and python3 on PATH for the steps below.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.12"
-      - run: pip install -e ".[dev]"
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev
       - name: Risk engine + dashboard tests
         # The golden test is a *staleness* detector for docs/dashboard/data.js.
         # On a push to main it races dashboard.yml, which rebuilds data.js and
@@ -34,7 +91,9 @@ jobs:
             ${{ github.event_name == 'push'
                 && 'not integration and not golden'
                 || 'not integration' }}
-        run: pytest -v -m "$MARKERS"
+        run: pytest -v -m "$MARKERS" --cov --cov-report=term --cov-report=json:coverage.json
+      - name: Coverage floors (scripts/coverage_floor.py)
+        run: python scripts/coverage_floor.py coverage.json
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -65,10 +124,11 @@ jobs:
       DATABASE_URL: postgresql://trading:trading@localhost:5432/trading
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.12"
-      - run: pip install -e ".[dev,ledger]"
+          version: "0.13.9"
+          activate-environment: true
+      - run: uv sync --locked --extra dev --extra ledger
       - name: Ledger integration tests
         run: pytest -v -m integration --junitxml=ledger-results.xml
 

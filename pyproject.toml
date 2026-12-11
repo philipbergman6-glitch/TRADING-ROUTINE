@@ -7,7 +7,9 @@ dependencies = []
 
 [project.optional-dependencies]
 ledger = ["psycopg[binary]>=3.1"]
-dev = ["pytest>=8.0"]
+# ruff is pinned exactly: a new ruff release can reformat code, and CI's
+# format check must agree with the version a developer ran locally.
+dev = ["pytest>=8.0", "pytest-cov>=7.0", "ruff==0.17.6", "mypy>=2.4"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -20,3 +22,34 @@ markers = [
 
 [tool.setuptools.packages.find]
 include = ["risk_engine*", "ledger*"]
+
+# Ruff only reads Python. Since 0.17 its formatter also walks Markdown code
+# blocks; memory/*.md and docs/*.md are parser- and line-citation-sensitive
+# logs, so they are never handed to it.
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+include = ["*.py"]
+
+[tool.ruff.lint]
+# Explicit, because ruff's built-in default set changes between releases.
+# E4/E7/E9/F: pyflakes and pycodestyle errors (ruff's classic default).
+# B: bugbear (likely bugs). I: import order.
+select = ["E4", "E7", "E9", "F", "B", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["risk_engine", "ledger", "scripts"]
+
+# The engine is the trust boundary, so it is checked strictly. Scripts and the
+# ledger are not type-checked yet: they need annotation fixes first.
+[tool.mypy]
+python_version = "3.12"
+files = ["risk_engine"]
+strict = true
+
+# The coverage floors (a risk_engine branch floor and a whole-codebase line
+# floor) live in scripts/coverage_floor.py, which reads the JSON report; one
+# --cov-fail-under cannot express two floors.
+[tool.coverage.run]
+branch = true
+source = ["risk_engine", "ledger", "scripts"]

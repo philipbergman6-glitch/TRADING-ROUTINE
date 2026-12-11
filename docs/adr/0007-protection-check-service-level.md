@@ -13,14 +13,15 @@ of a session lands 4.8–5.8 market hours after the open, one whole session
 (2026-10-05) had no run, and the daily heartbeat cron fires 2.7–3.8 h late.
 Alerts went through `scripts/email.sh`, which discarded the Resend id, exited
 0 when credentials were unset, and whose failures both Python callers ignored
-([research 0009](../research/0009-alert-delivery.md)). Market-open committed
+([research 0009](../research/0009-alert-delivery-confirmation.md)). Market-open committed
 nothing on a no-trade day, so the heartbeat could not tell "did not run" from
 "nothing to do".
 
 ## Decision
 
-1. **The number: 90 minutes.** While the exchange is open (09:30–16:00 ET on
-   Alpaca trading days) the newest *successful* protection check is never
+1. **The number: 90 minutes.** While the exchange is open (09:30 ET to the close,
+   13:00 on early closes, on the NYSE sessions of
+   `risk_engine/market_calendar.py`; *Corrected 2026-12-08.*) the newest *successful* protection check is never
    older than 90 minutes. That is three 30-minute cron slots — it tolerates
    two consecutive dropped slots and is the smallest bound that separates a
    scheduler hiccup from nobody watching. It is a target the deployed
@@ -48,7 +49,8 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
    unset credentials (3), a rejected send (2), a bounce/failure (4) or an
    unverifiable status (5). `heartbeat.py` and `protection_monitor.py` return
    exit 9 when the alert was lost (the monitor keeps 7/8, the more urgent
-   broker-state codes), so a failed workflow run is the fallback signal; the
+   broker-state codes; *Update 2026-12-08:* it replaces only 0, 5, 6 and 10,
+   so it also keeps 4 and, since the coordinator of ADR 0010, 12), so a failed workflow run is the fallback signal; the
    heartbeat workflow then opens or comments a GitHub issue, the one channel
    that does not depend on Resend. A send-only key is the one exception: see
    *Sent, unverified* under Consequences.
@@ -87,7 +89,9 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
   run`) and the heartbeat counts only the live title. A successful run with
   any other title (a drifted `run-name`, or a run from before 2026-10-12) is
   rejected rather than guessed, so the heartbeat fails loudly once on the day
-  this lands.
+  this lands. *Update 2026-12-08:* since 2026-10-13 (#156) a scheduled run titled plain
+  `protection-monitor`, from before `run-name`, counts as live
+  (`_is_live` in `scripts/heartbeat.py`); any other unknown title still fails.
 - **Sent, unverified: a send-only Resend key is a configuration failure, not a
   lost alert** (ticket
   [#147](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/147)).
@@ -105,3 +109,18 @@ nothing on a no-trade day, so the heartbeat could not tell "did not run" from
   exists. A rejected send (2), a verified bounce (4) and any other unreadable
   status (5) still fail. The fix that restores verification is the owner's: a
   full-access key in the repository secret.
+
+## Amendment 2026-12-06: one rolling issue, not one a day
+
+The dated issue per day ("ALERT DELIVERY UNVERIFIED <date>") opened 39 issues
+from 2026-10-13 to 2026-12-05 while the key stayed send-only: noise that buried
+the tracker and said nothing new after the first. `scripts/alert_unverified.sh`
+now keeps one rolling issue, "ALERT DELIVERY UNVERIFIED: Resend key is
+send-only": it opens it the first time, adds at most one comment per affected
+UTC day ("Unverified on <date>"), and reopens it if it was closed while the key
+is still send-only. The workflow warning is unchanged. Closing the issue is the
+owner's acknowledgement once a full-access key is in place (ticket #241).
+
+Considered and rejected: keeping dated issues and closing old ones in bulk
+(the tracker still fills between sweeps), and a label filter (a label nobody
+else uses adds setup for no gain over the exact title).

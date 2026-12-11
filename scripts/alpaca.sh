@@ -206,21 +206,38 @@ case "$cmd" in
     [[ "$period" =~ ^[0-9]{1,3}[DWMA]$ ]] || { echo "portfolio-history: PERIOD must look like 3M or 1A" >&2; exit 2; }
     _curl -H "$H_KEY" -H "$H_SEC" "$API/account/portfolio/history?period=$period&timeframe=1D"
     ;;
-  bars)
+  bars|bars-adjusted)
     # Daily SIP closes for pricing held lots at each session close. Alpaca
     # refuses SIP data newer than 15 minutes, so END must be a past session.
-    syms="${1:?usage: bars SYMBOLS START END [PAGE_TOKEN]}"
-    start="${2:?usage: bars SYMBOLS START END [PAGE_TOKEN]}"
-    end="${3:?usage: bars SYMBOLS START END [PAGE_TOKEN]}"
+    # bars-adjusted: the same closes adjusted for splits and dividends
+    # (adjustment=all), so a close-to-close ratio is a total return; used for
+    # the SPY benchmark (scripts/performance.py). Never for pricing lots.
+    syms="${1:?usage: $cmd SYMBOLS START END [PAGE_TOKEN]}"
+    start="${2:?usage: $cmd SYMBOLS START END [PAGE_TOKEN]}"
+    end="${3:?usage: $cmd SYMBOLS START END [PAGE_TOKEN]}"
     token="${4:-}"
-    [[ "$syms" =~ ^[A-Z.]{1,10}(,[A-Z.]{1,10})*$ ]] || { echo "bars: SYMBOLS must be comma-separated upper-case tickers" >&2; exit 2; }
-    [[ "$start" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bars: START and END must be YYYY-MM-DD" >&2; exit 2; }
-    url="$DATA/stocks/bars?symbols=$syms&timeframe=1Day&start=$start&end=$end&feed=sip&adjustment=raw&limit=10000"
+    adjustment=raw
+    [[ "$cmd" == "bars-adjusted" ]] && adjustment=all
+    [[ "$syms" =~ ^[A-Z.]{1,10}(,[A-Z.]{1,10})*$ ]] || { echo "$cmd: SYMBOLS must be comma-separated upper-case tickers" >&2; exit 2; }
+    [[ "$start" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "$cmd: START and END must be YYYY-MM-DD" >&2; exit 2; }
+    url="$DATA/stocks/bars?symbols=$syms&timeframe=1Day&start=$start&end=$end&feed=sip&adjustment=$adjustment&limit=10000"
     if [[ -n "$token" ]]; then
-      [[ "$token" =~ ^[A-Za-z0-9|:_=-]{1,120}$ ]] || { echo "bars: invalid PAGE_TOKEN" >&2; exit 2; }
+      [[ "$token" =~ ^[A-Za-z0-9|:_=-]{1,120}$ ]] || { echo "$cmd: invalid PAGE_TOKEN" >&2; exit 2; }
       url="$url&page_token=$token"
     fi
     _curl -H "$H_KEY" -H "$H_SEC" "$url"
+    ;;
+  bars-minute)
+    # One symbol's raw SIP 1-minute bars from START to END (UTC, both
+    # YYYY-MM-DDTHH:MM:SSZ): SPY at the minute of each fill, so a round trip
+    # is compared with SPY over the same fills (scripts/performance.py). GET only.
+    sym="${1:?usage: bars-minute SYMBOL START END}"
+    start="${2:?usage: bars-minute SYMBOL START END}"
+    end="${3:?usage: bars-minute SYMBOL START END}"
+    [[ "$sym" =~ ^[A-Z.]{1,10}$ ]] || { echo "bars-minute: SYMBOL must be one upper-case ticker" >&2; exit 2; }
+    ts='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+    [[ "$start" =~ $ts && "$end" =~ $ts ]] || { echo "bars-minute: START and END must be YYYY-MM-DDTHH:MM:SSZ" >&2; exit 2; }
+    _curl -H "$H_KEY" -H "$H_SEC" "$DATA/stocks/bars?symbols=$sym&timeframe=1Min&start=$start&end=$end&feed=sip&adjustment=raw&limit=10000"
     ;;
   asset)
     sym="${1:?usage: asset SYM}"
@@ -267,8 +284,13 @@ case "$cmd" in
   close-all)
     _curl -H "$H_KEY" -H "$H_SEC" -X DELETE "$API/positions"
     ;;
+  clock)
+    # The exchange clock (is_open, next_open, next_close), read by
+    # scripts/session_clock.py so a routine refuses outside its session window.
+    _curl -H "$H_KEY" -H "$H_SEC" "$API/clock"
+    ;;
   *)
-    echo "Usage: bash scripts/alpaca.sh [--account production|drill] <account|verify-account|positions|position|quote|orders|order-info|order-by-client|activities|activities-all|portfolio-history|bars|asset|order|cancel|cancel-all|close|close-all> [args]" >&2
+    echo "Usage: bash scripts/alpaca.sh [--account production|drill] <account|verify-account|positions|position|quote|orders|order-info|order-by-client|activities|activities-all|portfolio-history|bars|bars-adjusted|bars-minute|asset|clock|order|cancel|cancel-all|close|close-all> [args]" >&2
     exit 1
     ;;
 esac

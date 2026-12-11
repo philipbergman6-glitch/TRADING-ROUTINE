@@ -1,0 +1,32 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "SE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "scripts/_env.sh:23@b1e5d47f754d3526e47430eaba501c875322c344 '[[ -n \"${!key:-}\" ]] && continue                        # process env wins'",
+    "scripts/_env.sh:17@b1e5d47f754d3526e47430eaba501c875322c344 'ENV_FILE=\"$ROOT/.env\"'",
+    "scripts/alpaca.sh:64@b1e5d47f754d3526e47430eaba501c875322c344 '_KEY=\"$ALPACA_API_KEY\"; _SEC=\"$ALPACA_SECRET_KEY\"'",
+    "scripts/heartbeat.py:283@b1e5d47f754d3526e47430eaba501c875322c344 'prod = (environ.get(\"ALPACA_API_KEY\"), environ.get(\"ALPACA_SECRET_KEY\"))'",
+    "env.template:5@b1e5d47f754d3526e47430eaba501c875322c344 'ALPACA_API_KEY=<your_alpaca_api_key_here>'",
+    "env.template:6@b1e5d47f754d3526e47430eaba501c875322c344 'ALPACA_SECRET_KEY=your_alpaca_secret_key_here'",
+    "env.template:21@b1e5d47f754d3526e47430eaba501c875322c344 'PERPLEXITY_API_KEY=<your_perplexity_api_key_here>'",
+    "env.template:25@b1e5d47f754d3526e47430eaba501c875322c344 'RESEND_API_KEY=<enterithere>'",
+    "env.template:12@b1e5d47f754d3526e47430eaba501c875322c344 '#   DRILL_ALPACA_API_KEY=...'",
+    "$ git check-ignore -v .env .env.drill env.template -> '.gitignore:1:.env\t.env' / '.gitignore:2:.env.*\t.env.drill' (env.template not ignored; it is tracked)",
+    "$ git ls-tree -r --name-only b1e5d47f754d3526e47430eaba501c875322c344 | grep -i env -> 'env.template' / 'scripts/_env.sh' (no .env or .env.drill tracked)",
+    "$ git log b1e5d47f754d3526e47430eaba501c875322c344 --oneline -- .env .env.drill -> (empty: never committed)"
+   ],
+   "note": "Credentials are read from the process environment (alpaca.sh, heartbeat.py), and _env.sh only fills in unset variables from the git-ignored .env/.env.drill. The committed env.template lists every secret variable name. Each secret has either an obvious placeholder (your_..._here, enterithere, '...') or nothing at all, so no credential value is committed. Both .env and .env.* are git-ignored, and neither file appears anywhere in history. I read 'no values' as 'no secret values'. Placeholders carry no credential, and the non-secret defaults (endpoints, model, STRATEGY_VERSION) aren't secrets. One caveat from a stricter reading: env.template:26 commits a real personal address in EMAIL_TO. That's personal data, not a credential, so it doesn't fail this criterion, but the template doesn't meet a literal 'names only' standard."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "env.template:26 commits a real personal email in EMAIL_TO, and secrets use placeholder strings instead of being left empty, so the template isn't literally 'names with no values'"
+ ]
+}

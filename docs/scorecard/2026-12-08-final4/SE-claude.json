@@ -1,0 +1,96 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "SE",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ gh run view 48061425399 --json headSha,conclusion,workflowName -> {\"conclusion\":\"success\",\"headSha\":\"b1e5d47f754d3526e47430eaba501c875322c344\",\"workflowName\":\"secret-scan\"}; its log: \"1621 commits scanned.\" ... \"no leaks found\"",
+    "$ git rev-list --all | wc -l -> 1477; $ git log --all -p | grep '^+' | grep -E '(AKIA..|PK[A-Z0-9]{18}|re_..|pplx-|ghp_|github_pat_|sk-..|BEGIN .*PRIVATE KEY|(API_KEY|SECRET_KEY|APCA-API-*)=<16+ chars>)' -> only 3 hits, all pattern literals (e.g. '+[[ \"$GH_DISPATCH_TOKEN\" == github_pat_* ]]', '+    assert not re.search(r\"(github_pat_|ghp_)\\w+\", text)')",
+    "$ git log --all --name-only --format= | sort -u | grep -E '(^|/)\\.env|credentials|\\.pem$|\\.key$|secret' -> only .github/workflows/secret-scan.yml"
+   ],
+   "note": "I couldn't install gitleaks locally (the download was denied). Instead I ran a pattern search over every added line in history and found no secrets. CI's gitleaks run on the graded SHA scanned the full history and found no leaks. In this clone, the graded SHA is a refs/replace alias of HEAD 63a0317."
+  },
+  {
+   "id": "SE2",
+   "met": true,
+   "evidence": [
+    "env.template:5@b1e5d47 'ALPACA_API_KEY=<your_alpaca_api_key_here>'; env.template:6 'ALPACA_SECRET_KEY=your_alpaca_secret_key_here'; env.template:21 'PERPLEXITY_API_KEY=<your_perplexity_api_key_here>'; env.template:25 'RESEND_API_KEY=<enterithere>'",
+    "$ git check-ignore -v .env .env.drill -> '.gitignore:1:.env\t.env' / '.gitignore:2:.env.*\t.env.drill'",
+    "scripts/_env.sh:4@b1e5d47 '# Precedence: PROCESS ENV WINS over .env.'; scripts/_env.sh:17 'ENV_FILE=\"$ROOT/.env\"'"
+   ],
+   "note": "Secrets are read from the process environment, with an optional git-ignored .env file. The template gives placeholder values rather than real credentials. It also contains a real EMAIL_TO address, which is personal information but not a secret."
+  },
+  {
+   "id": "SE3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/secret-scan.yml:14-17@b1e5d47 'on: push: pull_request: workflow_dispatch:'; :44-47 'Scan full history ... gitleaks git . --redact'",
+    "$ gh run list --workflow secret-scan.yml --branch main -L 3 -> 'completed success Merge pull request #320 ... secret-scan main push 48061425399'"
+   ],
+   "note": "A pinned, checksum-verified gitleaks binary scans the full history in CI on every push and pull request. It passed on the graded SHA."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ git grep -nIiE 'APCA-API|Authorization:|Bearer [A-Za-z0-9]|x-api-key|api[_-]?key[:=]<12+ chars>|secret[_-]?key[:=]<12+ chars>|PK[A-Z0-9]{18}|pplx-|re_[A-Za-z0-9]{8}' -- memory state logs data docs/audits docs/dashboard replay -> one hit only, docs/audits/2026-09-17/probes.py:52 (shutil.ignore_patterns, not a credential)",
+    "$ grep -niE 'authorization|apca-api|bearer|api_key|secret' state/events.jsonl -> 15 lines, all naming RESEND_API_KEY as a variable (e.g. 'RESEND_API_KEY is send-only (restricted_api_key)'), no values"
+   ],
+   "note": "I searched the run records (state/events.jsonl), memory/, data/, replay/ and the audit directories. They contain no credential values or authorization headers, only mentions of variable names."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@b1e5d47 'API=\"${ALPACA_ENDPOINT:-https://paper-api.alpaca.markets/v2}\"'; scripts/alpaca.sh:39-42 refuses any endpoint other than the paper URL, exit 4",
+    "$ env -i PATH=$PATH HOME=$HOME ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account -> 'REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2). This deployment is paper-only; no live override is supported.' exit=4",
+    "scripts/heartbeat.py:294-296@b1e5d47 'if not endpoint.startswith(\"https://paper-api.alpaca.markets\"): raise RuntimeError(...)'; scripts/validate_order.py:278-279 paper default"
+   ],
+   "note": "Broker access defaults to the paper endpoint, and the code refuses a live endpoint unconditionally. That is stricter than the criterion, which allows explicitly configured live access. The direct-HTTP Python path (heartbeat.py) also checks for the paper endpoint."
+  },
+  {
+   "id": "SE6",
+   "met": true,
+   "evidence": [
+    "docs/THREAT-MODEL.md:41@b1e5d47 '## Leg 1: untrusted input' (Perplexity/WebSearch/news), mitigation at :55-62 = exact-payload gate + risk engine; verified scripts/alpaca.sh:122-130 refuses mutations without ALPACA_RISK_OK and re-runs validate_mutation.py on the exact body",
+    "docs/THREAT-MODEL.md:128 '## Leg 2: tool access (the broker)', mitigations at :135-141 (paper guard, account pin); verified scripts/alpaca.sh:39 and :133 '_verify_account >/dev/null || exit 8'",
+    "docs/THREAT-MODEL.md:184 '## Leg 3: outbound channels' (email, git push, issues), email mitigation via send-only key and fixed recipient handling; verified scripts/email.sh:47-48 and :60",
+    "README.md:294@b1e5d47 '[Threat model](docs/THREAT-MODEL.md)'"
+   ],
+   "note": "The threat model covers all three legs and names a mitigation for each. It also states the threats it leaves unmitigated: arbitrary egress hosts, a model-edited gate, and an overridable email recipient. I spot-checked the cited code and it exists as described."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ uv export --frozen --all-extras --no-emit-project --no-hashes -o req.txt -> 18 pinned packages (psycopg==3.3.4, pytest==9.1.1, mypy==2.4.1, ruff==0.17.6, coverage==7.18.0, ...)",
+    "$ uvx pip-audit -r req.txt --no-deps --disable-pip -> 'No known vulnerabilities found'",
+    "dispatcher/package.json@b1e5d47 declares no dependencies"
+   ],
+   "note": "There is no dependency scan in CI. However, a local pip-audit of every package locked in uv.lock, with all extras, reports no known vulnerabilities, and the npm package declares no dependencies."
+  },
+  {
+   "id": "SE8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:14-15@b1e5d47 'permissions: contents: read'",
+    ".github/workflows/secret-scan.yml:19-20 'permissions: contents: read'",
+    ".github/workflows/heartbeat.yml:30-33 'contents: read / actions: read / issues: write' (issues used at :93-97 gh issue create/comment)",
+    ".github/workflows/protection-monitor.yml:51-53 'contents: write / issues: write' (state store push per :48, alert_unverified issue at :102)",
+    ".github/workflows/dashboard.yml:24-25 'contents: write' (git push origin HEAD:main at :86)"
+   ],
+   "note": "All 5 workflows declare an explicit top-level permissions block. Each write scope matches a write the workflow actually performs (a push or an issue); the rest are read-only."
+  }
+ ],
+ "grade": "A",
+ "top_gaps": [
+  "SE7 rests on a local pip-audit run, not on CI. Adding a pip-audit or osv-scanner job over uv.lock to CI would keep it met as dependencies change.",
+  "SE2: env.template uses placeholder values ('your_..._here', 'enterithere') and a real EMAIL_TO address. Leaving those values empty would satisfy a strict 'names with no values' reading.",
+  "SE6 residuals: the email recipient and RESEND_API_BASE can be overridden from the environment, and egress hosts are unrestricted (docs/THREAT-MODEL.md:196-199, :249). Pinning the recipient and API host would close the weakest outbound mitigation."
+ ]
+}

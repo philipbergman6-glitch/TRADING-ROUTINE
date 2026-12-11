@@ -1,22 +1,41 @@
 """Committed state store (ADR 0004): append-only JSONL on `main`, git push is
 the compare-and-swap, and every failure to reach or trust the store fails
 closed. Offline: a local bare repository plays `origin`."""
+
 import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parent.parent
+from scripts.state_store import (
+    EXIT_STORE_UNAVAILABLE,
+    EXIT_USAGE,
+    PUSH_BUDGET,
+    STATE_FILE,
+    WITHDRAW_KIND,
+    ClaimLost,
+    CorruptState,
+    StateStore,
+    StoreUnavailable,
+    local_store,
+    main,
+    new_event,
+    replay,
+    validate,
+)
 
-from scripts.state_store import (EXIT_STORE_UNAVAILABLE, EXIT_USAGE, PUSH_BUDGET, STATE_FILE, WITHDRAW_KIND, ClaimLost,
-                                 CorruptState, StateStore, StoreUnavailable, local_store, main, new_event,
-                                 replay, validate)
+REPO = Path(__file__).resolve().parent.parent
 
 
 def line(**over):
-    event = {"id": "e1", "kind": "test", "at": "2026-10-12T14:00:00Z",
-             "writer": "pytest/1", "schema": 1}
+    event = {
+        "id": "e1",
+        "kind": "test",
+        "at": "2026-10-12T14:00:00Z",
+        "writer": "pytest/1",
+        "schema": 1,
+    }
     event.update(over)
     return json.dumps(event)
 
@@ -31,20 +50,23 @@ def test_replay_returns_events_in_file_order():
     assert replay(text)[1]["symbol"] == "XLK"
 
 
-@pytest.mark.parametrize("bad", [
-    "not json",
-    "[1, 2]",
-    line(id=""),
-    line(kind=None),
-    line(writer=""),
-    line(schema="1"),
-    line(schema=True),
-    line(schema=0),
-    line(at="2026-10-12T14:00:00"),        # naive
-    line(at="2026-10-12T10:00:00-04:00"),  # not UTC
-    line(at="yesterday"),
-    "",                                    # blank line inside the file
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "not json",
+        "[1, 2]",
+        line(id=""),
+        line(kind=None),
+        line(writer=""),
+        line(schema="1"),
+        line(schema=True),
+        line(schema=0),
+        line(at="2026-10-12T14:00:00"),  # naive
+        line(at="2026-10-12T10:00:00-04:00"),  # not UTC
+        line(at="yesterday"),
+        "",  # blank line inside the file
+    ],
+)
 def test_replay_hard_fails_on_a_corrupt_line(bad):
     text = line(id="ok") + "\n" + bad + "\n" + line(id="later") + "\n"
     with pytest.raises(CorruptState, match="line 2"):
@@ -76,8 +98,11 @@ def test_corrupt_state_is_a_store_failure():
 
 # --- git fixtures: a bare `origin` and writers that clone it -----------------
 
+
 def git(*args, cwd):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def workdir(tmp_path, origin, name):
@@ -180,13 +205,16 @@ def test_commit_appends_to_existing_events(tmp_path, origin):
     assert replay(origin_file(origin)) == [first, second]
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"lines": []},
-    {"lines": [{"id": "x"}]},
-    {"writer": "two words"},
-    {"intent": ""},
-    {"budget": 0},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"lines": []},
+        {"lines": [{"id": "x"}]},
+        {"writer": "two words"},
+        {"intent": ""},
+        {"budget": 0},
+    ],
+)
 def test_commit_refuses_invalid_input_before_touching_origin(tmp_path, origin, kwargs):
     store = StateStore(workdir(tmp_path, origin, "a"))
     args = {"lines": [new_event("test", "w/1")], "writer": "w/1", "intent": "i1", **kwargs}
@@ -198,11 +226,16 @@ def test_commit_refuses_invalid_input_before_touching_origin(tmp_path, origin, k
 def first_claim_wins(symbol, claim_id):
     """A stand-in for the coordinator's replay rule (#99): the earliest
     unreleased claim on a symbol owns it."""
+
     def still_wins(events):
         released = {i for e in events if e["kind"] == WITHDRAW_KIND for i in e["withdraws"]}
-        claims = [e for e in events if e["kind"] == "test" and e.get("symbol") == symbol
-                  and e["id"] not in released]
+        claims = [
+            e
+            for e in events
+            if e["kind"] == "test" and e.get("symbol") == symbol and e["id"] not in released
+        ]
         return bool(claims) and claims[0]["id"] == claim_id
+
     return still_wins
 
 
@@ -212,8 +245,9 @@ def test_unrelated_tip_move_is_rejected_then_rebased_and_retried(tmp_path, origi
     push_file(workdir(tmp_path, origin, "routine"), "memory/TRADE-LOG.md", "log\n", "midday log")
     claim = new_event("test", "a/1", symbol="XLK")
 
-    done = store.commit(snap, [claim], writer="a/1", intent="i1",
-                        still_wins=first_claim_wins("XLK", claim["id"]))
+    done = store.commit(
+        snap, [claim], writer="a/1", intent="i1", still_wins=first_claim_wins("XLK", claim["id"])
+    )
 
     assert done.attempts == 2
     assert subjects(origin)[:2] == ["state: a/1 i1 [skip ci]", "midday log"]
@@ -239,7 +273,9 @@ def test_competing_claim_withdraws_and_fails_closed(tmp_path, origin):
     b.commit(snap_b, [cb], writer="b/1", intent="ib", still_wins=first_claim_wins("XLK", cb["id"]))
 
     with pytest.raises(ClaimLost):
-        a.commit(snap_a, [ca], writer="a/1", intent="ia", still_wins=first_claim_wins("XLK", ca["id"]))
+        a.commit(
+            snap_a, [ca], writer="a/1", intent="ia", still_wins=first_claim_wins("XLK", ca["id"])
+        )
 
     events = replay(origin_file(origin))
     assert [e["id"] for e in events[:2]] == [cb["id"], ca["id"]]
@@ -293,7 +329,9 @@ def test_a_push_whose_response_was_lost_is_not_appended_twice(tmp_path, origin):
 def test_local_mode_writes_from_a_dedicated_bare_clone(tmp_path, origin):
     cache = tmp_path / "cache" / "state.git"
     store = local_store(str(origin), cache)
-    store.commit(store.fetch(), [new_event("test", "trade/local")], writer="trade/local", intent="i1")
+    store.commit(
+        store.fetch(), [new_event("test", "trade/local")], writer="trade/local", intent="i1"
+    )
     again = local_store(str(origin), cache)  # reused, not recloned
     assert len(again.fetch().events) == 1
     assert git("rev-parse", "--is-bare-repository", cwd=cache).strip() == "true"
@@ -308,9 +346,27 @@ def test_local_mode_refuses_a_cache_pointing_at_another_remote(tmp_path, origin)
 
 def test_cli_append_then_replay(tmp_path, origin, capsys):
     a = str(workdir(tmp_path, origin, "a"))
-    assert main(["--repo", a, "append", "--writer", "daily-summary/1", "--intent", "run-1",
-                 "--kind", "test", "--fields", '{"note": "x"}']) == 0
-    assert json.loads(capsys.readouterr().out)["subject"] == "state: daily-summary/1 run-1 [skip ci]"
+    assert (
+        main(
+            [
+                "--repo",
+                a,
+                "append",
+                "--writer",
+                "daily-summary/1",
+                "--intent",
+                "run-1",
+                "--kind",
+                "test",
+                "--fields",
+                '{"note": "x"}',
+            ]
+        )
+        == 0
+    )
+    assert (
+        json.loads(capsys.readouterr().out)["subject"] == "state: daily-summary/1 run-1 [skip ci]"
+    )
     assert main(["--repo", a, "replay"]) == 0
     (event,) = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
     assert event["note"] == "x" and event["writer"] == "daily-summary/1"
@@ -327,16 +383,34 @@ def test_cli_exits_store_unavailable_when_origin_is_unreachable(tmp_path, origin
 def test_cli_exits_store_unavailable_on_a_corrupt_file(tmp_path, origin, capsys):
     push_file(workdir(tmp_path, origin, "other"), STATE_FILE, "garbage\n", "corrupt")
     a = str(workdir(tmp_path, origin, "a"))
-    assert main(["--repo", a, "append", "--writer", "w/1", "--intent", "i1", "--kind", "test"]) \
+    assert (
+        main(["--repo", a, "append", "--writer", "w/1", "--intent", "i1", "--kind", "test"])
         == EXIT_STORE_UNAVAILABLE
+    )
     assert subjects(origin)[0] == "corrupt"
 
 
 @pytest.mark.parametrize("fields", ["[1]", "not json", '{"id": "mine"}'])
 def test_cli_rejects_bad_fields_as_usage(tmp_path, origin, fields):
     a = str(workdir(tmp_path, origin, "a"))
-    assert main(["--repo", a, "append", "--writer", "w/1", "--intent", "i1", "--kind", "test",
-                 "--fields", fields]) == EXIT_USAGE
+    assert (
+        main(
+            [
+                "--repo",
+                a,
+                "append",
+                "--writer",
+                "w/1",
+                "--intent",
+                "i1",
+                "--kind",
+                "test",
+                "--fields",
+                fields,
+            ]
+        )
+        == EXIT_USAGE
+    )
     assert subjects(origin) == ["seed"]
 
 

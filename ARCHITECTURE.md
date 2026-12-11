@@ -45,7 +45,10 @@ ledger (Postgres)                ← preflight + response record when configured
 ```
 
 When configured, `validate_order.py` persists every verdict via `ledger.live_path`; after
-`alpaca.sh order`, callers record the broker response. Execution is not yet a durable transaction (#19).
+an order, callers record the broker response. The ledger row and the broker call
+are not one transaction, and no token binds a validation to its submit (#19,
+closed as not planned). Durable intent lives in the state store instead (ADR
+0004, ADR 0010).
 
 The model may propose. Routines retain `validate_order.py` as a preflight and
 ledger decision step. `ALPACA_RISK_OK=1` is only caller intent: `alpaca.sh` also
@@ -59,11 +62,16 @@ from the agent or make cancel→place atomic.
 
 ### The coordinator (ADR 0010)
 
-Every broker mutation is one **coordinated action** behind
-`scripts/coordinator.py: coordinate(body, ...)`. The three mutation helpers
+Every broker mutation the three mutation helpers make is one **coordinated
+action** behind `scripts/coordinator.py: coordinate(body, ...)`. The helpers
 (`submit_entry.py`, `close_position.py`, `replace_stop.py`; the monitor acts
 only through `replace_stop.py`) call it with their own logic as the body, so
-the routines' one-line call sites are unchanged.
+the routines' one-line call sites are unchanged. The lease is the helpers'
+discipline, not the adapter's: a direct `ALPACA_RISK_OK=1 alpaca.sh order`
+(still shown in the ledger-recording snippet of both copies of market-open
+and midday, and of `.claude/commands/trade.md`) takes no lease and
+records no intent. `validate_mutation.py` still judges such a buy against the store's
+reservations and refuses it when the store is unreachable.
 
 ```
 fetch + replay state/events.jsonl (ADR 0004)
@@ -95,7 +103,8 @@ push 2: outcome settled from broker state + release
   buys when the store is unreachable. The pending-buy gate stays as defence in
   depth.
 - **Outcome states**: `acknowledged`, `lost` (unknown after the re-POST budget;
-  an entry keeps its reservation until the next 16:00 New York close), `filled`
+  an entry keeps its reservation until the next session close in New York,
+  16:00 or the early close), `filled`
   (a partly filled then dead buy counts at the filled quantity, as does
   `trades_this_week`), `complete`, `dead` (`attempts_dead`, `not_landed`,
   `holder_died`, `restored`). A close or replacement whose cancel left the
@@ -104,17 +113,19 @@ push 2: outcome settled from broker state + release
   its last POST (lease superseded, or expiry + skew since the line); before
   that it keeps its reservation and a rerun resumes the same intent. A POST
   whose lookup failed is `lost`, never `dead`. A restore that cannot verify
-  coverage closes the dead intent, alerts, and makes the action exit 8, without
-  blocking later actions.
-- **Fail closed.** Store unreachable → every mutation refuses (exit 10) except
+  coverage closes the dead intent, alerts, and makes the action exit 8
+  (`scripts/coordinator.py`), without blocking later actions.
+- **Fail closed.** Store unreachable → every helper mutation refuses (exit 10) except
   a stop on a held position with none (ADR 0004 §1), which alerts. Lease wait
-  exhausted → exit 11. Broker acted but push 2 failed → exit 12 and an alert;
-  the lease goes stale and the next writer recovers the outcome.
+  exhausted → exit 11. Broker acted but push 2 failed → an alert, and exit 12
+  unless the helper's own exit was 7 or 8, which it keeps (an incident outranks
+  the missing record); the lease goes stale and the next writer recovers the
+  outcome.
 - **Who recovers**: every coordinated action first; the protection monitor on
   every live run (`--dry-run` only reports); `python3 scripts/coordinator.py
   status` is the read-only view for run records.
 - **Drill hooks** (#112): `COORDINATOR_FAULT=after_record | after_cancel |
-  after_post | before_release | after_recovery_push` kills the helper (exit 97)
+  after_post | before_release | after_recovery_push` kills the helper (exit 97, `EXIT_FAULT` in `scripts/coordinator.py`)
   at that point; `lose_response` drops the first POST answer and lookup so a
   landed order takes the lost-response path. Drill profile
   (`ALPACA_PROFILE=drill`) only; anywhere else it is a hard error. The drill
@@ -155,9 +166,11 @@ failed read (exit 4) they check the symbol's live coverage through
 an unexpired GTC stop resting as `new` for the full held quantity. A held
 position without that verified coverage is exit 8 whichever process removed
 the stop, so a rerun after an earlier run cancelled and died never reports
-"refused; the stop still protects". Exit 3 therefore means a verified stop
-rests and nothing changed; exit 4 means nothing changed and no uncovered
-position was observed.
+"refused; the stop still protects". Exit 3 therefore means nothing changed and
+nothing held is uncovered: either a verified stop rests, or the symbol is not
+held at all (an entry refused on a flat book, or a close that finds the
+position gone while another writer's buy is live). Exit 4 means nothing
+changed and no uncovered position was observed.
 
 Strategy constants are versioned in `risk_engine/versions.py` (`V1` frozen,
 `V2`). The approved version is `"active"` in `docs/rulebook-pins.json`.
@@ -181,8 +194,8 @@ Round trips, cooldown and sector streaks come from broker fills via
 
 `risk_engine/` performs no I/O: no network, no database, no clock. Consequences:
 
-- Every rule is exhaustively testable, which is why 57 tests cost almost
-  nothing to write and run in 0.03s.
+- Every rule is testable with plain values: `tests/test_risk_engine.py` needs
+  no broker, database or clock, and runs in well under a second.
 - The rules can be reasoned about without a broker account.
 - The dangerous, untestable part (network calls to a broker) is pushed to the
   edges where it belongs.
@@ -191,6 +204,9 @@ Money is `Decimal` throughout, and **floats are rejected at the boundary rather
 than converted**. Accepting `0.1` as a float means storing
 `0.1000000000000000055511151231257827021181583404541015625`, and a position-size
 check that is off by a cent is a bug you find in production rather than review.
+Values must also agree with each other: a long position has positive shares and
+value, cash is never negative, and equity is cash plus positions; input that
+contradicts itself raises rather than reaching a verdict ([ADR 0017](docs/adr/0017-the-engine-refuses-input-that-contradicts-itself.md)).
 
 A refusal returns **every** violated rule, not the first one — so a refusal is
 auditable, not a bare `False`.
@@ -231,22 +247,35 @@ Enforced on midday trail/stop *changes* via `scripts/validate_stop_change.py`
   the required trail, then validates the proposed change; the CLI composes
   both functions (ladder floor + replacement stop prices against the actual broker stop_price so
   the old high-water-mark floor is preserved). Tightening runs through
-  `scripts/replace_stop.py` (resumable cancel→place); making it atomic needs
-  [#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40)
-  (OPEN — do not invent PATCH).
+  `scripts/replace_stop.py` (resumable cancel→place). It is not atomic: an
+  in-place `PATCH` was never verified
+  ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
+  closed as not planned), so none is used.
 
-Deliberately **not** enforced, and named in `risk_engine.UNMECHANISED` rather
-than quietly dropped:
+Deliberately **not** enforced by the engine, and named in
+`risk_engine.UNMECHANISED` rather than quietly dropped (the per-rule class,
+Script or Judgement included, is the table in `docs/STRATEGY-SPEC.md` §2.1):
 
-- **Sector momentum**, **catalyst quality**, **patience over activity** —
-  judgments, not predicates.
+- **Sector momentum** and **patience over activity** — the Judgement class
+  (ADR 0015): the engine guards risk, the model owns selection. Each names
+  the rules that bound a bad call (3, 10, 14; and 12). **Catalyst quality** —
+  whether a catalyst is real is not checkable.
+- **The rest of the entry checklist.** "Sector in momentum?" is rule 9 asked
+  of one entry, so Judgement, bounded by the same rules. "Target (min 2:1)" is
+  a record-keeping clause: in v1 nothing exits at the target and the proposal
+  carries none, so a check would test the model's forecast, not a risk. Size
+  and stop (rules 3, 4, 7) bound the loss; proposed v2 rule 15 would make the
+  target operative. The stop band is engine-enforced (rule 4).
 - **The minimum-deployment backstop.** A safety layer refuses orders; it never
-  *compels* one. Enforcing a mandate to add risk belongs in the routines.
+  *compels* one. `scripts/deployment_status.py` computes the mandate and the
+  routines act on it (Script class).
 - **Cut losers at −7%** — an exit trigger evaluated against live prices, not a
-  property of a proposed order.
-- **Exit a sector after 2 failed trades** — mechanisable in principle, but
-  `TRADE-LOG.md` records no sector field, so it cannot be computed. Add the
-  field and this rule graduates into the engine.
+  property of a proposed order. `scripts/loss_cuts.py` computes the cut list
+  and midday STEP 3 closes each name (Script class); a scheduled check stays
+  structurally late.
+- **Exit a sector after 2 failed trades** — computed from broker fills by
+  `scripts/blotter.py --sector-streaks` and checked before every buy (Script
+  class).
 
 Knowing which rules were deliberately left to a human is as much a design
 decision as automating the rest.
@@ -260,18 +289,19 @@ than one described aspirationally.
   system of record. Migrating the five routines to SQL is the end state; doing
   it half-way would stop the bot trading and destroy the track record, which is
   the asset this whole repo exists to build. **T4 (live path writes):** 
-  `scripts/validate_order.py` mandatorily calls `ledger.live_path.persist_decision`
+  `scripts/validate_order.py` always calls `ledger.live_path.persist_decision`
   (approved and refused; exit 6 if a configured ledger write fails; with
   `DATABASE_URL` unset the ledger is disabled and reported, not fatal — the cloud
   routines have no database), and mutating order
   paths instruct `scripts/record_broker_response.py` (`persist_broker_response` →
   existing `Ledger.record_submission` / `record_stop`). That makes the ledger
-  *additive and mandatory on the execution path*, not yet *authoritative* —
-  routines still read `memory/*.md` for operational state
-  ([#28](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/28)).
-  Validate↔submit token binding remains
-  [#19](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/19) /
-  [#26](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/26).
+  *additive on the execution path when configured*, not *authoritative* —
+  routines read `memory/*.md` for operational state, and making the ledger the
+  system of record
+  ([#28](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/28))
+  was closed as not planned. So was validate↔submit token binding
+  ([#19](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/19),
+  [#26](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/26)).
 - **OTO entry is wired; on-entry convergence is wired; conversion/sell windows remain.**
   `routines/market-open.md` and `/trade` submit buys as Alpaca `oto` with a fixed
   `stop_price` leg (`risk_engine.protection` / `scripts/build_oto_order.py`,
@@ -279,10 +309,26 @@ than one described aspirationally.
   (`filled_qty != qty` is an incident / hard-fail). Market-open and midday also
   **scan open orders on entry** for leftover fixed legs and convert them
   via `scripts/replace_stop.py` — not wishful "next routine" prose. A
-  sub-second, recoverable window remains on replacement and on
-  `scripts/close_position.py` (cancel→close). Collapsing trail-tighten via `PATCH` needs
-  [#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40)
-  (OPEN research — do not invent). Idempotency is per intent: recorded in the
+  recoverable window without a stop remains on replacement and on
+  `scripts/close_position.py` (cancel→close). While the writer lives it runs
+  from the cancel to the replacement's POST: seconds, since the writer polls
+  the cancel once a second (up to 20 times, `scripts/replace_stop.py`) and
+  re-POSTs a lost response up to 3 times, 5 s apart (`LOST_REPOSTS`,
+  `LOST_WAIT_S`). A writer that cannot confirm the cancel, or cannot place
+  the replacement or restore the old stop, exits 8 (`cancel_unconfirmed`,
+  `replacement_and_restore_failed`) instead of claiming coverage. If the
+  writer dies after the cancel, the shares stay uncovered until another
+  coordinated writer (market-open, midday, a helper run by hand, or the
+  protection monitor) takes over its lease and re-places the canceled stop
+  as `rr-<id>` before anything else. A takeover comes no sooner than 12
+  minutes after the dead writer took the lease (its `expires_at`,
+  `LEASE_TTL` 10 min on, plus `SKEW` 2 min, `scripts/coordinator.py`), and
+  only when such a writer next runs (`tests/test_coordinated_helpers.py`,
+  crash after the cancel). The monitor's 30-minute schedule is not yet
+  delivered ("Monitoring service level"), so that wait can run to hours.
+  Collapsing trail-tighten via `PATCH` was never verified
+  ([#40](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/40),
+  closed as not planned), so none is used. Idempotency is per intent: recorded in the
   committed state store before any POST (ADR 0004, ADR 0010) and recoverable
   from the broker by walking deterministic client ids (`en-`, `cl-` intents
   with `-rN` attempts; `rs-`, `rr-` keyed on the replaced stop).
@@ -305,31 +351,38 @@ than one described aspirationally.
   **exit 5** unless `ALPACA_RISK_OK=1`. Midday trail/stop *changes* also go
   through `scripts/validate_stop_change.py` (`required_trail_percent` +
   `validate_stop_change`, issue #32 / T2) before cancel→replace. The wrapper additionally revalidates the exact mutation.
-  The coordinator (ADR 0010) serializes the mutating writers and reserves capacity; validate↔submit token binding stays #19 / #26. Read-only subcommands stay ungated.
+  The coordinator (ADR 0010) serializes the three mutation helpers and reserves capacity; no validate↔submit token exists (#19, #26, closed as not planned). Read-only subcommands stay ungated.
   Pre-market, daily-summary, and weekly-review are read-only.
 - **Single user, paper only.** No multi-tenancy, no RBAC, no credential
-  encryption, no live trading. There is one user and one paper account;
-  building tenancy before a tenant is the expensive mistake.
+  encryption, no live trading. There is one user and two paper accounts,
+  pinned in `scripts/accounts.json` (`docs/ACCOUNTS.md`, ADR 0014):
+  `production`, the scored account every routine and Action trades, and
+  `drill`, an isolated account for recovery drills and destructive tests.
+  Building tenancy before a tenant is the expensive mistake.
 
 ## Monitoring service level
 
-Decided in ADR 0007 from the run history in `docs/research/0008` and the
-delivery survey in `docs/research/0009`.
+Decided in ADR 0007 from the run history in
+`docs/research/0008-protection-monitor-cadence.md` and the delivery survey in
+`docs/research/0009-alert-delivery-confirmation.md`.
 
 | Term | Commitment |
 |---|---|
 | Protection check | One successful run of `scripts/protection_monitor.py` against live broker state (coverage verified, due actions done). A `dry_run=true` dispatch is not one. |
-| Maximum protection-check delay | **90 minutes** while the exchange is open (09:30–16:00 ET, Alpaca trading days). Three cron slots: tolerates two consecutive dropped slots. |
+| Maximum protection-check delay | **90 minutes** while the exchange is open (09:30 ET to the close, 13:00 on early closes; NYSE sessions from `risk_engine/market_calendar.py`). Three cron slots: tolerates two consecutive dropped slots. |
 | Who measures | `scripts/heartbeat.py`, once per session after the close, from the completion time of every successful live `protection-monitor` run (GitHub Actions run history; the workflow's `run-name` puts the mode in `display_title`: `protection-monitor live` or `protection-monitor dry run`). `scripts/protection_sla.py` holds the arithmetic. |
 | Miss | A **stale window**. Reported as one heartbeat issue naming each window and the total stale minutes (exit 5, email). Not a trading refusal: the broker holds the stops. Market-open re-verifies coverage itself (`protection_monitor.py --dry-run`) before any buy and places none while coverage is short. |
-| Alert delivery | `scripts/email.sh` captures the Resend id and reads `last_event` back. Exit 0 only when Resend accepted the message and has not reported a bounce or failure. A lost alert fails the calling job (exit 9) and the heartbeat workflow opens or comments a GitHub issue, the channel independent of Resend. A send-only key (401 `restricted_api_key` on the status read) leaves the email **sent, unverified**: exit 0, reported as `alert_delivery: unverified`, raised once a day as a warning and a dated issue by `scripts/alert_unverified.sh` (ticket #147). |
+| Alert delivery | `scripts/email.sh` captures the Resend id and reads `last_event` back. Exit 0 only when Resend accepted the message and has not reported a bounce or failure. A lost alert fails the calling job (`scripts/heartbeat.py` and `scripts/protection_monitor.py` exit 9; the monitor replaces only 0, 5, 6 and 10 and keeps 4, 7, 8 and 12, the more urgent codes) and the heartbeat workflow opens or comments a GitHub issue, the channel independent of Resend. A send-only key (401 `restricted_api_key` on the status read) leaves the email **sent, unverified**: exit 0, reported as `alert_delivery: unverified`, raised as a warning and, at most once a day, a comment on one rolling issue by `scripts/alert_unverified.sh` (tickets #147, #241). |
+| Session window | Market-open must run while the market is open, daily-summary after the close. Both ask the broker's clock first (`scripts/session_clock.py`, GET `/v2/clock` through `scripts/alpaca.sh clock`) and refuse outside the window (exit 3, recorded as an incident), so a UTC trigger left on the wrong daylight-saving offset cannot trade pre-open or mark before the close (ADR 0016, #303). |
+| Late heartbeat | GitHub fires the heartbeat's 22:45Z slot hours late (07:52Z on 2026-12-08). A run before pre-market's 11:30Z trigger assesses the previous day, the session its slot belongs to. On a trading day whose New York UTC offset differs from `TRIGGERS_UTC_OFFSET_HOURS` (`scripts/heartbeat.py`), it reports that the cloud triggers need moving. |
 | No-trade record | Market-open commits `market-open trades <date>` or `market-open no-trade <date>` every session, so the heartbeat distinguishes "did not run" from "nothing to do". |
 | Dispatcher | `dispatcher/worker.js`, a Cloudflare Worker cron (`0,30 13-20 * * MON-FRI` UTC) that POSTs `workflow_dispatch` (`dry_run=false`) for `protection-monitor.yml` on `main` (ADR 0009). GitHub's own cron stays as a second source; the concurrency group serialises both. |
 | Dispatcher credential | `GH_DISPATCH_TOKEN`: fine-grained PAT, this repository only, *Actions: read and write*. Stored as a Cloudflare Worker secret on `protection-dispatcher` — not in the repo, `.env` or GitHub secrets. Provisioned and rotated with `dispatcher/setup.sh`. |
 
 **What GitHub's scheduler alone delivered (2026-09-29 to 2026-10-09):** two
-scheduled runs per weekday, the first between 14:16 and 15:15 ET, none on
-2026-10-05; the heartbeat cron fires 2.7–3.8 h late. That breaches the level
+scheduled runs per weekday, the first between 14:16 and 15:15 ET, none that
+ran on 2026-10-05 (one was created and cancelled after 15 minutes without a
+runner); the heartbeat cron fires 2.7–3.8 h late. That breaches the level
 for roughly the first five hours of every session, which is why the monitor is
 dispatched from outside GitHub's `schedule`: `workflow_dispatch` runs start
 within seconds (research 0008, run 13). The dispatcher only starts runs; it
@@ -350,6 +403,13 @@ Two independent guards:
 
 The second is not redundant. A safety property enforced in exactly one place is
 one refactor away from being enforced in none.
+
+Every broker mutation goes through `scripts/alpaca.sh`. One read-only call does
+not: the heartbeat's trading-calendar lookup (`trading_day_from_alpaca` in
+`scripts/heartbeat.py`) sends its own `GET /calendar` with `urllib`. It refuses
+an `ALPACA_ENDPOINT` that does not start with `https://paper-api.alpaca.markets`,
+a prefix check looser than `alpaca.sh`'s exact match, and it cannot place,
+cancel or close anything.
 
 ## Testing
 

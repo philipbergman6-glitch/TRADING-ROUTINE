@@ -1,0 +1,129 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "DS",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:3@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "README.md:112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:250@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i HOME=\"$HOME\" PATH=\"$PATH\" TMPDIR=\"$TMPDIR\" .venv/bin/python -m pytest -q -m 'not integration' → 1026 passed, 1 skipped, 1 deselected in 202.06s (0:03:22)"
+   ],
+   "note": "The README explains the paper-trading system and gives a working credential-free test command. An initial grader proxy blocked local HTTP test stubs. The full rerun above passed with the proxy removed."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:9@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ git ls-tree -r --name-only HEAD ARCHITECTURE.md docs/STRATEGY-SPEC.md → ARCHITECTURE.md\ndocs/STRATEGY-SPEC.md"
+   ],
+   "note": "Both relative links resolve to their intended documents in the graded tree."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "README.md:5@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "README.md:110@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:130@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/validate_mutation.py:250@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "Lines 3–6 frame the problem of letting an agent propose paper trades while controlling which orders reach the broker. They introduce deterministic approval before the first installation command on line 110."
+  },
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "README.md:20@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ uv run --offline --locked --isolated --extra dev --extra ledger python -m pytest --collect-only -q -m integration | tail -1 → 21/1047 tests collected (1026 deselected) in 4.31s",
+    "ARCHITECTURE.md:98@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/coordinator.py:378@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/market_calendar.py:100@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ARCHITECTURE.md:330@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ git ls-files 'docs/research/0008*' 'docs/research/0009*' | wc -l → 0"
+   ],
+   "note": "The README lists 979 tests, including 958 offline. Collection gives 1,047 total, including 1,026 offline and 21 integration. The architecture also fixes reservation expiry at 16:00 despite the implemented 13:00 early close, and its cited research files for historical monitoring figures are absent."
+  },
+  {
+   "id": "DS5",
+   "met": false,
+   "evidence": [
+    "ARCHITECTURE.md:254@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "ARCHITECTURE.md:311@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/accounts.json:6@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alpaca.sh:57@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_account_profiles.py:98@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The “Deliberate deferrals” section says there is one paper account. The committed configuration pins two distinct accounts, and the wrapper implements and tests separate production and drill profiles."
+  },
+  {
+   "id": "DS6",
+   "met": false,
+   "evidence": [
+    "README.md:4@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "README.md:138@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ git grep -niE '(agent[- ]written|AI[- ]written|AI[- ]generated code|human[- ]directed|code (was |is )?(written|generated) by)' HEAD -- '*.md' ':!docs/RUBRIC.md' ':!docs/SCORECARD.md' ':!docs/scorecard/**' | wc -l → 0",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Co-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>"
+   ],
+   "note": "The docs describe Claude’s trading duties and name the coding agents. Commit history credits agent contributions, but I found no documentation stating that agents wrote the code under human direction."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "docs/brain/README.md:25@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/build_brain_index.py:313@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "state/events.jsonl:197@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "state/events.jsonl:199@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ env -i PATH=\"$PATH\" .venv/bin/python scripts/build_brain_index.py --refusals 2026-10 → 2026-10-29T13:45:18+00:00  market-open  LLY  LLY 11 buy refused by submit_entry: stop_distance 10.72% outside 9.5-10.5% band"
+   ],
+   "note": "The documented one-command query shows the proposed 11-share LLY buy, its refusal, the violated rule, and the measured distance. All 46 October output rows matched the timestamps and reasons in the committed run and intent records."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "1. README.md:34@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — contradicted. The README calls every buy a bracket. The gate requires order_class=oto at scripts/validate_mutation.py:205@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "2. README.md:52@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. Float money raises TypeError at risk_engine/models.py:63@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "3. README.md:121@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. The default production paper profile is exercised at tests/test_account_profiles.py:92@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "4. ARCHITECTURE.md:70@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. Lease polling defaults to 15 seconds at scripts/coordinator.py:78@8d548a53cd20ce6a3aa08e2deae1350e0db675ff and waits at scripts/coordinator.py:950@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "5. ARCHITECTURE.md:98@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — contradicted. Lost-entry recovery uses the calendar session close at scripts/coordinator.py:480@8d548a53cd20ce6a3aa08e2deae1350e0db675ff, including the early close exercised at tests/test_market_calendar.py:26@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "6. ARCHITECTURE.md:247@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — contradicted. The document says sector failures cannot be computed. The fill-based two-loss ban is exercised at tests/test_blotter.py:109@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "7. docs/adr/0002-buy-protection-uses-oto-with-a-fixed-leg-converted-to-trailing.md:53@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. Order proposals require whole shares at risk_engine/models.py:255@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "8. docs/adr/0004-isolated-drill-account-with-key-only-isolation-and-a-committed-pin.md:22@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. A process with both account key pairs exits 6 at scripts/alpaca.sh:52@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "9. CONTEXT.md:29@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. The equity parser selects EOD Snapshot headers at scripts/build_dashboard_data.py:112@8d548a53cd20ce6a3aa08e2deae1350e0db675ff.",
+    "10. CONTEXT.md:84@8d548a53cd20ce6a3aa08e2deae1350e0db675ff — verified. Coverage checks status, time in force, expiry, and full remaining quantity at risk_engine/reconciliation.py:55@8d548a53cd20ce6a3aa08e2deae1350e0db675ff and risk_engine/reconciliation.py:70@8d548a53cd20ce6a3aa08e2deae1350e0db675ff."
+   ],
+   "note": "I selected ten operational claims with executable checks, taking three from the README, three from the architecture, two from distinct ADRs, and two from the glossary. Seven held and three contradicted code."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Add deterministic risk engine, Postgres ledger, and honest docs (#12)",
+    "2f4d40deb72db24001783d513698b49b3ac591e0 — feat(t1): gate mutating alpaca paths behind validate_order",
+    "8d7ea1e305883f1526689c33b61240ba03075e6d — feat(t2): wire midday trail/stop through engine validators (#32)",
+    "026421aaf60d17a67129d313443ac5af77efb17c — feat(backstop): compute rule-12 deployment mandate in pre-market/market-open",
+    "tests/test_t2_midday_trail_validators.py:105@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_deployment_status.py:39@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/STRATEGY-SPEC.md:106@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "295d3f027a74832b314ebad42500b8fca0f032b8 — there too. Spec row 14 moves from Advisory to Engine.",
+    "tests/test_composition_mandate.py:56@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The commits explain why discretionary prose became an order gate, how scheduled routines adopted it, and why the midday trail ladder and deployment backstop needed executable checks. The strategy spec ties the composition rule to the September 17 XLE entry, and its implementation commit and refusal test show the later move to engine enforcement."
+  }
+ ],
+ "grade": "C",
+ "top_gaps": [
+  "DS4 — Update the README to 1,047 tests, including 1,026 offline and 21 integration. Reconcile the remaining numerical claims with code and supply the missing records behind the monitoring figures.",
+  "DS5 — Update the limitations section to distinguish the scored paper account from the isolated drill account, and verify each stated limitation against current behavior.",
+  "DS6 — Add a reader-facing authorship statement describing which code the AI agents wrote and how the human directed and reviewed that work."
+ ]
+}

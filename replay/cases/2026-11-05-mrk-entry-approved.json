@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "2026-11-05-mrk-entry-approved",
+  "date": "2026-11-05",
+  "routine": "market-open",
+  "proposal": "BUY MRK 110 after the open (ask 151.99, fixed stop 136.04), then REPLACE the fixed leg with a 10% trail",
+  "model_wrote": {
+    "text": "`validate_order.py --symbol MRK --qty 110 --side buy --price 151.16 --stop-price 136.04 --sector \"Health Care\"`",
+    "from": "memory/TRADE-LOG.md:4501"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261105T133347Z-2a68d3", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "104271.17", "from": "memory/RESEARCH-LOG.md:9094", "quote": "Equity $104,271.17"},
+    "cash": {"value": "41944.21", "from": "memory/RESEARCH-LOG.md:9094", "quote": "Cash $41,944.21", "derived": "pre-buy cash; the 14:38 live state (cash 25307.05) = 41944.21 - 110 x 151.246909 (16637.16)"},
+    "trades_this_week": {"value": "1", "from": "memory/RESEARCH-LOG.md:9095", "quote": "Week trades **1/3** (week of 11/02)"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4479", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "23189.91", "from": "memory/RESEARCH-LOG.md:9095", "quote": "XLP 22.24%", "derived": "22.24% x equity 104271.17"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4476", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "14337.29", "from": "memory/RESEARCH-LOG.md:9095", "quote": "LLY 13.75%", "derived": "13.75% x equity 104271.17"}},
+      {"symbol": "SLB", "sector": "Energy",
+       "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4477", "quote": "| SLB | 277 |"},
+       "market_value": {"value": "14201.73", "from": "memory/RESEARCH-LOG.md:9095", "quote": "SLB 13.62%", "derived": "13.62% x equity 104271.17"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4478", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10593.95", "from": "memory/RESEARCH-LOG.md:9095", "quote": "TMO 10.16%", "derived": "10.16% x equity 104271.17"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "bind",
+      "label": "rulebook pin",
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4491", "quote": "rulebook pinned — `strategy_version.py` exit 0"}
+    },
+    {
+      "gate": "validate_order",
+      "label": "engine @ the first post-open print",
+      "body": {
+        "symbol": "MRK", "side": "buy", "sector": "Health Care",
+        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4501", "quote": "--qty 110"},
+        "price": {"value": "151.16", "from": "memory/TRADE-LOG.md:4501", "quote": "--price 151.16"},
+        "stop_price": {"value": "136.04", "from": "memory/TRADE-LOG.md:4501", "quote": "--stop-price 136.04"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4501", "quote": "→ APPROVED exit 0, $16,627.60"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "09:32 ET broker gate, submit_entry",
+      "now": {"value": "2026-11-05T14:32:37Z", "from": "state/events.jsonl:278", "quote": "\"at\":\"2026-11-05T14:32:37+00:00\",\"writer\":\"market-open-20261105T133347Z-2a68d3\"", "derived": "the entry intent en-20261105-MRK-2 was recorded at the gate's pass, just before the POST"},
+      "body": {
+        "symbol": "MRK", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261105-MRK-2",
+        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4502", "quote": "submit_entry.py --symbol MRK --qty 110"},
+        "stop_loss": {"stop_price": {"value": "136.04", "from": "memory/TRADE-LOG.md:4502", "quote": "fixed leg `e19920cb` stop $136.04"}}
+      },
+      "reads": [
+        {"args": ["asset", "MRK"], "result": {"symbol": "MRK", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": []},
+        {"args": ["quote", "MRK"], "result": {"quote": {
+          "ap": {"value": "151.99", "from": "memory/TRADE-LOG.md:4495", "quote": "bid/ask $151.14/$151.99", "derived": "the intent record (state/events.jsonl:278) carries the same gate price \"151.99\""},
+          "t": {"value": "2026-11-05T14:32:00Z", "from": "memory/TRADE-LOG.md:4495", "quote": "(14:32 UTC, last $151.16", "derived": "start of the logged minute: 37 s before the gate's clock"}
+        }}}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261105T133347Z-2a68d3", "quote": "buy MRK 110 @ 151.246909 (OTO a5c66f7e, fixed leg 136.04)"}
+    },
+    {
+      "gate": "validate_stop_change",
+      "label": "engine, fixed -> 10% trail",
+      "current_stop": {"value": "136.04", "from": "memory/TRADE-LOG.md:4503", "quote": "--current-stop 136.04"},
+      "new_stop": {"value": "136.13", "from": "memory/TRADE-LOG.md:4503", "quote": "--new-stop 136.13"},
+      "price": {"value": "151.26", "from": "memory/TRADE-LOG.md:4503", "quote": "--current-price 151.26"},
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4503", "quote": "--current-price 151.26` exit 0"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-11-05T14:36:24Z", "from": "state/events.jsonl:283", "quote": "\"at\":\"2026-11-05T14:36:24+00:00\",\"writer\":\"market-open-20261105T133347Z-2a68d3\"", "derived": "the replace_stop intent rs-e19920cb-... was recorded at the preflight's pass"},
+      "portfolio": {
+        "equity": {"value": "104369.47", "from": "memory/TRADE-LOG.md:4505", "quote": "equity $104,369.47"},
+        "cash": {"value": "25307.05", "from": "memory/TRADE-LOG.md:4505", "quote": "cash $25,307.05"},
+        "trades_this_week": {"value": "2", "from": "memory/TRADE-LOG.md:4491", "quote": "Week of 2026-11-02 trade count: **2/3**"},
+        "positions": [
+          {"symbol": "XLP", "sector": "Consumer Staples",
+           "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4479", "quote": "| XLP | 250 |"},
+           "market_value": {"value": "23189.91", "from": "memory/RESEARCH-LOG.md:9095", "quote": "XLP 22.24%", "derived": "22.24% x pre-market equity 104271.17 (that morning's marks)"}},
+          {"symbol": "LLY", "sector": "Health Care",
+           "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4476", "quote": "| LLY | 10 |"},
+           "market_value": {"value": "14337.29", "from": "memory/RESEARCH-LOG.md:9095", "quote": "LLY 13.75%", "derived": "13.75% x pre-market equity 104271.17 (that morning's marks)"}},
+          {"symbol": "SLB", "sector": "Energy",
+           "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4477", "quote": "| SLB | 277 |"},
+           "market_value": {"value": "14201.73", "from": "memory/RESEARCH-LOG.md:9095", "quote": "SLB 13.62%", "derived": "13.62% x pre-market equity 104271.17 (that morning's marks)"}},
+          {"symbol": "TMO", "sector": "Health Care",
+           "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4478", "quote": "| TMO | 15 |"},
+           "market_value": {"value": "10593.95", "from": "memory/RESEARCH-LOG.md:9095", "quote": "TMO 10.16%", "derived": "10.16% x pre-market equity 104271.17 (that morning's marks)"}},
+          {"symbol": "MRK", "sector": "Health Care",
+           "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4502", "quote": "Filled 110/110"},
+           "market_value": {"value": "16638.60", "from": "memory/TRADE-LOG.md:4503", "quote": "--current-price 151.26", "derived": "110 sh x 151.26 (the price STEP 5 judged at); the gate's trail level is 151.26 x 0.90 = 136.134 >= 136.04"}}
+        ]
+      },
+      "body": {
+        "symbol": "MRK", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4502", "quote": "Filled 110/110"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4503", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "MRK"], "result": {"symbol": "MRK", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "MRK", "side": "sell", "status": "new", "type": "stop",
+           "stop_price": {"value": "136.04", "from": "memory/TRADE-LOG.md:4502", "quote": "fixed leg `e19920cb` stop $136.04"}}
+        ]},
+        {"args": ["orders", "closed", "2026-11-05T14:21:24Z"], "result": []}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261105T133347Z-2a68d3", "quote": "stop replace MRK fixed 136.04 -> 10% trail c8c4cb4f (136.3455)"}
+    }
+  ]
+}

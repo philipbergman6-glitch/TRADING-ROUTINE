@@ -61,31 +61,43 @@ Exit codes (JSON on stdout):
        command now, and escalate if it repeats
    10  state store unavailable; nothing changed
    11  the lease stayed held past the wait budget; nothing changed
-   12  acted, but the outcome could not be recorded in the store (alerted)
+   12  acted, but the outcome could not be recorded in the store (alerted); an 8
+       keeps its own code, which outranks the missing record
 """
+
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import shlex
 import sys
 import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts import coordinator  # noqa: E402
 from scripts.coordinator import live_buys as _live_buys  # noqa: E402
 from scripts.execution_identity import Resolution, next_free_intent, parse_intent, resolve_intent  # noqa: E402
-from scripts.replace_stop import (EXIT_OK, EXIT_REFUSED, EXIT_UNPROTECTED, EXIT_USAGE, LIVE,  # noqa: E402
-                                  OPEN, Outcome, live_coverage, mutate, observed_unprotected,
-                                  state_unavailable)
+from scripts.replace_stop import (  # noqa: E402
+    EXIT_OK,
+    EXIT_REFUSED,
+    EXIT_UNPROTECTED,
+    EXIT_USAGE,
+    LIVE,
+    OPEN,
+    Outcome,
+    live_coverage,
+    mutate,
+    observed_unprotected,
+    state_unavailable,
+)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import bind  # noqa: E402
-from scripts.validate_mutation import validate_mutation  # noqa: E402
+from scripts.validate_mutation import checked_mutation  # noqa: E402
 from scripts.validate_order import adapter  # noqa: E402
 
 KIND = "cl"
@@ -95,24 +107,50 @@ def _not_held(symbol, orders, state, **detail):
     """Holdings are zero. The close is complete only if no buy for the symbol is live."""
     buys = _live_buys(orders, symbol)
     if buys:
-        raise Outcome(EXIT_REFUSED, "position_gone_buy_live", symbol=symbol,
-                      buy_client_order_ids=[o.get("client_order_id") for o in buys],
-                      buy_order_ids=[str(o.get("id")) for o in buys], **detail)
+        raise Outcome(
+            EXIT_REFUSED,
+            "position_gone_buy_live",
+            symbol=symbol,
+            buy_client_order_ids=[o.get("client_order_id") for o in buys],
+            buy_order_ids=[str(o.get("id")) for o in buys],
+            **detail,
+        )
     raise Outcome(EXIT_OK, state, symbol=symbol, **detail)
 
 
 def _resting_stops(orders, symbol):
     """Every stop of ours still at the broker, including ones that do not certify coverage
     (held, pending_cancel): all of them must be gone before the market sell."""
-    return [o for o in orders if isinstance(o, dict) and str(o.get("symbol", "")).upper() == symbol
-            and o.get("side") == "sell" and o.get("type") in ("stop", "trailing_stop")
-            and o.get("status") in OPEN | {"partially_filled", "pending_cancel"}]
+    return [
+        o
+        for o in orders
+        if isinstance(o, dict)
+        and str(o.get("symbol", "")).upper() == symbol
+        and o.get("side") == "sell"
+        and o.get("type") in ("stop", "trailing_stop")
+        and o.get("status") in OPEN | {"partially_filled", "pending_cancel"}
+    ]
 
 
-def close_position(symbol: str, now: datetime, intent: str | None = None, binding=None, *, read=adapter,
-                   run=mutate, store=None, writer=None, clock=None, sleep=time.sleep, fault=None, **deps) -> None:
+def close_position(
+    symbol: str,
+    now: datetime,
+    intent: str | None = None,
+    binding=None,
+    *,
+    read=adapter,
+    run=mutate,
+    store=None,
+    writer=None,
+    clock=None,
+    sleep=time.sleep,
+    fault=None,
+    **deps,
+) -> None:
     symbol = symbol.upper()
-    binding = binding or bind(os.environ)  # pins naming no approved version: VersionBindingError (usage)
+    binding = binding or bind(
+        os.environ
+    )  # pins naming no approved version: VersionBindingError (usage)
     clock = clock or coordinator._now  # lease timing is wall time, never the caller's `now`
     storeless = None
     if store is None:
@@ -123,9 +161,19 @@ def close_position(symbol: str, now: datetime, intent: str | None = None, bindin
 
     def body(session):
         _coordinated_close(session, symbol, now, intent, binding, read=read, sleep=sleep, **deps)
-    coordinator.coordinate(body, store=store, writer=writer or coordinator.writer_id("close_position"),
-                           read=read, run=run, clock=clock, sleep=sleep, fault=fault, binding=binding,
-                           storeless_error=storeless)
+
+    coordinator.coordinate(
+        body,
+        store=store,
+        writer=writer or coordinator.writer_id("close_position"),
+        read=read,
+        run=run,
+        clock=clock,
+        sleep=sleep,
+        fault=fault,
+        binding=binding,
+        storeless_error=storeless,
+    )
 
 
 def _coordinated_close(session, symbol, now, intent, binding, **deps):
@@ -138,14 +186,24 @@ def _coordinated_close(session, symbol, now, intent, binding, **deps):
         raise
     except SystemExit as exc:
         # Classified from coverage observed so far, not from this process alone.
-        raise state_unavailable(progress, "broker_state_unavailable_rerun_to_resume", symbol=symbol,
-                                adapter_exit=exc.code, **_named(progress))
+        raise state_unavailable(
+            progress,
+            "broker_state_unavailable_rerun_to_resume",
+            symbol=symbol,
+            adapter_exit=exc.code,
+            **_named(progress),
+        ) from exc
     except (ValueError, TypeError, KeyError) as exc:
-        unreadable = state_unavailable(progress, "unreadable_broker_state_rerun_to_resume", symbol=symbol,
-                                       error=str(exc), **_named(progress))
+        unreadable = state_unavailable(
+            progress,
+            "unreadable_broker_state_rerun_to_resume",
+            symbol=symbol,
+            error=str(exc),
+            **_named(progress),
+        )
         if unreadable.state == "broker_state_unavailable":
             unreadable.state = "unreadable_broker_state"
-        raise unreadable
+        raise unreadable from exc
     raise AssertionError("close_position must end in an Outcome")
 
 
@@ -153,8 +211,18 @@ def _named(progress):
     return {"intent": progress["intent"]} if progress["intent"] else {}
 
 
-def _close_position(symbol, now, progress, intent, *, session, read=adapter, check=validate_mutation,
-                    sleep=time.sleep, polls=20):
+def _close_position(
+    symbol,
+    now,
+    progress,
+    intent,
+    *,
+    session,
+    read=adapter,
+    check=checked_mutation,
+    sleep=time.sleep,
+    polls=20,
+):
     run = session.run
     orders = read("orders", "open")
     held, coverage = live_coverage(read, symbol, now, orders=orders)
@@ -169,52 +237,94 @@ def _close_position(symbol, now, progress, intent, *, session, read=adapter, che
     # 1. Not held: complete only when no buy is live; anything resting otherwise is an anomaly.
     if held is None:
         if res.live:
-            raise Outcome(EXIT_USAGE, "close_resting_without_position", symbol=symbol,
-                          client_order_id=res.client_order_id, order=res.order)
+            raise Outcome(
+                EXIT_USAGE,
+                "close_resting_without_position",
+                symbol=symbol,
+                client_order_id=res.client_order_id,
+                order=res.order,
+            )
         if _live_buys(orders, symbol):
             _not_held(symbol, orders, "position_gone")
         if stops:
-            raise Outcome(EXIT_USAGE, "no_position_but_stop_resting", symbol=symbol,
-                          stop_order_ids=[str(o.get("id")) for o in stops])
+            raise Outcome(
+                EXIT_USAGE,
+                "no_position_but_stop_resting",
+                symbol=symbol,
+                stop_order_ids=[str(o.get("id")) for o in stops],
+            )
         if res.filled:
-            _not_held(symbol, orders, "close_complete", client_order_id=res.client_order_id, order=res.order)
+            _not_held(
+                symbol,
+                orders,
+                "close_complete",
+                client_order_id=res.client_order_id,
+                order=res.order,
+            )
         raise Outcome(EXIT_USAGE, "no_position", symbol=symbol)
 
     # Held: a live close attempt from an earlier run is still working on it.
     if res.live:
-        raise Outcome(EXIT_OK, "already_closing", symbol=symbol, client_order_id=res.client_order_id,
-                      order=res.order)
+        raise Outcome(
+            EXIT_OK,
+            "already_closing",
+            symbol=symbol,
+            client_order_id=res.client_order_id,
+            order=res.order,
+        )
     superseded = {}
     stored = session.state_of(res.intent)
     finished = stored is not None and stored not in coordinator.NON_TERMINAL
     if res.filled or finished:
         # That intent's lifecycle ended (or the store holds it as finished); this
         # is a new one and gets a new intent.
-        superseded = ({"superseded_intent": res.intent, "superseded_order": res.order} if res.filled
-                      else {"superseded_intent": res.intent, "superseded_state": stored})
+        superseded = (
+            {"superseded_intent": res.intent, "superseded_order": res.order}
+            if res.filled
+            else {"superseded_intent": res.intent, "superseded_state": stored}
+        )
         nxt = next_free_intent(read, KIND, symbol, now, known=known)
         if nxt is None:
-            raise Outcome(EXIT_UNPROTECTED if observed_unprotected(progress) else EXIT_REFUSED,
-                          "close_intents_exhausted_manual_exit_required", symbol=symbol, coverage=coverage,
-                          **superseded)
+            raise Outcome(
+                EXIT_UNPROTECTED if observed_unprotected(progress) else EXIT_REFUSED,
+                "close_intents_exhausted_manual_exit_required",
+                symbol=symbol,
+                coverage=coverage,
+                **superseded,
+            )
         res = Resolution(nxt, nxt)
         progress["intent"] = nxt
     if res.exhausted:
-        raise Outcome(EXIT_UNPROTECTED if observed_unprotected(progress) else EXIT_REFUSED,
-                      "close_retries_exhausted_manual_exit_required", symbol=symbol, dead_attempts=res.dead,
-                      coverage=coverage)
+        raise Outcome(
+            EXIT_UNPROTECTED if observed_unprotected(progress) else EXIT_REFUSED,
+            "close_retries_exhausted_manual_exit_required",
+            symbol=symbol,
+            dead_attempts=res.dead,
+            coverage=coverage,
+        )
     cid, dead = res.client_order_id, res.dead
     qty = str(Decimal(str(held["qty"])))
     body = {"symbol": symbol, "qty": qty, "side": "sell", "type": "market", "time_in_force": "gtc"}
 
     def refusal(state, code=EXIT_REFUSED, **detail):
         if observed_unprotected(progress):
-            return Outcome(EXIT_UNPROTECTED, f"{state}_position_unprotected", symbol=symbol, coverage=coverage,
-                           **detail)
+            return Outcome(
+                EXIT_UNPROTECTED,
+                f"{state}_position_unprotected",
+                symbol=symbol,
+                coverage=coverage,
+                **detail,
+            )
         return Outcome(code, state, symbol=symbol, **detail)
 
     def refuse(state, reason):
-        session.refuse(res.intent, refusal(state, reason=reason), action="close", symbol=symbol, reasons=[reason])
+        session.refuse(
+            res.intent,
+            refusal(state, reason=reason),
+            action="close",
+            symbol=symbol,
+            reasons=[reason],
+        )
 
     # 2. An unbound run changes nothing; the code still derives from coverage (ADR 0006).
     if progress["binding"].error:
@@ -227,9 +337,14 @@ def _close_position(symbol, now, progress, intent, *, session, read=adapter, che
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         refuse("refused", str(exc))
     # Push 1: the intent and the stops it is about to cancel (recovery re-places them).
-    session.record(res.intent, action="close", symbol=symbol, client_order_id=cid,
-                   cancels=[str(o["id"]) for o in stops if o.get("id")],
-                   refuse=lambda code, state, **d: refusal(state, code, **d))
+    session.record(
+        res.intent,
+        action="close",
+        symbol=symbol,
+        client_order_id=cid,
+        cancels=[str(o["id"]) for o in stops if o.get("id")],
+        refuse=lambda code, state, **d: refusal(state, code, **d),
+    )
 
     # 3. Cancel every resting stop; confirm each from broker state.
     stop_filled = None
@@ -249,20 +364,39 @@ def _close_position(symbol, now, progress, intent, *, session, read=adapter, che
         for attempt in range(polls):
             current = read("order-info", oid)
             status = current.get("status") if isinstance(current, dict) else None
-            if status in ("canceled", "filled", "expired", "rejected") or (status in OPEN and not cancel_ok and attempt >= 3):
+            if status in ("canceled", "filled", "expired", "rejected") or (
+                status in OPEN and not cancel_ok and attempt >= 3
+            ):
                 break
             sleep(1)
         if status == "filled":
             stop_filled = oid  # proves nothing about quantity added after it was sized
             continue
         if status in OPEN and not cancel_ok:
-            raise Outcome(EXIT_REFUSED, "cancel_rejected_stop_still_protects", symbol=symbol,
-                          stop_order_id=oid, status=status)
+            raise Outcome(
+                EXIT_REFUSED,
+                "cancel_rejected_stop_still_protects",
+                symbol=symbol,
+                stop_order_id=oid,
+                status=status,
+            )
         if status in OPEN:
-            raise Outcome(EXIT_UNPROTECTED, "cancel_accepted_but_unconfirmed_rerun", symbol=symbol,
-                          stop_order_id=oid, status=status, polled_seconds=polls)
+            raise Outcome(
+                EXIT_UNPROTECTED,
+                "cancel_accepted_but_unconfirmed_rerun",
+                symbol=symbol,
+                stop_order_id=oid,
+                status=status,
+                polled_seconds=polls,
+            )
         if status not in ("canceled", "expired", "rejected"):
-            raise Outcome(EXIT_UNPROTECTED, "cancel_unconfirmed", symbol=symbol, stop_order_id=oid, status=status)
+            raise Outcome(
+                EXIT_UNPROTECTED,
+                "cancel_unconfirmed",
+                symbol=symbol,
+                stop_order_id=oid,
+                status=status,
+            )
 
     # 4. The stops are gone. Re-read holdings, then sell whatever is still held.
     orders = read("orders", "open")
@@ -279,11 +413,27 @@ def _close_position(symbol, now, progress, intent, *, session, read=adapter, che
     #    budget included: the same attempt id is re-POSTed, never a new one).
     placed, http, reason, _ = session.post(cid, json.dumps(body))
     if isinstance(placed, dict) and placed.get("status") in LIVE | {"partially_filled", "filled"}:
-        raise Outcome(EXIT_OK, "close_submitted", symbol=symbol, client_order_id=cid, order=placed,
-                      http_status=http, stops_canceled=[str(o["id"]) for o in stops], dead_attempts=dead,
-                      **({"stop_filled": stop_filled} if stop_filled else {}), **superseded)
-    raise Outcome(EXIT_UNPROTECTED, "close_failed_position_naked_rerun", symbol=symbol, client_order_id=cid,
-                  http_status=http, reason=reason, stops_canceled=[str(o["id"]) for o in stops])
+        raise Outcome(
+            EXIT_OK,
+            "close_submitted",
+            symbol=symbol,
+            client_order_id=cid,
+            order=placed,
+            http_status=http,
+            stops_canceled=[str(o["id"]) for o in stops],
+            dead_attempts=dead,
+            **({"stop_filled": stop_filled} if stop_filled else {}),
+            **superseded,
+        )
+    raise Outcome(
+        EXIT_UNPROTECTED,
+        "close_failed_position_naked_rerun",
+        symbol=symbol,
+        client_order_id=cid,
+        http_status=http,
+        reason=reason,
+        stops_canceled=[str(o["id"]) for o in stops],
+    )
 
 
 def rerun_command(symbol: str, intent: str | None, reason: str) -> str:
@@ -298,24 +448,39 @@ def rerun_command(symbol: str, intent: str | None, reason: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--symbol", required=True)
     parser.add_argument("--reason", default="", help="recorded in the JSON report only")
-    parser.add_argument("--intent", help="resolve this close intent (from an earlier run's output), any day")
+    parser.add_argument(
+        "--intent", help="resolve this close intent (from an earlier run's output), any day"
+    )
     args = parser.parse_args()
     try:
         if args.intent is not None:
             parse_intent(args.intent, KIND, args.symbol, datetime.now(timezone.utc).date())
         close_position(args.symbol, datetime.now(timezone.utc), intent=args.intent)
-    except ValueError as exc:  # --intent validation or unreadable pins; broker reads are classified inside
+    except (
+        ValueError
+    ) as exc:  # --intent validation or unreadable pins; broker reads are classified inside
         print(json.dumps({"state": "usage", "exit": EXIT_USAGE, "reason": str(exc)}))
         return EXIT_USAGE
     except Outcome as outcome:
         coordinator.send_alerts(outcome)
         intent = outcome.detail.get("intent")
-        print(json.dumps({"state": outcome.state, "exit": outcome.code, "reason_given": args.reason,
-                          **outcome.detail, "rerun": rerun_command(args.symbol, intent, args.reason)},
-                         default=str))
+        print(
+            json.dumps(
+                {
+                    "state": outcome.state,
+                    "exit": outcome.code,
+                    "reason_given": args.reason,
+                    **outcome.detail,
+                    "rerun": rerun_command(args.symbol, intent, args.reason),
+                },
+                default=str,
+            )
+        )
         return outcome.code
     raise AssertionError("close_position must end in an Outcome")
 

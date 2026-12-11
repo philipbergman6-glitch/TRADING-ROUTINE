@@ -1,0 +1,117 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "DS",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:3-13@0017cfe5410be1bf2b587a163c5a440146e5fae4 (what the system does)",
+    "README.md:277-283@0017cfe5410be1bf2b587a163c5a440146e5fae4 (credential-free test command)",
+    "$ uv sync --locked --extra dev && .venv/bin/python -m pytest -q -m 'not integration' (no ALPACA/DATABASE env vars set) -> 1409 passed, 1 skipped, 1 deselected in 149.91s"
+   ],
+   "note": "The README says what the system does and gives a test command that needs no credentials. I ran that command in a clean environment and it passed."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:271@0017cfe5410be1bf2b587a163c5a440146e5fae4 ([Architecture](ARCHITECTURE.md) · [Strategy spec](docs/STRATEGY-SPEC.md))",
+    "README.md:156@0017cfe5410be1bf2b587a163c5a440146e5fae4 (link to docs/STRATEGY-SPEC.md §2.1)",
+    "$ ls ARCHITECTURE.md docs/STRATEGY-SPEC.md -> both exist"
+   ],
+   "note": "The README links both the architecture doc and the strategy spec, and both files exist."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:3@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('The LLM proposes; deterministic Python disposes.')",
+    "README.md:8-13@0017cfe5410be1bf2b587a163c5a440146e5fae4 (problem: prose rulebook rewritten, engine unused; decision: every checkable rule runs in code between model and broker)",
+    "README.md:275@0017cfe5410be1bf2b587a163c5a440146e5fae4 (installation steps start here, well after line 40)"
+   ],
+   "note": "The first 13 lines state the problem and the key design decision. Installation steps do not start until line 275."
+  },
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "ARCHITECTURE.md:184-185@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('57 tests ... run in 0.03s')",
+    "$ .venv/bin/python -m pytest -q tests/test_risk_engine.py -> 58 passed in 0.03s",
+    "ARCHITECTURE.md:328-329,342-347@0017cfe5410be1bf2b587a163c5a440146e5fae4 (figures '2.7–3.8 h late', 'two scheduled runs per weekday' cite docs/research/0008 and 0009)",
+    "$ find . -name '*0008*' -not -path './.git/*' -not -path './.venv/*' -> only docs/adr/0008-...; git log --all -- 'docs/research/0008*' -> empty",
+    "Reconciled: $ scripts/readme_numbers.py --check -> exit=0; $ pytest --collect-only (ledger extra) -> 1430 tests collected; -m integration -> 21/1430; $ scripts/performance.py --through 2026-09-18 -> +3.28%, SPY +7.04%, −3.76 pp, DD −10.32%/−4.49%, NVDA −$1,823.96, 61.8%, 15/100; read_runs(): 220 finished runs, 56 refusals, 218 finished through 12-04 with 142 no-trade; git show 11eed5f^:memory/TRADE-LOG.md | grep -c 'Daytrade count 0' -> 37; f45a763 2026-04-19 → 08-11 = 114 days; 08-11 → 09-17 = 37 days; STRATEGY_VERSION-unset incidents in state/events.jsonl on 20261012..20261016"
+   ],
+   "note": "Most numbers in the README reconcile, including the generated blocks, the run counts, the incident dates and day counts, and the rule thresholds. Two numbers in ARCHITECTURE.md do not. It says the engine has 57 tests, but test_risk_engine.py has 58. Its scheduler-cadence figures cite docs/research/0008 and 0009, and neither file exists in the repository or its history."
+  },
+  {
+   "id": "DS5",
+   "met": true,
+   "evidence": [
+    "README.md:210-225@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('What this does not do')",
+    "scripts/alpaca.sh:31,39-41@0017cfe5410be1bf2b587a163c5a440146e5fae4 (paper endpoint hard-coded, non-paper refused)",
+    ".github/workflows/protection-monitor.yml:11,34@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('~2 runs a day'; cron '0,30 13-20 * * 1-5')",
+    "scripts/loss_cuts.py:39@0017cfe5410be1bf2b587a163c5a440146e5fae4 (−7% computed as a script, not a resting order)"
+   ],
+   "note": "The limitations section exists. The claims I checked against the code all hold: paper-only, the monitor's actual cadence, and rule 5 as a midday script check. I found no contradiction."
+  },
+  {
+   "id": "DS6",
+   "met": true,
+   "evidence": [
+    "README.md:229-232@0017cfe5410be1bf2b587a163c5a440146e5fae4 ('The code is agent-written and human-directed. AI coding agents, Claude Code and Codex, wrote it.')",
+    "$ git show -s a9f1f5c -> 'Co-Authored-By: Claude Opus 5 (1M context)'"
+   ],
+   "note": "The README says plainly that AI agents wrote the code and a human directed the work, and the commit trailers agree."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "$ make demo -> '[2/5] 2026-10-29 market-open BUY LLY 11 @ 1385.15 ... broker gate @ live ask REFUSED stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%' ... 'No network, no credentials: every broker answer above is read from replay/cases/.' (0.17s total)",
+    "$ grep -nE 'import (socket|urllib|requests|http)|subprocess' scripts/demo.py scripts/replay.py -> no matches",
+    "README.md:15-21,123-129@0017cfe5410be1bf2b587a163c5a440146e5fae4 (documented output and the five-case table)"
+   ],
+   "note": "One command runs the demo offline with no credentials. It shows all five recorded proposals approved or refused, each with its rule and reason. The output matches the README excerpt and the case table line for line."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "Sample (chose 10 checkable claims spread across README, ARCHITECTURE, ADR 0015, CONTEXT):",
+    "1 README.md:92-93 alpaca.sh refuses non-paper endpoint -> scripts/alpaca.sh:39-41 HOLDS",
+    "2 README.md:99 floats rejected -> risk_engine/models.py:64-65 HOLDS",
+    "3 README.md:129 quote >60s refused -> scripts/validate_mutation.py:64,333 HOLDS",
+    "4 README.md:166 rule 6 ladder +15/+20 -> risk_engine/versions.py:152 HOLDS",
+    "5 README.md:173 rule 12 after 3 sessions under band -> scripts/deployment_status.py:41,44 HOLDS",
+    "6 ARCHITECTURE.md:203-204 max 6 positions/20%/3 trades/85% -> risk_engine/versions.py:142-148 HOLDS",
+    "7 ARCHITECTURE.md:184 '57 tests' -> pytest tests/test_risk_engine.py: 58 passed FAILS",
+    "8 ARCHITECTURE.md:328-329 decided from docs/research/0008 and 0009 -> files absent from repo and history FAILS",
+    "9 docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:22-25 rule 5 via loss_cuts.py -> scripts/loss_cuts.py:39 HOLDS",
+    "10 CONTEXT.md:209-213 refusals of model counted apart from monitor -> make demo tally '27 ... (protection monitor's 29 counted apart)' HOLDS"
+   ],
+   "note": "I checked ten claims and eight hold. Two in ARCHITECTURE.md fail: the engine test count, and the citations to research documents that do not exist."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "README.md:35-85@0017cfe5410be1bf2b587a163c5a440146e5fae4 (incidents A–C, each linked to a commit)",
+    "$ git log -1 --format='%ad %s' 445ff83 -> '2026-09-29 feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)'",
+    "$ git log -1 c92afde -> '2026-09-25 weekly review 2026-09-25'; a9d41b0 -> '2026-08-11 Add deterministic risk engine...'; a9f1f5c -> '2026-09-17 fix(safety): implement 2026-09-17 audit findings' (touches scripts/alpaca.sh +38)",
+    "$ git log --since=2026-09-29 -- memory/TRADING-STRATEGY.md -> 445ff83, 1364dbb, 968c7f6 (all PR merges)",
+    "docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:1-30@0017cfe5410be1bf2b587a163c5a440146e5fae4 (Advisory→Script/Judgement, tickets #247/#249)"
+   ],
+   "note": "The README and the ADRs explain how and why rules moved from prompts into code. Each step links to a commit or incident, and the commit dates and contents match the claims."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "DS4 (B bar, blocks B): ARCHITECTURE.md:184 says the engine has '57 tests', but tests/test_risk_engine.py has 58. Its cadence figures (lines 328-347) cite docs/research/0008 and 0009, which are not in the repo. To fix: generate or remove the test count, and commit the cited research files or remove the numbers that depend on them.",
+  "DS8 (A bar): two of the ten sampled claims fail, both in ARCHITECTURE.md. Fixing the test count and the missing research citations would satisfy it.",
+  "No other criteria are unmet. With DS4 fixed the grade becomes B+; with DS8 also fixed it becomes A."
+ ]
+}

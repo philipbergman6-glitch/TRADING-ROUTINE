@@ -1,0 +1,40 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "DS",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "README.md:150@b1e5d47f754d3526e47430eaba501c875322c344 — \"`make demo`, which exits 1 if a ruling drifts.\"",
+    "Makefile:13@b1e5d47f754d3526e47430eaba501c875322c344 — demo recipe runs `@$(PYTHON) scripts/demo.py`; scripts/demo.py:180@b1e5d47f754d3526e47430eaba501c875322c344 returns 1 on drift",
+    "$ (git archive copy; line 64 of replay/cases/2026-10-29-lly-stop-distance.json changed to \"rule\": \"max_positions\") python3.13 scripts/demo.py; echo demo_rc=$? -> \"replay drift: 2026-10-29-lly-stop-distance no longer give their recorded rulings\" / \"demo_rc=1\"",
+    "$ make demo; echo make_rc=$? (same copy) -> \"make: *** [demo] Error 1\" / \"make_rc=2\"",
+    "$ (unmodified copy) python3.13 scripts/demo.py; make demo -> clean_demo=0, clean_make=0",
+    "scripts/coordinator.py:87-90@b1e5d47f754d3526e47430eaba501c875322c344 — MUTATION_DEADLINE 5 min, LEASE_TTL 10 min, SKEW 2 min, POLL_S 15. These match ARCHITECTURE.md:77-86 (\"poll every 15 s\", \"expires_at + 2 min\", \"5-minute deadline\")"
+   ],
+   "note": "I reproduced the README's drift claim. When a ruling drifts, `make demo` exits 2, not the 1 the README says (scripts/demo.py on its own does return 1). The rubric makes one mismatched number enough for unmet. The other numbers I checked, including the coordinator timings, do reconcile."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "README.md:129@b1e5d47f754d3526e47430eaba501c875322c344 — \"Every run since 2026-10-12 leaves a run record in `state/events.jsonl`\"",
+    "commit 87d2c6e62daf15db030bd7c23f666e4ead3e3dac — \"EOD snapshot 2026-11-03\" (a daily-summary run that touched memory/TRADE-LOG.md)",
+    "$ python3 -c \"...sum(r.get('run','').startswith('daily-summary-20261103') for r in rs)\" over state/events.jsonl -> 0; daily-summary record dates jump from '20261102' straight to '20261104'",
+    "docs/adr/0012-run-records-live-in-the-state-store.md:227-229@b1e5d47f754d3526e47430eaba501c875322c344 — \"The 2026-11-03 daily summary hit a store fetch timeout at its start and carried on\" (\"Nothing was written to the store\" at :252)",
+    "tests/test_run_record.py:661-665@b1e5d47f754d3526e47430eaba501c875322c344 — a store timeout returns EXIT_STORE_UNAVAILABLE and asserts `runs_on_origin(checkout) == []  # no record: the store never saw the run`",
+    "scripts/run_record.py:285@b1e5d47f754d3526e47430eaba501c875322c344 — PROVENANCE_LABEL = \"Run provenance (no run record):\" (code path for runs that carry on without a record)"
+   ],
+   "note": "My sample is the 10 claims in evidence list 2 (it spans the README, the architecture doc, ADRs 0016 and 0017, and the glossary). I fully re-checked claim 3, README.md:129, and it fails: the code lets read-only routines carry on without a run record, the 2026-11-03 daily summary did exactly that, and ADR 0012 itself records the gap. Because every sampled claim must hold, this one failure makes DS8 unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "DS4: README.md:150 should say `make demo` exits non-zero (make returns 2; scripts/demo.py returns 1), or name scripts/demo.py as the thing that exits 1.",
+  "DS8: README.md:129 should be qualified: read-only routines (pre-market, daily-summary, weekly-review) can carry on without a run record when the store is unavailable, as the 2026-11-03 daily summary did (ADR 0012 amendment). The README should say they leave a provenance line instead."
+ ]
+}

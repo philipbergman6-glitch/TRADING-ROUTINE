@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "2026-10-28-tmo-trail-approved",
+  "date": "2026-10-28",
+  "routine": "market-open",
+  "proposal": "REPLACE TMO fixed stop 627.85 with a 10% trail at mark 702.33 (= 632.10), after three refused conversions",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id 3e064925…`",
+    "from": "memory/TRADE-LOG.md:4213"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261028T134412Z-d4ac9e", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "104528.52", "from": "memory/TRADE-LOG.md:4215", "quote": "equity $104,528.52"},
+    "cash": {"value": "36321.01", "from": "memory/TRADE-LOG.md:4215", "quote": "cash $36,321.01"},
+    "trades_this_week": {"value": "0", "from": "memory/TRADE-LOG.md:4211", "quote": "Week of 2026-10-26 trade count: **0/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4200", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "21676.83", "from": "memory/RESEARCH-LOG.md:8869", "quote": "XLP 20.70%", "derived": "20.70% x pre-market equity 104719.00 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4199", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21278.90", "from": "memory/RESEARCH-LOG.md:8869", "quote": "XLE 20.32%", "derived": "20.32% x pre-market equity 104719.00 (that morning's marks)"}},
+      {"symbol": "SLB", "sector": "Energy",
+       "qty": {"value": "277", "from": "memory/TRADE-LOG.md:4197", "quote": "| SLB | 277 |"},
+       "market_value": {"value": "15048.12", "from": "memory/RESEARCH-LOG.md:8869", "quote": "SLB 14.37%", "derived": "14.37% x pre-market equity 104719.00 (that morning's marks)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4198", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10534.95", "from": "memory/TRADE-LOG.md:4213", "quote": "--current-price 702.33", "derived": "the gate prices the trail off market_value / qty: 15 sh x 702.33, the price the engine gates were given"}}
+    ]
+  },
+  "steps": [
+    {"gate": "bind", "label": "rulebook pin", "expect": {"ruling": "APPROVED"},
+     "recorded": {"from": "memory/TRADE-LOG.md:4211", "quote": "rulebook pinned — `strategy_version.py` exit 0"}},
+    {
+      "gate": "validate_stop_change",
+      "label": "engine, TMO fixed -> trail",
+      "current_stop": {"value": "627.85", "from": "memory/TRADE-LOG.md:4213", "quote": "--current-stop 627.85"},
+      "new_stop": {"value": "632.10", "from": "memory/TRADE-LOG.md:4213", "quote": "--new-stop 632.10"},
+      "price": {"value": "702.33", "from": "memory/TRADE-LOG.md:4213", "quote": "--current-price 702.33"},
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4213", "quote": "`validate_stop_change.py --current-stop 627.85 --new-stop 632.10 --current-price 702.33` exit 0"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-10-28T13:44:50Z", "from": "memory/TRADE-LOG.md:4215", "quote": "Live state (13:45 UTC)", "derived": "replay clock: inside the run (started 13:44:12Z), before the 13:45 UTC live-state read"},
+      "body": {
+        "symbol": "TMO", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4213", "quote": "--qty 15"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4213", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "TMO"], "result": {"symbol": "TMO", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "TMO", "side": "sell", "status": "new", "type": "stop",
+           "stop_price": {"value": "627.85", "from": "memory/TRADE-LOG.md:4213", "quote": "--current-stop 627.85"}}
+        ]},
+        {"args": ["orders", "closed", "2026-10-28T13:29:50Z"], "result": []}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261028T134412Z-d4ac9e", "quote": "replace_stop TMO fixed 627.85 -> 10% trail 632.178 (2aeb09e7)"}
+    }
+  ]
+}

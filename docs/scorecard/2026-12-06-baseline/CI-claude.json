@@ -1,0 +1,93 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "CI",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "CI1",
+   "met": true,
+   "evidence": [
+    ".github/workflows/tests.yml:7-11@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (on: push: branches: [main]; pull_request:)",
+    ".github/workflows/tests.yml:37@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (run: pytest -v -m \"$MARKERS\")",
+    ".github/workflows/tests.yml:73@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (pytest -v -m integration)"
+   ],
+   "note": "The tests workflow runs on every pull_request and on every push to main. It runs pytest in two jobs, risk-engine and ledger (Postgres). One caveat: on push, the golden marker is excluded."
+  },
+  {
+   "id": "CI2",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --commit 8d548a53cd20ce6a3aa08e2deae1350e0db675ff --json databaseId,conclusion,event,headSha -> [{\"conclusion\":\"success\",\"databaseId\":47635302874,\"event\":\"push\",\"headBranch\":\"main\",\"headSha\":\"8d548a53cd20ce6a3aa08e2deae1350e0db675ff\"}]",
+    "$ gh run view 47635302874 --json conclusion,jobs -> {\"conclusion\":\"success\",\"jobs\":[{\"conclusion\":\"success\",\"name\":\"ledger\"},{\"conclusion\":\"success\",\"name\":\"risk-engine\"}]}"
+   ],
+   "note": "The tests workflow run on the graded SHA itself succeeded, and both of its jobs passed."
+  },
+  {
+   "id": "CI3",
+   "met": false,
+   "evidence": [
+    "$ grep -rniE 'ruff|black|flake8|mypy|pyright|cov' .github/ pyproject.toml -> no linter/formatter matches (only unrelated substrings such as 'covered'/'covers')",
+    ".github/workflows/tests.yml:18-44@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (steps are checkout, setup-python, pip install, pytest, setup-node, node --test; no lint or format step)"
+   ],
+   "note": "No workflow runs a linter or a formatter check, and pyproject.toml configures neither."
+  },
+  {
+   "id": "CI4",
+   "met": false,
+   "evidence": [
+    ".github/workflows/tests.yml:18-44@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (no type-checker step)",
+    "pyproject.toml:1-22@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (dev = [\"pytest>=8.0\"] only; no mypy/pyright config)"
+   ],
+   "note": "No CI job runs a static type checker over risk_engine or over any other package."
+  },
+  {
+   "id": "CI5",
+   "met": true,
+   "evidence": [
+    "$ gh run list --workflow tests.yml --branch main --limit 30 --json conclusion --jq 'group_by(.conclusion)|map({(.[0].conclusion):length})' -> [{\"success\":30}]",
+    "$ gh run list --workflow tests.yml --branch main --limit 30 --json conclusion,event,headSha,createdAt -> newest 8d548a5… 2026-12-06T09:51:12Z success … oldest 22e8951… 2026-11-25T20:10:26Z success"
+   ],
+   "note": "All of the last 30 tests runs on main succeeded (30/30 = 100%), which is above the 90% bar."
+  },
+  {
+   "id": "CI6",
+   "met": false,
+   "evidence": [
+    "$ grep -rniE 'cov' .github/workflows/tests.yml pyproject.toml -> no coverage tooling or --cov-fail-under",
+    "pyproject.toml:10@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (dev = [\"pytest>=8.0\"], no pytest-cov)",
+    ".github/workflows/tests.yml:13-85@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (jobs: risk-engine, ledger; no golden-set replay job)"
+   ],
+   "note": "CI enforces no coverage floor and has no separate golden-set replay job. The 'golden' marker only checks whether dashboard data.js is stale, and the push run excludes it."
+  },
+  {
+   "id": "CI7",
+   "met": false,
+   "evidence": [
+    "$ git ls-files uv.lock -> uv.lock (lockfile is committed)",
+    ".github/workflows/tests.yml:23@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (run: pip install -e \".[dev]\")",
+    ".github/workflows/tests.yml:71@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (run: pip install -e \".[dev,ledger]\")",
+    "$ grep -n 'uv' .github/workflows/*.yml -> (no output)",
+    "pyproject.toml:5@8d548a53cd20ce6a3aa08e2deae1350e0db675ff (requires-python = \">=3.11\")"
+   ],
+   "note": "uv.lock is committed and CI pins python-version 3.12. But CI installs with pip against unpinned ranges (pytest>=8.0, psycopg>=3.1) and never reads the lockfile, so it does not install from it."
+  },
+  {
+   "id": "CI8",
+   "met": false,
+   "evidence": [
+    "$ git ls-files | grep -iE '__pycache__|\\.pyc$|\\.egg-info|node_modules|\\.pytest_cache|dist/|build/|\\.coverage|\\.DS_Store' -> (no output)",
+    "$ git ls-files -z | xargs -0 stat -f '%z %N' | awk '$1>512000' -> 989986 memory/RESEARCH-LOG.md; 781083 docs/brain/index.json; 717830 memory/TRADE-LOG.md",
+    "$ grep -rnE 'RESEARCH-LOG|TRADE-LOG|brain/index' --include='*.md' docs ARCHITECTURE.md README.md CLAUDE.md AGENTS.md CONTEXT.md | grep -iE 'size|grow|rotat|archiv|split|trim|prune|KB|MB' -> (no output)"
+   ],
+   "note": "No build or cache artifacts are tracked. Three tracked files are over 500 KB, and I found no documented rotation or archive policy for any of them."
+  }
+ ],
+ "grade": "C",
+ "top_gaps": [
+  "CI3: add a ruff check plus a ruff format --check (or black --check) step to tests.yml and get both passing. Together with CI4 this raises the grade to B.",
+  "CI4: add a mypy or pyright step that covers at least risk_engine/ and get it passing. With CI3 and CI5 this means all B criteria are met.",
+  "CI7: install from the committed uv.lock in CI (e.g. astral-sh/setup-uv + uv sync --frozen) in place of pip install -e with unpinned ranges, keeping the pinned Python 3.12."
+ ]
+}

@@ -1,6 +1,9 @@
-# 0004. Isolated drill account: separate key names, one pair per process, committed account pin
+# 0014. Isolated drill account: separate key names, one pair per process, committed account pin
 
 Date: 2026-10-12. Status: accepted. Wayfinder ticket #111 (map #93), research 0010.
+Renumbered from 0004 on 2026-12-06 (#262): 0004 is the committed state store,
+and mentions of "ADR 0004" before that date mean the state store unless they
+are about drill keys or the account pin.
 
 ## Context
 
@@ -22,7 +25,7 @@ account are active in the same cloud workspace.
   process holding both pairs is refused (exit 6) before any HTTP call, so a
   drill can never silently pick up production keys or vice versa.
 - Each profile's expected `account_number` (and `id`) is committed in
-  `scripts/accounts.json`. Every mutating subcommand reads `/v2/account` as its
+  `scripts/accounts.json`. Every mutating `alpaca.sh` subcommand reads `/v2/account` as its
   last gate before the write and refuses (exit 8) on mismatch or when the
   profile is unpinned. `verify-account` exposes the same check read-only.
 - Production routines and Actions must never receive `DRILL_*`; drill runs

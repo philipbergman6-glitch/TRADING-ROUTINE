@@ -1,0 +1,107 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final",
+ "sha": "31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+ "dimension": "SE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ git rev-parse --is-shallow-repository → false",
+    "$ /tmp/grader-gitleaks.uBC0mB79/gitleaks git . --log-opts='--all --full-history --diff-merges=first-parent' --redact --no-banner → 10:31AM INF 1407 commits scanned.\n10:31AM INF scanned ~9778074 bytes (9.78 MB) in 1.27s\n10:31AM INF no leaks found",
+    "$ /tmp/grader-gitleaks.uBC0mB79/gitleaks dir . --redact --no-banner → 10:29AM INF no leaks found"
+   ],
+   "note": "Gitleaks 8.30.1 found no secrets in the working tree or across all refs in the prepared clone."
+  },
+  {
+   "id": "SE2",
+   "met": false,
+   "evidence": [
+    "scripts/_env.sh:23@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ git check-ignore -v .env .env.drill → .gitignore:1:.env\t.env\n.gitignore:2:.env.*\t.env.drill",
+    "env.template:5@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "env.template:6@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "env.template:21@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "env.template:25@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "The wrappers read credentials from the environment, and Git ignores both local secrets files. The template assigns nonempty placeholders to four secret variables, so it misses the explicit requirement to list names with no values."
+  },
+  {
+   "id": "SE3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/secret-scan.yml:15@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/secret-scan.yml:16@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/secret-scan.yml:29@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/secret-scan.yml:47@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "Pushes and pull requests trigger a full-depth checkout followed by a Gitleaks scan."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ git grep -IilE 'authorization[\"[:space:]]*:|apca-api-(key-id|secret-key)[\"[:space:]]*:|bearer[[:space:]]+[[:alnum:]]|(api_key|secret_key|gh_token|database_url)[\"[:space:]]*[:=][[:space:]]*[^[:space:]]|(pplx-|re_|sk-|gh[pousr]_)[[:alnum:]_-]{16,}' -- memory state data replay docs/brain docs/dashboard | wc -l → 0"
+   ],
+   "note": "The pattern search found zero tracked record files containing authorization headers, credential assignments, or recognizable token values. Its scope included the trade and research logs, weekly reviews, and run events."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/alpaca.sh:39@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "$ env -i PATH=\"$PATH\" ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account → REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2).",
+    ".github/workflows/heartbeat.yml:42@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/heartbeat.py:246@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "The trading wrapper defaults to the exact paper URL and exited 4 before any HTTP request when given the live URL. The separate calendar workflow supplies the paper URL explicitly and its reader checks the paper-host prefix."
+  },
+  {
+   "id": "SE6",
+   "met": true,
+   "evidence": [
+    "docs/THREAT-MODEL.md:41@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/validate_mutation.py:384@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/THREAT-MODEL.md:128@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/alpaca.sh:133@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "docs/THREAT-MODEL.md:201@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/email.sh:102@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "state/events.jsonl:32@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "The analysis covers trades induced by untrusted news, broker tool access, and outbound email. The order gate requires engine approval, broker writes check the account pin, and a run recorded the restricted email key’s 401 on a delivery read. The analysis also identifies the remaining email-egress risk."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/tmp/graded-osv.8g81T1rJ/db /tmp/graded-osv.8g81T1rJ/osv-scanner scan source --offline -L uv.lock → Scanned /var/folders/dg/l8j2f3kx1s987yrws87fdqbh0000gn/T/trading-grading/clones/2026-12-08-final-SE-codex/uv.lock file and found 18 packages",
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/tmp/graded-osv.8g81T1rJ/db /tmp/graded-osv.8g81T1rJ/osv-scanner scan source --offline -L uv.lock → Loaded PyPI local db from /tmp/graded-osv.8g81T1rJ/db/osv-scalibr/PyPI/all.zip\n\nNo issues found"
+   ],
+   "note": "OSV-Scanner 2.7.1 checked all 18 locked third-party packages against its local PyPI vulnerability database and exited successfully."
+  },
+  {
+   "id": "SE8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/dashboard.yml:24@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/dashboard.yml:86@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/heartbeat.yml:28@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/heartbeat.py:278@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/heartbeat.yml:95@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/protection-monitor.yml:51@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/protection-monitor.yml:102@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    "scripts/state_store.py:302@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/secret-scan.yml:19@31a76b79c6cc463cde1a710b2a61447d0b28ff03",
+    ".github/workflows/tests.yml:14@31a76b79c6cc463cde1a710b2a61447d0b28ff03"
+   ],
+   "note": "All five workflows declare explicit permissions. Tests and secret scanning use contents read, the dashboard writes generated files, the heartbeat reads workflow runs and writes alert issues, and the protection monitor writes run records and alert issues."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "SE2 is the only unmet criterion. Leave the credential assignments in env.template empty, such as RESEND_API_KEY=. With that C-bar criterion met, all eight criteria would pass."
+ ]
+}

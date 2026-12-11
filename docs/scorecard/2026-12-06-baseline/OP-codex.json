@@ -1,0 +1,112 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-06-baseline",
+ "sha": "8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+ "dimension": "OP",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "OP1",
+   "met": true,
+   "evidence": [
+    "$ jq -sr '[.[] | select(.kind==\"run\" and .op==\"start\" and .trigger==\"schedule\")] | [length, (map(.at[0:10])|unique|length), first.at, last.at] | @tsv' state/events.jsonl -> 61\t39\t2026-10-12T21:38:29+00:00\t2026-12-04T21:24:40+00:00",
+    "7aebe3737738c8da4ccb149a13cc2b1b664d5b57 state: protection-monitor-20261012T213829Z-783273 run-finish [skip ci]",
+    "2eeb0c3a42ec30d903b0e7ae4478e9dc049958e0 state: protection-monitor-20261204T212440Z-0d5554 run-finish [skip ci]"
+   ],
+   "note": "The paper-account protection monitor recorded 61 scheduled starts on 39 distinct UTC dates. Git history contains its finish records at both ends of that period."
+  },
+  {
+   "id": "OP2",
+   "met": false,
+   "evidence": [
+    "$ python3 -c \"from pathlib import Path; from scripts.state_store import replay; from scripts.run_record import fold; runs=fold(replay(Path('state/events.jsonl').read_text())); print(len(runs), sum(r.ended_at is not None for r in runs), [r.run for r in runs if r.ended_at is None])\" -> 221 220 ['market-open-20261112T133336Z-668c3c']",
+    "state/events.jsonl:346@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "6a137d10fc7c86e987e0353aacedd5c1a8d88874 state: market-open-20261112T133336Z-668c3c run-start [skip ci]",
+    "memory/WEEKLY-REVIEW.md:2021@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The November 12 market-open run has a start but no machine-checkable terminal outcome. The weekly review identifies the same run as unfinished."
+  },
+  {
+   "id": "OP3",
+   "met": true,
+   "evidence": [
+    "scripts/heartbeat.py:164@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/heartbeat.py:264@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/alert_delivery.py:25@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/heartbeat.yml:58@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/heartbeat.yml:88@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The daily heartbeat detects missing routine commits and calls the email script. A failed watched workflow also triggers email, and a failed alert path can open or update a GitHub issue."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "911d092a78286bb11480ad82219b13650ba05a64 fix(heartbeat): assess the session day when the cron fires past UTC midnight (#92)",
+    "tests/test_heartbeat.py:94@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "46265184aec25bf203499d171e35b2301f22f3ca dashboard: rebuild on main's tip and retry the publish push (#165)",
+    ".github/workflows/dashboard.yml:50@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "621c92a76600bd86b2241cfea6254d847b983dbb Reconcile: date each history point by its Eastern session, not stamp minus one day",
+    "risk_engine/accounting.py:126@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_accounting.py:106@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "Three fixing commits document distinct production incidents and their causes. A delayed heartbeat assessed the wrong UTC day, a run-record push raced dashboard publication, and an early-close timestamp assigned Black Friday equity to Thanksgiving."
+  },
+  {
+   "id": "OP5",
+   "met": true,
+   "evidence": [
+    "scripts/execution_identity.py:120@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/submit_entry.py:137@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/close_position.py:180@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/replace_stop.py:219@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ pytest -q tests/test_submit_entry.py::test_rerun_finds_the_earlier_buy_and_does_not_submit tests/test_close_position.py::test_repeated_close_after_a_filled_exit_is_complete_only_because_holdings_are_zero tests/test_replace_stop.py::test_rerun_after_crash_post_cancel_resumes_without_duplicates -> 3 passed in 3.31s"
+   ],
+   "note": "The helpers look up existing broker attempts by stable client order ID. Offline tests confirmed that retrying a buy, a completed close, or an interrupted stop replacement avoids a duplicate mutation."
+  },
+  {
+   "id": "OP6",
+   "met": false,
+   "evidence": [
+    "docs/DRILLS.md:65@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/coordinator.py:674@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/DRILLS.md:68@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "docs/DRILLS.md:71@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/heartbeat.py:259@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/protection_monitor.py:162@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The crash-after-cancel drill names a working stop-restoration command. The broker-outage entry ends at refusal, and the missed-monitor entry invokes a diagnostic heartbeat without naming a recovery command."
+  },
+  {
+   "id": "OP7",
+   "met": false,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:34@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "$ jq -sr '[.[] | select(.kind==\"run\" and .op==\"start\" and .routine==\"protection-monitor\" and .at>=\"2026-11-06\" and .at<\"2026-12-06\")] | length' state/events.jsonl -> 25",
+    "$ jq -sr '.[] | select(.kind==\"run\" and .op==\"start\" and .routine==\"protection-monitor\" and .at>=\"2026-11-30\" and .at<\"2026-12-03\") | .at' state/events.jsonl -> 2026-12-01T03:39:18+00:00\n2026-12-02T11:39:31+00:00",
+    "state/events.jsonl:547@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "November 6 through December 5 had 336 configured weekday monitor slots and 25 recorded monitor starts. No start fell in the December 1 scheduled window, and I found no dated incident explaining that gap; the daily-summary incident that day concerns equity reconciliation."
+  },
+  {
+   "id": "OP8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:34@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    ".github/workflows/protection-monitor.yml:92@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "scripts/protection_monitor.py:157@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/monitor.py:80@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/reconciliation.py:40@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "risk_engine/reconciliation.py:70@8d548a53cd20ce6a3aa08e2deae1350e0db675ff",
+    "tests/test_protection_monitor.py:46@8d548a53cd20ce6a3aa08e2deae1350e0db675ff"
+   ],
+   "note": "The scheduled GitHub Actions job invokes Python directly. It reads positions and open orders, totals the valid protective quantity for each position, and reports any mismatch without an LLM call."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "OP2 — Record a terminal outcome for interrupted runs. An independent check that closes stale starts as interrupted would cover the November 12 failure and satisfy the remaining C criterion.",
+  "OP6 — Add runbook entries naming the scripts and verification steps for resuming after a broker outage and recovering a missed scheduled run.",
+  "OP7 — Reconcile expected schedule slots against committed run records and attach a dated incident to every uncovered interval."
+ ]
+}

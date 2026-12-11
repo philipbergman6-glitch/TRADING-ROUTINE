@@ -14,15 +14,18 @@ verdict stands. This does not bind validate→submit (#19); it only records.
         --price 187.85 --trail-percent 10
 
 A broad ETF bought while the book holds no single name (rule 14) is refused
-unless --composition-waiver "<reason>" is passed, the reason having been
-written to that session's RESEARCH-LOG first. The waiver is recorded in the
-verdict's `waived` list; the engine cannot check that the reason is true.
+unless --composition-waiver CODE is passed: a reason code from
+risk_engine.COMPOSITION_WAIVER_REASONS (anything else is a usage error, exit
+2), the specific reason having been written to that session's RESEARCH-LOG
+first. The waiver is recorded in the verdict's `waived` list; the engine
+cannot check that the reason is true.
 
 Exit codes:
     0  approved -- safe to submit (ledger_order_id printed with --json)
     3  refused  -- one or more rules broken (reasons on stderr; still ledgered)
     2  usage error
-    4  could not establish broker state (never assume; refuse to guess)
+    4  could not establish broker state, or it contradicts itself (never
+       assume; refuse to guess)
     6  ledger configured but record failed (fail closed)
    10  buy, and the state store is unreachable: its reservations are unknown
 
@@ -56,16 +59,20 @@ from ledger.live_path import (  # noqa: E402
     persist_decision,
 )
 from risk_engine import (  # noqa: E402
+    COMPOSITION_WAIVER_REASONS,
+    V1,
     OrderProposal,
     PortfolioState,
     Position,
     Side,
     StrategyParams,
-    V1,
     max_affordable_shares,
     params_from_env,
     validate_order,
+    weekly,
 )
+from risk_engine.models import to_money  # noqa: E402
+from scripts.refusal_inputs import record_refusal  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
 SECTORS_FILE = Path(__file__).resolve().parent.parent / "memory" / "SECTORS.json"
@@ -94,7 +101,9 @@ def cooldown_from_fills(now: datetime, params: StrategyParams) -> frozenset[str]
     from risk_engine.blotter import cooldown_symbols  # noqa: E402  (local: keeps import cheap)
     from scripts.blotter import blotter_from_broker  # noqa: E402
 
-    window_start = (now - timedelta(days=params.reentry_cooldown_sessions * 2 + 14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    window_start = (now - timedelta(days=params.reentry_cooldown_sessions * 2 + 14)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
     try:
         blotter = blotter_from_broker(after=window_start)
     except (ValueError, TypeError, KeyError) as exc:
@@ -123,8 +132,8 @@ def adapter(*args: str) -> object:
         )
     except subprocess.CalledProcessError as exc:
         print(
-            f"broker adapter failed ({' '.join(args)}): "
-            f"exit {exc.returncode}", file=sys.stderr,
+            f"broker adapter failed ({' '.join(args)}): exit {exc.returncode}",
+            file=sys.stderr,
         )
         sys.exit(EXIT_NO_STATE)
     except subprocess.TimeoutExpired:
@@ -143,43 +152,72 @@ def trades_this_week(now: datetime) -> int:
     Derived from the broker rather than the markdown trade log: the broker is
     the authority on what actually executed, and the log can drift. A buy that
     partly filled and was then canceled or expired counts, matching the
-    coordinator's `filled` state (ADR 0010 section 3). Alpaca may leave
-    `filled_at` null on such an order (not confirmed, 2026-10-13), so it is
-    recognised by `filled_qty` and windowed by the time it ended.
+    coordinator's `filled` state (ADR 0010 section 3). The count itself is
+    risk_engine.weekly.trades_this_week; a history it cannot read, or with a
+    row whose status contradicts its fill (ADR 0017), exits 4.
     """
-    monday = (now - timedelta(days=now.weekday())).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
     # Alpaca's `after` filters on submission time. Start a week earlier so a
     # buy submitted before Monday but filled after it is still counted; the
-    # filled_at filter below does the real windowing. Unbounded history would
+    # engine windows on the time each order ended. Unbounded history would
     # eventually hit the 500-row page cap and refuse every buy forever.
-    window_start = (monday - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    window_start = (weekly.week_start(now) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     orders = adapter("orders", "closed", window_start)
-    if not isinstance(orders, list) or len(orders) >= 500:
+    try:
+        return weekly.trades_this_week(orders, now)
+    except (ValueError, TypeError) as exc:
+        print(f"weekly trade count unavailable: {exc}", file=sys.stderr)
         sys.exit(EXIT_NO_STATE)
-    count = 0
-    for order in orders:
-        if order.get("side") != "buy":
-            continue
-        if not order.get("filled_at") and Decimal(str(order.get("filled_qty") or 0)) <= 0:
-            continue
-        ended = next((order[k] for k in ("filled_at", "canceled_at", "expired_at", "updated_at")
-                      if order.get(k)), None)
-        if ended is None:  # cannot window it: count it (refuses more, never less)
-            count += 1
-            continue
-        if datetime.fromisoformat(str(ended).replace("Z", "+00:00")) >= monday:
-            count += 1
-    return count
+
+
+# Alpaca reports each row's market_value and the account's long_market_value
+# from the same marks (gap 0 on 2026-12-08); a cent a row covers rounding.
+ROW_ROUNDING = Decimal("0.01")
+
+
+def _check_no_short(account: dict) -> None:
+    """The book is long-only: an account reporting any short value is refused
+    on every path (ADR 0017)."""
+    short = to_money(str(account["short_market_value"]), "short_market_value")
+    if short != 0:
+        raise ValueError(f"account reports short_market_value {short}; the book is long-only")
+
+
+def _check_rows_add_up(before: dict, after: object, state: PortfolioState) -> None:
+    """For a buy only: the positions listed must sum to long_market_value as
+    read just before and just after them (a cent a row for rounding). A price
+    that moves between the reads widens the band by that move alone; a row
+    missing from the read falls outside it however small it is, so it cannot
+    free a slot or shrink a top-up (ADR 0017). Prices tick between the reads
+    in market hours, so this never runs for a sell, close, cancel or stop
+    change: a false refusal there would block protection."""
+    if not isinstance(after, dict):
+        raise ValueError("account could not be read again after the positions")
+    _check_no_short(after)
+    longs = [
+        to_money(str(account["long_market_value"]), "long_market_value")
+        for account in (before, after)
+    ]
+    slack = ROW_ROUNDING * max(1, len(state.positions))
+    listed = state.deployed_value
+    if not min(longs) - slack <= listed <= max(longs) + slack:
+        raise ValueError(
+            f"account long_market_value {' then '.join(map(str, longs))} is not the "
+            f"positions listed ({listed})"
+        )
 
 
 def read_portfolio(
-    now: datetime, override_trades: int | None, params: StrategyParams = V1, *, reservations
+    now: datetime,
+    override_trades: int | None,
+    params: StrategyParams = V1,
+    *,
+    reservations,
+    adds_risk: bool,
 ) -> PortfolioState:
     """`reservations` is a tuple, or a zero-argument callable that reads them; it
     is called before account and positions so a fill landing between the reads
-    is counted twice rather than not at all (ADR 0010 section 6)."""
+    is counted twice rather than not at all (ADR 0010 section 6). `adds_risk`
+    (a buy) also reconciles the rows with the account's long_market_value."""
     if callable(reservations):
         reservations = reservations()
     account = adapter("account")
@@ -189,32 +227,46 @@ def read_portfolio(
     raw_positions = adapter("positions")
     if not isinstance(raw_positions, list):
         sys.exit(EXIT_NO_STATE)
+    account_after = adapter("account") if adds_risk else None
     sectors = load_sectors()
 
+    # Rule 8 judges buys only (the engine returns before it for a sell), so only
+    # a buy reads the closed-order history. A sell, a stop or a cancel never
+    # does: a history the count refuses can never block an order that reduces
+    # risk, and its portfolio carries a count of 0, not read and not judged.
+    if override_trades is not None:
+        trades = override_trades
+    else:
+        trades = trades_this_week(now) if adds_risk else 0
+    cooldown = cooldown_from_fills(now, params)
     # The adapter refuses non-paper endpoints outright (see alpaca.sh), but the
     # engine re-checks rather than trusting that upstream guard held.
-    return PortfolioState(
-        equity=str(account["equity"]),
-        # Rule 13 is cash-only: this must stay "cash" and never become
-        # "buying_power", which is ~4x equity on a margin account. Missing key
-        # falls back to 0, which fails closed (every buy refused).
-        cash=str(account.get("cash", "0")),
-        is_paper=_is_paper(),
-        reservations=tuple(reservations),
-        positions=tuple(
-            Position(
-                symbol=p["symbol"],
-                qty=str(p["qty"]),
-                market_value=str(p["market_value"]),
-                sector=sectors.get(str(p["symbol"]).upper()),
-            )
-            for p in raw_positions
-        ),
-        trades_this_week=(
-            override_trades if override_trades is not None else trades_this_week(now)
-        ),
-        cooldown_symbols=cooldown_from_fills(now, params),
-    )
+    try:
+        state = PortfolioState(
+            equity=str(account["equity"]),
+            # Rule 13 is cash-only: this must stay "cash" and never become
+            # "buying_power", which is ~4x equity on a margin account.
+            cash=str(account["cash"]),
+            is_paper=_is_paper(),
+            reservations=tuple(reservations),
+            # The engine refuses a row it cannot read as a long holding (a
+            # short, a value that is not the shares at the broker's price, a
+            # symbol that is not a ticker) and a snapshot whose equity is not
+            # cash plus positions (ADR 0017).
+            positions=tuple(
+                Position.from_broker(p, sectors.get(str(p.get("symbol")).upper()))
+                for p in raw_positions
+            ),
+            trades_this_week=trades,
+            cooldown_symbols=cooldown,
+        )
+        _check_no_short(account)
+        if adds_risk:
+            _check_rows_add_up(account, account_after, state)
+        return state
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"broker state is inconsistent; refusing to judge: {exc!r}", file=sys.stderr)
+        sys.exit(EXIT_NO_STATE)
 
 
 def buy_reservations(exclude: str | None = None):
@@ -222,6 +274,7 @@ def buy_reservations(exclude: str | None = None):
     judged without them could take capacity another intent holds."""
     from scripts.coordinator import open_store, store_reservations  # noqa: E402  (local: avoids a cycle)
     from scripts.state_store import EXIT_STORE_UNAVAILABLE, StoreUnavailable  # noqa: E402
+
     try:
         return store_reservations(open_store(), adapter, exclude=exclude)
     except StoreUnavailable as exc:
@@ -270,8 +323,12 @@ def main() -> int:
     parser.add_argument(
         "--composition-waiver",
         default=None,
-        help="rule 14: why no single name passed the entry checklist (already written to "
-        "RESEARCH-LOG); permits a broad ETF while the book holds no single name",
+        choices=list(COMPOSITION_WAIVER_REASONS),
+        metavar="CODE",
+        help="rule 14: why no single name passed the entry checklist, as a reason code "
+        "(" + "; ".join(f"{c}: {m}" for c, m in COMPOSITION_WAIVER_REASONS.items()) + "). "
+        "Never free text from research (#282); the specific reason goes in that "
+        "session's RESEARCH-LOG entry",
     )
     parser.add_argument(
         "--research-ref",
@@ -279,13 +336,17 @@ def main() -> int:
         help="optional research log pointer recorded with the decision",
     )
     args = parser.parse_args()
-    if args.composition_waiver is not None and not args.composition_waiver.strip():
-        parser.error("--composition-waiver needs the reason; omit it when there is none")
 
     now = datetime.now(timezone.utc)
     params = params_from_env(os.environ)
     reservations = (lambda: buy_reservations()) if args.side == Side.BUY.value else ()
-    state = read_portfolio(now, args.trades_this_week, params, reservations=reservations)
+    state = read_portfolio(
+        now,
+        args.trades_this_week,
+        params,
+        reservations=reservations,
+        adds_risk=args.side == Side.BUY.value,
+    )
     proposal = OrderProposal(
         symbol=args.symbol,
         qty=Decimal(args.qty),
@@ -296,6 +357,27 @@ def main() -> int:
         sector=args.sector or load_sectors().get(args.symbol.upper()),
     )
     result = validate_order(proposal, state, params, composition_waiver=args.composition_waiver)
+    if not result.approved:
+        # The inputs this refusal judged, for the run's finish (#255); never raises.
+        record_refusal(
+            gate="validate_order",
+            command=None,
+            reason="; ".join(result.reasons()),
+            body={
+                "symbol": args.symbol,
+                "qty": args.qty,
+                "side": args.side,
+                "price": args.price,
+                "stop_price": args.stop_price,
+                "trail_percent": args.trail_percent,
+                "sector": proposal.sector,
+            },
+            sector=proposal.sector,
+            portfolio=state,
+            now=now,
+            composition_waiver=args.composition_waiver,
+            strategy_version=params.name,
+        )
     version_label = args.strategy_version or (
         params.name if os.environ.get("STRATEGY_VERSION") else DEFAULT_STRATEGY_VERSION
     )
@@ -333,15 +415,12 @@ def main() -> int:
                     "idempotency_key": recorded.idempotency_key if recorded else None,
                     "ledger_status": recorded.status if recorded else None,
                     "violations": [
-                        {"rule": v.rule.value, "detail": v.detail}
-                        for v in result.violations
+                        {"rule": v.rule.value, "detail": v.detail} for v in result.violations
                     ],
                     "composition_waiver": (
                         args.composition_waiver.strip() if args.composition_waiver else None
                     ),
-                    "waived": [
-                        {"rule": v.rule.value, "detail": v.detail} for v in result.waived
-                    ],
+                    "waived": [{"rule": v.rule.value, "detail": v.detail} for v in result.waived],
                 },
                 indent=2,
             )

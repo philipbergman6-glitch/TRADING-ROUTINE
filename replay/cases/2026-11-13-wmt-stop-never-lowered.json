@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "2026-11-13-wmt-stop-never-lowered",
+  "date": "2026-11-13",
+  "routine": "market-open",
+  "proposal": "REPLACE WMT fixed stop 114.84 (fresh OTO leg) with a 10% trail at mark 127.22 (= 114.50)",
+  "model_wrote": {
+    "text": "`replace_stop.py --order-id 7e14f81b-... --trail-percent 10`",
+    "from": "memory/TRADE-LOG.md:4777"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261113T151340Z-629878", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "102364.62", "from": "memory/TRADE-LOG.md:4780", "quote": "equity $102,364.62"},
+    "cash": {"value": "20619.86", "from": "memory/TRADE-LOG.md:4780", "quote": "cash $20,619.86"},
+    "trades_this_week": {"value": "1", "from": "memory/TRADE-LOG.md:4765", "quote": "Week of 2026-11-09 trade count: **1/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4753", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22784.43", "from": "memory/RESEARCH-LOG.md:9307", "quote": "XLP 22.19%", "derived": "22.19% x pre-market equity 102678.80 (that morning's marks)"}},
+      {"symbol": "MRK", "sector": "Health Care",
+       "qty": {"value": "110", "from": "memory/TRADE-LOG.md:4751", "quote": "| MRK | 110 |"},
+       "market_value": {"value": "16254.05", "from": "memory/RESEARCH-LOG.md:9307", "quote": "MRK 15.83%", "derived": "15.83% x pre-market equity 102678.80 (that morning's marks)"}},
+      {"symbol": "LLY", "sector": "Health Care",
+       "qty": {"value": "10", "from": "memory/TRADE-LOG.md:4750", "quote": "| LLY | 10 |"},
+       "market_value": {"value": "14333.96", "from": "memory/RESEARCH-LOG.md:9307", "quote": "LLY 13.96%", "derived": "13.96% x pre-market equity 102678.80 (that morning's marks)"}},
+      {"symbol": "TMO", "sector": "Health Care",
+       "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4752", "quote": "| TMO | 15 |"},
+       "market_value": {"value": "10504.04", "from": "memory/RESEARCH-LOG.md:9307", "quote": "TMO 10.23%", "derived": "10.23% x pre-market equity 102678.80 (that morning's marks)"}},
+      {"symbol": "WMT", "sector": "Consumer Staples",
+       "qty": {"value": "143", "from": "memory/TRADE-LOG.md:4776", "quote": "filled_qty 143 == qty 143"},
+       "market_value": {"value": "18192.46", "from": "memory/TRADE-LOG.md:4777", "quote": "stop_never_lowered: 114.84 -> 114.498", "derived": "the gate prices the trail off market_value / qty: 114.498 / 0.90 = 127.22 per share x 143 sh"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, replace_stop preflight",
+      "now": {"value": "2026-11-13T15:17:00Z", "from": "memory/TRADE-LOG.md:4776", "quote": "(15:16:30 UTC)", "derived": "replay clock: STEP 5 ran after the 15:16:30 fill"},
+      "body": {
+        "symbol": "WMT", "side": "sell", "type": "trailing_stop", "time_in_force": "gtc",
+        "qty": {"value": "143", "from": "memory/TRADE-LOG.md:4776", "quote": "filled_qty 143 == qty 143"},
+        "trail_percent": {"value": "10", "from": "memory/TRADE-LOG.md:4777", "quote": "--trail-percent 10"}
+      },
+      "reads": [
+        {"args": ["asset", "WMT"], "result": {"symbol": "WMT", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "WMT", "side": "sell", "status": "new", "type": "stop",
+           "stop_price": {"value": "114.84", "from": "memory/TRADE-LOG.md:4776", "quote": "FixedStop (`type=stop`, trail null, $114.84, GTC)"}}
+        ]},
+        {"args": ["orders", "closed", "2026-11-13T15:02:00Z"], "result": []}
+      ],
+      "expect": {"ruling": "REFUSED", "rule": "stop_never_lowered"},
+      "recorded": {"from": "run:market-open-20261113T151340Z-629878", "quote": "replace_stop WMT fixed->10% trail refused: stop_never_lowered 114.84 -> 114.498 (fixed leg held)"}
+    }
+  ]
+}

@@ -435,6 +435,7 @@ Test instrument: ticker `F`, 3 shares maximum, ~$42 notional.
 
 - Cancelled: `fe46998e` (3-share F trailing stop), `da7ed71f` (2-share F
   trailing stop). Both `status=canceled`, `filled_qty=0`.
+<!-- figures-exempt: engineering test position (symbol F) unwound after a broker-behaviour experiment; not a trading result -->
 - Closed: the 3-share F position — 1 share via market sell `b45a3690`, 2 shares
   via `DELETE /v2/positions/F` order `42df3f27`. Bought 3 @ 13.97, sold 3 @
   13.95. Realised P&L: **-$0.06**.

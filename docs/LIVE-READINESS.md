@@ -18,12 +18,16 @@ the full private cloud configuration nor current broker state was inspected here
 Subsequent screenshot and GitHub verification confirms active schedules and
 committed outputs through September 18; see [routine verification](ROUTINE-VERIFICATION.md).
 
-The provisional historical audit reports +2.83% equity change through September
-16, a 10.69% maximum observed EOD drawdown, and roughly 1.87 percentage points
-of underperformance across the separate weekly comparison ending September 11.
-These periods differ; reconstructed entries, estimated benchmark weeks, and
-unreconciled accounting prevent treating those numbers as certified returns.
-Source: [audit metrics](audits/2026-09-17/metrics.json).
+Performance to the audit date, from broker records (restated 2026-12-06, #267):
+from the 2026-04-27 close to the 2026-09-16 close (98 NYSE sessions, 15 closed
+round trips) broker equity returned +2.81% against +5.71% for SPY total return
+over the same closes, a −2.90 pp gap. The maximum drawdown on closes was
+−10.32% (Jun 1 to Sep 16) against SPY's −4.49% (Jun 2 to Jun 10). Source:
+`python3 scripts/performance.py --through 2026-09-16` over the committed
+records in `data/broker/` (Alpaca paper account, fetched 2026-12-06). The
+provisional [September 17 audit](audits/2026-09-17/REPORT.md) worked from the
+markdown logs instead, with a weekly benchmark that ended on September 11; its
+figures are superseded, and its report now sets them beside same-period SPY.
 
 A concrete reconciliation target: the September 17 XLE entry in
 `memory/TRADE-LOG.md` describes converting a $57.56 fixed stop to a $57.51

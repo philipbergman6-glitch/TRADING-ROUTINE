@@ -8549,3 +8549,1432 @@ Rule 14 is **lapsed** (MPC and PSX are open single names), so no composition wai
 - **No standing condition remains** (Morgan Stanley discharged 10/08, GLJ Sell/$470 discharged 10/12). Next catalysts: **PPI + retail sales + claims + Philly Fed employment 10/15 08:30**, industrial production 10/16, **Hormuz/Gulf weather and Russian diesel cargoes through November**, BE Q3 ~10/27, **FOMC 10/27-28**, **GEV Q3 10/28**, **PSX Q3 10/28** (Bayway labour, Roxana), CAT Q3 11/03, MPC Q3 11/03, payrolls 11/06, **CPI 11/10**.
 
 ---
+
+### 2026-10-18 — Pre-Market (Sunday, markets closed — prep for Mon 10/19)
+
+### Account snapshot
+- **Equity $107,169.51** · **Cash $41,116.27** · Long MV $66,053.24 · `buying_power` $349,414 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5-6 since XLK stopped out 10/16): XLP 20.44% · XLE 19.80% · PSX 15.59% · MPC 5.80%. Week trades 0/3 (new week).
+- Stops 4/4, one-for-one: MPC 5% trail $460.87 · PSX 10% trail $267.67 · XLE 10% trail $61.46 · XLP fixed $79.91. `build_oto_order.py expiring` → `[]`.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. `strategy_version.py` **exit 0 — STRATEGY_VERSION=v1 is now set** (config item resolved for this run).
+
+### Market context (Fri 10/16 closes; no live weekend data)
+- **WTI $101.84 (+3.95%) · Brent $109.95** — WTI back above $100.
+- **ES 7,704.25 (-1.11%)**; tech selloff capped the week. **VIX 19.99 (+21.45%)** from 16.46 — fourth straight higher session.
+- Futures still price ~one 25bp hike by Dec; **FOMC 10/27-28**, PCE 10/29. No CPI/PPI/payrolls this week (CPI 11/10, payrolls 11/06, PPI 11/13).
+- Week: NAHB Mon, housing starts Tue, claims Thu, UMich final Fri. Earnings: FITB, CLF BMO Mon; NFLX, TSLA, META, TXN, GE Aerospace, PG later in week.
+- Sector YTD (rule 9): Energy ~+40%, Info Tech ~+30% (but **Info Tech now BANNED by rule 10, streak 3, lifts 2026-11-13**), Health Care ~+14%, Materials ~+12%.
+- Holdings news: MPC Q3 11/03, WFC $560 target; PSX Q3 10/28, UBS Buy $310; MPC–PSX merger talk dead. Nothing new on XLE/XLP.
+- Research via Perplexity (no fallback needed).
+
+### Trade ideas
+Rule 14 lapsed (MPC, PSX are single names) — no composition waiver needed.
+1. **GE Vernova (GEV) — the pre-committed replacement.** Catalyst: Venture Global framework (up to 16 power islands, ~$17.2bn) + **Q3 10/28**. Fri close $921.20. Entry ~$921, **stop $829.08 (10%)**, target $1,105 (2:1). `validate_order.py --symbol GEV --qty 21 --side buy --price 921.20 --stop-price 829.08 --trades-this-week 0 --sector Industrials` → **APPROVED, exit 0**, notional $19,345 (≈target_notional $19,682). Post-fill deployed ≈79.7%, 5 positions. Non-energy, Industrials streak 1. Market-open must re-validate at a verified live print.
+2. **Eaton (ETN)** — grid/data-centre theme. Perplexity prints conflict ($391.25 Fri vs ~$912 in 10/15 entry) — **price unverified, not actionable**.
+3. **Caterpillar (CAT)** — Q3 11/03, power-gen backlog. Needs verified live print. Fallback only.
+
+### Risk factors
+- **VIX ~20 and rising four sessions**; AI/high-debt tech selloff; hike repricing into FOMC 10/28.
+- **Energy/refining 41.2% of book** (XLE+PSX+MPC); WTI >$100 is the tailwind and the concentration risk. Next add stays non-energy.
+- MPC cushion ~3.6% vs Fri $478.07 mark; 5% rung requires MPC ≥ $475.60 (0.52% away) — if lost, required trail widens to 7 but resting stop is never lowered (permitted).
+- XLP 20.44% weight, over rule-3 cap on drift only — no trim. Fixed→trailing conversion still held until XLP ≥ ~$88.79.
+- GEV's 10/28 print and ex-div 10/27 fall in FOMC week — event risk on a fresh entry.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **61.63**, band [75, 85], `sessions_under_band` **1**, `mandate` false, `exemption_allowed` false, `target_notional` $19,682, `last_eod` 2026-10-16. **No mandate yet** — becomes due after 3 sessions under band.
+
+### Decision
+**HOLD today — market closed (Sunday), no orders.** Plan for Mon 10/19 market-open: **BUY GEV 21 sh (~$19.3k), 10% stop**, the pre-committed replacement for XLK, subject to live re-validation; otherwise patience until rule 12 forces it. All 4 stops active and correct; no rebalancing.
+
+---
+
+### 2026-10-19 — Pre-Market (Monday, NAHB day)
+
+### Account snapshot
+- **Equity $106,764.30** (`last_equity` $107,169.51, -$405.21/-0.38% on premarket marks) · **Cash $41,116.27** · Long MV $65,648.03 · `buying_power` $348,280 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5-6): XLP 20.44% · XLE 19.75% · PSX 15.53% · MPC 5.76%. Week trades **0/3**.
+- Stops 4/4, one-for-one, qty matching: MPC 5% trail $460.8735 · PSX 10% trail $267.669 · XLE 10% trail $61.461 · XLP fixed $79.91. Earliest expiry XLP 2026-12-15.
+- `strategy_version.py` exit 0 (STRATEGY_VERSION=v1 set). `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. LEDGER DISABLED.
+
+### Market context
+- **WTI ~$100.65 (-0.75%) · Brent ~$107.95 (-1.74%)** — oil easing.
+- **ES ~7,744 (+0.52%)** — AI names rebounding from last week's selloff (biggest weekly drop since June); yields lower. **VIX 18.75 (-6.2%)** from 19.99.
+- No CPI/PPI/FOMC/payrolls today; NAHB + bill auctions only. FOMC 10/27-28, payrolls 11/06, CPI 11/10. Sept import prices +1.1% m/m keeps hike risk live.
+- BMO: GE Aerospace, FITB, CLF, PAC. Week: NFLX, TSLA, TXN, LRCX, META (Wed).
+- Sector YTD (rule 9): Energy ~+40%, Info Tech ~+30% (**banned, rule 10, lifts 11/13**), Health Care ~+14%, Materials ~+12%.
+- Holdings: no new company-specific news. MPC/PSX premarket marks soft (-1.0%/-0.8%) with crude.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (MPC, PSX are single names) — no composition waiver needed.
+1. **GE Vernova (GEV)** — pre-committed replacement. Catalyst: Venture Global framework (up to 16 × 720 MW units, ≤$17.2bn) + **Q3 10/28**; Susquehanna PT $1,300→$1,270 (positive). Premarket **~$940 (+2.0%)**. Entry ~$940, **stop $846.00 (10%)**, target $1,128 (2:1). `validate_order.py --symbol GEV --qty 21 --side buy --price 940.00 --stop-price 846.00 --trades-this-week 0 --sector Industrials` → **APPROVED, exit 0**, notional $19,740 (≤ target_notional $19,763). Post-fill ≈80% deployed, 5 positions. Industrials streak 1, non-energy. Market-open re-validates at a verified live print.
+2. **Eaton (ETN)** — grid theme; price unverified (conflicting prints). Not actionable.
+3. **Caterpillar (CAT)** — Q3 11/03; needs verified live print. Fallback only.
+
+### Risk factors
+- **MPC cushion INSIDE rule-7 3% minimum: $473.25 premarket vs $460.8735 stop = 2.69%.** Below the $475.60 +20% rung → `--print-required` now **7** (gain +19.41%); resting 5% trail is tighter and is **never lowered** — permitted. Rule 7: stop left as is, condition recorded (session 1). -7% cut at $368.59, far away.
+- Energy/refining 41.0% of book; crude giving back. Next add stays non-energy.
+- XLP 20.44% over the 20% cap on drift only — no trim. Fixed→trailing conversion still held until XLP ≥ ~$88.79 (premarket $87.30).
+- GEV: ex-div 10/27 + Q3 10/28 in FOMC week — event risk on a fresh entry; AI-infra sentiment volatile.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **61.49**, band [75, 85], `sessions_under_band` **1**, `mandate` false, `exemption_allowed` false, `target_notional` $19,763, `last_eod` 2026-10-16. No mandate yet.
+
+### Decision
+**TRADE (discretionary): BUY GEV 21 sh at market-open, 10% stop**, subject to live re-validation at a verified print (resize to stay ≤ cash and ≤85% deployment if price moves). Existing book HOLD — no stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-10-20 — Pre-Market (Tuesday, housing starts day)
+
+### Account snapshot
+- **Equity $106,660.25** (`last_equity` $106,268.60, +$391.65/+0.37% on premarket marks) · **Cash $21,583.74** · Long MV $85,076.51 · `buying_power` $324,549 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (rule-3 range): XLP 20.59% · XLE 20.03% · GEV 17.50% · PSX 15.76% · MPC 5.88%. Energy/refining 41.67%. Week trades **1/3**.
+- Stops 5/5, one-for-one, qty matching: GEV fixed $838.79 (HELD) · MPC 5% trail $469.281 (hwm $493.98) · PSX 10% trail $269.442 (hwm $299.38) · XLE 10% trail $61.6545 (hwm $68.505) · XLP fixed $79.91 (HELD). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261020T113322Z-4533a9`.
+
+### Market context
+- **WTI ~$104.16 (+0.5%) · Brent ~$109.81 (+0.2%)** — crude firm above $100.
+- **ES ~7,743 (+0.11%)**; tech jitters again weigh on Nasdaq futures. **VIX 18.58 (+0.8%)**, prior close 18.44.
+- No CPI/PPI/FOMC/payrolls today; Sept housing starts/permits 08:30, GDPNow afternoon. FOMC 10/27-28, payrolls 11/06, CPI 11/10.
+- BMO: GE Aerospace, RTX, GM, MMM, HAL, NOC, EFX, GPC, SYF, KEY. AMC: NFLX, ISRG, COF, UAL, CB.
+- Sector YTD (rule 9, S&P DJI thru 10/15): Health Care +14.35%, Materials +11.60%, Industrials +8.20%; Energy/Info Tech lead momentum composite (Info Tech **banned**, rule 10, lifts 11/13).
+- Holdings: **GEV ~$889-895 premarket (-1.4% to -2.1%)**, 4th down day; new 9E turbine order (Songon, Côte d'Ivoire); ex-div $0.50 10/27, Q3 10/28. MPC +1.8% / PSX +1.5% / XLE +1.3% premarket on refining margins; PSX $1.33 div ex 11/17. XLP: no news.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (GEV, MPC, PSX are single names) — no composition waiver needed. Book at 5 positions, 79.76% deployed — sixth slot only with ≤ ~$5.6k headroom to 85%; ideas are watch-list only.
+1. **Caterpillar (CAT)** — Industrials (streak 1), power-gen backlog; catalyst Q3 11/03. Price unverified — needs live print. Entry/stop 10% below/target 2:1 set at a verified print.
+2. **Intuitive Surgical (ISRG)** — Health Care (YTD leader); catalyst Q3 tonight AMC. Act only post-print, on a verified price; stop 10%, target 2:1.
+3. **RTX** — Industrials; Q3 BMO today. Watch reaction only; no entry until price/thesis verified.
+
+### Risk factors
+- **MPC cushion INSIDE rule-7 3%: $482.20 premarket vs $469.281 stop = 2.68%** — stop left as is, condition recorded (session 2; 0.93% at 10/19 close). Gain +21.67% → 5% trail stays required.
+- **GEV -4.42% vs $930.12 fill; -7% cut at $865.01 is ~2.7% (Alpaca $889) to ~3.3% (Perplexity $895) away.** Stop cushion 5.65%. Midday must check the cut on a verified print.
+- Energy/refining 41.67% of equity; XLP 20.59% and XLE 20.03% over 20% cap on drift only — no trim.
+- XLE premarket $68.68 > hwm $68.505 → trail ratchets on a green open. XLP conversion still held until ≥ ~$88.79 (premarket $87.86, 1.06% away). GEV conversion at ≥ ~$931.99.
+- Tech jitters/yields; FOMC week next with GEV print inside it.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.76**, band [75, 85], `sessions_under_band` **0**, `mandate` false, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-10-19. In band, no mandate.
+
+### Decision
+**HOLD — no new orders.** In band, 5 positions, rule 12 compels nothing; patience > activity. All 5 stops active and correct; no stop changes. Watch: GEV -7% cut ($865.01), MPC trail (rule-7 condition session 2), XLP/GEV fixed→trailing conversions.
+
+---
+
+### 2026-10-21 — Pre-Market (Wednesday, TSLA/META AMC day)
+
+### Account snapshot
+- **Equity $106,150.16** (`last_equity` $106,034.22, +$115.94/+0.11% on premarket marks) · **Cash $27,672.41** · Long MV $78,477.75 · `buying_power` $330,427 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5-6): XLP 20.57% · XLE 19.93% · GEV 18.02% · PSX 15.41%. Week trades **1/3**.
+- Stops 4/4, one-for-one, qty matching: GEV fixed $838.79 (HELD) · PSX 10% trail $269.442 (hwm $299.38) · XLE 10% trail $61.6545 (hwm $68.505) · XLP fixed $79.91 (HELD). Earliest expiry XLP 2026-12-15.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261021T113259Z-399cc3`.
+
+### Market context
+- **WTI ~$99.20 (+1.4%) · Brent ~$110.43 (+1.5%)** — Gulf shipping risk keeps crude bid.
+- **ES ~7,772 (+0.22%)**; AI trade revived (SMCI). **VIX 17.31 (-6.1%)** from 18.44.
+- No CPI/PPI/FOMC/payrolls today; jobless claims 08:30, weekly ADP 12:15. FOMC 10/27-28, payrolls 11/06, CPI 11/10.
+- BMO: TMO (beat: adj EPS $6.68 vs $6.40, rev >$12.1bn), PM, ABT, NEE, T, DHR, CME, TDY. AMC: TSLA, META, LRCX, TXN, IBM. ISRG beat last night but **-7% premarket** on per-procedure pricing guide.
+- Sector YTD (rule 9, thru 10/16): Energy +55.9%, Info Tech +22.1% (**banned**, rule 10, lifts 11/13), Health Care +14.35% (new highs in Oct), Materials +11.6%, Industrials +8.2%.
+- Holdings: **GEV $911.02 premarket (+2.3%)**, after-hours rebound; BofA Buy/$1,310; ex-div 10/27, Q3 10/28. PSX $287 (-1.4%), XLE/XLP flat. No other news.
+- Research via Perplexity (no fallback). Alpaca IEX quotes stale overnight; TMO price from Perplexity.
+
+### Trade ideas
+Rule 14 lapsed (GEV, PSX are single names) — no composition waiver needed.
+1. **Thermo Fisher (TMO)** — Health Care (YTD #3, momentum, streak 0). Catalyst: Q3 beat this morning. Premarket ~$694. Entry ~$694, **stop $624.60 (10%)**, target $832.80 (2:1). `validate_order.py --symbol TMO --qty 15 --side buy --price 694.00 --stop-price 624.60 --trades-this-week 1 --sector "Health Care"` → **APPROVED, exit 0**, notional $10,410 (≤ cash). Post-fill ≈83.7% deployed, 5 positions. Market-open re-validates at a verified live print.
+2. **Abbott (ABT)** — Health Care; Q3 BMO, result/price unverified. Fallback only.
+3. **Intuitive Surgical (ISRG)** — -7% on pricing guide; no entry into a broken reaction. Watch only.
+
+### Risk factors
+- **GEV -2.05% vs fill; -7% cut $865.01** (5.0% away premarket). Stop cushion 7.93%. Conversion at ≥ ~$931.99.
+- TMO: fresh entry on print day — gap fade risk; resize if open moves >2% from $694 (stay ≤85%).
+- Energy/refining 35.3% of equity; crude >$99 with geopolitical risk both ways. XLP 20.57% over cap on drift only — no trim; conversion at ≥ ~$88.79.
+- TSLA/META/LRCX AMC tonight; FOMC next week inside GEV/PSX prints.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **73.93**, band [75, 85], `sessions_under_band` **1**, `mandate` false, `exemption_allowed` false, `target_notional` $6,442, `last_eod` 2026-10-20. No mandate yet.
+
+### Decision
+**TRADE (discretionary): BUY TMO 15 sh at market-open, 10% stop**, subject to live re-validation at a verified print. Restores band and 5th position before rule 12 forces it. Existing book HOLD — no stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-10-22 — Pre-Market (Thursday, PG/LMT/HON/UNP/VLO BMO day)
+
+### Account snapshot
+- **Equity $106,504.88** (`last_equity` $106,625.98, -$121.10/-0.11% on premarket marks) · **Cash $27,672.41** · Long MV $78,832.47 · `buying_power` $331,421 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5-6): XLP 20.66% · XLE 20.08% · GEV 17.60% · PSX 15.68%. Week trades **1/3**.
+- Stops 4/4, one-for-one, qty matching: GEV 10% trail $839.457 (hwm $932.73) · PSX 10% trail $269.442 (hwm $299.38) · XLE 10% trail $61.776 (hwm $68.64) · XLP fixed $79.91 (HELD). Earliest expiry XLP 2026-12-15.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261022T113305Z-a9d875`.
+
+### Market context
+- **WTI ~$98.30 (+1.2%) · Brent ~$110.47 (+1.5%)** — Middle East hostilities escalating; inflation/rates worry.
+- **ES ~7,725 (-0.96%)** after mixed TSLA/META; NFLX -5%. SMCI guide raise lifts AI-infra. **VIX ~18.2 (+8.9%)** from 16.68.
+- No CPI/PPI/FOMC/payrolls today; jobless claims 08:30 (cons 200k), LEI 10:00, 5y TIPS auction 13:00. Fed blackout; FOMC 10/27-28, payrolls 11/06, CPI 11/10.
+- BMO: PG, LMT, HON, UNP, VLO, CMCSA, BX, NSC, DGX, DOW, PHM, AAL.
+- Sector YTD (rule 9, thru 10/15): Health Care +14.35%, Materials +11.6%, Industrials +8.2%; Energy/Info Tech lead momentum (Info Tech **banned**, rule 10, lifts 11/13).
+- Holdings: **GEV ~$893 premarket (-3.5%)**, profit-taking into Q3 10/28 despite Venture Global power-island deal; ex-div 10/27. PSX ~$291-293 (+0.3-1%), Bayway lockout of ~385 workers; Q3 10/28. XLE near 52w high; VLO prints today (refining read-through). XLP: no news.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (GEV, PSX are single names) — no composition waiver needed.
+1. **Thermo Fisher (TMO)** — Health Care (YTD #1, streak 0). Catalyst: Q3 beat 10/21, holding gains. Premarket ~$694.04 (flat vs $694.02 close). Entry ~$694, **stop $624.64 (10%)**, target $832.84 (2:1). `validate_order.py --symbol TMO --qty 15 --side buy --price 694.04 --stop-price 624.64 --trades-this-week 1 --sector "Health Care"` → **APPROVED, exit 0**, notional $10,411 (≤ cash). Post-fill ≈83.8% deployed, 5 positions. Market-open re-validates at a verified live print; skip again if none.
+2. **Quest Diagnostics (DGX)** — Health Care; Q3 BMO today, result/price unverified. Fallback only.
+3. **Honeywell (HON)** — Industrials (streak 1); Q3 BMO today. Watch reaction only; no entry until price/thesis verified.
+
+### Risk factors
+- **GEV ~$893 premarket, -4.0% vs fill; -7% cut $865.01 is ~3.1% away.** Trail cushion ~6.0%. Midday must check the cut on a verified print.
+- Risk-off tape (ES -1%, VIX +9%) on oil/geopolitics; TMO entry into a weak open — resize if open moves >2% from $694 (stay ≤85%).
+- Energy/refining 35.8% of equity. XLP 20.66% / XLE 20.08% over cap on drift only — no trim. XLP premarket $88.01 < ~$88.79 conversion level → fixed stop held.
+- FOMC week next with GEV/PSX prints inside it.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **74.02**, band [75, 85], `sessions_under_band` **2**, `mandate` false, `exemption_allowed` false, `target_notional` $6,371, `last_eod` 2026-10-21. No mandate yet; one more under-band EOD makes rule 12 due.
+
+### Decision
+**TRADE (discretionary): BUY TMO 15 sh at market-open, 10% stop**, subject to live re-validation at a verified print. Restores band and 5th position before rule 12 forces it. Existing book HOLD — no stop changes; all 4 stops active and correct.
+
+---
+### 2026-10-22 — Midday Addendum
+- **GEV stopped out** 14:24 UTC @ $839.37 (10% trail), -9.76% on the lot; no verified catalyst for the morning drop (Perplexity found none). Industrials now rule-10 banned until 2026-11-19.
+- **Refiners down** (PSX $279.53, -3.6% at 12:13 ET): VLO Q3 adj. EPS $23.90 vs ~$21.2 est., revenue $46.1B (+43% y/y), yet the stock fell — treated as priced in; valuation, diesel-export risk and Bayway lockout in focus. PSX thesis intact; trail cushion 3.8%.
+- **TMO** ~$677.6 (-2.4% on day, -2.7% vs fill); no company-specific news found. Fixed stop $627.85 held.
+- XLP +2.7% to ~$89.4 (defensive bid); fixed stop converted to 10% trail at $80.46.
+
+---
+
+### 2026-10-23 — Pre-Market (Friday, AXP/SLB/ITW BMO day — rule 12 mandate due)
+
+### Account snapshot
+- **Equity $104,727.19** (`last_equity` $104,734.03, -$6.84/-0.01% on premarket marks) · **Cash $34,850.25** · Long MV $69,876.94 · `buying_power` $335,056 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5-6): XLP 21.40% · XLE 20.17% · PSX 15.49% · TMO 9.66%. Week trades **2/3** (1 slot left).
+- Stops 4/4, one-for-one, qty matching: PSX 10% trail $269.442 (hwm $299.38) · TMO fixed $627.85 (HELD) · XLE 10% trail $61.866 (hwm $68.74) · XLP 10% trail $80.991 (hwm $89.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261023T113321Z-809b59`.
+
+### Market context
+- **WTI ~$100.77 (+1.3%) · Brent ~$114.03 (+0.8%)** — crude near 5-month highs; reports of possible renewed US-Israeli strikes on Iran.
+- **ES ~7,657 (-0.08%)** after Thursday's AI-capex selloff (NDX -2.9%, SOX -6.7%). **VIX 19.56 (+2.8%)** from 19.03.
+- No CPI/PPI/FOMC/payrolls today; flash PMIs 09:45, final UMich sentiment/inflation expectations 10:00 (routine data). FOMC 10/27-28, payrolls 11/06, CPI 11/10.
+- BMO: AXP, **SLB (beat: adj EPS $0.64 vs $0.62, rev $9.45B vs $9.29B)**, ITW, INFY, FCNCA, ALV, BAH. HCA is 10/27 (not today).
+- Sector momentum (rule 9): Energy clear leader (+40.4% YTD thru 10/2), Health Care at record highs (10/20). Info Tech **banned** (lifts 11/13), Industrials **banned** (lifts 11/19).
+- Holdings: PSX $284.63 close, TD Cowen PT $308 / BofA $303, Bayway dispute; Q3 10/28. XLE ~$67.81 premarket (+0.4%). XLP ~-0.5% premarket after +3%. TMO ~$674 (-0.4%), no news.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (PSX, TMO are single names) — no composition waiver needed.
+1. **SLB (SLB)** — Energy (momentum #1, streak 0, not banned). Catalyst: Q3 beat this morning, intl +5%/NA +7% seq. Premarket ~$49.85. Entry ~$49.85, **stop $44.87 (9.99%)**, target $59.81 (2:1). `validate_order.py --symbol SLB --qty 278 --side buy --price 49.85 --stop-price 44.87 --trades-this-week 2 --sector "Energy"` → **APPROVED, exit 0**, notional $13,858.30 (≤ target $13,904, ≤ cash). Post-fill ≈80.0% deployed, 5 positions. SLB not yet in `memory/SECTORS.json` — market-open must add it (Energy) before entry.
+2. **Eli Lilly (LLY)** — Health Care (record highs, streak 0). Catalyst: near-record close +2.8% 10/22, $5B Virginia plant; Q3 10/29. Premarket ~$1,295. Stop $1,165.50 (10%), target $1,554 (2:1). `validate_order.py ... --qty 10 --price 1295.00 --stop-price 1165.50 --sector "Health Care"` → APPROVED, exit 0, $12,950. Alternate if SLB fails at the open (diversifies away from Energy; earnings gap risk 10/29).
+3. **HCA** — Health Care; Q3 10/27, negative ESP. Watch only.
+
+### Risk factors
+- Energy concentration: PSX+XLE 35.7% now → ~48.9% with SLB. Crude >$100 on Iran headlines cuts both ways; refiners already selling on peak-margin fears.
+- TMO -3.2% vs fill; -7% cut $647.81 is ~3.9% away. Trail conversion at ≥ ~$697.61.
+- PSX trail cushion ~5.3%. XLP 21.4% / XLE 20.2% over cap on drift only — no trim.
+- Tech/AI-capex selloff could spread; FOMC 10/27-28 with PSX print 10/28.
+
+### Deployment
+- `deployment_status.py` exit **5**: `deployed_pct` **66.72**, band [75, 85], `sessions_under_band` **3**, `mandate` **true**, `exemption_allowed` true, `target_notional` $13,904, `last_eod` 2026-10-22.
+- **Deployment mandate:** BUY **SLB 278 sh** (cost ≈$13,858 ≤ $13,904 at premarket $49.85), catalyst Q3 beat today, **stop $44.87 (10% below)**. Single name passing the Entry Checklist (catalyst ✓, Energy momentum ✓, 10% stop ✓, 2:1 ✓). No deferral: no market-wide risk event scheduled today (PMIs/UMich are routine data).
+
+### Decision
+**TRADE (rule-12 mandate): BUY SLB 278 sh at market-open, 10% stop**, re-validated at a verified live print and resized to ≤ $13,904. Fallback LLY 10 sh if SLB fails validation. Existing book HOLD — no stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-10-26 — Pre-Market (Monday, VZ BMO day — FOMC week)
+
+### Account snapshot
+- **Equity $104,832.90** (`last_equity` $105,550.89, -$717.99/-0.68% on premarket marks) · **Cash $20,978.08** · Long MV $83,854.82 · `buying_power` $318,706 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (rule-3 range): XLP 21.10% · XLE 20.29% · PSX 15.17% · SLB 13.75% · TMO 9.68%. Week trades **0/3** (reset).
+- Stops 5/5, one-for-one, qty matching: PSX 10% trail $269.442 (hwm $299.38) · SLB 10% trail $47.97 (hwm $53.30) · TMO fixed $627.85 (HELD) · XLE 10% trail $62.748 (hwm $69.72) · XLP 10% trail $80.991 (hwm $89.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261026T113316Z-1390b0`.
+
+### Market context
+- **WTI ~$101.8 · Brent ~$110.5** — crude easing on reports of Qatari mediation in US-Iran tensions.
+- **ES ~7,684 (+0.32%)**, Dow futs +0.5%, NDX +0.2%. **VIX 19.45** (Fri close, +2.2%).
+- No CPI/PPI/payrolls today; Dallas Fed mfg 10:30 (routine). **FOMC decision Wed 10/28**; ECB Thu, BoJ Fri; payrolls 11/06.
+- BMO: **VZ** (cons EPS $1.27, rev $34.77B), CX, KNSA. AMC: WELL, CDNS, NUE, PSA, HIG. GOOGL/MSFT Wed, AMZN Thu — AI-capex test after last week's tech selloff.
+- Sector YTD (rule 9, thru 10/16): Energy +54.7%, Info Tech +22.7% (**banned**, lifts 11/13), Health Care +15.8%, Staples +15.6%, Materials +11.6%; Industrials **banned** (lifts 11/19).
+- Holdings: PSX DOE SPR exchange (400k bbl) for Lake Charles, no op impact expected; Bayway lockout ongoing; dividend raised to $1.33; Q3 10/28. SLB/TMO/XLE/XLP: no fresh news.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (PSX, SLB, TMO are single names) — no composition waiver needed.
+1. **Eli Lilly (LLY)** — Health Care (#3 YTD, streak 0). Catalyst: ESMO oncology data (olomorasib+Keytruda 62% ORR), $5B Virginia plant; Q3 10/29. Premarket ~$1,282.41. Sized to band cap: 4 sh, **stop $1,154.17 (10%)**, target $1,538.89 (2:1). `validate_order.py --symbol LLY --qty 4 --side buy --price 1282.41 --stop-price 1154.17 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $5,129.64. Post-fill ≈84.9%. Prefer entry AFTER 10/29 print (gap risk). LLY not in `memory/SECTORS.json`.
+2. **Verizon (VZ)** — Comm Services (streak 1, weak YTD). Q3 BMO today; watch reaction only.
+3. **Nucor (NUE)** — Materials (+11.6% YTD); Q3 AMC today. Watch for Tue entry on a beat.
+
+### Risk factors
+- **PSX ~$279 premarket, trail cushion 3.4%** to $269.442 — near rule-7 3% zone; Q3 10/28.
+- Energy concentration ~49% (PSX+XLE+SLB); crude easing on Iran de-escalation headlines is the main threat.
+- TMO -2.9% vs fill; -7% cut $647.81 ~4.3% away; trail conversion at ≥ ~$697.61.
+- XLP 21.1% / XLE 20.3% over cap on drift only — no trim. FOMC Wed + mega-cap earnings Wed/Thu.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.99**, band [75, 85], `sessions_under_band` **0**, `mandate` false, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-10-23. No mandate.
+
+### Decision
+**HOLD.** In band (80%), 5 positions, FOMC + key earnings this week; LLY watch-listed for post-10/29 entry. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-10-27 — Pre-Market (Tuesday, KO/BA/HCA BMO day — FOMC day 1)
+
+### Account snapshot
+- **Equity $105,735.15** (`last_equity` $106,067.08, -$331.93/-0.31% on premarket marks) · **Cash $20,978.08** · Long MV $84,757.07 · `buying_power` $321,232 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (rule-3 range): XLP 20.76% · XLE 20.37% · PSX 15.47% · SLB 13.84% · TMO 9.72%. Week trades **0/3**.
+- Stops 5/5, one-for-one, qty matching: PSX 10% trail $269.442 (hwm $299.38) · SLB 10% trail $47.97 (hwm $53.30) · TMO fixed $627.85 (HELD) · XLE 10% trail $62.874 (hwm $69.86) · XLP 10% trail $80.991 (hwm $89.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261027T113314Z-82eb46`.
+
+### Market context
+- **WTI ~$102.1 · Brent ~$111.1** — flat-to-firm; US-Iran diplomacy headlines still the swing factor.
+- **ES ~7,717 (+0.04%)**. **VIX 17.84** (-3.0%) after Mon close 18.39 (-5.5%).
+- No CPI/PPI/payrolls; durable goods 08:30, Case-Shiller 09:00, Conf. Board confidence/new home sales/Richmond Fed 10:00 (routine). **FOMC day 1; decision Wed 10/28 14:00 ET.** MSFT/GOOGL Wed, AMZN Thu. Anthropic S-1 reviving AI/semis trade.
+- BMO: KO, BA, UPS, **HCA (beat: adj EPS $7.22 vs $6.65, rev $19.85B vs $19.33B; FY guide EPS $28.70–30.50; ~+4% premarket)**, PYPL, PCAR, FCX, JCI, SHW, RCL, GLW, ECL, SCCO, ITW, SPGI, HLT, AMT, CNP.
+- Sector momentum (rule 9, S&P score thru 9/30): Energy 1.30, Info Tech 1.10 (**banned**, lifts 11/13), Health Care 0.91, Financials 0.52; Industrials **banned** (lifts 11/19).
+- Holdings: PSX $287 premarket, Q3 tomorrow, Bayway lockout ongoing, dividend $1.33. SLB/TMO/XLE/XLP: no fresh news.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (PSX, SLB, TMO are single names) — no composition waiver needed. Band cap ≈$5,118 of room to 85%.
+1. **HCA Healthcare (HCA)** — Health Care (#3 momentum, streak 0). Catalyst: Q3 beat + guide this morning. Est. ~$485.70 (+4.4% on $465.26). 10 sh, **stop $437.13 (10%)**, target $582.84 (2:1). `validate_order.py --symbol HCA --qty 10 --side buy --price 485.70 --stop-price 437.13 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $4,857. Not in `memory/SECTORS.json`. Watch only — gap-chase into FOMC.
+2. **Eli Lilly (LLY)** — Health Care. Q3 10/29; ~$1,277 (stale mid). 3 sh, stop $1,149.73, target $1,532.98. `validate_order.py ... --qty 3 --price 1277.48 --stop-price 1149.73` → **APPROVED, exit 0**, $3,832. Prefer entry AFTER 10/29 print.
+3. **Freeport (FCX)** — Materials; Q3 BMO today. Watch reaction only.
+
+### Risk factors
+- FOMC Wed 14:00 ET + MSFT/GOOGL Wed AMC, AMZN Thu; PSX Q3 Wed BMO.
+- Energy concentration ~50% (PSX+XLE+SLB); crude reversal on Iran de-escalation is main threat.
+- Health Care adds would stack on TMO (-1.7% vs fill; -7% cut $647.81 ~5.4% away; trail conversion ≥ ~$697.61).
+- Cushions: PSX 6.12% (nearest), XLP 7.77%, TMO 8.33%, SLB 9.20%, XLE 9.21%. XLP 20.8% / XLE 20.4% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **80.16**, band [75, 85], `sessions_under_band` **0**, `mandate` false, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-10-26. No mandate.
+
+### Decision
+**HOLD.** In band (80%), 5 positions, FOMC decision tomorrow; HCA/LLY watch-listed (LLY post-10/29). No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-10-27 — Midday addendum
+- **PSX -6.8% intraday (~$269), trailing stop filled 15:27 UTC @ $269.18.** Refiners (MPC, PBF, PSX) down ~4–7% ahead of PSX Q3 Wed BMO: profit-taking after a long run plus expectations of easing fuel tightness/refining margins. Crude lower on Middle East diplomatic progress reducing the risk premium (Perplexity; marketbeat, quiverquant). XLE -2.0%, SLB +1.0%.
+- Book now 4 positions, ~65% deployed — below band; re-deployment candidates HCA (Q3 beat today), LLY (post-10/29).
+
+---
+
+### 2026-10-28 — Pre-Market (Wednesday, FOMC decision day — MSFT/GOOGL AMC)
+
+### Account snapshot
+- **Equity $104,719.00** (`last_equity` $104,697.28, +$21.72/+0.02% on premarket marks) · **Cash $36,321.01** · Long MV $68,397.99 · `buying_power` $336,798 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5–6): XLP 20.70% · XLE 20.32% · SLB 14.37% · TMO 9.93%. Week trades **0/3**.
+- Stops 4/4, one-for-one, qty matching: SLB 10% trail $48.906 (hwm $54.34) · TMO fixed $627.85 (HELD) · XLE 10% trail $62.874 (hwm $69.86) · XLP 10% trail $80.991 (hwm $89.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261028T113527Z-ef814a`.
+
+### Market context
+- **WTI ~$101.3 · Brent ~$115.9** — Brent firm on reports of possible renewed US military action vs Iran.
+- **ES ~7,764 (+0.08%)**; SPX closed 7,722.60 (+0.60%) Tue, SOX +3.6%. **VIX ~17.5**.
+- No CPI/PPI/payrolls. **FOMC decision today 14:00 ET** (market-wide risk event). CPI 11/10, payrolls 11/06, PPI 11/13. Tue: Conf. Board 91.7, durables +1.8%.
+- BMO: GEHC (cons EPS $1.23), GEV, LUV, ETSY, GSK, BLCO, EVR, MAS. AMC: MSFT, GOOGL, NOW. AMZN Thu; LLY Q3 Thu 10/29.
+- Sector YTD (rule 9, thru 10/27): Energy +55.6%, Info Tech +32.1% (**banned**, lifts 11/13), Health Care +17.2% (streak 0), Industrials +13.4% (**banned**, lifts 11/19), Materials +10.8%. Staples +5.4% (#8).
+- Holdings: SLB Q3 beat (rev $9.45B, +5% q/q); UBS/Barclays trimmed PTs, ratings positive. TMO/XLE/XLP: no fresh news.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (SLB, TMO are single names) — no composition waiver needed. Room to 85% ≈ $20,600; to 75% $15,377.
+1. **Eli Lilly (LLY)** — Health Care (#3 YTD, streak 0). Catalyst: Q3 Thu 10/29 10:00 ET; Novo ad-injunction denied; $1.73 div. Premarket ~$1,270. 12 sh, **stop $1,143.00 (10%)**, target $1,524.00 (2:1). `validate_order.py --symbol LLY --qty 12 --side buy --price 1270.00 --stop-price 1143.00 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $15,240. Post-fill ≈79.9%. Entry AFTER 10/29 print. Not in `memory/SECTORS.json`.
+2. **GE HealthCare (GEHC)** — Health Care. Catalyst: Q3 BMO today. Last close $71.11. 200 sh, **stop $64.00 (10%)**, target $85.33 (2:1). `validate_order.py ... --qty 200 --price 71.11 --stop-price 64.00` → **APPROVED, exit 0**, $14,222. Watch reaction only; not in `memory/SECTORS.json`.
+3. **HCA Healthcare (HCA)** — beat-and-raise faded: closed $449.96 (-3.3%) Tue. Dropped from active list; watch only.
+
+### Risk factors
+- FOMC 14:00 ET + MSFT/GOOGL AMC; LLY/AMZN Thu.
+- Iran escalation headlines (Brent $115+) — energy ~35% (XLE+SLB) benefits, but whipsaw risk after Tue's de-escalation sell-off.
+- Health Care adds stack on TMO (-0.5% vs fill; -7% cut $647.81; trail conversion ≥ ~$697.61).
+- Cushions: XLP 6.58% (nearest), XLE 8.09%, TMO 9.40%, SLB 10.00%. XLP 20.7% / XLE 20.3% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **65.32**, band [75, 85], `sessions_under_band` **1**, `mandate` false, `exemption_allowed` false, `target_notional` $15,377, `last_eod` 2026-10-27. No mandate yet (due after 3 sessions).
+
+### Decision
+**HOLD.** Under band day 1, no mandate; FOMC decision today. Re-deploy via LLY after the 10/29 print (GEHC alternate). No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-10-29 — Pre-Market Research (Thursday, LLY BMO / AMZN AMC — post-FOMC)
+
+### Account snapshot
+- **Equity $105,460.33** (`last_equity` $104,769.96, +$690.37/+0.66% on premarket marks) · **Cash $36,321.01** · Long MV $69,139.32 · `buying_power` $338,874 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5–6): XLP 20.89% · XLE 20.37% · SLB 14.21% · TMO 10.08%. Week trades **0/3**.
+- Stops 4/4, one-for-one, qty matching: SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $639.729 (hwm $710.81) · XLE 10% trail $62.874 (hwm $69.86) · XLP 10% trail $80.991 (hwm $89.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261029T113451Z-02030d`.
+
+### Market context
+- **WTI ~$101.7 (-1.1%) · Brent ~$114.6 (-0.6%)** — easing on Middle East diplomacy hopes.
+- **ES ~7,756 (-0.34%)**, NQ -1.2%: GOOGL -9/10% on Q3 miss + negative FCF; MSFT +3% (Azure +48%). **VIX 17.24**.
+- **FOMC held Wed; two dissents for a hike** — hawkish tilt. Today 08:30: Q3 GDP (adv.), Sep PCE/personal income, jobless claims (cons 198K). No CPI (11/10)/PPI (11/13)/payrolls (11/06).
+- BMO: **LLY (beat-and-raise)**, BLDR, GVA, VNT, MD, PGY. AMC: **AMZN**.
+- Sector momentum (rule 9): Energy, Info Tech (**banned**, lifts 11/13), Health Care (streak 0) lead SSGA scorecard; Industrials **banned** (lifts 11/19).
+- Holdings: SLB — Q3 beat 10/23, Kelvion deal pending; XLE near 52-wk high. TMO/XLP: no fresh news. Premarket all green (XLP +1.5%, XLE +0.9%, SLB +0.7%, TMO +0.7%).
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (SLB, TMO are single names) — no composition waiver needed. Room to 85% ≈ $20,500; to 75% $15,229 (`target_notional`).
+1. **Eli Lilly (LLY)** — Health Care (streak 0). Catalyst: Q3 beat this morning — rev $24.4B (+39% y/y) vs ~$22.5B, adj EPS $7.48 vs ~$7.03, FY rev guide raised to $91–92B from $85–87B; Mounjaro +65%. Premarket ~$1,312 (+1.8% on $1,288.30 close). 11 sh, **stop $1,181.10 (10%)**, target $1,574.79 (2:1). `validate_order.py --symbol LLY --qty 11 --side buy --price 1312.33 --stop-price 1181.10 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $14,436. Post-fill ≈79.2%. Not in `memory/SECTORS.json`.
+2. **GE HealthCare (GEHC)** — Health Care. Catalyst: Q3 Wed, +6.6% to $75.82. 190 sh, **stop $68.24 (10%)**, target $90.98 (2:1). `validate_order.py ... --qty 190 --price 75.82 --stop-price 68.24` → **APPROVED, exit 0**, $14,406. Alternate only (post-gap). Not in `memory/SECTORS.json`.
+
+### Risk factors
+- Hawkish FOMC dissents + GDP/PCE 08:30; GOOGL miss dragging AI/mega-cap; AMZN AMC.
+- LLY add stacks Health Care with TMO (~24% combined); gap-chase risk — market-open re-checks price vs validated size.
+- Cushions: XLP 8.10% (nearest), XLE 8.99%, SLB 9.17%, TMO 9.77%. XLP 20.9% / XLE 20.4% over cap on drift only — no trim. Energy ~35% (XLE+SLB).
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **65.56**, band [75, 85], `sessions_under_band` **2**, `mandate` false, `exemption_allowed` false, `target_notional` $15,229, `last_eod` 2026-10-28. No mandate (due after 3 sessions).
+
+### Decision
+**TRADE — LLY 11 sh** at market-open (catalyst confirmed by the print as planned; restores band ahead of tomorrow's rule-12 mandate). GEHC alternate. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-10-30 — Pre-Market Research (Friday, XOM/CVX/ABBV BMO — post-AMZN, rule-12 mandate day)
+
+### Account snapshot
+- **Equity $106,168.31** (`last_equity` $105,277.89, +$890.42/+0.85% on premarket marks) · **Cash $36,321.01** · Long MV $69,847.30 · `buying_power` $340,856 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5–6): XLP 21.23% · XLE 20.37% · SLB 14.12% · TMO 10.07%. Week trades **0/3**.
+- Stops 4/4, one-for-one, qty matching: SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.669 (hwm $711.85) · XLE 10% trail $62.874 (hwm $69.86) · XLP 10% trail $80.991 (hwm $89.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261030T113339Z-047892`.
+
+### Market context
+- **WTI ~$103.9 (+1.8%) · Brent ~$117.3 (+2.1%)**.
+- **ES ~7,672 (-1.06%)**, NQ ~-2%: AMZN/INTC results deepen AI-capex return worries on top of GOOGL. **VIX ~18.5 (+7%)**. Treasuries bid.
+- Today: 08:30 Q3 ECI, 09:45 Chicago PMI (cons 55.8); Fed Daly 12:00, Musalem 12:30; BoJ decision overnight. No CPI (11/10)/PPI (11/13)/payrolls (11/06)/FOMC (12/08–09). Sep PCE 3.6% y/y (Thu) — hike-resumption chatter after 10–2 hold.
+- BMO: **XOM** (adj EPS $4.23 vs ~$4.08; FCF $19.1B), CVX, ABBV, BP, SNY, GD, REGN, CL. Thu: LLY beat-and-raise, **MRK beat-and-raise** (adj EPS $2.49 vs $2.09).
+- Sector YTD (rule 9, thru 10/29): Energy +53.7%, Info Tech +24.4% (**banned**, lifts 11/13), Health Care +18.8% (streak 0), Materials +14.5%, Industrials +9.6% (**banned**, lifts 11/19).
+- Holdings: SLB — CAO sold 10,047 sh @ $53.65 (minor); Q3 beat stands. XOM print supports XLE (XOM+CVX ~42% of fund). TMO/XLP: no fresh news. Premarket: XLP +2.2%, XLE +1.2%, SLB +0.6%, TMO +0.5%.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (SLB, TMO are single names) — no composition waiver needed. `target_notional` $15,087.
+1. **Eli Lilly (LLY)** — Health Care (#3 YTD, streak 0). Catalyst: Q3 beat-and-raise Thu (rev $24.4B +39% y/y, FY guide $91–92B); holding the gap, premarket ~$1,407 (+2.4% on $1,373.70 close). 10 sh, **stop $1,266.49 (10%)**, target $1,688.65 (2:1). `validate_order.py --symbol LLY --qty 10 --side buy --price 1407.21 --stop-price 1266.49 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $14,072.10 ≤ $15,087. Post-fill ≈79.0%. In `memory/SECTORS.json`.
+2. **Merck (MRK)** — Health Care. Catalyst: Q3 beat-and-raise Thu (FY rev $66.8–67.3B); premarket ~$147.73 (+4.8%). 100 sh, **stop $132.96 (10%)**, target $177.27 (2:1). `validate_order.py --symbol MRK --qty 100 --side buy --price 147.73 --stop-price 132.96 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $14,773. Alternate only. Not in `memory/SECTORS.json`.
+
+### Risk factors
+- Tech/AI-capex sell-off (NQ -2%), VIX rising; Fed speakers after hot PCE.
+- LLY gap-chase: 10/29 entry refused on stop-distance after the open ran — market-open must re-validate at the live price and re-size to the 9.5–10.5% band.
+- Health Care LLY + TMO ≈23% post-fill; Energy ~34.5% (XLE+SLB); XOM/CVX prints and crude headlines swing XLE.
+- Cushions: SLB 9.18% (nearest), XLE 9.57%, TMO 10.14%, XLP 10.17%. XLP 21.2% / XLE 20.4% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 5: `deployed_pct` **65.79**, band [75, 85], `sessions_under_band` **3**, `mandate` **true**, `exemption_allowed` true, `target_notional` $15,087, `last_eod` 2026-10-29. **MANDATE DUE.**
+- **Deployment mandate:** BUY **LLY 10 sh** (cost ≈$14,072 ≤ $15,087 at premarket $1,407.21), catalyst Q3 beat-and-raise, **stop $1,266.49 (10% below)**. Single name passing the Entry Checklist (catalyst ✓, Health Care momentum ✓, 10% stop ✓, 2:1 ✓). MRK 100 sh alternate if LLY fails re-validation. No deferral: no market-wide risk event scheduled today (ECI/Chicago PMI/Fed speakers are routine data; BoJ is not a US market-wide event).
+
+### Decision
+**TRADE — rule-12 mandate: LLY 10 sh** at market-open (MRK 100 sh alternate). No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-02 — Pre-Market Research (Monday, ISM Mfg / AAPL+PLTR AMC — midterms Tue, rule-12 mandate day)
+
+### Account snapshot
+- **Equity $105,251.60** (`last_equity` $105,793.21, -$541.61/-0.51% on premarket marks) · **Cash $36,321.01** · Long MV $68,930.59 · `buying_power` $338,290 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5–6): XLP 21.23% · XLE 20.47% · SLB 13.96% · TMO 9.83%. Week trades **0/3** (week of 11/02).
+- Stops 4/4, one-for-one, qty matching: SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.669 (hwm $711.85) · XLE 10% trail $63.1359 (hwm $70.151) · XLP 10% trail $81.342 (hwm $90.38). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261102T113341Z-8ca1d2`.
+
+### Market context
+- **WTI ~$100.9 (-3.1%) · Brent ~$110.0 (-3.0%)** — reported Iran–Qatar talks to ease the conflict.
+- **ES ~7,645 (+0.41%)** — tech relief bounce after October AI sell-off. **VIX 18.9** (19.42 Fri close).
+- Today: 10:00 ISM Mfg (cons 54.6, prices paid ~77), construction spending. No CPI (11/10)/PPI (11/13)/payrolls (11/06)/FOMC.
+- BMO: MAR, ETR, IDXX, PEG, EL, CHKP, TEM, L. AMC: **AAPL, PLTR**, VRTX, WMB, FANG. AMD Tue. **US midterms Tue 11/03.**
+- Sector YTD (rule 9, thru 10/30): Energy +59.7%, Health Care +18.8% (streak 0), Materials +16.5%, Info Tech +15.0% (**banned**, lifts 11/13), Staples +14.8%, Industrials +9.6% (**banned**, lifts 11/19).
+- Holdings: SLB — Q3 beat, PTs $64–70; CLO sold 20,986 sh 10/30. TMO — exec leadership transition announced 10/30; Citi PT $800, Argus $780. XLP — record $90.38, best month since 1998. XLE — oil -3% weighs today. Premarket: XLE -1.1%, SLB -1.3%, TMO -1.0%, XLP -0.1%.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (SLB, TMO single names) — no composition waiver needed. `target_notional` $15,270.
+1. **Eli Lilly (LLY)** — Health Care (#2 YTD, streak 0). Catalyst: Q3 beat-and-raise (rev $24.4B +39%, FY rev guide $91–92B) + positive Ph3 retatrutide T2D data; PTs $1,500–1,650. Premarket ~$1,406.96 (-0.7%). 10 sh, **stop $1,266.26 (10%)**, target $1,688.36 (2:1). `validate_order.py --symbol LLY --qty 10 --side buy --price 1406.96 --stop-price 1266.26 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $14,069.60 ≤ $15,270. Post-fill ≈78.9%. In `memory/SECTORS.json`.
+2. **Merck (MRK)** — Health Care. Catalyst: Q3 beat-and-raise (adj EPS $2.49 vs $2.12), Keytruda +6%; ~$149.52. 100 sh, **stop $134.57 (10%)**, target $179.42 (2:1). `validate_order.py --symbol MRK --qty 100 --side buy --price 149.52 --stop-price 134.57 --trades-this-week 0 --sector "Health Care"` → **APPROVED, exit 0**, $14,952. Alternate only. In `memory/SECTORS.json`.
+
+### Risk factors
+- Midterms Tue + AAPL/PLTR AMC, AMD Tue — elevated cross-asset vol; AI-valuation fragility.
+- Oil -3% on Iran diplomacy hits energy ~34% (XLE+SLB).
+- Entry-gate fragility: 10/29 and 10/30 mandate adds refused by `submit_entry.py` stop-distance on opening IEX quote noise (current Alpaca quotes are stale/wide: LLY $1,351.58/$1,496.25). Market-open must re-validate at a settled live ask and re-size to the 9.5–10.5% band.
+- Health Care LLY + TMO ≈23% post-fill.
+- Cushions: TMO 7.15% (nearest), SLB 7.39%, XLE 8.86%, XLP 8.97%. XLP 21.2% / XLE 20.5% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 5: `deployed_pct` **65.49**, band [75, 85], `sessions_under_band` **4**, `mandate` **true**, `exemption_allowed` **false**, `target_notional` $15,270, `last_eod` 2026-10-30. **MANDATE DUE.**
+- **Deployment mandate:** BUY **LLY 10 sh** (cost ≈$14,070 ≤ $15,270 at premarket $1,406.96), catalyst Q3 beat-and-raise + retatrutide Ph3, **stop $1,266.26 (10% below)**. Single name passing the Entry Checklist (catalyst ✓, Health Care momentum ✓, 10% stop ✓, 2:1 ✓). MRK 100 sh alternate if LLY fails re-validation. No deferral: `exemption_allowed` false (midterms are Tue, not today; ISM is routine data).
+
+### Decision
+**TRADE — rule-12 mandate: LLY 10 sh** at market-open (MRK 100 sh alternate). No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-03 — Pre-Market Research (Tuesday, US midterms / JOLTS / MPC+SHOP+ETN BMO)
+
+### Account snapshot
+- **Equity $104,732.94** (`last_equity` $104,772.97, -$40.03/-0.04% on premarket marks) · **Cash $22,311.20** · Long MV $82,421.74 · `buying_power` $320,026 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (rule-3 range 5–6): XLP 21.57% · XLE 20.18% · SLB 13.84% · LLY 13.34% · TMO 9.78%. Week trades **1/3** (week of 11/02).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,279.791 (hwm $1,421.99) · SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.669 (hwm $711.85) · XLE 10% trail $63.1359 (hwm $70.151) · XLP 10% trail $81.891 (hwm $90.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261103T113257Z-780f77`.
+
+### Market context
+- **WTI ~$96.7 · Brent ~$104.8** — extending the slide on US/Iran–Qatar peace hopes.
+- **ES ~7,571 (-0.04%)** — flat, defensive ahead of midterm results. **VIX 21.15** (+8.9% Mon).
+- Today: **US midterm elections** (results overnight); 10:00 JOLTS. No CPI (11/10)/PPI (11/13)/payrolls (11/06)/FOMC (12/08–09).
+- BMO: **MPC** (EPS est ~$25.4–26.0, call 11:00), SHOP, ETN, AME, MPLX, SUN. AMD AMC. AAPL/PLTR reported Mon AMC.
+- Sector YTD (rule 9): Energy +53.7%, Info Tech +24.4% (**banned**, lifts 11/13), Health Care +18.8% (streak 0), Materials +14.5% (streak 1), Industrials +9.6% (**banned**, lifts 11/19).
+- Holdings: LLY — Q3 beat-and-raise, retatrutide vs Ozempic data, $1.73 div (record 11/13). TMO — Q3 beat-and-raise, leadership transition. SLB — Q3 beat stands. XLE/XLP — no fund-specific news; oil weakness the XLE/SLB headwind.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, SLB, TMO single names). Cash $22,311; max-deployment cap (85%) limits any add to ~$6.5k.
+1. **Merck (MRK)** — Health Care (#3 YTD, streak 0). Catalyst: Q3 beat-and-raise 10/29 (adj EPS $2.49, FY rev $66.8–67.3B), holding gains; close $148.36. 44 sh, **stop $133.52 (10%)**, target $178.04 (2:1). `validate_order.py --symbol MRK --qty 44 --side buy --price 148.36 --stop-price 133.52 --trades-this-week 1 --sector "Health Care"` → **APPROVED, exit 0**, $6,527.84 (100 sh refused: max_deployment_pct 92.86%). Adds Health Care to ~30%.
+2. **Marathon Petroleum (MPC)** — Energy (#1 YTD). Catalyst: Q3 print BMO today — act only on a beat/clean guide; close $430.39. 15 sh, **stop $387.35 (10%)**, target $516.47 (2:1). `validate_order.py --symbol MPC --qty 15 --side buy --price 430.39 --stop-price 387.35 --trades-this-week 1 --sector "Energy"` → **APPROVED, exit 0**, $6,455.85. Energy would reach ~40% — watchlist only.
+
+### Risk factors
+- Midterm results overnight + AMD AMC; VIX >21, AI-valuation fragility.
+- Oil sliding on Iran diplomacy: Energy ~34% (XLE+SLB); SLB cushion 6.08%, XLE 7.07%.
+- Cushions: SLB 6.08% (nearest), TMO 6.15%, XLE 7.07%, LLY 8.38%, XLP 9.37%. No position within 3% of its stop (rule 7). XLP 21.6% / XLE 20.2% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **78.7**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `last_eod` 2026-11-02. No mandate.
+
+### Decision
+**HOLD.** In band, 5 positions, protection 5/5; midterm-result risk argues patience (rule 11). MRK 44 sh is the first add if deployment drifts below band. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-04 — Pre-Market Research (Wednesday, post-midterm / ADP / ISM Services / NVO+MCD+UBER+CVS BMO)
+
+### Account snapshot
+- **Equity $104,588.20** (`last_equity` $104,295.09, +$293.11/+0.28% on premarket marks) · **Cash $22,311.20** · Long MV $82,277.00 · `buying_power` $319,620 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (rule-3 range 5–6): XLP 21.42% · XLE 19.71% · SLB 13.82% · LLY 13.62% · TMO 10.10%. Week trades **1/3** (week of 11/02).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,293.30 (hwm $1,437) · SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.669 (hwm $711.85) · XLE 10% trail $63.1359 (hwm $70.151) · XLP 10% trail $81.891 (hwm $90.99). Earliest expiry XLE 2026-12-16.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261104T113253Z-ce6c17`.
+
+### Market context
+- **WTI ~$95.2 (-0.9%) · Brent ~$102.9 (-0.7%)** — slide continues on Middle East talks; some reports say an Iran deal is still distant.
+- **ES ~7,662 (+0.86%)** at 05:13 ET — futures initially fell (~-1%) on a reported Democratic sweep of Congress, then reversed on gridlock relief + AMD beat. 10y ~4.91% (-6bp), dollar weaker. **VIX 20.83** (-1.5% Tue).
+- Today: 08:15 ADP (cons +90k), 08:30 advance goods trade, 10:00 ISM Services. **No FOMC** (next 12/08–09); CPI 11/10, payrolls 11/06, PPI 11/13.
+- BMO: NVO, MCD, UBER, CVS, DDOG, EMR, GWW, GFS. AMD beat-and-raise Tue AMC (Info Tech **banned**, lifts 11/13).
+- Sector YTD (rule 9, thru 10/29): Energy +53.7%, Info Tech +24.4% (banned), Health Care +18.8% (streak 0), Materials +14.5%, Industrials +9.6% (banned, lifts 11/19).
+- Holdings: no ticker-specific news on LLY/TMO/SLB/XLE/XLP. Democratic Congress = possible drug-pricing/health-care scrutiny headline risk for LLY/TMO; oil weakness the XLE/SLB headwind.
+- Research via Perplexity (no fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, SLB, TMO single names). Cash $22,311; 85% cap limits any add to ~$6.6k.
+1. **Merck (MRK)** — Health Care (#3 YTD, streak 0). Catalyst: Q3 beat-and-raise 10/29 (adj EPS $2.49, FY rev $66.8–67.3B); faded to $144.67 Tue (-2.5%). 44 sh, **stop $130.20 (10%)**, target $173.61 (2:1). `validate_order.py --symbol MRK --qty 44 --side buy --price 144.67 --stop-price 130.20 --trades-this-week 1 --sector "Health Care"` → **APPROVED, exit 0**, $6,365.48. First add if deployment drops below band. In `memory/SECTORS.json`.
+2. **Marathon Petroleum (MPC)** — Energy (#1 YTD). Catalyst: Q3 print 11/03; close $427.34. 15 sh, **stop $384.61 (10%)**, target $512.80 (2:1). `validate_order.py --symbol MPC --qty 15 --side buy --price 427.34 --stop-price 384.61 --trades-this-week 1 --sector "Energy"` → **APPROVED, exit 0**, $6,410.10. Energy would reach ~40% — watchlist only.
+
+### Risk factors
+- Post-midterm repricing (divided government), AI-valuation fragility; ADP/ISM Services could move yields.
+- Oil sliding: Energy ~33.5% (XLE+SLB). **XLE cushion 4.73%** (nearest), SLB 5.84% — approaching but not within rule-7 3%.
+- Health care policy headline risk under Democratic Congress: LLY + TMO ≈23.7%.
+- Cushions: XLE 4.73%, SLB 5.84%, XLP 8.61%, TMO 9.00%, LLY 9.23%. XLP 21.4% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **78.67**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `last_eod` 2026-11-03. No mandate.
+
+### Decision
+**HOLD.** In band, 5 positions, protection 5/5; no mandate, patience (rule 11). MRK 44 sh is the first add if deployment drifts below band. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-04 — Midday Addendum
+
+- **Energy selloff:** oil down ~2.5–3% (WTI ~$93.6) as the Democratic congressional sweep and signs of US–Iran diplomatic progress dent the war risk premium; S&P 500 Energy ~-3%, oilfield services (SLB) -3–4% (Perplexity: boereport.com, Fidelity/MT Newswires, Morningstar/Dow Jones, 11/04).
+- **XLE trailing stop filled** 311 @ $63.13 (16:40 UTC), -1.24%. SLB at $49.765, 1.26% above its $49.14 stop (rule 7 standing).
+- Deployment now ~59.5% (below band), 4 positions. MRK remains the first add; re-check deployment and sizing at the next market-open.
+
+---
+
+### 2026-11-05 — Pre-Market Research (Thursday, post-midterm rally / jobless claims / COP+CI+KMB+ZTS BMO)
+
+### Account snapshot
+- **Equity $104,271.17** (`last_equity` $103,983.63, +$287.54/+0.28% on premarket marks) · **Cash $41,944.21** · Long MV $62,326.96 · `buying_power` $342,292 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions** (below rule-3 range 5–6): XLP 22.24% · LLY 13.75% · SLB 13.62% · TMO 10.16%. Week trades **1/3** (week of 11/02). XLE exited 11/04 on its trail (-1.24%).
+- Stops 4/4, one-for-one, qty matching: LLY 10% trail $1,301.364 (hwm $1,445.96) · SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.955 (hwm $712.17) · XLP 10% trail $83.241 (hwm $92.49). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261105T113319Z-05a989`.
+
+### Market context
+- **WTI ~$87–88 · Brent ~$94–95** — oil fell sharply on 11/04 (Brent ~-8%) after the Democratic midterm sweep and Middle East de-escalation hopes.
+- **ES ~7,683–7,720 (flat)** after Wednesday's broad risk-on rally (Dow +3.0%). **VIX 16.61** (-20% Wed).
+- Today: 08:30 jobless claims (cons 196k), Q3 productivity/ULC. No FOMC (next 12/08–09); payrolls 11/06, CPI 11/10, PPI 11/13.
+- BMO: COP (EPS est ~$3.05), CI, CAH, CMI, DUK, SO, PH, BDX, KMB, ZTS, MRNA, APD. ABNB AMC.
+- Sector YTD (rule 9, thru 10/30): Energy +53.7%, Info Tech +24.4% (**banned**, lifts 11/13), Health Care +18.8% (streak 0), Materials +14.5% (streak 1), Industrials +9.6% (**banned**, lifts 11/19). Energy streak 1 after XLE.
+- Holdings: LLY — Cantor PT to $1,600, next-gen obesity drug into Ph3. TMO — Q3 beat-and-raise holds. SLB/XLP — no news; oil collapse the SLB headwind.
+- Perplexity: 5 of 8 queries hit 429 on parallel calls, all re-run sequentially and succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, SLB, TMO single names). Cash $41,944; deployment 59.8%.
+1. **Merck (MRK)** — Health Care (#3 YTD, streak 0). Catalyst: Q3 beat-and-raise 10/29 (adj EPS $2.49, FY rev $66.8–67.3B) + post-midterm rebound to $150.36 close 11/04 (+3.9%); Lonza CDMO divestiture. 110 sh, **stop $135.32 (10%)**, target $180.44 (2:1). `validate_order.py --symbol MRK --qty 110 --side buy --price 150.36 --stop-price 135.32 --trades-this-week 1 --sector "Health Care"` → **APPROVED, exit 0**, $16,539.60 (100 sh also APPROVED, $15,036). Brings deployment to ~75.6%; Health Care ~40% (LLY+TMO+MRK).
+2. **ConocoPhillips (COP)** — Energy (#1 YTD, streak 1). Catalyst: Q3 print BMO today; close $136.94 after a -11% slide from 10/30. 100 sh, **stop $123.25 (10%)**, target $164.32 (2:1). `validate_order.py --symbol COP --qty 100 --side buy --price 136.94 --stop-price 123.25 --trades-this-week 1 --sector "Energy"` → **APPROVED, exit 0**, $13,694. Not in `memory/SECTORS.json`; oil in freefall — watchlist only.
+
+### Risk factors
+- Oil collapse on de-escalation: SLB cushion **4.17%** (nearest; not within rule-7 3%). Energy now only SLB (~13.6%).
+- Health Care concentration ~40% post-MRK; Democratic Congress drug-pricing headline risk.
+- Payrolls tomorrow; rally after -20% VIX day may fade.
+- Cushions: SLB 4.17%, TMO 9.23%, LLY 9.25%, XLP 10.26%. XLP 22.2% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **59.77**, band [75, 85], `sessions_under_band` **1**, `mandate` **false**, `exemption_allowed` false, `target_notional` $20,854, `last_eod` 2026-11-04. No mandate yet.
+
+### Decision
+**TRADE — MRK 110 sh** at market-open (re-validate at live price; 100 sh fallback), stop $135.32. Rule 2/3 compliance after the XLE stop-out; MRK was the pre-approved first add. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-06 — Pre-Market Research (Friday, post-AI-rout / October payrolls / ENB+MRNA+HUM+VST BMO)
+
+### Account snapshot
+- **Equity $100,931.54** (`last_equity` $101,834.62, -$903.08/-0.89% on premarket marks) · **Cash $25,307.04** · Long MV $75,624.50 · `buying_power` $312,977 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.26% · MRK 15.74% · SLB 13.61% · LLY 13.36% · TMO 9.96%. Week trades **2/3** (week of 11/02).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,307.70 (hwm $1,453.00) · MRK 10% trail $138.0329 (hwm $153.37) · SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.955 (hwm $712.17) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261106T113253Z-feb4e8`.
+
+### Market context
+- **WTI ~$91.9 (+1.6%) · Brent ~$100.3 (+2.0%)** — oil rebounding after the 11/04 collapse.
+- **Thu 11/05 rout:** S&P 500 -4.36% to 7,353.73, Dow -3.44%, Nasdaq -5.52% (correction) on AI/semis unwind over post-midterm data-center policy fears; all 11 sectors lower. **VIX 28.18** close (+70%, 5-month high), ~26.5 now. **ES ~7,396 (+0.2%)** — tentative bounce.
+- Today: **08:30 October payrolls** (cons +65k, UE 4.2%, AHE +0.3% m/m), U. Mich prelim. No FOMC (next 12/08–09); CPI 11/10, PPI 11/13.
+- BMO: ENB, MRNA, BAM, HUM, VST, UI, PPL, BIP, PAA, CHTR, KKR, BEN, CNH, FLR, DKNG.
+- Sector YTD (rule 9, thru 11/05): Energy +35.9% (WTD -10.4%), Health Care +19.6%, Consumer Staples ~+18.5%, Real Estate +11.0%, Info Tech +10.7% (WTD -12.0%, **banned**, lifts 11/13), Industrials +6.4% (**banned**, lifts 11/19). S&P 500 WTD -4.6%, YTD +7.6%. Streaks: Health Care 0, all others open at 1.
+- Holdings: LLY -3.8% Thu, retatrutide/Zepbound Ph3 data, FY guide $91–92B. MRK/TMO — no company news. SLB +0.1% Thu; OneSubsea Lyra (Norway) award; PTs $64–70; CEO sold 25k sh 11/02. XLP — no news.
+- Perplexity: all 10 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, SLB, TMO single names). Cash $25,307; target_notional $5,120.
+1. **Walmart (WMT)** — Consumer Staples (~+18.5% YTD, streak 1). Catalyst: defensive rotation in the risk-off tape; held up Thu ($127.72, -1.1% vs S&P -4.4%). 40 sh, **stop $114.95 (10%)**, target $153.26 (2:1). `validate_order.py --symbol WMT --qty 40 --side buy --price 127.72 --stop-price 114.95 --trades-this-week 2 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,108.80. Staples would reach ~27% (XLP+WMT). First add if deployment stays below band.
+2. **ExxonMobil (XOM)** — Energy (#1 YTD, streak 1). Catalyst: oil rebound (Brent back to ~$100) after an -11.7% slide from 10/30 to $165.30. 30 sh, **stop $148.77 (10%)**, target $198.36 (2:1). `validate_order.py --symbol XOM --qty 30 --side buy --price 165.30 --stop-price 148.77 --trades-this-week 2 --sector "Energy"` → **APPROVED, exit 0**, $4,959.00. Energy WTD -10% — watchlist only.
+
+### Risk factors
+- Payrolls into a VIX-28 tape; Thursday's tech rout may extend; all sectors sold off Thu.
+- **Rule 7 standing: SLB stop $49.14 is 0.94% below $49.6074** (left, recorded). LLY cushion 3.05% (stop $1,307.70 vs $1,348.88) — near 3%.
+- Other cushions: TMO 4.34%, MRK 4.40%, XLP 6.44%. Health Care ~39% (LLY+MRK+TMO). XLP 22.3% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **74.93**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $5,120, `last_eod` 2026-11-05. No mandate.
+
+### Decision
+**HOLD.** Deployment 74.93% is a hair under band with no mandate; VIX 28 and payrolls argue for patience (rule 11), 1 trade left this week. WMT 40 sh is the first add if under-band persists. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-09 — Pre-Market Research (Monday, CPI-week open / CEG+KKR+B+FERG+NRG BMO)
+
+### Account snapshot
+- **Equity $102,585.78** (`last_equity` $101,756.58, +$829.20/+0.81% on premarket marks) · **Cash $25,307.04** · Long MV $77,278.74 · `buying_power` $317,609 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.13% · MRK 15.93% · SLB 13.61% · LLY 13.50% · TMO 10.16%. Week trades **0/3** (week of 11/09).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,307.70 (hwm $1,453.00) · MRK 10% trail $138.0329 (hwm $153.37) · SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $640.955 (hwm $712.17) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261109T113321Z-5f1310`.
+
+### Market context
+- **WTI ~$91.3 (+0.5%) · Brent ~$98.3 (flat)**.
+- **ES ~7,437–7,445 (+0.5–0.6%)** after Friday's quiet payrolls close (S&P 7,353.73 Thu). **VIX 25.64** (Fri close, -9%).
+- Today: 10:00 wholesale inventories; Fed Goolsbee, Barkin speak. **CPI Tue 11/10**, claims Thu, **PPI Fri 11/13**. No FOMC (next 12/08–09); next NFP 12/04.
+- BMO: CEG, KKR, B, FERG, NRG, AMG, TGTX, ROIV, CNH, MNDY. TTWO AMC. Week: CRWV, CSCO, AMAT (AI tone). NVDA headline risk (CEO probe reports).
+- Sector YTD (rule 9): Energy ~+38%, Consumer Staples ~+18.5%, Health Care ~+19%, Real Estate ~+10.6%, Info Tech ~+9.5% (**banned**, lifts 11/13), Industrials (**banned**, lifts 11/19). Streaks: Health Care 0, Materials 1.
+- Holdings: LLY — Hims & Hers access deal; ex-div $1.73 on 11/13. MRK — Lonza CDMO divestiture, no new news. TMO — Q3 beat-and-raise holds. SLB/XLP — no news.
+- Perplexity: all 8 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, SLB, TMO single names). Cash $25,307; target_notional $0 (in band).
+1. **Walmart (WMT)** — Consumer Staples (#2 YTD). Catalyst: defensive leadership into CPI; Q3 print due ~11/19. 40 sh @ $125.52 (11/06 close), **stop $112.97 (10%)**, target $150.62 (2:1). `validate_order.py --symbol WMT --qty 40 --side buy --price 125.52 --stop-price 112.97 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,020.80. First add if deployment drops below band.
+2. **ExxonMobil (XOM)** — Energy (#1 YTD). Catalyst: oil stabilising ~$91 WTI after the -12% slide from 10/30; 11/06 close $165.87. 30 sh, **stop $149.28 (10%)**, target $199.04 (2:1). `validate_order.py --symbol XOM --qty 30 --side buy --price 165.87 --stop-price 149.28 --trades-this-week 0 --sector "Energy"` → **APPROVED, exit 0**, $4,976.10. Watchlist only.
+
+### Risk factors
+- CPI Tuesday / PPI Friday into a VIX-25 tape; AI-complex earnings (CRWV, CSCO, AMAT) and NVDA headlines.
+- **Rule 7 standing: SLB stop $49.14 is 2.54% below $50.42** (left, recorded).
+- Other cushions: LLY 5.59%, MRK 7.07%, XLP 7.42%, TMO 7.74%. Health Care ~39.6% (LLY+MRK+TMO). XLP 22.1% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **75.33**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-06. No mandate.
+
+### Decision
+**HOLD.** In band (75.33%), 5 positions, protection 5/5; no mandate; CPI tomorrow argues for patience (rule 11). WMT 40 sh is the first add if deployment slips below band. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-10 — Pre-Market Research (Tuesday, October CPI / quiet BMO slate)
+
+### Account snapshot
+- **Equity $103,299.59** (`last_equity` $103,292.35, +$7.24/+0.01% on premarket marks) · **Cash $25,307.04** · Long MV $77,992.55 · `buying_power` $319,607 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.03% · MRK 15.92% · LLY 13.74% · SLB 13.33% · TMO 10.49%. Week trades **0/3** (week of 11/09).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,307.70 (hwm $1,453.00) · MRK 10% trail $138.0329 (hwm $153.37) · SLB 10% trail $49.14 (hwm $54.60) · TMO 10% trail $650.772 (hwm $723.08) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261110T113256Z-c2ddc7`.
+
+### Market context
+- **WTI ~$85.4 (-1.7%) · Brent ~$90.7 (-2.0%)** — Brent -5.8% Mon after Trump called renewed Iran strikes "highly unlikely".
+- **ES ~7,590 (+0.2%)** after Monday's rally (S&P 7,549.94 close). **VIX 19.92** (Mon close, -22%). Fed Waller backed a hike ahead of CPI; yields and dollar firmer.
+- Today: **08:30 October CPI** (cons headline +0.3% m/m / 3.9% y/y, core +0.2% m/m). PPI Fri 11/13; no FOMC (next 12/08–09).
+- BMO: no major reports (BRSL tentative). SoftBank results; TSMC Oct rev +59.7% y/y. NVDA lagging on CEO probe.
+- Sector YTD (rule 9, thru 11/06): Energy ~+38%, Consumer Staples ~+18.5%, Health Care ~+19%, Real Estate ~+10.6%, Info Tech ~+9.5% (**banned**, lifts 11/13), Industrials (**banned**, lifts 11/19). Streaks: Health Care 0, Materials 1.
+- Holdings: LLY +4.3% Mon; Foundayo OSA data; ex-div $1.73 11/13. MRK — efinopegdutide Ph2b MASH positive; soft 2027 outlook chatter. SLB/TMO/XLP — no news.
+- Perplexity: all 8 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, SLB, TMO single names). Cash $25,307; target_notional $0 (in band).
+1. **Walmart (WMT)** — Consumer Staples (#2 YTD). Catalyst: defensive leadership; Q3 print due ~11/19. 40 sh @ $125.66 (11/09 close), **stop $113.09 (10%)**, target $150.79 (2:1). `validate_order.py --symbol WMT --qty 40 --side buy --price 125.66 --stop-price 113.09 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,026.40. First add if deployment drops below band.
+2. **ExxonMobil (XOM)** — Energy (#1 YTD). Catalyst: oil de-escalation slide (WTI ~$85); 11/09 close $164.73. 30 sh, **stop $148.26 (10%)**, target $197.68 (2:1). `validate_order.py --symbol XOM --qty 30 --side buy --price 164.73 --stop-price 148.26 --trades-this-week 0 --sector "Energy"` → **APPROVED, exit 0**, $4,941.90. Watchlist only — oil still falling.
+
+### Risk factors
+- CPI print with Waller hawkish; a hot core could reverse Monday's VIX collapse.
+- **Rule 7 standing: SLB stop $49.14 is 1.13% below $49.70** (left, recorded); oil -2% premarket — SLB stop-out likely if Energy weakens.
+- Other cushions: XLP 7.64%, MRK 7.67%, LLY 7.84%, TMO 9.94%. Health Care ~40.2% (LLY+MRK+TMO). XLP 22.0% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **75.50**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-09. No mandate.
+
+### Decision
+**HOLD.** In band (75.50%), 5 positions, protection 5/5; no mandate; CPI at 08:30 argues for patience (rule 11). WMT 40 sh is the first add if an SLB stop-out drops deployment below band. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-11 — Pre-Market Research (Wednesday, post-hot-CPI / CRWV beat lifts AI)
+
+### Account snapshot
+- **Equity $102,423.30** (`last_equity` $102,949.40, -$526.10/-0.51% on premarket marks) · **Cash $38,810.50** · Long MV $63,612.80 · `buying_power` $333,358 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions**: XLP 22.00% · MRK 15.73% · LLY 13.86% · TMO 10.52%. Week trades **0/3** (week of 11/09). SLB stopped out 11/10 (-$368.41).
+- Stops 4/4, one-for-one, qty matching: LLY 10% trail $1,307.70 (hwm $1,453.00) · MRK 10% trail $138.0329 (hwm $153.37) · TMO 10% trail $650.772 (hwm $723.08) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261111T113257Z-0cf503`.
+
+### Market context
+- **WTI ~$87.1 · Brent ~$93.3** — rebounding from Tuesday's de-escalation low.
+- **ES +0.7%** premarket after S&P -0.38% Tue; CRWV +13% AH on beat-and-raise lifts AI/chips; NVDA -5% Tue. **VIX ~20.4**.
+- **Oct CPI hot**: headline +0.4% m/m (cons 0.3), core +0.3% (cons 0.2). Waller backs a Dec hike (50bp possible); Dec hike fully priced; dollar at 4-wk high.
+- Today: no CPI/PPI/FOMC/jobs. **PPI Fri 11/13**; FOMC 12/08–09; NFP 12/04. BMO thin: FLNG, IPSC.
+- Sector YTD (rule 9): Energy ~+38% (**banned**, lifts 12/08), Consumer Staples ~+18.5%, Health Care ~+19%, Real Estate ~+10.6%, Info Tech ~+9.5% (**banned**, lifts 11/13), Industrials (**banned**, lifts 11/19). Streaks: Staples 1, Health Care 0.
+- Holdings: LLY — ex-div $1.73 11/13; retatrutide/Zepbound data at ACR. MRK — efinopegdutide Ph2b MASH positive; ENHANCE 3 COPD trial started. TMO/XLP — no news.
+- Perplexity: all 8 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, TMO single names). Cash $38,810; target_notional $18,325 (under band).
+1. **Walmart (WMT)** — Consumer Staples (#2 YTD). Catalyst: defensive leadership; Q3 print due ~11/19. 40 sh @ $125.55 (11/10 close), **stop $113.00 (10%)**, target $150.66 (2:1). `validate_order.py --symbol WMT --qty 40 --side buy --price 125.55 --stop-price 113.00 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,022.00.
+2. **Procter & Gamble (PG)** — Consumer Staples. Catalyst: staples bid on hot CPI/hike repricing; 11/10 close $168.66, up 2 of 3 sessions. 30 sh, **stop $151.79 (10%)**, target $202.40 (2:1). `validate_order.py --symbol PG --qty 30 --side buy --price 168.66 --stop-price 151.79 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,059.80. Alternate if WMT gaps against.
+
+### Risk factors
+- Hot CPI + Waller 50bp talk; PPI Friday could extend the rate scare. AI rally (CRWV) vs NVDA weakness.
+- Staples concentration: XLP 22.0% + WMT ~4.9% ≈ 27%; WMT trades -2.8% off 11/04. Health Care ~40.1% (LLY+MRK+TMO) — no HC adds.
+- Rule 7: no standing stops. Cushions: MRK 5.74% (nearest), XLP 6.76%, LLY 7.88%, TMO 9.39%. XLP 22.0% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **62.11**, band [75, 85], `sessions_under_band` **1**, `mandate` **false**, `exemption_allowed` false, `target_notional` $18,325, `last_eod` 2026-11-10. No mandate (session 1 of 3).
+
+### Decision
+**TRADE: WMT 40 sh** at market-open (validated, stop $113.00 → 10% trail), per the 11/10 EOD redeploy plan; PG 30 sh is the alternate. Below band after the SLB stop-out; 3 trades left this week. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-12 — Pre-Market Research (Thursday, NVDA CEO-board report hits futures / PPI tomorrow)
+
+### Account snapshot
+- **Equity $103,460.50** (`last_equity` $103,001.35, +$459.15/+0.45% on premarket marks) · **Cash $38,810.50** · Long MV $64,650.00 · `buying_power` $336,262 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions**: XLP 22.14% · MRK 15.78% · LLY 14.25% · TMO 10.32%. Week trades **0/3** (week of 11/09).
+- Stops 4/4, one-for-one, qty matching: LLY 10% trail $1,307.70 (hwm $1,453.00) · MRK 10% trail $138.0329 (hwm $153.37) · TMO 10% trail $654.804 (hwm $727.56) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261112T113258Z-d8bce5`.
+
+### Market context
+- **WTI ~$85.9 · Brent ~$91.5** — drifting lower again.
+- **ES ~7,590 (-0.5%)** after Wed's AI rally (NDX +2.3%, CRWV +24.7%); NVDA -8% AH on report its board may weigh replacing CEO Huang (NVDA earnings 11/17). **VIX ~17.5** (Wed close, -10%).
+- Today: **08:30 jobless claims**, 10:00 existing home sales. **PPI Fri 11/13**; FOMC 12/08–09; NFP 12/04; CPI 12/10. Dec hike priced after hot Oct CPI.
+- BMO: BN, NBIS, BTDR, EYE.
+- Sector YTD (rule 9, thru 11/06): Energy ~+38% (**banned**, lifts 12/08), Consumer Staples ~+18.5%, Health Care ~+19%, Real Estate ~+10.6%, Info Tech ~+9.5% (**banned**, lifts 11/13), Industrials (**banned**, lifts 11/19). Streaks: Staples 1, Health Care 0.
+- Holdings: LLY +2.6% premarket; ex-div $1.73 11/13; Taltz+Zepbound Ph3b PsA positive. MRK — efinopegdutide Ph2b MASH; raised outlook cited. TMO/XLP — no news. WMT — no news; Q3 due ~11/19.
+- Perplexity: all 8 queries succeeded (no WebSearch fallback). Alpaca IEX quotes stale/wide (WMT bid $118.11 / ask $131.25) — sized off 11/11 SIP closes.
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, TMO single names). Cash $38,810; target_notional $18,118 (under band).
+1. **Walmart (WMT)** — Consumer Staples (#2 YTD). Catalyst: defensive leadership into NVDA/AI wobble and PPI; Q3 print due ~11/19. 40 sh @ $125.67 (11/11 close), **stop $113.10 (10%)**, target $150.81 (2:1). `validate_order.py --symbol WMT --qty 40 --side buy --price 125.67 --stop-price 113.10 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,026.80.
+2. **Procter & Gamble (PG)** — Consumer Staples. Catalyst: staples bid on Dec-hike repricing; 11/11 close $167.67. 30 sh, **stop $150.90 (10%)**, target $201.21 (2:1). `validate_order.py --symbol PG --qty 30 --side buy --price 167.67 --stop-price 150.90 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,030.10. Alternate if WMT gaps against.
+
+### Risk factors
+- NVDA leadership headline could drag the AI complex; PPI Friday could extend the rate scare.
+- WMT entry gate: the 11/11 refusal came from a spurious IEX ask — size only after two tight consecutive reads well after the open.
+- Staples concentration: XLP 22.1% + WMT ~4.9% ≈ 27%. Health Care ~40.4% (LLY+MRK+TMO) — no HC adds.
+- Rule 7: no standing stops. Cushions: MRK 6.98% (nearest), TMO 8.05%, XLP 8.25%, LLY 11.28%. XLP 22.1% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **62.49**, band [75, 85], `sessions_under_band` **2**, `mandate` **false**, `exemption_allowed` false, `target_notional` $18,118, `last_eod` 2026-11-11. No mandate (session 2 of 3) — a 3rd under-band EOD today triggers it for 11/13.
+
+### Decision
+**TRADE: WMT 40 sh** at market-open (validated, stop $113.10 → 10% trail), retrying the 11/11 refused entry once quotes settle; PG 30 sh is the alternate. 3 trades left this week. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-13 — Pre-Market Research (Friday, PPI day / rule 12 mandate due)
+
+### Account snapshot
+- **Equity $102,678.80** (`last_equity` $102,504.40, +$174.40/+0.17% on premarket marks) · **Cash $38,810.50** · Long MV $63,868.30 · `buying_power` $334,073 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions**: XLP 22.19% · MRK 15.83% · LLY 13.96% · TMO 10.23%. Week trades **0/3** (week of 11/09).
+- Stops 4/4, one-for-one, qty matching: LLY 10% trail $1,314.00 (hwm $1,460.00) · MRK 10% trail $138.0329 (hwm $153.37) · TMO 10% trail $654.804 (hwm $727.56) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261113T113305Z-adfd59`.
+
+### Market context
+- **WTI ~$88.3 · Brent ~$95.5** — rebounding (Brent +3% Thu).
+- **ES ~7,632 (+0.2%)** premarket; NVDA weak on Huang departure, rotation to GOOGL/AVGO/AMD; LLY up premarket on China orforglipron approval. **VIX ~19.1** (+2%).
+- Today: **08:30 Oct PPI** (cons +0.4% m/m, core +0.3%); Fed Collins/Logan speak; NY Fed nowcast 12:45. FOMC 12/08–09; NFP 12/04; CPI 12/10. BMO thin: OWLT, MITQ (tentative).
+- Sector YTD (rule 9, thru 11/11): Energy ~+41.5% (**banned**, lifts 12/08), Industrials ~+10.1% (**banned**, lifts 11/19), Financials ~+6.9%; Staples/HC ranks not in today's table (prior: Staples ~+18.5%, HC ~+19%). Info Tech ban lifts today. Streaks: Staples 1, Health Care 0.
+- Holdings: LLY — China approves orforglipron; $3.5B PA plant; ex-div $1.73 today. MRK — Jefferies HC conference. TMO/XLP — no news. WMT — BofA PT $139; $7.8M PA settlement; Q3 next week.
+- Perplexity: all 8 queries succeeded (no WebSearch fallback). Alpaca IEX quote stale (WMT ask 0) — sized off 11/12 SIP close $126.19 / premarket ~$126.45.
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, TMO single names). Cash $38,810; target_notional $18,274.
+1. **Walmart (WMT)** — Consumer Staples. Catalyst: defensive leadership into PPI/rate scare; BofA PT raise; Q3 print ~11/19. 40 sh @ $126.45 premarket, **stop $113.81 (10%)**, target $151.73 (2:1). `validate_order.py --symbol WMT --qty 40 --side buy --price 126.45 --stop-price 113.81 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,058.00.
+2. **Procter & Gamble (PG)** — Consumer Staples. Catalyst: staples bid on Dec-hike repricing; 11/12 close $168.03. 30 sh, **stop $151.23 (10%)**, target $201.63 (2:1). `validate_order.py --symbol PG --qty 30 --side buy --price 168.03 --stop-price 151.23 --trades-this-week 0 --sector "Consumer Staples"` → **APPROVED, exit 0**, $5,040.90. Alternate if WMT gaps against.
+
+### Risk factors
+- Hot PPI could extend the Dec 50bp hike scare; NVDA leadership shock weighs on AI complex; oil rebound adds inflation pressure.
+- WMT entry gate: IEX quotes stale/wide premarket — size only after two tight consecutive reads well after the open (11/11 refusal was a spurious ask).
+- Staples concentration: XLP 22.2% + WMT ~4.9% ≈ 27%. Health Care ~40.0% (LLY+MRK+TMO) — no HC adds.
+- Rule 7: no standing stops. Cushions: TMO 6.46% (nearest), MRK 6.60%, XLP 7.76%, LLY 8.30%. XLP 22.2% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 5: `deployed_pct` **62.20**, band [75, 85], `sessions_under_band` **3**, `mandate` **true**, `exemption_allowed` true, `target_notional` $18,274, `last_eod` 2026-11-12.
+
+**Deployment mandate:** WMT 40 sh (single name, passes Entry Checklist; rule 14 lapsed anyway), cost ~$5,058 ≤ target_notional $18,274 at premarket $126.45; catalyst: Staples defensive leadership + Q3 next week; stop $113.81 (10% below). No deferral: PPI is routine data, not a market-wide risk event.
+
+### Decision
+**TRADE (rule 12 mandate): WMT 40 sh** at market-open after quotes settle (validated, stop $113.81 → 10% trail); PG 30 sh is the alternate. 3 trades left this week. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-16 — Pre-Market Research (Monday, NVDA earnings Tue / WMT Q3 Thu)
+
+### Account snapshot
+- **Equity $103,736.84** (`last_equity` $103,216.12, +$520.72/+0.50% on premarket marks) · **Cash $20,619.85** · Long MV $83,116.99 · `buying_power` $315,207 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.39% · WMT 17.79% · MRK 15.80% · LLY 14.01% · TMO 10.13%. Week trades **0/3** (week of 11/16).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,314.00 (hwm $1,460.00) · MRK 10% trail $138.0329 (hwm $153.37) · TMO 10% trail $654.804 (hwm $727.56) · WMT 10% trail $115.443 (hwm $128.27) · XLP 10% trail $84.06 (hwm $93.40). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261116T113250Z-2a09e0`.
+
+### Market context
+- **WTI ~$87.6 · Brent ~$95.8** — easing on IEA surplus warning.
+- **ES ~7,584 (flat)**; higher yields + firm dollar weigh on growth. NVDA earnings Tue 11/17 amid CEO-leadership uncertainty. **VIX ~19.3** (Fri close, +3.2%).
+- Today: **08:30 Empire State Mfg**; Fed Chair Warsh 12:00 ET, Gov. Barr. FOMC minutes Wed; WMT + BABA report Thu 11/19. FOMC 12/08–09; NFP 12/04; CPI 12/10. Earnings (timing unconfirmed): BIDU, TSN, ARMK.
+- Sector YTD (rule 9, thru 11/13): Energy ~+41.5% (**banned**, lifts 12/08), Health Care ~+21.8%, Consumer Staples ~+20.2%, Industrials ~+10.1% (**banned**, lifts 11/19), Financials ~+6.9%, Cons Disc ~+3.1%, Comm Svcs ~-7.3%. Streaks: Financials 1, Staples 1, Health Care 0.
+- Holdings: LLY — ObesityWeek 2026 data (Zepbound, retatrutide). TMO — $0.47 div, ex 12/15. MRK/WMT/XLP — no news; WMT Q3 Thu.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback). Alpaca IEX quotes stale/wide (GS bid $871 / ask $950; `bars` 403) — sized off 11/13 closes.
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, TMO, WMT single names). Room to band top 85% ≈ $5,060; HC and Staples each ~40% — no adds there.
+1. **Goldman Sachs (GS)** — Financials (top non-banned, non-saturated sector). Catalyst: AI-financing demand, 2027 S&P 8,700 call, $5 div ex 12/02. 5 sh @ $916.56 (11/13 close), **stop $824.90 (10%)**, target $1,099.90 (2:1). `validate_order.py --symbol GS --qty 5 --side buy --price 916.56 --stop-price 824.90 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $4,582.80.
+2. **JPMorgan (JPM)** — Financials. Catalyst: higher-yield NII tailwind; 11/13 close $346.19 (+1.0%). 14 sh, **stop $311.57 (10%)**, target $415.43 (2:1). `validate_order.py --symbol JPM --qty 14 --side buy --price 346.19 --stop-price 311.57 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $4,846.66. Headline risk (Dimon Senate probe report).
+Neither in `memory/SECTORS.json` yet — add before any entry.
+
+### Risk factors
+- NVDA print Tue + Warsh today could swing the tape; yields/dollar headwind. WMT Q3 Thu is binary for 17.8% of book.
+- Concentration: Health Care ~39.9% (LLY+MRK+TMO), Consumer Staples ~40.2% (XLP+WMT). XLP 22.4% over cap on drift only — no trim.
+- Rule 7: no standing stops. Cushions: TMO 6.52% (nearest), MRK 7.39%, XLP 9.52%, LLY 9.61%, WMT 10.53%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **80.12**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-13. No mandate.
+
+### Decision
+**HOLD.** In band at 80.1%; 5 positions; NVDA/WMT event risk this week. GS is the first add if a 6th slot is wanted after NVDA. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-17 — Pre-Market Research (Tuesday, NVDA earnings AMC / WMT Q3 Thu)
+
+### Account snapshot
+- **Equity $102,471.64** (`last_equity` $102,709.73, -$238.09/-0.23% on premarket marks) · **Cash $20,619.85** · Long MV $81,851.79 · `buying_power` $311,664 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.54% · WMT 17.83% · MRK 15.48% · LLY 13.91% · TMO 10.12%. Week trades **0/3** (week of 11/16).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,327.725 (hwm $1,475.25) · MRK 10% trail $138.0329 (hwm $153.37) · TMO 10% trail $654.804 (hwm $727.56) · WMT 10% trail $116.856 (hwm $129.84) · XLP 10% trail $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261117T113242Z-b0dd3b`.
+
+### Market context
+- **WTI ~$86.0 · Brent ~$92.7** — easing on supply growth.
+- **ES ~7,432 (-0.1%)** premarket after Monday's selloff; AI/semis under pressure into NVDA print tonight (AMC). **VIX 22.91** (Mon close, +18.7%).
+- Today: no CPI/PPI/FOMC/NFP; weekly ADP only. BMO earnings: **HD, DIS**, KLAR, VIK, AS. FOMC minutes Wed; WMT Q3 Thu 11/19. FOMC 12/08–09; NFP 12/04; CPI 12/10.
+- Sector YTD (rule 9, thru 11/13): Energy ~+41.5% (**banned**, lifts 12/08), Health Care ~+21.8%, Consumer Staples ~+20.2%, Industrials ~+10.1% (**banned**, lifts 11/19), Financials ~+6.9%, Cons Disc ~+3.1%, Utilities ~+2.5%, Comm Svcs ~-7.3%. Streaks: Financials 1, Staples 1, Health Care 0.
+- Holdings: LLY — Stipple Bio oncology deal (up to $5.9B), Calytrix Bio acquisition (up to $1.5B). MRK — positive CHMP opinions (Welireg combo, Enflonsia). TMO/WMT/XLP — no specific news; WMT Q3 Thu.
+- Perplexity: all 9 queries succeeded (5 after a 429 retry; no WebSearch fallback). Alpaca IEX quotes stale/wide (GS bid $840.84 / ask $936.49; JPM ask 0) — sized off 11/16 closes.
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, TMO, WMT single names). Room to band top 85% ≈ $5,250; HC and Staples each ~40% — no adds there.
+1. **Goldman Sachs (GS)** — Financials (top non-banned, non-saturated sector). Catalyst: AI-financing demand (Solomon), 2027 S&P 8,700 call, $5 div ex 12/02; -2.7% Mon pullback. 5 sh @ $891.54 (11/16 close), **stop $802.39 (10%)**, target $1,069.84 (2:1). `validate_order.py --symbol GS --qty 5 --side buy --price 891.54 --stop-price 802.39 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $4,457.70.
+2. **JPMorgan (JPM)** — Financials. Catalyst: UBS Buy PT $400; NII tailwind from higher yields; 11/16 close $338.21 (-2.3%). 14 sh, **stop $304.39 (10%)**, target $405.85 (2:1). `validate_order.py --symbol JPM --qty 14 --side buy --price 338.21 --stop-price 304.39 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $4,734.94. Headline risk (card-exec departure).
+Neither in `memory/SECTORS.json` yet — add before any entry.
+
+### Risk factors
+- NVDA print tonight is the week's swing factor; VIX jumped to ~23. WMT Q3 Thu is binary for 17.8% of book.
+- Concentration: Health Care ~39.5% (LLY+MRK+TMO), Consumer Staples ~40.4% (XLP+WMT). XLP 22.5% over cap on drift only — no trim.
+- Rule 7: no standing stops. Cushions: MRK 4.28% (nearest — watch), TMO 5.28%, LLY 6.83%, WMT 8.55%, XLP 8.93%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.88**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-16. No mandate.
+
+### Decision
+**HOLD.** In band at 79.9%; 5 positions; VIX ~23 and NVDA tonight. GS remains the first add for a 6th slot after NVDA settles. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-18 — Pre-Market Research (Wednesday, post-NVDA / FOMC minutes 14:00 / WMT Q3 Thu)
+
+### Account snapshot
+- **Equity $101,440.56** (`last_equity` $101,948.26, -$507.70/-0.50% on premarket marks) · **Cash $20,619.85** · Long MV $80,820.71 · `buying_power` $308,777 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.40% · WMT 17.79% · MRK 15.55% · LLY 13.88% · TMO 10.06%. Week trades **0/3** (week of 11/16).
+- Stops 5/5, one-for-one, qty matching: LLY 10% trail $1,327.725 (hwm $1,475.25) · MRK 10% trail $138.0329 (hwm $153.37) · TMO 10% trail $654.804 (hwm $727.56) · WMT 10% trail $116.856 (hwm $129.84) · XLP 10% trail $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261118T113302Z-2fb453`.
+
+### Market context
+- **WTI ~$84.3 (-2.0%) · Brent ~$92.0 (-1.3%)**.
+- **ES ~7,396 (+0.5%)**, NQ +0.9% after NVDA beat (rev +103% y/y, ~$130B guide); Tue close S&P 7,340.53 (-1.0%), Dow -1.6%. **VIX 25.46** (Tue close, +11.1%).
+- Today: **FOMC minutes 14:00 ET**; no CPI/PPI/NFP. BMO earnings: **TJX, LOW, TGT**, ZIM, BRBR. Anthropic IPO pricing expected (debut Thu). WMT Q3 Thu 11/19. FOMC 12/08–09; NFP 12/04; CPI 12/10.
+- Sector YTD (rule 9, thru 11/13): Health Care ~+21.8%, Consumer Staples ~+20.2%, Industrials ~+13.7% (**banned**, lifts 11/19), Info Tech ~+12.4%, Materials ~+11.0%, Financials ~+6.9%. Energy **banned** (lifts 12/08); today's source lists Energy +0.8% vs ~+41.5% prior — figure unreliable. Streaks: Financials 1, Staples 1, Health Care 0.
+- Holdings: LLY — third-party vendor data-breach report; Calytrix deal; ObesityWeek data. MRK — BELLWAVE (nemtabrutinib) program update; Q1'27 dividend declared. TMO/WMT/XLP — no specific news; WMT Q3 Thu.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback). Ideas sized off 11/17 closes.
+
+### Trade ideas
+Rule 14 lapsed (LLY, MRK, TMO, WMT single names). Room to band top 85% ≈ $5,400; HC (~39.5%) and Staples (~40.2%) — no adds there.
+1. **Goldman Sachs (GS)** — Financials (top non-banned, non-saturated sector). Catalyst: AI-financing demand; post-NVDA risk-on (AH $886, +1.0%); $5 div ex 12/02. 5 sh @ $877.52 (11/17 close), **stop $789.77 (10%)**, target $1,053.02 (2:1). `validate_order.py --symbol GS --qty 5 --side buy --price 877.52 --stop-price 789.77 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $4,387.60.
+2. **JPMorgan (JPM)** — Financials. Catalyst: NII tailwind from higher yields; CFO succession set (de Best after Q1'27). 11/17 close $329.96 (-2.4%, outage headline). 14 sh, **stop $296.96 (10%)**, target $395.96 (2:1). `validate_order.py --symbol JPM --qty 14 --side buy --price 329.96 --stop-price 296.96 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $4,619.44. Headline risk (outage).
+Neither in `memory/SECTORS.json` yet — add before any entry.
+
+### Risk factors
+- VIX ~25.5 and rising; FOMC minutes 14:00 could reprice Dec hike odds. NVDA bounce may fade (AI-capex worries). WMT Q3 Thu is binary for 17.8% of book.
+- Concentration: Health Care ~39.5% (LLY+MRK+TMO), Consumer Staples ~40.2% (XLP+WMT). XLP 22.4% over cap on drift only — no trim.
+- Rule 7: no standing stops. Cushions: **TMO 3.71% (nearest — watch)**, MRK 3.74% (watch), LLY 5.69%, WMT 7.39%, XLP 7.45%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.67**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-17. No mandate.
+
+### Decision
+**HOLD.** In band at 79.7%; 5 positions; VIX ~25.5, FOMC minutes today, WMT Q3 tomorrow. GS remains the first add for a 6th slot once vol settles. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-19 — Pre-Market Research (Thursday, WMT Q3 BMO / Anthropic IPO debut / claims + Philly Fed 8:30)
+
+### Account snapshot
+- **Equity $100,933.26** (`last_equity` $101,210.40, -$277.14/-0.27% on premarket marks) · **Cash $35,984.32** · Long MV $64,948.94 · `buying_power` $325,794 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions**: XLP 22.46% · WMT 17.98% · LLY 13.60% · TMO 10.31%. Week trades **0/3** (week of 11/16).
+- Stops 4/4, one-for-one, qty matching: LLY 10% trail $1,327.725 (hwm $1,475.25) · TMO 10% trail $654.804 (hwm $727.56) · WMT 10% trail $116.856 (hwm $129.84) · XLP 10% trail $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers (cl-20261118-MRK no longer listed). Run record `pre-market-20261119T113306Z-cd5502`.
+
+### Market context
+- **WTI ~$83.2 · Brent ~$92.2** — flat.
+- **ES ~7,420 (+1.1%)** premarket after S&P's 5-session losing streak (Wed close 7,323.63, -0.2%; Dow -1.1%, Nasdaq +0.4%). **VIX ~21.9** (-10.9% from 24.56).
+- Today: jobless claims (cons 198K) + Philly Fed 8:30 ET, LEI 10:00; no CPI/PPI/FOMC/NFP. BMO earnings: **WMT** (call 8:00 ET; cons EPS ~$0.64), BJ, BBWI, WMG, FUTU, VVV, ROAD. **Anthropic IPO debut** (JPM lead). PANW +premarket on beat/raise. FOMC 12/08–09; NFP 12/04; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/13, source differs from prior): Energy ~+59.9% (**banned**, lifts 12/08), Health Care ~+21.0%, Real Estate ~+19.7%, Industrials ~+18.3% (ban lifts today, streak 2), Staples ~+16.0%, Materials ~+10.7%, Financials ~+8.9%. Streaks: Financials 1, Staples 1, Health Care 1 (MRK).
+- Holdings: WMT — Q3 FY27 reports this morning (binary for 18% of book). LLY/TMO — no fresh news (Q3 beats already priced). XLP — none.
+- Perplexity: all 10 queries succeeded (no WebSearch fallback). Alpaca IEX quotes unusable (ask 0) — sized off 11/18 closes (GS $873.18, JPM $324.11).
+
+### Trade ideas
+Rule 14 lapsed (LLY, TMO, WMT single names). Under band: 75% needs ~$10,750 added, 85% cap ~$20,840. HC (~23.9%) and Staples (~40.4%) — no Staples adds.
+1. **Goldman Sachs (GS)** — Financials (non-banned, non-saturated). Catalyst: AI-financing/IPO wave (Anthropic debut), risk-on futures, $5 div ex 12/02; GS +0.8% premarket. 11 sh @ $873.18, **stop $785.86 (10%)**, target $1,047.82 (2:1). `validate_order.py --symbol GS --qty 11 --side buy --price 873.18 --stop-price 785.86 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $9,604.98.
+2. **JPMorgan (JPM)** — Financials. Catalyst: Anthropic IPO lead-bookrunner fees, NII tailwind; -1.8% Wed pullback to $324.11. 30 sh, **stop $291.70 (10%)**, target $388.93 (2:1). `validate_order.py --symbol JPM --qty 30 --side buy --price 324.11 --stop-price 291.70 --trades-this-week 0 --sector "Financials"` → **APPROVED, exit 0**, $9,723.30. Both together → ~83.5% deployed.
+Neither in `memory/SECTORS.json` yet — add before any entry.
+
+### Risk factors
+- WMT Q3 this morning is binary for 18% of book; Anthropic IPO reception sets AI/risk tone. Futures bounce may fade (5-day losing streak).
+- Concentration: Consumer Staples ~40.4% (XLP+WMT), Health Care ~23.9% (LLY+TMO). XLP 22.5% over cap on drift only — no trim.
+- Rule 7: no standing stops. Cushions: **LLY 3.25% (nearest — watch)**, TMO 5.60%, XLP 7.23%, WMT 7.94%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **64.35**, band [75, 85], `sessions_under_band` **1**, `mandate` **false**, `exemption_allowed` false, `target_notional` $15,797, `last_eod` 2026-11-18. No mandate yet (mandate due after 3 under-band sessions).
+
+### Decision
+**HOLD — refill-ready.** Under band at 64.4% (streak 1); no mandate. GS is the first add at market-open if WMT print and open are orderly (VIX easing ~22); JPM second. Add both to SECTORS.json before entry. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-11-19 — Midday Addendum
+- Perplexity: S&P/Nasdaq pressured by AI/semis weakness and rising Fed-tightening expectations; Dow higher. Banks (GS -2.9%, JPM -1.9% on day) weak on tighter-financial-conditions worry. LLY -1.9% — no company catalyst found. WMT -1.8% despite Q3 beat/raise. Anthropic priced 980M sh @ $83 (above $70–78), ~$1.5T valuation.
+- No thesis broken; LLY stop now 2.11% below price (standing, rule 7).
+
+---
+
+### 2026-11-20 — Pre-Market Research (Friday, post-selloff / UMich sentiment 10:00 / options expiry)
+
+### Account snapshot
+- **Equity $100,395.04** (`last_equity` $99,725.13, +$669.91/+0.67% on premarket marks) · **Cash $16,464.53** · Long MV $83,930.51 · `buying_power` $300,864 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions** (max): XLP 22.63% · WMT 18.26% · LLY 13.51% · TMO 10.33% · JPM 9.63% · GS 9.25%. Week trades **2/3** (week of 11/16).
+- Stops 6/6, one-for-one, qty matching: GS fixed $796.13 (OTO leg 255faca2) · JPM 10% trail $295.443 (hwm $328.27) · LLY 10% trail $1,327.725 (hwm $1,475.25) · TMO 10% trail $654.804 (hwm $727.56) · WMT 10% trail $116.856 (hwm $129.84) · XLP 10% trail $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261120T113312Z-ebd10c`.
+
+### Market context
+- **WTI ~$81.4 (-1.3%) · Brent ~$88.1 (-1.5%)**.
+- Thu close: **S&P 7,175.83 (-2.02%)**, Dow 49,097 (-2.19%), Nasdaq 23,879 (-2.25%) — reversal from +1.1% futures (hawkish Fed repricing, AI-funding skepticism post-Anthropic IPO). **ES ~7,175 (-0.3%)**, NQ -0.8%, YM flat at 03:29 ET. **VIX 28.44** (+15.8%).
+- Today: **UMich sentiment (final) 10:00 ET**; no CPI/PPI/FOMC/NFP; monthly opex. BMO earnings: BJ, FRO, IESC, RLX, WRD, MOG.A. FOMC 12/08–09; NFP 12/04; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/19): Energy +43.9% (**banned**, lifts 12/08), Health Care +26.1%, Info Tech +23.6%, Staples +21.1%, Real Estate +15.3%, Materials +12.8%, Industrials +12.0%, Financials +5.3%. Streaks: Financials 1, Health Care 1, Materials 1, Info Tech 3 (not banned).
+- Holdings: GS — $5 div ex 12/02. JPM — CFO succession; outage scrutiny. LLY — Calyxtrix Bio deal (up to $1.5B). WMT — beat but cautious guide; XLP rebalance sold WMT. TMO/XLP — no news. Premarket marks green on WMT/XLP/JPM/LLY/TMO; GS -0.4%.
+- Perplexity: all 10 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (GS, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.6%) — ideas are **contingent on a slot opening** (most likely LLY stop at $1,327.725, 2.08% cushion). Info Tech (#3 YTD, unbanned) is the replacement sector; Staples (~40.9%) — no adds.
+1. **Microsoft (MSFT)** — Info Tech. Catalyst: AI/cloud leader down to $498.30 (-1.8%, sub-$500) in sector selloff, no company-specific negative. 19 sh, **stop $448.47 (10%)**, target $597.96 (2:1). `validate_order.py --symbol MSFT --qty 19 --side buy --price 498.30 --stop-price 448.47 --trades-this-week 2 --sector "Information Technology"` → **REFUSED exit 3** (max_positions 7>6; deployment 93%) — valid only after an exit.
+2. **Broadcom (AVGO)** — Info Tech. Catalyst: AI-networking demand (AMD/AVGO cited on AI-demand optimism); $346.65 close (-2.1%) after GS PT cut to $460 — still ~33% upside to that PT. 27 sh, **stop $311.99 (10%)**, target $415.97 (2:1). `validate_order.py ... AVGO --qty 27 ... --price 346.65 --stop-price 311.99` → **REFUSED exit 3** (same reasons). Both already in `memory/SECTORS.json`.
+
+### Risk factors
+- VIX ~28.4 after a -2% day; Fed-hike repricing and AI-funding worries; opex could amplify swings.
+- Concentration: Consumer Staples ~40.9% (XLP+WMT), Health Care ~23.8% (LLY+TMO), Financials ~18.9% (GS+JPM). XLP 22.6% over cap on drift only — no trim.
+- **STANDING LLY stop $1,327.725 is 2.08% below premarket $1,355.94 (rule 7: left, recorded).** Cushions: LLY 2.08%, TMO 5.31%, GS 5.67%, XLP 7.43%, JPM 8.30%, WMT 8.83%.
+- GS fixed stop: conversion needs GS ≥ ~$884.59 (now $844) — hold fixed.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.6**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-19. No mandate.
+
+### Decision
+**HOLD.** In band at 83.6%, 6/6 positions, 2/3 weekly entries, VIX ~28. No new entries; MSFT first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-11-23 — Pre-Market Research (Monday, relief bounce after Friday rout / Core PCE Wed / Thanksgiving week)
+
+### Account snapshot
+- **Equity $99,758.63** (`last_equity` $98,990.00, +$768.63/+0.78% on premarket marks) · **Cash $25,248.05** · Long MV $74,510.58 · `buying_power` $309,622 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.77% · WMT 18.44% · LLY 13.64% · TMO 10.21% · JPM 9.64%. Week trades **0/3** (week of 11/23).
+- Stops 5/5, one-for-one, qty matching, all 10% trails: JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $117.468 (hwm $130.52) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261123T113318Z-c58dcb`.
+
+### Market context
+- **WTI ~$83.4 · Brent ~$92.5**.
+- Fri: S&P ~-4%, Nasdaq >-5% (AI-valuation/funding fears, Nvidia leadership turmoil, Anthropic post-IPO weakness). **ES ~7,090 (+2.2%)** premarket relief bounce; Asia policy support (China/Taiwan/Korea); yields lower as outsized-hike odds ease. **VIX 29.7** (-17% from 35.89 Fri close).
+- Today: Chicago Fed NAI only; no CPI/PPI/FOMC/NFP. **Core PCE + Beige Book Wed**; Thanksgiving Thu (closed), half-day Fri. Earnings: A, SYM, GDRX, TUYA, FLNC, PSNY; HPE/ZM after close; ADI/DELL/WDAY Tue. NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/20, source differs from prior): Utilities +18.0%, Staples +17.8%, Health Care +14.3%, Energy ~+38% (**banned**, lifts 12/08), Industrials +7.2%, Materials +5.4%, Financials -0.5% (**banned**, lifts 12/18), Info Tech -9.2%. Leadership defensive.
+- Holdings: JPM — CFO succession (de Best); third-party-vendor cyberattack disclosed. LLY — BofA PT $1,600 (from $1,557), Buy. TMO/WMT/XLP — no company news (XLP rebalance added WMT/COST 11/18).
+- Watchlist: MSFT -3% premarket (M365 outage day 2); AVGO higher with chip rebound but Google HBM-bypass overhang — Info Tech now -9% YTD, no longer in momentum; dropped.
+- Perplexity: first parallel batch hit HTTP 429 on 6 queries; all succeeded on sequential retry (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (JPM, LLY, TMO, WMT single names). Under band: 75% needs ~$5,300 (`target_notional` $5,296), 85% cap ~$10,300. Staples (~41.2%) saturated — no adds; Utilities (#1 YTD, streak 0, unbanned) is the refill sector. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Duke Energy (DUK)** — Utilities. Catalyst: NC regulators approved rate increases eff. 2027-01-01; Q3 beat (EPS $1.99 vs $1.86, rev $9.10B vs $8.91B); defensive leadership in high-VIX tape. 70 sh @ $129.73, **stop $116.76 (10%)**, target $155.67 (2:1). `validate_order.py --symbol DUK --qty 70 --side buy --price 129.73 --stop-price 116.76 --trades-this-week 0 --sector "Utilities"` → **APPROVED, exit 0**, $9,081.10 → ~83.8% deployed.
+2. **Southern Co (SO)** — Utilities. Catalyst: Q3 beat (EPS $1.94 vs $1.71, rev +13%); 21 GW contracted large-load/data-center demand. 97 sh @ $93.19, **stop $83.87 (10%)**, target $111.83 (2:1). `validate_order.py --symbol SO --qty 97 --side buy --price 93.19 --stop-price 83.87 --trades-this-week 0 --sector "Utilities"` → **APPROVED, exit 0**, $9,039.43. Alternate to DUK, not both (85% cap).
+
+### Risk factors
+- VIX ~30 after a -4% Friday; bounce may fail. Core PCE Wed could reprice Fed hike odds; thin holiday liquidity Thu/Fri.
+- Concentration: Consumer Staples ~41.2% (XLP+WMT), Health Care ~23.9% (LLY+TMO), Financials ~9.6% (JPM). XLP 22.8% over cap on drift only — no trim.
+- **STANDING LLY stop $1,327.725 is 2.39% below premarket $1,360.23 (rule 7: left, recorded).** Cushions: LLY 2.39%, TMO 3.58%, XLP 7.38%, JPM 7.86%, WMT 8.66%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **74.69**, band [75, 85], `sessions_under_band` **1**, `mandate` **false**, `exemption_allowed` false, `target_notional` $5,296, `last_eod` 2026-11-20. No mandate (due after 3 under-band sessions).
+
+### Decision
+**HOLD — refill-ready.** Just under band (74.7%, streak 1); no mandate. DUK is the first add at market-open if the open is orderly (VIX easing toward <30) — add DUK to SECTORS.json first; SO is the alternate. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-24 — Pre-Market Research (Tuesday, AI-led rebound / Core PCE Wed / Thanksgiving week)
+
+### Account snapshot
+- **Equity $100,364.54** (`last_equity` $99,839.99, +$524.55/+0.53% on premarket marks) · **Cash $25,248.05** · Long MV $75,116.49 · `buying_power` $311,318 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.67% · WMT 18.58% · LLY 13.77% · TMO 10.36% · JPM 9.46%. Week trades **0/3** (week of 11/23).
+- Stops 5/5, one-for-one, qty matching, all 10% trails: JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $117.468 (hwm $130.52) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261124T113325Z-08309d`.
+
+### Market context
+- **WTI ~$80.0 · Brent ~$89.2** (near 3-month low, surplus concerns).
+- Mon: broad rebound (book all green). Overnight AI catalysts reported (Nvidia CEO reinstatement, Oracle–OpenAI funding secured). **ES ~7,224–7,265 (-0.3% to -0.8%)** premarket, sources conflict. **VIX 28.83** (+8.3%).
+- Today: S&P Global PMIs, Conf. Board consumer confidence 10:00 ET, NY Fed Williams speaks, $70B 5-yr auction; no CPI/PPI/FOMC/NFP. **Core PCE Wed**; Thanksgiving Thu (closed), half-day Fri. BMO earnings: MDT, ADI, SJM, RJF; DELL/WDAY after close. NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/20; partial table): Energy +34.8% (**banned**, lifts 12/08), Staples +17.8%, Real Estate +6.1%, Industrials +0.6%, Financials -0.5% (**banned**, lifts 12/18), Comm Svcs -15.5%. Utilities not reported today; 11/23 source had Utilities #1 (+18.0%). Leadership defensive.
+- Holdings: JPM — JBND ETF listing transfer; vendor cyberattack follow-up. LLY — LoQus23 Therapeutics acquisition ($725M, neuroscience); EU Mounjaro contraception advisory. TMO — no news. WMT — ad revenue +25%, raised guide. XLP — no news.
+- Watchlist: DUK premarket $130.23 (+0.59%, prior close $129.47); Morgan Stanley PT $138 (from $128), Hold. SO prior close $93.11; MS PT $90, Sell.
+- Perplexity: all 9 queries succeeded sequentially (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (JPM, LLY, TMO, WMT single names). Under band: 75% needs ~$5,200 (`target_notional` $5,175), 85% cap ~$10,200. Staples (~41.3%) saturated — no adds; Utilities (streak 0, unbanned) remains the refill sector. Alpaca latest quotes are still Monday's 21:00 UTC prints — market-open must submit with a fresh (<60s) quote, i.e. after 09:30 ET.
+1. **Duke Energy (DUK)** — Utilities. Catalyst: NC rate increases approved eff. 2027-01-01; Q3 beat; MS PT raised to $138; defensive leadership in high-VIX tape. 70 sh @ $130.23, **stop $117.21 (10%)**, target $156.27 (2:1). `validate_order.py --symbol DUK --qty 70 --side buy --price 130.23 --stop-price 117.21 --trades-this-week 0 --sector "Utilities"` → **APPROVED, exit 0**, $9,116.10 → ~83.9% deployed.
+2. **Southern Co (SO)** — Utilities. Catalyst: Q3 beat; 21 GW contracted data-center/large-load demand. 97 sh @ $93.11, **stop $83.80 (10%)**, target $111.73 (2:1). `validate_order.py --symbol SO --qty 97 --side buy --price 93.11 --stop-price 83.80 --trades-this-week 0 --sector "Utilities"` → **APPROVED, exit 0**, $9,031.67. Alternate to DUK, not both (85% cap). Not in `memory/SECTORS.json` — add as "Utilities" before any entry.
+
+### Risk factors
+- VIX ~29 and rising premarket; futures red after Monday's bounce. Core PCE Wed could reprice Fed hike odds; thin holiday liquidity Thu/Fri.
+- Concentration: Consumer Staples ~41.3% (XLP+WMT), Health Care ~24.1% (LLY+TMO), Financials ~9.5% (JPM). XLP 22.7% over cap on drift only — no trim.
+- Cushions (premarket): LLY 3.94% (nearest, now >3% — rule-7 condition cleared), TMO 5.51%, JPM 6.65%, XLP 7.56%, WMT 9.94%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **74.84**, band [75, 85], `sessions_under_band` **2**, `mandate` **false**, `exemption_allowed` false, `target_notional` $5,175, `last_eod` 2026-11-23. No mandate yet — one more under-band EOD makes it due.
+
+### Decision
+**HOLD — refill-ready.** Just under band (74.8%, streak 2); no mandate. DUK is the first add at market-open once a fresh post-09:30 ET quote is available; SO is the alternate. No stop changes; all 5 stops active and correct.
+
+---
+
+### 2026-11-25 — Pre-Market Research (Wednesday, Core PCE + GDP rev / AI-chip unwind / pre-Thanksgiving)
+
+### Account snapshot
+- **Equity $101,361.94** (`last_equity` $101,260.27, +$101.67/+0.10% on premarket marks) · **Cash $16,179.54** · Long MV $85,182.40 · `buying_power` $303,229 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.77% · WMT 18.69% · LLY 13.93% · TMO 10.31% · JPM 9.29% · DUK 9.04%. Week trades **1/3** (week of 11/23).
+- Stops 6/6, one-for-one, qty matching, all 10% trails: DUK $118.809 (hwm $132.01) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.178 (hwm $132.42) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261125T113327Z-b54f92`.
+
+### Market context
+- **WTI ~$81.3 · Brent ~$91.0** (both -0.5% to -0.9%).
+- Tue: semis -7.9% (AI-spend unwind); S&P closed 7,201. **ES ~7,157 (-0.85%)** premarket. **VIX ~28.7–29.3** (+9–11% from 26.36).
+- Today: **Oct Core PCE + Q3 GDP 2nd est.**, durable goods, jobless claims (cons 201k), new-home sales, Beige Book. No CPI/PPI/FOMC/NFP. Thanksgiving Thu (closed), half-day Fri. BMO earnings: DE, LI, BZ, NNOX; DELL after close. NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/20; partial): Energy +34.8% (**banned**, lifts 12/08), Staples +17.8%, Real Estate +6.1%, Industrials +0.6%, Financials -0.5% (**banned**, lifts 12/18), Comm Svcs -15.5%. Utilities not reported (11/23 source: #1, +18.0%). Leadership defensive.
+- Holdings: DUK — $875M 6.05% 2036 notes; NC settlements approved. JPM — Treasury survey neutral ahead of PCE; no company news. LLY/TMO/XLP — no company news. WMT — raised FY guide (US comps light).
+- Perplexity: all 9 queries succeeded sequentially (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (84.04%) — ideas are **contingent on a slot opening**. Utilities (defensive leader, unbanned, streak 0) is the replacement sector; Staples (~41.5%) — no adds. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: AI/data-center load growth (21 GW contracted); Erste raised FY26 EPS; closed $94.11 (+1.1%) Tue. 95 sh, **stop $84.70 (10%)**, target $112.93 (2:1). `validate_order.py --symbol SO --qty 95 --side buy --price 94.11 --stop-price 84.70 --trades-this-week 1 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.9%) — valid only after an exit. Overhang: $1.75B equity-units offering.
+2. **NextEra (NEE)** — Utilities. Catalyst: renewables/data-center power demand; three straight up closes to $84.58. 106 sh, **stop $76.12 (10%)**, target $101.50 (2:1). `validate_order.py ... NEE --qty 106 ... --price 84.58 --stop-price 76.12` → **REFUSED exit 3** (same reasons). Alternate to SO.
+
+### Risk factors
+- VIX ~29 and rising; futures -0.85% on AI/semis unwind. Core PCE/GDP can reprice Fed hike odds; holiday liquidity thin into Thu/Fri.
+- Concentration: Consumer Staples ~41.5% (XLP+WMT), Health Care ~24.2% (LLY+TMO), Financials ~9.3% (JPM), Utilities ~9.0% (DUK). XLP 22.8% over cap on drift only — no trim.
+- Cushions (Tue close marks): JPM 5.91% (nearest), LLY 5.97%, TMO 6.01%, XLP 8.86%, DUK 9.28%, WMT 10.05%. None within 3%. JPM -3.77% unrealized; -7% cut line ~$303.47.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **84.04**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-24. No mandate.
+
+### Decision
+**HOLD.** In band at 84.0% (top), 6/6 positions, 1/3 weekly entries, VIX ~29 into PCE. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-11-26 — Pre-Market Research (Thursday, Thanksgiving — US markets closed)
+
+### Account snapshot
+- **Equity $101,062.16** (`last_equity` $101,062.16, Wed close) · **Cash $16,179.54** · Long MV $84,882.62 · `buying_power` $302,390 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.83% · WMT 18.67% · LLY 13.78% · TMO 10.17% · JPM 9.40% · DUK 9.14%. Week trades **1/3** (week of 11/23).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261126T113301Z-49f784`.
+
+### Market context
+- **Closed today (Thanksgiving); Fri half-day (13:00 ET close).** No US earnings, no CPI/PPI/FOMC/NFP today.
+- **WTI ~$83.9 · Brent ~$94.4** (flat).
+- Wed: S&P closed 7,182.78. **ES ~7,248 (+0.7%)** (last quote Wed 20:26 ET). **VIX 27.28** (-3.6%). 10-yr ~4.46% (+9 bp) after hot Core PCE; tariff proposals; AI/tech rebound globally.
+- Upcoming: NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15. HPE/ZM results being digested.
+- Sector YTD (rule 9, thru 11/20–23): Energy +34.8% (**banned**, lifts 12/08), Utilities +18.8%, Staples +17.8%, Health Care +14.3%, Tech -5.2%, Financials -0.5% (**banned**, lifts 12/18). Leadership defensive.
+- Holdings: DUK — NC regulators advance reliability/growth plan. JPM — projects ~$450B AI bond issuance 2027. LLY — Moody's upgrade to Aa2; Calytrix Bio deal (up to $1.5B). TMO — no news. WMT — tariff concerns vs. lower gas prices; added weight in XLP rebalance (11/23). XLP — rebalance adds WMT/COST.
+- Perplexity: all 8 queries succeeded sequentially (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.99%) — ideas are **contingent on a slot opening**. Utilities (#2 YTD, unbanned) is the replacement sector; Staples (~41.5%) — no adds. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: AI/data-center load growth (21 GW contracted); closed $95.00 (+0.9%) Wed. 94 sh, **stop $85.50 (10%)**, target $114.00 (2:1). `validate_order.py --symbol SO --qty 94 --side buy --price 95.00 --stop-price 85.50 --trades-this-week 1 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.8%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities. Catalyst: renewables/data-center power demand; four straight up closes to $85.41. 105 sh, **stop $76.87 (10%)**, target $102.50 (2:1). `validate_order.py ... NEE --qty 105 ... --price 85.41 --stop-price 76.87` → **REFUSED exit 3** (same reasons). Alternate to SO.
+
+### Risk factors
+- Fri half-day, thin liquidity — exaggerated moves possible. Yields up after hot PCE; tariff headlines.
+- Concentration: Consumer Staples ~41.5% (XLP+WMT), Health Care ~24.0% (LLY+TMO), Financials ~9.4% (JPM), Utilities ~9.1% (DUK). XLP 22.8% over cap on drift only — no trim.
+- Cushions (Wed close): TMO 4.48% (nearest), LLY 4.63%, JPM 6.72%, XLP 8.85%, WMT 9.15%, DUK 9.34%. None within 3%. JPM -2.93% unrealized; -7% cut line ~$303.47.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.99**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-25. No mandate.
+
+### Decision
+**HOLD.** Market closed; in band at 84.0%, 6/6 positions, 1/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-11-27 — Pre-Market Research (Friday, post-Thanksgiving half-day / AI rebound)
+
+### Account snapshot
+- **Equity $101,056.61** (`last_equity` $101,062.16, -$5.55 on stale/premarket marks) · **Cash $16,179.54** · Long MV $84,877.07 · `buying_power` $302,374 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.77% · WMT 18.60% · LLY 13.83% · TMO 10.18% · JPM 9.54% · DUK 9.08%. Week trades **1/3** (week of 11/23).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261127T113319Z-064304`.
+
+### Market context
+- **Half-day today (13:00 ET close)**, thin post-holiday liquidity. No CPI/PPI/FOMC/NFP today; BMO earnings negligible (XYF). Upcoming: NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- **WTI ~$85.7 (+2.5%) · Brent ~$97.0 (+0.5%)** — Middle East supply risk.
+- **ES ~7,335 (+1.9%)** vs S&P 7,182.78 Wed close; NQ +2% on AI/tech rebound (Nvidia leadership news, Kioxia–Nvidia memory deal). **VIX 24.9** (-7%).
+- Sector YTD (rule 9, thru 11/20; partial): Energy +34.8% (**banned**, lifts 12/08), Staples +17.8%, Real Estate +6.1%, Industrials +0.6%, Financials -0.5% (**banned**, lifts 12/18), Comm Svcs -15.5%. Utilities (+18.8% per 11/26 source) and Health Care also leading. Defensive leadership; risk-on rotation today could weigh on staples/utilities.
+- Holdings: DUK — rate approval, Carolinas resource plan. JPM — CFO succession (de Best to succeed Barnum); AI bond issuance outlook. LLY — Moody's Aa2; bimagrumab HF progress. TMO — broader FDA clearance for EXENT blood-cancer monitoring. WMT — Black Friday; Apple Pay reversal headlines. XLP — rebalance adds incl. WMT.
+- Perplexity: all 9 queries succeeded sequentially (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.99%) — ideas are **contingent on a slot opening**. Utilities (unbanned, streak 0) is the replacement sector; Staples (~41.4%) — no adds. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Q3 beat, FY26 EPS guide $4.70, data-center load growth; Truist PT $98. 94 sh @ $95.00, **stop $85.50 (10%)**, target $114.00 (2:1). `validate_order.py --symbol SO --qty 94 --side buy --price 95.00 --stop-price 85.50 --trades-this-week 1 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.8%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities. Catalyst: MS PT $117 (from $110), Buy; renewables/data-center demand. 105 sh @ $85.41, **stop $76.87 (10%)**, target $102.50 (2:1). `validate_order.py ... NEE --qty 105 ... --price 85.41 --stop-price 76.87` → **REFUSED exit 3** (same reasons). Alternate to SO.
+
+### Risk factors
+- Half-day thin liquidity — exaggerated moves; risk-on AI rotation may pull flows from defensives (XLP/WMT/DUK ~50% of book).
+- Concentration: Consumer Staples ~41.4% (XLP+WMT), Health Care ~24.0% (LLY+TMO), Financials ~9.5% (JPM), Utilities ~9.1% (DUK). XLP 22.8% over cap on drift only — no trim.
+- Cushions (premarket marks): TMO 4.48% (nearest), LLY 5.00%, JPM 8.02%, XLP 8.60%, DUK 8.75%, WMT 8.80%. None within 3%. Worst unrealized TMO -1.59%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.99**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-26. No mandate.
+
+### Decision
+**HOLD.** In band at 84.0%, 6/6 positions, 1/3 weekly entries, half-day session. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-11-30 — Pre-Market Research (Monday, Cyber Monday / AI rebound)
+
+### Account snapshot
+- **Equity $101,497.04** (`last_equity` $101,479.03) · **Cash $16,179.54** · Long MV $85,317.50 · `buying_power` $303,607 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.76% · WMT 18.71% · LLY 13.69% · TMO 10.13% · JPM 9.60% · DUK 9.17%. Week trades **0/3** (week of 11/30).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261130T113335Z-0cb856`.
+
+### Market context
+- **WTI ~$84.4 (+1.6%) · Brent ~$96.7 (+1.3%).**
+- S&P closed 7,297.49 Fri. **ES ~7,350 (+0.6%)** on extended AI/tech rebound. **VIX 23.3** (-2.0%).
+- Today: Chicago PMI 09:45, Dallas Fed 10:30, T-bill auctions 11:30 ET; China PMI; Cyber Monday (~$15B Adobe est.); Nvidia GTC DC/Huang on the Hill. BMO earnings negligible (CHA, HMR, BOSC, PWRL). No CPI/PPI/FOMC/NFP. Upcoming: JOLTS 12/01; NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15; CRM/MRVL this week.
+- Sector YTD (rule 9, thru 11/27): Energy +40.7% (**banned**, lifts 12/08), Staples +20.6%, Health Care +18.6%, Materials +13.7%, Real Estate +10.1%, Tech +6.6%, Industrials +6.5%, Financials +4.1% (**banned**, lifts 12/18), Comm Svcs -7.9%. Utilities not reported (11/26 source: +18.8%). Leadership defensive.
+- Holdings: DUK/TMO/XLP — no company news. JPM — S&P 8,200 call. LLY — FDA vision-warning label update on GLP-1; growth-plan disappointment headlines. WMT — ad revenue +25%; Cyber Monday exposure.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (84.06%) — ideas are **contingent on a slot opening**. Utilities (unbanned, streak 0) is the replacement sector; Staples (~41.5%) — no adds. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Q3 EPS $1.94 vs $1.60, raised 2026 outlook, data-center load growth. 94 sh @ $95.04, **stop $85.54 (10%)**, target $114.05 (2:1). `validate_order.py --symbol SO --qty 94 --side buy --price 95.04 --stop-price 85.54 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.86%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities. Catalyst: renewables/data-center power demand, Texas infrastructure project. 105 sh @ $84.95, **stop $76.46 (10%)**, target $101.94 (2:1). `validate_order.py ... NEE --qty 105 ... --price 84.95 --stop-price 76.46` → **REFUSED exit 3** (same reasons). Alternate to SO.
+
+### Risk factors
+- Risk-on AI rotation may pull flows from defensives (XLP/WMT/DUK ~50% of book). LLY label headline. Jobs data Fri; FOMC 12/09.
+- Concentration: Consumer Staples ~41.5% (XLP+WMT), Health Care ~23.8% (LLY+TMO), Financials ~9.6% (JPM), Utilities ~9.2% (DUK). XLP 22.8% over cap on drift only — no trim.
+- Cushions (premarket marks): LLY 4.41% (nearest), TMO 4.49%, XLP 8.96%, JPM 9.01%, WMT 9.74%, DUK 10.08%. None within 3%. Worst unrealized TMO -1.58%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **84.06**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-27. No mandate.
+
+### Decision
+**HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+#### 2026-11-30 — Afternoon addendum (midday)
+- WMT -3.2%, XLP -1.8% intraday: rotation out of defensive staples into AI/tech/growth on the risk-on rebound; no WMT-specific negative news (Perplexity, 1 query). Thesis intact; no action. LLY cushion 3.91% (nearest), TMO 4.28%.
+
+---
+
+### 2026-12-01 — Pre-Market Research (Tuesday, JOLTS / ISM)
+
+### Account snapshot
+- **Equity $100,345.72** (`last_equity` $100,668.93) · **Cash $16,179.54** · Long MV $84,166.18 · `buying_power` $300,383 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.62% · WMT 18.37% · LLY 13.80% · TMO 10.27% · JPM 9.69% · DUK 9.13%. Week trades **0/3** (week of 11/30).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261201T113304Z-eca45f`.
+
+### Market context
+- **WTI ~$82.6 (+0.2%) · Brent ~$88–90 (flat)** — off last week's highs; USO roll begins; Iran risk lingers.
+- S&P closed 7,344.73 Mon. **ES ~7,368 (+0.2–0.3%)**; AI/semis leadership continues. **VIX 20.4** (-6.9%).
+- Today: ISM Manufacturing + JOLTS 10:00 ET; Nvidia (Huang House interview), UBS tech conf (NVDA/MU/AMD/MSFT); MRVL AMC. BMO earnings: CPRT, NIO, CTRN, VSTS. No CPI/PPI/FOMC/NFP. Upcoming: NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 11/30, FI Handbook): Energy +46.6% (**banned**, lifts 12/08), Health Care +32.5%, Tech +22.6%, Staples +22.6%, Materials +17.2%, Real Estate +16.6%, Industrials +14.2%, Financials +7.7% (**banned**, lifts 12/18), Utilities +6.6%, Discretionary +4.4%, Comm Svcs -6.1%. Sources disagree on Utilities (11/26 source +18.8%).
+- Holdings: LLY — UBS Buy, PT $1,720; breast-cancer data upcoming. WMT — -2.3% Mon on defensive rotation; ex-div 12/11 ($0.248). JPM — AI-debt credit-risk chatter. DUK/TMO/XLP — no company news.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.88%) — ideas are **contingent on a slot opening**. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: raised 2026 outlook, data-center load growth; Truist PT $98 (from $93). 94 sh @ $94.40, **stop $84.96 (10%)**, target $113.28 (2:1). `validate_order.py --symbol SO --qty 94 --side buy --price 94.40 --stop-price 84.96 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 92.72%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities alternate (renewables/data-center power demand); re-size at the time. Caveat: Utilities YTD momentum now ambiguous across sources — re-check rule 9 before any entry.
+
+### Risk factors
+- AI/tech rotation out of defensives (XLP/WMT/DUK ~50% of book); WMT cushion narrowed to 6.99%. ISM/JOLTS 10:00; MRVL AMC; NFP Fri.
+- Concentration: Consumer Staples ~41.0% (XLP+WMT), Health Care ~24.1% (LLY+TMO), Financials ~9.7%, Utilities ~9.1%. XLP 22.6% over cap on drift only — no trim.
+- Cushions (premarket marks): LLY 4.12% (nearest), TMO 4.69%, WMT 6.99%, XLP 7.33%, DUK 8.68%, JPM 8.82%. None within 3%. Worst unrealized TMO -1.37%; nothing near -7%.
+- TRADE-LOG has no 11/30 EOD snapshot (last 11/27); `deployment_status` `last_eod` 2026-11-27 — daily-summary should backfill.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.88**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-27. No mandate.
+
+### Decision
+**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-12-02 — Pre-Market Research (Wednesday, ADP / CRM-SNOW AMC)
+
+### Account snapshot
+- **Equity $100,567.48** (`last_equity` $99,798.49) · **Cash $16,179.54** · Long MV $84,387.94 · `buying_power` $301,004 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.71% · WMT 18.34% · LLY 13.91% · TMO 10.10% · JPM 9.74% · DUK 9.12%. Week trades **0/3** (week of 11/30).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.5785 (hwm $132.865) · JPM $295.443 (hwm $328.27) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.132 (hwm $93.48). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261202T113256Z-1df94a`.
+
+### Market context
+- **WTI ~$86.5 (+0.1%) · Brent ~$92.4 (+0.2%)** — after ~+4.5% Tue on Middle East tensions.
+- **ES ~7,395–7,400 (-0.2–0.3%)** as the tech rally fades; higher 10Y on strong data, some Fed-tightening odds priced. **VIX 19.7** (+2.2%; closed 19.26 Tue).
+- Today: ADP Nov payrolls (key macro); CRM + SNOW AMC; NVDA policy headlines (possible gov't stake / DOJ scrutiny). BMO earnings: BMO, BNS, M, SIG, DCI, CBRL. No CPI/PPI/FOMC/NFP. Upcoming: NFP 12/04; FOMC 12/09; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/01): Energy +38.2% (**banned**, lifts 12/08), Health Care +31.9%, Tech +24.5%, Materials +17.1%, Industrials/Real Estate +15.7%, Financials +7.6% (**banned**, lifts 12/18), Utilities +6.7%, Discretionary +4.9%, Comm Svcs -4.7%. Staples not reported (11/30 source +22.6%).
+- Holdings: LLY — >$1B AI drug-discovery deal with Biolojic Design. JPM — Jefferies PT $360 (from $365), Hold. WMT — +1.28% Tue (broker close $128.98; Perplexity -2.3% was Mon); $6B robotics partnership. DUK/TMO/XLP — no company news.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.91%) — ideas are **contingent on a slot opening**. Neither name in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Q3 beat + raised 2026 outlook, data-center load growth; Barclays PT $93 (EW) caps near-term upside. 99 sh @ $94.08, **stop $84.67 (10%)**, target $112.90 (2:1). `validate_order.py --symbol SO --qty 99 --side buy --price 94.08 --stop-price 84.67 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.17%) — valid only after an exit.
+2. **NextEra (NEE)** — Utilities alternate; re-size at the time. Caveat: Utilities YTD +6.7% is bottom-third — rule 9 momentum weak; re-check before any entry.
+
+### Risk factors
+- **TMO cushion 3.27%** ($676.96 vs stop $654.804) — near the 3% line; stop left as is (rule 7: never move/lower); record each session it persists. LLY 5.06%; WMT 7.06%; XLP 7.89%; DUK 8.77%; JPM 9.51%. Worst unrealized TMO -2.82%; nothing near -7%.
+- ADP / rates: hot print lifts yields (pressure on DUK/staples). Oil spike + Middle East. NFP Fri; FOMC 12/09.
+- Concentration: Consumer Staples ~41.0% (XLP+WMT), Health Care ~24.0% (LLY+TMO), Financials ~9.7%, Utilities ~9.1%. XLP 22.7% over cap on drift only — no trim.
+- **TRADE-LOG still has no 11/30 or 12/01 EOD snapshot** (last 11/27) though daily-summary 12/01 recorded run start/finish; `deployment_status` `last_eod` 2026-11-27 — rule-12 input stale 2 sessions. Daily-summary must backfill.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.91**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-11-27. No mandate.
+
+### Decision
+**HOLD.** In band at 83.9%, 6/6 positions, 0/3 weekly entries. No new entries; SO first replacement only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-12-07 — Pre-Market Research (Monday, FOMC eve / NVDA-AI sell-off)
+
+### Account snapshot
+- **Equity $101,529.59** (`last_equity` $101,078.12) · **Cash $16,179.54** · Long MV $85,350.05 · `buying_power` $303,698 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.96% · WMT 18.00% · LLY 14.19% · TMO 10.36% · JPM 9.42% · DUK 9.13%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.592 (hwm $132.88) · JPM $296.919 (hwm $329.91) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.871 (hwm $133.19) · XLP $84.375 (hwm $93.75). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261207T113236Z-ee345a`.
+
+### Market context
+- **WTI ~$84.3 (+1.4%) · Brent ~$93.0 (+1.5%)**.
+- **ES ~7,299 (-0.1%)**, flat open; Nasdaq weak on AI-returns worries (NVDA -3.7% in new overnight session; delayed filing/probe). **VIX 22.1** (+2.0%).
+- Fri NFP: Nov payrolls **-6k**, unemployment 4.0% — growth worries into the Fed. Today: Census QFR 10:00; TOL AMC; BMO MOMO, NTRB. No CPI/PPI/FOMC/NFP today. Upcoming: **FOMC 12/08–09 (decision Wed 2:00 ET)**; CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/06, FI Handbook): Energy +48.1% (**banned**, lifts 12/08), Health Care +35.2%, Tech +25.0%, Staples +23.7%, Materials +19.2%, Industrials +17.8%, Real Estate +17.3%, Utilities +8.6%, Financials +7.1% (**banned**, lifts 12/18), Discretionary +4.0%, Comm Svcs -8.1%. S&P ~+6.8% YTD.
+- Holdings: LLY — LoQus23 acquisition (up to $725M), ASH hematology data. TMO/WMT/JPM/DUK/XLP — no company news.
+- Perplexity: all 9 queries succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (84.06%) — ideas are **contingent on a slot opening**. SO/NEE not in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities. Catalyst: Millers Branch 512-MW solar online, raised 2026 outlook, data-center load; Barclays PT $93 (EW). 99 sh @ $95.88, **stop $86.29 (10%)**, target $115.06 (2:1). `validate_order.py --symbol SO --qty 99 --side buy --price 95.88 --stop-price 86.29 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.41%) — valid only after an exit.
+2. **Energy single name** — ban lifts 12/08 and Energy leads YTD (+48.1%); scout a leader for a freed slot after the ban lifts. Utilities momentum (+8.6%) is bottom-half — re-check rule 9 before SO.
+
+### Risk factors
+- FOMC Wed after a negative payrolls print; AI/semis sell-off could spread. VIX 22. Oil up again.
+- Concentration: Consumer Staples ~41.0% (XLP+WMT), Health Care ~24.6% (LLY+TMO), Financials ~9.4%, Utilities ~9.1%. XLP 23.0% over cap on drift only — no trim.
+- Cushions (premarket marks): WMT 6.22% (nearest), TMO 6.65%, JPM 6.84%, LLY 7.86%, XLP 9.50%, DUK 9.70%. None within 3%. Worst unrealized JPM -2.33%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **84.06**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-04. No mandate.
+
+### Decision
+**HOLD.** In band at 84.1%, 6/6 positions, 0/3 weekly entries. No new entries; SO (or an Energy leader post-ban) only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+---
+
+### 2026-12-08 — Pre-Market Research (Tuesday, FOMC day 1)
+
+### Account snapshot
+- **Equity $100,800.66** (`last_equity` $100,885.20) · **Cash $16,179.54** · Long MV $84,621.12 · `buying_power` $301,657 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.84% · WMT 17.77% · LLY 14.17% · TMO 10.56% · JPM 9.39% · DUK 9.22%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 (hwm $133.1215) · JPM $296.919 (hwm $329.91) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.87091 (hwm $133.1899) · XLP $84.375 (hwm $93.75). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261208T113231Z-b0ea66`.
+
+### Market context
+- **WTI ~$81.2 (-0.5%) · Brent ~$89.5 (-0.4%)** — below $90 on surplus worries.
+- **ES ~7,253 (+0.3%)**; NVDA rebounding premarket after -5.7% Mon (delayed filing / controls concerns); TSLA weak after SpaceX merger talks ended. **VIX 22.3** (-4.0%; closed 23.26 Mon).
+- Today: **FOMC day 1** (decision Wed 2:00 ET; reports say a 25bp **hike** is expected); Oct trade balance 8:30. BMO earnings: AZO, ASO, UNFI, CNM, GME, SAIL, BTI. AMC: SNPS, LULU. No CPI/PPI/NFP. Upcoming: CPI 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/07, single Perplexity source — differs from 12/06 FI Handbook): Energy +39.8% (**banned**, lifts 12/09 per blotter), Health Care +19.7%, Staples +19.0%, Utilities +17.9%, Materials +15.7%, Real Estate +10.7%, Industrials +9.6%, Tech +7.1%, Financials +2.4% (**banned**, lifts 12/21 per blotter), Discretionary +2.0%, Comm Svcs -6.6%. S&P ~+5.8% YTD.
+- Holdings: LLY — retatrutide beat Zepbound in 80-wk TRIUMPH-5 Ph3; UBS PT $1,720. XLP — ~$354M inflow. WMT — ex-div 12/11. TMO/JPM/DUK — no company news (Perplexity JPM quote $334 contradicts broker $315.50 — ignored).
+- Perplexity: 9 queries; 6 hit HTTP 429 when run in parallel, all succeeded on sequential retry (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.95%) — ideas are **contingent on a slot opening**. SO not in `memory/SECTORS.json` — add as "Utilities" before any entry.
+1. **Southern Co (SO)** — Utilities (top-4 YTD in today's source). Catalyst: Millers Branch solar online, SE data-center load growth, raised outlook. 99 sh @ $94.72 pm, **stop $85.25 (10%)**, target $113.67 (2:1). `validate_order.py --symbol SO --qty 99 --side buy --price 94.72 --stop-price 85.25 --trades-this-week 0 --sector "Utilities"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.25%) — valid only after an exit.
+2. **Energy single name (e.g. XOM)** — Energy leads YTD; ban lifts **12/09** (blotter), not 12/08 as earlier entries said. Scout only after the lift and a freed slot.
+
+### Risk factors
+- FOMC: a hike would hit rate-sensitives (DUK, staples). AI/semis volatility. VIX 22.
+- Concentration: Consumer Staples ~40.6% (XLP+WMT), Health Care ~24.7% (LLY+TMO), Financials ~9.4%, Utilities ~9.2%. XLP 22.8% over cap on drift only — no trim.
+- Cushions (premarket marks): **WMT 4.28%** (nearest), JPM 5.89%, LLY 7.04%, TMO 7.76%, XLP 8.37%, DUK 9.78%. None within 3%. Worst unrealized JPM -3.31%; nothing near -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.95**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-07. No mandate.
+
+### Decision
+**HOLD.** In band at 84.0%, 6/6 positions, 0/3 weekly entries, FOMC tomorrow. No new entries; SO (or an Energy leader post-12/09) only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+#### 2026-12-08 — Afternoon addendum (midday)
+- JPM -1.7% intraday to $309.52 (low $305.38, led big banks lower): early weakness attributed to an unverified X post by Dark Web Intelligence alleging a JPM data breach (no confirmation); also Dimon AI-cyber cost warning, Wells Fargo PT $390→$385 (OW). Perplexity, 1 query. Unrealized -5.15%, cushion to stop 4.07%. Thesis intact pending confirmation; no action. Watch for breach confirmation.
+
+---
+
+### 2026-12-09 — Pre-Market Research (Wednesday, FOMC decision day)
+
+### Account snapshot
+- **Equity $100,835.40** (`last_equity` $100,682.92) · **Cash $16,179.54** · Long MV $84,655.86 · `buying_power` $301,755 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.87% · WMT 17.94% · LLY 14.21% · TMO 10.62% · JPM 9.24% · DUK 9.07%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 (hwm $133.1215) · JPM $296.919 (hwm $329.91) · LLY $1,327.725 (hwm $1,475.25) · TMO $654.804 (hwm $727.56) · WMT $119.87091 (hwm $133.1899) · XLP $84.375 (hwm $93.75). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261209T113229Z-9acc39`.
+
+### Market context
+- **WTI ~$82.4 (+0.2%) · Brent ~$90.9 (+0.2%)**.
+- **ES ~7,220–7,242 (-0.25% to -0.6%)**, lower into the Fed. **VIX 22.6** (+3.7%; closed 21.83 Tue).
+- Today: **FOMC decision 2:00 ET** + SEP/dots, presser 2:30 — 25bp **hike** broadly expected. NVDA delayed 10-Q deadline. BMO: CHWY, CPB, UEC, PLAB, DAKT. AMC: AVGO, ADBE (AI read-through). LULU cut FY outlook. Upcoming: CPI + claims Thu 12/10; PPI 12/15.
+- Sector YTD (rule 9, thru 12/08, single Perplexity source): Energy +42.2% (ban **lifted today**, blotter `banned: false`), Staples +21.6%, Health Care +21.4%, Real Estate +13.6%, Materials +11.8%, Industrials +9.5%, Tech +7.1%, Financials +4.1% (**banned**, lifts 12/21), Utilities +4.0%, Discretionary -1.1%, Comm Svcs -8.2%. S&P ~+7.2% YTD.
+- Holdings: **JPM** — bank says it investigated the dark-web breach claim and found no evidence of a leak (resolves Tue's headline); Paul Ryan joins board. DUK — routine ops PR. LLY/TMO/WMT/XLP — no company news. WMT ex-div 12/11.
+- Perplexity: 9 queries run sequentially, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band (83.95%) — ideas are **contingent on a slot opening**.
+1. **Exxon Mobil (XOM)** — Energy (YTD leader, ban lifted 12/09). Catalyst: sector momentum, oil holding $82–91, balance-sheet strength. 61 sh @ $162.76 (12/08 close), **stop $146.48 (10%)**, target $195.32 (2:1). `validate_order.py --symbol XOM --qty 61 --side buy --price 162.76 --stop-price 146.48 --trades-this-week 0 --sector "Energy"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.80%) — valid only after an exit. Energy streak 2: a third loss re-bans.
+2. **Southern Co (SO)** — Utilities, now 9th YTD (+4.0%) in today's source → **fails rule 9**; demoted. Not in `memory/SECTORS.json`.
+
+### Risk factors
+- FOMC hike + hawkish dots would hit rate-sensitives (DUK, staples ~41%). AVGO/ADBE AMC and NVDA filing drive tech tone. VIX 22.6. CPI tomorrow.
+- Concentration: Consumer Staples ~40.8% (XLP+WMT), Health Care ~24.8% (LLY+TMO), Financials ~9.2%, Utilities ~9.1%. XLP 22.9% over cap on drift only — no trim.
+- Cushions (premarket marks): **JPM 4.37%** (nearest), WMT 5.26%, LLY 7.33%, TMO 8.30%, DUK 8.31%, XLP 8.54%. None within 3%. Worst unrealized JPM -4.85%; nothing at -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.95**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-08. No mandate.
+
+### Decision
+**HOLD.** In band at 83.95%, 6/6 positions, 0/3 weekly entries, FOMC at 2:00 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+### 2026-12-09 — Midday Addendum
+
+- **TMO -2.6% intraday** ($695.42 at 17:04 UTC, from $714.15). Perplexity (1 query): no negative company-specific catalyst; Wells Fargo initiated **Overweight, $850 PT** this morning; Q3 beat and raised FY guide stand. Move reads as sector/market trading into the 2:00 ET FOMC decision. Thesis intact — HOLD on its 10% trail (cushion 5.84%).
+
+---
+
+### 2026-12-10 — Pre-Market Research (Thursday, CPI day)
+
+### Account snapshot
+- **Equity $99,916.21** (`last_equity` $100,064.70) · **Cash $16,179.54** · Long MV $83,736.67 · `buying_power` $299,181 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.81% · WMT 17.97% · LLY 14.08% · TMO 10.45% · JPM 9.37% · DUK 9.12%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (hwms unchanged). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261210T113235Z-cc6c45`.
+
+### Market context
+- **WTI ~$82.5 (+0.7%) · Brent ~$90.4**.
+- **ES ~7,213 (-0.70%)** after the Fed **hiked 25bp** Wed and signaled two more hikes in 2027. **VIX 21.2** (+2.2%; closed 20.73 Wed).
+- Today: **CPI + jobless claims 8:30 ET** (core ~+0.2% m/m, claims ~193k). AVGO beat (AI rev +245%) indicated higher; ADBE soft 2027 guide; NVDA filed delayed 10-Q with material control weaknesses; Nscale paused a WV data center (AI-financing worry). BMO: CIEN, BIRK, UEC, LOVE. No PPI (12/15), no NFP (1/8).
+- Sector YTD (rule 9, thru 12/09, ranges across sources): Energy +38–43% (ban lifted 12/09, streak 2), Health Care +20–22%, Staples +16–21%, Materials +13–14%, Tech +7–12%, Industrials +8–11%, Real Estate +9–11%, Utilities +5–8%, Financials +2–4% (**banned**, lifts 12/21), Discretionary ~-1%, Comm Svcs -4 to -9%.
+- Holdings: JPM — dividend held $1.65; breach claim cleared. WMT — Fiserv Pay-by-Bank launch; PhonePe profitable; ex-div **12/11**. DUK/LLY/TMO/XLP — no company news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band — ideas are **contingent on a slot opening**.
+1. **Exxon Mobil (XOM)** — Energy (YTD leader). Catalyst: sector momentum, Brent ~$90. 64 sh @ $153.95 (12/09 close bid), **stop $138.56 (10%)**, target $184.73 (2:1). `validate_order.py --symbol XOM --qty 64 --side buy --price 153.95 --stop-price 138.56 --trades-this-week 0 --sector "Energy"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.67%). Note XOM down ~5% from 12/08 ($162.76) — Energy "losing momentum"; a third Energy loss re-bans.
+2. **Linde (LIN)** — Materials (4th YTD). Scout only: 20 sh @ $490.42, stop $441.38, target $588.50. Not in `memory/SECTORS.json`; needs a specific catalyst before it passes the checklist.
+
+### Risk factors
+- CPI 8:30: a hot print after a hawkish hike hits rate-sensitives (DUK, staples ~40.8%). ES -0.7%, VIX 21. WMT ex-div tomorrow (mechanical ~drop toward stop).
+- Concentration: Consumer Staples ~40.8% (XLP+WMT), Health Care ~24.5% (LLY+TMO), Financials ~9.4%, Utilities ~9.1%. XLP 22.8% over cap on drift only — no trim.
+- Cushions (latest marks): **WMT 4.55%** (nearest), JPM 4.83%, LLY 5.64%, TMO 5.92%, XLP 7.45%, DUK 7.99%. None within 3%. Worst unrealized JPM -4.39%; nothing at -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.81**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-09. No mandate.
+
+### Decision
+**HOLD.** In band at 83.8%, 6/6 positions, 0/3 weekly entries, CPI at 8:30 ET. No new entries; XOM only if a stop frees a slot. No stop changes; all 6 stops active and correct.
+
+### 2026-12-10 — Midday Addendum
+- **JPM -2.0% (~$306.4, -6.06% unrealized):** renewed dark-web claim (~40M customer profiles); JPMorgan again says no evidence of a breach. Broad risk-off amplifies (QQQ ~-2%). Also: 2027 expense outlook raised to $117B; Chase Germany hit 400k customers. No confirmed breach, regulatory action or guidance cut — thesis intact, HOLD. Stop $296.919 (3.14% cushion); -7% cut line ≈ $303.47. Perplexity, 1 query.
+
+---
+
+### 2026-12-11 — Pre-Market Research (Friday, PPI day)
+
+### Account snapshot
+- **Equity $98,434.71** (`last_equity` $98,417.40) · **Cash $16,179.54** · Long MV $82,255.17 · `buying_power` $295,033 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.88% · WMT 18.06% · LLY 13.92% · TMO 10.26% · JPM 9.27% · DUK 9.17%. Week trades **0/3** (week of 12/07).
+- Stops 6/6, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (hwms unchanged). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261211T113244Z-ab0045`.
+
+### Market context
+- **WTI ~$78.0 (-4.8%) · Brent ~$84.1 (-4.6%)** — oil slump on supply expectations, pressuring Energy.
+- **ES ~7,022–7,054 (-0.45% to -0.6%)**: global risk-off deepens (AI-financing worries + hawkish Fed path). **VIX ~25.7–27.7** (closed 26.23 Thu).
+- Today: **PPI 8:30 ET**; prelim UMich sentiment/inflation expectations 10:00; Fed's Waller 2:00 ET (payments); **Russell reconstitution at the 4:00 close** (heavy auction flows). Thu CPI: headline -0.1% m/m, core +0.2%. BMO earnings minor (JOUT, GENC, PFX). Next NFP 1/8.
+- Sector YTD (rule 9, thru 12/10, ranges across sources): Energy +40–43% (streak 2, a 3rd loss re-bans), Health Care +19–21%, Staples +21%, Materials +12–14%, Industrials +8–13%, Tech +4–11%, Utilities +4.6%, Financials +3–4% (**banned**, lifts 12/21), Real Estate ~+0.5%, Discretionary ~-2.5%, Comm Svcs -4 to -11%. S&P ~+6% YTD.
+- Holdings: **JPM** — Daniel Pinto departing (~$115M package); bank still finds no evidence of the claimed data leak. WMT — **ex-div today** (mechanical dip). LLY/TMO/DUK/XLP — no company news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in band — ideas are **contingent on a slot opening** (most likely JPM, at -6.78% premarket, 0.22 pt from the -7% cut line ≈ $303.47).
+1. **Exxon Mobil (XOM)** — Energy (YTD leader). Catalyst: sector leadership; but oil -4.8% today → wait for oil to stabilize before acting. 64 sh @ $155.07 (12/10 close bid), **stop $139.56 (10%)**, target $186.09 (2:1). `validate_order.py --symbol XOM --qty 64 --side buy --price 155.07 --stop-price 139.56 --trades-this-week 0 --sector "Energy"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.65%) — valid only after an exit.
+2. **Linde (LIN)** — Materials (4th YTD). Scout only; not in `memory/SECTORS.json`, no specific catalyst → fails checklist today.
+
+### Risk factors
+- Risk-off tape (ES -0.5%, VIX ~26), PPI 8:30, Russell rebalance close. Rate-sensitives (DUK, staples ~41%) exposed to hawkish data.
+- **Rule 7 — stops within 3% of price (premarket marks; leave, record):** **JPM 2.39%** ($304.19 vs $296.919) and **TMO 2.79%** ($673.60 vs $654.804). Next: LLY 3.08%, WMT 3.57% (ex-div today), XLP 6.33%, DUK 7.12%.
+- **JPM -6.78% unrealized** — midday must cut at -7% (≈$303.47) if breached; trail may fill first.
+- Concentration: Consumer Staples ~40.9% (XLP+WMT), Health Care ~24.2%, Financials ~9.3%, Utilities ~9.2%. XLP 22.9% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.56**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-10. No mandate.
+
+### Decision
+**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).

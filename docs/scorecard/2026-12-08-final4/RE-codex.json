@@ -1,0 +1,139 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "RE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": true,
+   "evidence": [
+    "$ git rev-parse 'b1e5d47f754d3526e47430eaba501c875322c344^{tree}' 'HEAD^{tree}' -> a069f4f32c3dea94ac0a8496bb1b4012c6949c6c\na069f4f32c3dea94ac0a8496bb1b4012c6949c6c",
+    "risk_engine/engine.py:122@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ env -i .venv/bin/python -c 'import sys; sys.addaudithook(lambda event,args: sys.exit(10) if event.startswith(\"socket.\") else None); from risk_engine import OrderProposal,PortfolioState,validate_order; print(validate_order(OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90),PortfolioState(equity=10000,cash=10000,is_paper=True,reservations=(),positions=(),trades_this_week=3)).reasons())' -> ['max_trades_per_week: would be trade 4 this week, max is 3']"
+   ],
+   "note": "The engine imported and refused a fourth weekly buy with an empty environment and a guard that exits on socket use. The prepared clone resolves the requested SHA and HEAD to the same Git tree."
+  },
+  {
+   "id": "RE2",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:41@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_risk_engine.py:78@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_risk_engine.py:398@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_versions.py:156@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_versions.py:181@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_versions.py:188@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_composition_mandate.py:59@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_t2_midday_trail_validators.py:104@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ .venv/bin/python -m pytest -q tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py tests/test_enforcement_table.py tests/test_risk_engine_fail_closed.py tests/test_risk_engine_consistency.py tests/test_mutation_validation.py tests/test_strategy_version.py tests/test_broker_boundary.py tests/test_refusal_inputs.py -> 583 passed in 16.76s"
+   ],
+   "note": "I observed a named test check a refused result for each of the 14 Rule values, including the v2 sector cap, universe and cooldown rules. A separate CLI test exercises refusal of a trail wider than the gain ladder permits."
+  },
+  {
+   "id": "RE3",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:68@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_enforcement_table.py:44@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_enforcement_table.py:52@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:325@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:340@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:172@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:195@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_risk_engine.py:154@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_risk_engine.py:173@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_composition_mandate.py:69@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The inventory defines five enforcement classes, and its row keys match all 14 active rules plus the entry checklist. I selected three distinct decisions: rule 8 checks the proposed weekly trade count, rule 13 checks available cash after reservations, and rule 14 refuses a new broad ETF in a book with no single name unless a waiver is supplied."
+  },
+  {
+   "id": "RE4",
+   "met": true,
+   "evidence": [
+    "$ rg -n -- '-X (POST|DELETE)' scripts/alpaca.sh -> 271:      -X POST -d \"$body\" \"$API/orders\"\n275:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/orders/$oid\"\n278:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/orders\"\n282:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/positions/$sym\"\n285:    _curl -H \"$H_KEY\" -H \"$H_SEC\" -X DELETE \"$API/positions\"",
+    "scripts/alpaca.sh:130@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_mutation.py:231@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_mutation.py:252@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_mutation.py:296@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_mutation.py:387@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/replace_stop.py:117@b1e5d47f754d3526e47430eaba501c875322c344 — common mutation adapter invokes alpaca.sh",
+    "scripts/submit_entry.py:266@b1e5d47f754d3526e47430eaba501c875322c344 — entry POST through the coordinator",
+    "scripts/close_position.py:355@b1e5d47f754d3526e47430eaba501c875322c344 — cancel through the adapter",
+    "scripts/close_position.py:414@b1e5d47f754d3526e47430eaba501c875322c344 — exit POST through the coordinator",
+    "scripts/protection_monitor.py:92@b1e5d47f754d3526e47430eaba501c875322c344 — monitor delegates stop changes to replace_stop",
+    "scripts/replace_stop.py:346@b1e5d47f754d3526e47430eaba501c875322c344 — cancel",
+    "scripts/replace_stop.py:406@b1e5d47f754d3526e47430eaba501c875322c344 — replacement POST",
+    "scripts/replace_stop.py:421@b1e5d47f754d3526e47430eaba501c875322c344 — restoration POST",
+    "scripts/coordinator.py:895@b1e5d47f754d3526e47430eaba501c875322c344 — recovery POST through the adapter",
+    "scripts/coordinator.py:992@b1e5d47f754d3526e47430eaba501c875322c344 — first POST through the adapter",
+    "scripts/coordinator.py:1015@b1e5d47f754d3526e47430eaba501c875322c344 — retry POST through the adapter",
+    "routines/market-open.md:54@b1e5d47f754d3526e47430eaba501c875322c344 — direct wrapper invocation",
+    "routines/midday.md:53@b1e5d47f754d3526e47430eaba501c875322c344 — direct wrapper invocation",
+    ".claude/commands/market-open.md:73@b1e5d47f754d3526e47430eaba501c875322c344 — direct wrapper invocation",
+    ".claude/commands/midday.md:63@b1e5d47f754d3526e47430eaba501c875322c344 — direct wrapper invocation",
+    ".claude/commands/trade.md:76@b1e5d47f754d3526e47430eaba501c875322c344 — direct wrapper invocation",
+    "tests/test_broker_boundary.py:120@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "All five broker HTTP write sites pass through validate_mutation.py. Order submission and single-position close call validate_order, protective orders also check the stop floor, single cancellation uses the gate’s identity, status and account checks, and the gate refuses both bulk commands before HTTP."
+  },
+  {
+   "id": "RE5",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:270@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_order.py:349@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/refusal_inputs.py:110@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_refusal_inputs.py:279@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The position-limit refusal records max_positions and explains how many positions the order would open against the cap. The test reads the saved rule identifier and verifies that replay reproduces the recorded reason."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "risk_engine/weekly.py:64@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_order.py:160@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_mutation_validation.py:272@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ env -i .venv/bin/python -c 'from tests.test_risk_engine_fail_closed import three_buys, WEDNESDAY, weekly_count, buy, book, validate_order; rows=[dict(row,status=\"filled\") for row in three_buys()]; judge=lambda: validate_order(buy(),book(trades_this_week=weekly_count(rows,WEDNESDAY))); print(\"complete:\",judge().approved,judge().reasons()); rows[2].update(filled_at=None,filled_qty=\"0\"); print(\"inconsistent filled row:\",weekly_count(rows,WEDNESDAY),judge().approved,judge().reasons())' -> complete: False ['max_trades_per_week: would be trade 4 this week, max is 3']\ninconsistent filled row: 2 True []",
+    "tests/test_broker_boundary.py:32@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "A closed buy marked filled with zero filled shares and no fill timestamp is silently skipped. Changing one of three filled rows this way turned the fourth buy from a refusal into an approval, and the wrapper’s fake transport recorded the POST."
+  },
+  {
+   "id": "RE7",
+   "met": true,
+   "evidence": [
+    "README.md:173@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/STRATEGY-SPEC.md:106@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/STRATEGY-SPEC.md:112@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/engine.py:62@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/models.py:389@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_risk_engine.py:428@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_enforcement_table.py:44@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The README links directly to the inventory, which identifies script and monitor responsibilities as well as unchecked decisions. It explains why momentum and patience remain model judgments, why the engine cannot verify a catalyst or waiver rationale, and why the v1 proposal has no enforced reward-to-risk target."
+  },
+  {
+   "id": "RE8",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:149@b1e5d47f754d3526e47430eaba501c875322c344",
+    "risk_engine/versions.py:168@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/strategy_version.py:102@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/strategy_version.py:155@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_mutation.py:250@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_strategy_version.py:49@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_mutation_validation.py:149@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_replace_stop.py:780@b1e5d47f754d3526e47430eaba501c875322c344",
+    "tests/test_replace_stop.py:830@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The gate selects versioned parameters from the approved pin. Tests show that an unknown version fails binding and an unapproved v2 buy is refused. An unbound runner can restore protection after a confirmed cancellation, using the approved version’s parameters."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "RE6 — Reject a closed order whose filled status contradicts its fill quantity and timestamp before computing the weekly count. Add a fake-transport regression test that supplies this row and asserts the fourth buy produces no POST."
+ ]
+}

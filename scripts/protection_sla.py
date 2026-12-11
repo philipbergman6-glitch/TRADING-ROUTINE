@@ -12,14 +12,17 @@ from "nothing is watching". Research 0008 shows GitHub's cron does not meet
 it (first run of the day lands ~5 h after the open); the number is the target
 the deployed scheduler must be measured against, not a description of it.
 """
+
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from risk_engine.market_calendar import SESSION_OPEN as MARKET_OPEN
+from risk_engine.market_calendar import session_close_time
+
 EXCHANGE_TZ = ZoneInfo("America/New_York")
-SESSION_OPEN = time(9, 30)
-SESSION_CLOSE = time(16, 0)
+SESSION_OPEN = MARKET_OPEN
 MAX_DELAY = timedelta(minutes=90)
 
 
@@ -30,14 +33,18 @@ def _aware(stamp: datetime, what: str) -> datetime:
 
 
 def session_window(day: date) -> tuple[datetime, datetime]:
-    """Regular-session open and close of `day` as aware UTC datetimes."""
+    """Session open and close of `day` as aware UTC datetimes (early closes included)."""
+    close_at = session_close_time(day)
+    if close_at is None:
+        raise ValueError(f"{day.isoformat()} is not a trading session")
     open_ = datetime.combine(day, SESSION_OPEN, tzinfo=EXCHANGE_TZ)
-    close = datetime.combine(day, SESSION_CLOSE, tzinfo=EXCHANGE_TZ)
+    close = datetime.combine(day, close_at, tzinfo=EXCHANGE_TZ)
     return open_.astimezone(ZoneInfo("UTC")), close.astimezone(ZoneInfo("UTC"))
 
 
-def staleness_breaches(checks: list[datetime], day: date, now: datetime,
-                       max_delay: timedelta = MAX_DELAY) -> list[dict]:
+def staleness_breaches(
+    checks: list[datetime], day: date, now: datetime, max_delay: timedelta = MAX_DELAY
+) -> list[dict]:
     """Intervals inside `day`'s session (up to `now`) during which the newest
     protection check was older than `max_delay`. `checks` are completion
     times of successful checks, aware, ascending. Each interval is reported
@@ -59,8 +66,13 @@ def staleness_breaches(checks: list[datetime], day: date, now: datetime,
     for c in [c for c in stamps if open_ <= c < end] + [end]:
         start = max(stale_from, cursor)
         if start < c:
-            breaches.append({"from": start.isoformat(), "to": c.isoformat(),
-                             "minutes": int((c - start).total_seconds() // 60)})
+            breaches.append(
+                {
+                    "from": start.isoformat(),
+                    "to": c.isoformat(),
+                    "minutes": int((c - start).total_seconds() // 60),
+                }
+            )
         cursor = c
         stale_from = c + max_delay
     return breaches

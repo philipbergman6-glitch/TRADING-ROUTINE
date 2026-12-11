@@ -1,0 +1,142 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "DS",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "DS1",
+   "met": true,
+   "evidence": [
+    "README.md:5@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:282@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "state/events.jsonl:199@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ uv sync --locked --extra dev → Installed 14 packages in 25ms",
+    "$ env -i PATH=\"$PATH\" HOME=\"$HOME\" TMPDIR=\"$TMPDIR\" .venv/bin/python -m pytest -q -m 'not integration' → 1409 passed, 1 skipped, 1 deselected in 150.67s (0:02:30)",
+    "tests/test_ledger.py:25@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The README describes a scheduled agent that proposes paper trades. Its documented setup and test command passed in a credential-free environment. The dev-only install skips the optional psycopg test module."
+  },
+  {
+   "id": "DS2",
+   "met": true,
+   "evidence": [
+    "README.md:271@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ git ls-files --error-unmatch ARCHITECTURE.md docs/STRATEGY-SPEC.md → ARCHITECTURE.md\ndocs/STRATEGY-SPEC.md",
+    "$ rg -n '##+ .*Rules and who enforces' docs/STRATEGY-SPEC.md → 87:### 2.1 Rules and who enforces each (v1.3)"
+   ],
+   "note": "Both relative links resolve to tracked documents. The README also links directly to the strategy spec’s rule-by-rule enforcement table."
+  },
+  {
+   "id": "DS3",
+   "met": true,
+   "evidence": [
+    "README.md:8@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:12@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:130@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ rg -n '^##' README.md → 275:## Run it locally"
+   ],
+   "note": "By line 13 the reader knows what went wrong with prose rules and why the project put deterministic checks between the model and the broker. Installation begins at line 275."
+  },
+  {
+   "id": "DS4",
+   "met": false,
+   "evidence": [
+    "ARCHITECTURE.md:184@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ /private/tmp/ds-0017-all/bin/python -m pytest -q tests/test_risk_engine.py → 58 passed in 0.03s",
+    "ARCHITECTURE.md:323@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/accounts.json:2@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/accounts.json:6@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:37@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ git log --diff-filter=A --format='%h %as %s' -- scripts/build_dashboard_data.py → 2d52cda 2026-07-28 Auto-regenerate dashboard data.js from memory logs on EOD push",
+    "$ /private/tmp/ds-0017-all/bin/python scripts/readme_numbers.py --check && echo 'README generated numbers and returns match' → README generated numbers and returns match",
+    "$ /private/tmp/ds-0017-all/bin/python scripts/performance.py --through 2026-09-18 → Relative             −3.76 pp",
+    "$ /private/tmp/ds-0017-all/bin/python scripts/performance.py --through 2026-12-04 → Relative             −1.24 pp",
+    "$ git show 11eed5f^:memory/TRADE-LOG.md | rg -c -F 'Daytrade count 0' → 37",
+    "risk_engine/versions.py:142@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/coordinator.py:85@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/validate_mutation.py:58@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The generated README counts and both results columns reproduce. Architecture says 57 engine tests and one paper account, while the named test file runs 58 and the repository pins two distinct accounts. The README’s 114-day markdown-and-shell period also includes a Python dashboard builder added July 28, before the engine arrived August 11."
+  },
+  {
+   "id": "DS5",
+   "met": false,
+   "evidence": [
+    "README.md:210@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "README.md:212@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/alpaca.sh:39@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/heartbeat.py:245@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/heartbeat.py:254@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    ".github/workflows/heartbeat.yml:42@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "The limitations section says paper endpoints are hard-coded in `alpaca.sh`. That holds for order execution, but the read-only heartbeat independently opens a configurable calendar URL and checks only its string prefix. The committed workflow supplies the paper URL."
+  },
+  {
+   "id": "DS6",
+   "met": true,
+   "evidence": [
+    "README.md:229@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Add deterministic risk engine, Postgres ledger, and honest docs (#12)",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — Co-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+    "3b966828e1b5b893251015d1157e9d112c96a0a7 — AI coding agents (Claude Code, Codex) wrote the code; the owner directed",
+    "$ git log -3 --format='%H %an %s' --author='philip' --merges → 0017cfe5410be1bf2b587a163c5a440146e5fae4 philipbergman6-glitch Merge pull request #290 from philipbergman6-glitch/272-ci-hygiene"
+   ],
+   "note": "The authorship section names the coding agents and describes the owner’s design, direction and review role. Agent co-authorship on the engine commit and owner-attributed merges corroborate that division of work."
+  },
+  {
+   "id": "DS7",
+   "met": true,
+   "evidence": [
+    "$ env -i PATH=\"$PATH\" make demo → engine @ plan price     APPROVED  every engine rule cleared\n      broker gate @ live ask  REFUSED   stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 10.72%",
+    "$ env -i PATH=\"$PATH\" make demo → Mon 08:34 ET broker gate  REFUSED   quote must be no more than 60 seconds old\n      Tue 09:32 ET broker gate  APPROVED  every gate cleared",
+    "$ /private/tmp/ds-0017-all/bin/python -m pytest -q tests/test_replay.py::test_replay_needs_no_network_no_subprocess_and_no_credentials tests/test_demo.py::test_the_readme_excerpt_is_verbatim_demo_output → 2 passed in 0.12s",
+    "tests/test_replay.py:206@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replay.py:510@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "replay/cases/2026-10-29-lly-stop-distance.json:7@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "state/events.jsonl:199@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "One command replayed all five scenes, including the explicitly labelled counterfactual rulebook edit. The README excerpt matched the output verbatim, and replay passed with sockets and subprocesses disabled."
+  },
+  {
+   "id": "DS8",
+   "met": false,
+   "evidence": [
+    "1. README.md:92@0017cfe5410be1bf2b587a163c5a440146e5fae4 claims one broker transport. Failed: scripts/heartbeat.py:254@0017cfe5410be1bf2b587a163c5a440146e5fae4 opens the broker calendar directly.",
+    "2. README.md:99@0017cfe5410be1bf2b587a163c5a440146e5fae4 says float money inputs are rejected. Passed: risk_engine/models.py:64@0017cfe5410be1bf2b587a163c5a440146e5fae4.",
+    "3. README.md:101@0017cfe5410be1bf2b587a163c5a440146e5fae4 says a rulebook hash mismatch refuses every order. Failed: scripts/strategy_version.py:130@0017cfe5410be1bf2b587a163c5a440146e5fae4 creates the binding error, and scripts/validate_mutation.py:243@0017cfe5410be1bf2b587a163c5a440146e5fae4 permits protective-stop restoration under that error.",
+    "4. ARCHITECTURE.md:55@0017cfe5410be1bf2b587a163c5a440146e5fae4 says bulk cancellation and closing are refused. Passed: scripts/validate_mutation.py:224@0017cfe5410be1bf2b587a163c5a440146e5fae4.",
+    "5. ARCHITECTURE.md:334@0017cfe5410be1bf2b587a163c5a440146e5fae4 specifies a 90-minute protection-check limit. Passed: scripts/protection_sla.py:26@0017cfe5410be1bf2b587a163c5a440146e5fae4.",
+    "6. ARCHITECTURE.md:323@0017cfe5410be1bf2b587a163c5a440146e5fae4 says there is one paper account. Failed: scripts/accounts.json:2@0017cfe5410be1bf2b587a163c5a440146e5fae4 and scripts/accounts.json:6@0017cfe5410be1bf2b587a163c5a440146e5fae4 pin distinct production and drill accounts.",
+    "7. docs/adr/0002-buy-protection-uses-oto-with-a-fixed-leg-converted-to-trailing.md:55@0017cfe5410be1bf2b587a163c5a440146e5fae4 requires whole shares for OTO entries. Passed: risk_engine/protection.py:112@0017cfe5410be1bf2b587a163c5a440146e5fae4.",
+    "8. docs/adr/0014-isolated-drill-account-with-key-only-isolation-and-a-committed-pin.md:29@0017cfe5410be1bf2b587a163c5a440146e5fae4 says an account-pin mismatch refuses writes. Passed: tests/test_account_profiles.py:172@0017cfe5410be1bf2b587a163c5a440146e5fae4 checks exit 8 and zero POSTs.",
+    "9. CONTEXT.md:83@0017cfe5410be1bf2b587a163c5a440146e5fae4 requires live, unexpired GTC stops covering the full held quantity. Passed: tests/test_reconciliation.py:33@0017cfe5410be1bf2b587a163c5a440146e5fae4 exercises canceled, held, expired, short-quantity and day orders.",
+    "10. CONTEXT.md:170@0017cfe5410be1bf2b587a163c5a440146e5fae4 defines broad ETFs using the maintained sector-fund and index-tracker lists. Passed: risk_engine/versions.py:73@0017cfe5410be1bf2b587a163c5a440146e5fae4."
+   ],
+   "note": "I selected concrete claims about order safety, monitoring and account identity across all four document groups: three from the README, three from Architecture, two from ADRs and two from the glossary. Seven held; the sole-transport, universal hash-refusal and single-account claims contradicted code or configuration."
+  },
+  {
+   "id": "DS9",
+   "met": true,
+   "evidence": [
+    "README.md:45@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "a9d41b0244ab04e687fde78b4c4ee59607f1d304 — The strategy rulebook was prose the model could choose to ignore, and",
+    "$ git show --format= a9d41b0 -- risk_engine/engine.py | rg '^\\+def validate_order' → +def validate_order(",
+    "2f4d40deb72db24001783d513698b49b3ac591e0 — feat(t1): gate mutating alpaca paths behind validate_order",
+    "a9f1f5c1d2e8da655e5395167819570eff7bf34e — fix(safety): implement 2026-09-17 audit findings",
+    "$ git show a9f1f5c -- scripts/alpaca.sh | rg '^[+].*validate_mutation' → +    python3 \"$(dirname \"$0\")/validate_mutation.py\" \"$cmd\" \"${1:-}\" >&2",
+    "$ git show c92afde --format= --numstat -- memory/TRADING-STRATEGY.md → 16\t0\tmemory/TRADING-STRATEGY.md",
+    "445ff83845f72b72c08288ae7952dc7a106a3e36 — feat: pin the rulebook hash; close v1, start v1.1 (rule 14) (#88)",
+    "8e9ae6308b664363b563fd181a9ead9afb5566c1 — routines: weekly-review and daily-summary take closed-trade stats from broker fills (#85)"
+   ],
+   "note": "The history links distinct failures to distinct changes: skippable prose led to an engine and then exact-payload validation in the adapter, an unversioned weekly-review edit led to rulebook pinning, and unreliable model-reported figures led to fill-based statistics. The cited diffs and commits substantiate those transitions."
+  }
+ ],
+ "grade": "B-",
+ "top_gaps": [
+  "DS4 — Correct the engine-test count, account count and pre-engine chronology. Reconcile the remaining historical and operational numbers against dated records alongside the existing generated README checks.",
+  "DS5 — Scope the paper-endpoint limitation to order execution and describe the heartbeat’s separate read-only calendar path, or route that lookup through the same exact endpoint check.",
+  "DS8 — Document the heartbeat transport and protective-stop restoration exception in the README, and distinguish the scored and drill accounts in Architecture."
+ ]
+}

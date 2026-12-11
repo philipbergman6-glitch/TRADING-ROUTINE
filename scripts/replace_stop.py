@@ -54,19 +54,21 @@ Exit codes (JSON state always on stdout):
        command now; a repeat 8 needs a human
    10  state store unavailable; nothing changed (the old stop still rests)
    11  the lease stayed held past the wait budget; nothing changed
-   12  acted, but the outcome could not be recorded in the store (alerted)
+   12  acted, but the outcome could not be recorded in the store (alerted); a 7 or
+       8 keeps its own code, which outranks the missing record
 """
+
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -74,7 +76,7 @@ from scripts import coordinator  # noqa: E402
 from scripts.coordinator import Outcome, live_coverage  # noqa: E402,F401  (re-exported for the helpers)
 from scripts.state_store import StoreUnavailable  # noqa: E402
 from scripts.strategy_version import VersionBindingError, bind  # noqa: E402
-from scripts.validate_mutation import REPLACE_PREFIX, RESTORE_PREFIX, validate_mutation  # noqa: E402
+from scripts.validate_mutation import REPLACE_PREFIX, RESTORE_PREFIX, checked_mutation  # noqa: E402
 from scripts.validate_order import adapter  # noqa: E402
 
 ADAPTER = Path(__file__).resolve().parent / "alpaca.sh"
@@ -97,8 +99,12 @@ def state_unavailable(progress: dict, state_after_mutation: str, **detail) -> Ou
     if progress.get("cancel_sent"):
         return Outcome(EXIT_UNPROTECTED, state_after_mutation, **detail)
     if observed_unprotected(progress):
-        return Outcome(EXIT_UNPROTECTED, "broker_state_unavailable_position_unprotected",
-                       coverage=progress["coverage"], **detail)
+        return Outcome(
+            EXIT_UNPROTECTED,
+            "broker_state_unavailable_position_unprotected",
+            coverage=progress["coverage"],
+            **detail,
+        )
     return Outcome(EXIT_NO_STATE, "broker_state_unavailable", **detail)
 
 
@@ -107,8 +113,13 @@ def mutate(command, argument):
     status = Path(os.environ.get("TMPDIR", "/tmp")) / f"replace_stop_{os.getpid()}_{time.time_ns()}"
     env = {**os.environ, "ALPACA_RISK_OK": "1", "ALPACA_HTTP_STATUS_FILE": str(status)}
     try:
-        proc = subprocess.run(["bash", str(ADAPTER), command, argument], capture_output=True,
-                              text=True, env=env, timeout=90)
+        proc = subprocess.run(
+            ["bash", str(ADAPTER), command, argument],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=90,
+        )
         http = status.read_text().strip() if status.exists() else "000"
     except subprocess.TimeoutExpired:
         return False, "000", "", "adapter timed out; outcome unknown"
@@ -117,14 +128,29 @@ def mutate(command, argument):
     return proc.returncode == 0, http, proc.stdout.strip(), proc.stderr.strip()
 
 
-def replace_stop(order_id, trail_percent=None, stop_price=None, binding=None, *, read=adapter, run=None,
-                 store=None, writer=None, clock=None, sleep=time.sleep, fault=None, **deps):
+def replace_stop(
+    order_id,
+    trail_percent=None,
+    stop_price=None,
+    binding=None,
+    *,
+    read=adapter,
+    run=None,
+    store=None,
+    writer=None,
+    clock=None,
+    sleep=time.sleep,
+    fault=None,
+    **deps,
+):
     if (trail_percent is None) == (stop_price is None):
         raise Outcome(EXIT_USAGE, "exactly_one_of_trail_percent_or_stop_price")
     try:
         binding = binding or bind(os.environ)
     except VersionBindingError as exc:
-        raise Outcome(EXIT_USAGE, "version_binding_unreadable", order_id=order_id, reason=str(exc))
+        raise Outcome(
+            EXIT_USAGE, "version_binding_unreadable", order_id=order_id, reason=str(exc)
+        ) from exc
     storeless = None
     if store is None:
         try:
@@ -133,15 +159,31 @@ def replace_stop(order_id, trail_percent=None, stop_price=None, binding=None, *,
             storeless = str(exc)
 
     def body(session):
-        _coordinated_replace(session, order_id, trail_percent, stop_price, binding, read=read, sleep=sleep,
-                             **deps)
-    coordinator.coordinate(body, store=store, writer=writer or coordinator.writer_id("replace_stop"), read=read,
-                           run=run or mutate, clock=clock or coordinator._now, sleep=sleep, fault=fault,
-                           binding=binding, storeless_error=storeless)
+        _coordinated_replace(
+            session, order_id, trail_percent, stop_price, binding, read=read, sleep=sleep, **deps
+        )
+
+    coordinator.coordinate(
+        body,
+        store=store,
+        writer=writer or coordinator.writer_id("replace_stop"),
+        read=read,
+        run=run or mutate,
+        clock=clock or coordinator._now,
+        sleep=sleep,
+        fault=fault,
+        binding=binding,
+        storeless_error=storeless,
+    )
 
 
 def _coordinated_replace(session, order_id, trail_percent, stop_price, binding, **deps):
-    progress = {"cancel_sent": False, "coverage": None, "binding": binding, "version_exception": None}
+    progress = {
+        "cancel_sent": False,
+        "coverage": None,
+        "binding": binding,
+        "version_exception": None,
+    }
     try:
         try:
             _replace_stop(order_id, trail_percent, stop_price, progress, session=session, **deps)
@@ -149,7 +191,9 @@ def _coordinated_replace(session, order_id, trail_percent, stop_price, binding, 
             # A broker read failed. Classified from coverage observed so far, not from
             # this process alone: after cancel a rerun resumes; an uncovered position
             # seen before cancel is an incident; otherwise nothing changed.
-            raise state_unavailable(progress, "broker_state_unavailable_rerun_to_resume", adapter_exit=exc.code)
+            raise state_unavailable(
+                progress, "broker_state_unavailable_rerun_to_resume", adapter_exit=exc.code
+            ) from exc
     except Outcome as outcome:
         if progress["version_exception"]:
             outcome.detail["version_exception"] = progress["version_exception"]
@@ -161,17 +205,24 @@ def version_refusal(progress, symbol):
     """An unbound run changes nothing; the code still derives from broker coverage (ADR 0006)."""
     binding, coverage = progress["binding"], progress["coverage"]
     if observed_unprotected(progress):
-        return Outcome(EXIT_UNPROTECTED, "version_binding_refused_position_unprotected", symbol=symbol,
-                       reason=binding.error, coverage=coverage)
+        return Outcome(
+            EXIT_UNPROTECTED,
+            "version_binding_refused_position_unprotected",
+            symbol=symbol,
+            reason=binding.error,
+            coverage=coverage,
+        )
     return Outcome(EXIT_REFUSED, "version_binding_refused", symbol=symbol, reason=binding.error)
 
 
 def alert_version_exception(outcome, run=subprocess.run) -> bool:
     """Email the incident; True only when scripts/email.sh verified delivery."""
     exc = outcome.detail["version_exception"]
-    text = (f"VERSION BINDING INCIDENT: {outcome.detail.get('symbol')} protective stop restoration ran under "
-            f"approved {exc['approved']} while the run was unbound ({exc['error']}). Result: {outcome.state} "
-            f"(exit {outcome.code}). Fix STRATEGY_VERSION / the rulebook pin before the next routine.")
+    text = (
+        f"VERSION BINDING INCIDENT: {outcome.detail.get('symbol')} protective stop restoration ran under "
+        f"approved {exc['approved']} while the run was unbound ({exc['error']}). Result: {outcome.state} "
+        f"(exit {outcome.code}). Fix STRATEGY_VERSION / the rulebook pin before the next routine."
+    )
     try:
         return run(["bash", str(EMAIL), text], check=False, timeout=120).returncode == 0
     except subprocess.TimeoutExpired:
@@ -188,35 +239,72 @@ def _record(session, progress, order_id, symbol, rid, held, coverage, *, restora
 
     def refusal(code, state, **detail):
         if held is not None and observed_unprotected(progress):
-            return Outcome(EXIT_UNPROTECTED, f"{state}_position_unprotected", symbol=symbol, coverage=coverage,
-                           **detail)
+            return Outcome(
+                EXIT_UNPROTECTED,
+                f"{state}_position_unprotected",
+                symbol=symbol,
+                coverage=coverage,
+                **detail,
+            )
         return Outcome(code, state, symbol=symbol, **detail)
-    session.record(intent, action="replace_stop", symbol=symbol, cancels=[order_id], client_order_id=rid,
-                   refuse=refusal, restoration=restoration)
+
+    session.record(
+        intent,
+        action="replace_stop",
+        symbol=symbol,
+        cancels=[order_id],
+        client_order_id=rid,
+        refuse=refusal,
+        restoration=restoration,
+    )
     return intent
 
 
-def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, read=adapter, check=validate_mutation,
-                  sleep=time.sleep, polls=20, now=None):
+def _replace_stop(
+    order_id,
+    trail_percent,
+    stop_price,
+    progress,
+    *,
+    session,
+    read=adapter,
+    check=checked_mutation,
+    sleep=time.sleep,
+    polls=20,
+    now=None,
+):
     run = session.run
     now = now or datetime.now(timezone.utc)
     old = read("order-info", order_id)
-    if not (isinstance(old, dict) and old.get("id") == order_id and old.get("side") == "sell"
-            and old.get("type") in ("stop", "trailing_stop")):
+    if not (
+        isinstance(old, dict)
+        and old.get("id") == order_id
+        and old.get("side") == "sell"
+        and old.get("type") in ("stop", "trailing_stop")
+    ):
         raise Outcome(EXIT_USAGE, "not_a_protective_stop", order_id=order_id)
     symbol = old["symbol"]
     held, coverage = live_coverage(read, symbol, now)
     progress["coverage"] = coverage
     qty = str(Decimal(str(old["qty"])) - Decimal(str(old.get("filled_qty") or 0)))
     rid, restore_id = REPLACE_PREFIX + order_id, RESTORE_PREFIX + order_id
-    body = {"symbol": symbol, "qty": qty, "side": "sell", "time_in_force": "gtc", "client_order_id": rid}
+    body = {
+        "symbol": symbol,
+        "qty": qty,
+        "side": "sell",
+        "time_in_force": "gtc",
+        "client_order_id": rid,
+    }
     if trail_percent is not None:
         body.update(type="trailing_stop", trail_percent=str(Decimal(str(trail_percent))))
     else:
         body.update(type="stop", stop_price=str(Decimal(str(stop_price))))
 
     # 0. Resume: a replacement or restore from an earlier run is authoritative.
-    for cid, code, state in ((rid, EXIT_OK, "already_replaced"), (restore_id, EXIT_RESTORED, "already_restored")):
+    for cid, code, state in (
+        (rid, EXIT_OK, "already_replaced"),
+        (restore_id, EXIT_RESTORED, "already_restored"),
+    ):
         prior = read("order-by-client", cid)
         if isinstance(prior, dict) and prior.get("status") in OPEN | {"filled"}:
             raise Outcome(code, state, symbol=symbol, order=prior)
@@ -229,7 +317,9 @@ def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, rea
     def refuse(outcome, reason):
         intent = rid
         if session.state_of(intent) is not None:
-            intent = next(f"{rid}-{n}" for n in range(2, 100) if session.state_of(f"{rid}-{n}") is None)
+            intent = next(
+                f"{rid}-{n}" for n in range(2, 100) if session.state_of(f"{rid}-{n}") is None
+            )
         session.refuse(intent, outcome, action="replace_stop", symbol=symbol, reasons=[reason])
 
     if status in OPEN:
@@ -240,8 +330,16 @@ def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, rea
             check("order", json.dumps({k: v for k, v in body.items() if k != "client_order_id"}))
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             if observed_unprotected(progress):
-                refuse(Outcome(EXIT_UNPROTECTED, "refused_position_unprotected", symbol=symbol, reason=str(exc),
-                               coverage=coverage), str(exc))
+                refuse(
+                    Outcome(
+                        EXIT_UNPROTECTED,
+                        "refused_position_unprotected",
+                        symbol=symbol,
+                        reason=str(exc),
+                        coverage=coverage,
+                    ),
+                    str(exc),
+                )
             refuse(Outcome(EXIT_REFUSED, "refused", symbol=symbol, reason=str(exc)), str(exc))
         _record(session, progress, order_id, symbol, rid, held, coverage)
         progress["cancel_sent"] = True
@@ -254,8 +352,13 @@ def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, rea
         if status not in ("pending_cancel", "canceled"):
             if held is not None and observed_unprotected(progress):
                 # e.g. the old stop expired: the position is held with nothing verified resting.
-                raise Outcome(EXIT_UNPROTECTED, "old_stop_gone_position_unprotected", symbol=symbol,
-                              status=status, coverage=coverage)
+                raise Outcome(
+                    EXIT_UNPROTECTED,
+                    "old_stop_gone_position_unprotected",
+                    symbol=symbol,
+                    status=status,
+                    coverage=coverage,
+                )
             raise Outcome(EXIT_USAGE, "old_stop_not_replaceable", symbol=symbol, status=status)
         uncovered = held is not None and coverage is not None and not coverage["ok"]
         if binding.error:
@@ -263,7 +366,10 @@ def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, rea
             # verified coverage; place protection under the approved version, cancel nothing.
             if not uncovered:
                 refuse(version_refusal(progress, symbol), binding.error)
-            progress["version_exception"] = {**binding.as_dict(), "operation": "restore_after_confirmed_cancel"}
+            progress["version_exception"] = {
+                **binding.as_dict(),
+                "operation": "restore_after_confirmed_cancel",
+            }
         # Placing a stop on a held position with none may go without the store (ADR 0004 section 1).
         _record(session, progress, order_id, symbol, rid, held, coverage, restoration=uncovered)
         progress["cancel_sent"] = True  # resuming an earlier run's cancel
@@ -282,10 +388,17 @@ def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, rea
     if status == "filled":
         raise Outcome(EXIT_OK, "old_stop_filled", symbol=symbol)
     if status in OPEN and not cancel_ok:
-        raise Outcome(EXIT_REFUSED, "cancel_rejected_old_stop_still_protects", symbol=symbol, status=status)
+        raise Outcome(
+            EXIT_REFUSED, "cancel_rejected_old_stop_still_protects", symbol=symbol, status=status
+        )
     if status in OPEN:
-        raise Outcome(EXIT_UNPROTECTED, "cancel_accepted_but_unconfirmed_rerun", symbol=symbol, status=status,
-                      polled_seconds=polls)
+        raise Outcome(
+            EXIT_UNPROTECTED,
+            "cancel_accepted_but_unconfirmed_rerun",
+            symbol=symbol,
+            status=status,
+            polled_seconds=polls,
+        )
     if status != "canceled":
         raise Outcome(EXIT_UNPROTECTED, "cancel_unconfirmed", symbol=symbol, status=status)
 
@@ -296,22 +409,44 @@ def _replace_stop(order_id, trail_percent, stop_price, progress, *, session, rea
         raise Outcome(EXIT_OK, "replaced", symbol=symbol, order=placed, http_status=http)
 
     # 4. Restore the exact prior level.
-    restore = {"symbol": symbol, "qty": qty, "side": "sell", "type": "stop", "time_in_force": "gtc",
-               "stop_price": str(old["stop_price"]), "client_order_id": restore_id}
+    restore = {
+        "symbol": symbol,
+        "qty": qty,
+        "side": "sell",
+        "type": "stop",
+        "time_in_force": "gtc",
+        "stop_price": str(old["stop_price"]),
+        "client_order_id": restore_id,
+    }
     _, restore_http, _, _ = run("order", json.dumps(restore))
     restored = read("order-by-client", restore_id)
     if isinstance(restored, dict) and restored.get("status") in LIVE | {"filled"}:
         # http_status describes `order` (the restore) so callers can ledger it.
-        raise Outcome(EXIT_RESTORED, "replacement_failed_old_level_restored", symbol=symbol,
-                      order=restored, http_status=restore_http,
-                      replacement_error=err or out, replacement_http_status=http)
-    raise Outcome(EXIT_UNPROTECTED, "replacement_and_restore_failed", symbol=symbol,
-                  replacement_error=err or out, replacement_http_status=http)
+        raise Outcome(
+            EXIT_RESTORED,
+            "replacement_failed_old_level_restored",
+            symbol=symbol,
+            order=restored,
+            http_status=restore_http,
+            replacement_error=err or out,
+            replacement_http_status=http,
+        )
+    raise Outcome(
+        EXIT_UNPROTECTED,
+        "replacement_and_restore_failed",
+        symbol=symbol,
+        replacement_error=err or out,
+        replacement_http_status=http,
+    )
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--order-id", required=True, help="broker id of the resting protective stop")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--order-id", required=True, help="broker id of the resting protective stop"
+    )
     kind = parser.add_mutually_exclusive_group(required=True)
     kind.add_argument("--trail-percent", help="replacement trailing stop percent (3-10)")
     kind.add_argument("--stop-price", help="replacement fixed stop price (e.g. GTC expiry renewal)")
@@ -320,8 +455,17 @@ def main():
         replace_stop(args.order_id, args.trail_percent, args.stop_price)
     except Outcome as outcome:
         coordinator.send_alerts(outcome)
-        alert = {"alert_delivered": alert_version_exception(outcome)} if "version_exception" in outcome.detail else {}
-        print(json.dumps({"state": outcome.state, "exit": outcome.code, **outcome.detail, **alert}, default=str))
+        alert = (
+            {"alert_delivered": alert_version_exception(outcome)}
+            if "version_exception" in outcome.detail
+            else {}
+        )
+        print(
+            json.dumps(
+                {"state": outcome.state, "exit": outcome.code, **outcome.detail, **alert},
+                default=str,
+            )
+        )
         return outcome.code
     raise AssertionError("replace_stop must end in an Outcome")
 

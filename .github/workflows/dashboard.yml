@@ -1,7 +1,11 @@
 name: dashboard-data
 
-# Triggered by the EOD routine's ~20:10 push to memory/**. No cron here.
-# Self-retrigger guard: paths filter excludes docs/**, and the bot commit
+# Triggered by the EOD routine's ~20:10 push to memory/**, and by merges that
+# change a README-number source (docs/STRATEGY-SPEC.md, tests/**,
+# scripts/readme_numbers.py, and the returns table's broker records in
+# data/broker/** with scripts/performance.py). No cron here.
+# Self-retrigger guard: the files this job commits (docs/dashboard/**,
+# docs/brain/**, README.md) are outside the paths filter, and the bot commit
 # carries [skip ci].
 on:
   push:
@@ -9,6 +13,12 @@ on:
     paths:
       - "memory/**"
       - "scripts/build_dashboard_data.py"
+      - "scripts/build_brain_index.py"
+      - "scripts/readme_numbers.py"
+      - "scripts/performance.py"
+      - "data/broker/**"
+      - "docs/STRATEGY-SPEC.md"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
@@ -20,8 +30,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The same locked environment as tests.yml: uv.lock, the Python in
+      # .python-version, and an activated .venv so every python3 below is it.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          activate-environment: true
       - name: Install test deps
-        run: pip install pytest
+        # The ledger extra (psycopg) only so pytest collects tests/test_ledger.py
+        # (the README test count refuses a collection that skipped a module);
+        # those tests still skip here, with no DATABASE_URL.
+        run: uv sync --locked --extra dev --extra ledger
 
       # Order matters. The build runs first: it is what hard-fails on a bad log
       # (parse mismatch, S&P chain break) and it rewrites data.js. The suite
@@ -29,6 +48,15 @@ jobs:
       # on an EOD push data.js is *expected* to be stale beforehand.
       - name: Regenerate docs/dashboard/data.js (hard-fails on parse mismatch)
         run: python3 scripts/build_dashboard_data.py
+
+      - name: Regenerate docs/brain/index.json and INDEX.md (hard-fails on parse mismatch)
+        run: python3 scripts/build_brain_index.py
+
+      # Rules from docs/STRATEGY-SPEC.md, refusals and runs from
+      # state/events.jsonl, the test count from pytest's own collection, the
+      # returns table from data/broker/ via scripts/performance.py.
+      - name: Regenerate the README numbers block (hard-fails on an unparseable source)
+        run: python3 scripts/readme_numbers.py --write
 
       - name: Test (golden + benchmark-chain + paper-only guards)
         run: python3 -m pytest tests/ -q
@@ -46,12 +74,15 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             python3 scripts/build_dashboard_data.py
-            if git diff --quiet docs/dashboard/data.js; then
-              echo "data.js unchanged — nothing to publish"
+            python3 scripts/build_brain_index.py
+            python3 scripts/build_brain_index.py --check
+            python3 scripts/readme_numbers.py --write
+            if git diff --quiet docs/dashboard/data.js docs/brain/index.json docs/brain/INDEX.md README.md; then
+              echo "data.js, brain index and README numbers unchanged — nothing to publish"
               exit 0
             fi
-            git add docs/dashboard/data.js
-            git commit -m "dashboard data: $(date -u +%F) [skip ci]"
+            git add docs/dashboard/data.js docs/brain/index.json docs/brain/INDEX.md README.md
+            git commit -m "dashboard data + brain index + README numbers: $(date -u +%F) [skip ci]"
             if git push origin HEAD:main; then
               exit 0
             fi

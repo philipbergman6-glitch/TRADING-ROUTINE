@@ -22,16 +22,17 @@ follow from that choice:
    returns `already_closed` as soon as any filled `cl-` order for today exists,
    before reading holdings. V1 permits a same-day re-entry, so a second close
    request on the re-entered position is wrongly reported complete (audit
-   defect 1, `docs/audits/2026-10-12/V1-FOUNDATION.md`).
+   defect 1, [`V1-FOUNDATION.md`](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/blob/180a10c/docs/audits/2026-10-12/V1-FOUNDATION.md); commit `180a10c` on an audit branch never merged to `main`).
 2. **An entry has no retry identity.** After a cancelled, rejected or expired
    attempt the entry helper resubmits the same `en-` id. Alpaca rejects a
    duplicate `client_order_id` with HTTP 422 "client_order_id must be unique"
-   and never de-duplicates (research 0007 §1), so one dead attempt blocks the
+   and never de-duplicates (research 0007 (commit `7e659cc` on branch `research/alpaca-client-order-id`, never merged to `main`) §1), so one dead attempt blocks the
    symbol for the rest of the UTC day unless a human invents a `--tag`.
 3. **Identity rolls at 00:00 UTC.** A rerun after midnight derives a new id,
    finds nothing, and submits again. This is not theoretical: the evening
    monitor and heartbeat runs cluster 21:01–00:28Z (research 0008) and
-   after-hours trading ends at 00:00Z in winter.
+   after-hours trading ends at 20:00 ET: 01:00Z in winter, 00:00Z in summer.
+   *Corrected 2026-12-08:* this read "00:00Z in winter".
 
 Constraints that shape the fix: the durable store is an append-only JSONL
 file on `main` written before any POST (ADR 0004), but a crashed writer's
@@ -63,8 +64,10 @@ coordinator (#99) uses it as the key of its lease and reservation; the store
 
 **Intent ID format**: `<kind>-<YYYYMMDD>-<SYM>[-<seq>]`.
 
-- `kind` ∈ `en` (entry), `cl` (close). `rs`/`rr` (stop replace / restore,
-  ADR 0002) already key on the replaced broker order id and are unchanged.
+- `kind` ∈ `en` (entry), `cl` (close). `rs-`/`rr-` (stop replace / restore,
+  `scripts/replace_stop.py`; ADR 0011 §4) already key on the replaced broker
+  order id and are unchanged. *Corrected 2026-12-08:* this cited ADR 0002,
+  which does not define them.
 - `YYYYMMDD` is the UTC day the intent was **minted**. It is a human hint and
   a bound on how far recovery has to enumerate. **It is not identity**: a
   rerun on a later day that resolves to this intent keeps this ID.
@@ -164,6 +167,8 @@ UTC stays the calendar for the day field because Alpaca timestamps are UTC
 and both helpers already use it. The lookback is one day because no helper
 leaves an intent pending across two sessions: entries are day orders or OTO
 legs that fill or die within a session, and a close is a market order.
+*Update 2026-12-08:* entry OTOs are GTC market orders (`build_oto_entry`);
+market-open sends them only while the market is open (ADR 0016).
 
 ### 5. The intent record (for #97 and #99)
 
@@ -177,6 +182,11 @@ requested: {qty, protection or reason},
 attempts: [{client_order_id, submitted_at, last_status, broker_order_id}],
 state: recorded | submitted | acknowledged | filled | dead | lost | complete
 ```
+
+*Update 2026-12-08:* refined as built by ADR 0010 ("Fit to the store as
+built"): a line's `id` is a per-line uuid and the intent ID is in an `intent`
+field, one line per state reached; `submitted` is never stored, and `refused`
+is a state (`STATES` in `scripts/coordinator.py`).
 
 The intent line is pushed **before** the first POST (ADR 0004 §2 write
 protocol) and followed by one line per attempt confirmation. Until #96 and
@@ -208,6 +218,7 @@ names here are a floor, #99 may refine the transitions.
   copies while #78 is open).
 - `ARCHITECTURE.md` lines describing idempotency "per deterministic client id"
   are reworded to intent/attempt; ADR 0003 §3 is amended by this ADR.
-- The audit probe `repro_v1_foundation.py:31` becomes a normal regression test
+- The audit probe `repro_v1_foundation.py:31` (with the audit, at commit
+  `180a10c` on an audit branch never merged to `main`) becomes a normal regression test
   in #96, alongside: repeated close, same-day re-entry then close, entry retry
   after a dead attempt, and a cross-midnight rerun with `--intent` and without.

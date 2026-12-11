@@ -1,0 +1,30 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "OP",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "state/events.jsonl:1@b1e5d47f754d3526e47430eaba501c875322c344 {\"kind\":\"run\",\"at\":\"2026-10-12T20:14:39+00:00\",...\"op\":\"start\",\"run\":\"daily-summary-20261012T201439Z-fe1f5e\",\"routine\":\"daily-summary\",\"trigger\":\"cloud\",\"code_sha\":\"968c7f6b...\",...}",
+    "state/events.jsonl:2@b1e5d47f754d3526e47430eaba501c875322c344 {\"kind\":\"run\",\"at\":\"2026-10-12T20:19:15+00:00\",...\"op\":\"finish\",\"run\":\"daily-summary-20261012T201439Z-fe1f5e\",\"outcome\":\"incident\",...}",
+    "$ python3 -I -c '<Counter of (kind,op) over run events in state/events.jsonl>' -> Counter({('run', 'start'): 227, ('run', 'finish'): 226}); runs without a finish: ['market-open-20261112T133336Z-668c3c'] (state/events.jsonl:346, a start record with no finish, so the death is itself machine-detectable)",
+    "$ python3 -I - <per-day count of run starts by routine> -> each weekday from 2026-10-19 to 2026-12-07 has pre-market, market-open, midday and daily-summary records (e.g. '2026-11-20 {pre-market: 1, market-open: 1, midday: 1, daily-summary: 1, protection-monitor: 1, weekly-review: 1}'); only one gap: 2026-11-03 has no daily-summary record",
+    "routines/market-open.md:105@b1e5d47f754d3526e47430eaba501c875322c344 python3 scripts/run_record.py start --routine market-open --trigger cloud (same start call at routines/pre-market.md:34, midday.md:104, daily-summary.md:32, weekly-review.md:31; finish at market-open.md:393, midday.md:355, daily-summary.md:140, pre-market.md:139, weekly-review.md:161)",
+    ".github/workflows/protection-monitor.yml:86@b1e5d47f754d3526e47430eaba501c875322c344 python3 scripts/run_record.py start --routine protection-monitor; :107 finish with if: always() && steps.run_start.outcome == 'success'; :108-112 fails the job with exit 10 when the start could not be recorded",
+    "$ gh run list --workflow protection-monitor.yml -L 200 --json ... | python3 -I - <match every GitHub run since the first record to a protection-monitor start record within 20 min> -> 61 gh runs since first record; 62 records; unmatched: 0",
+    "memory/TRADE-LOG.md:4439@b1e5d47f754d3526e47430eaba501c875322c344 '... Run record unavailable (store fetch timed out; alert emailed).' (the one missing 2026-11-03 daily-summary record); $ git show -s 87d2c6e -> 2026-11-03T20:12:09Z EOD snapshot 2026-11-03; memory/TRADE-LOG.md:5487@b1e5d47f754d3526e47430eaba501c875322c344 confirms no start line exists for that run",
+    "memory/TRADE-LOG.md:4731@b1e5d47f754d3526e47430eaba501c875322c344 'run market-open-20261112T133336Z-668c3c recorded a start but no finish'"
+   ],
+   "note": "The repo checkout was at 63a0317 (same tree, no diff), so I checked out b1e5d47 before grading. Each scheduled run writes start and finish lines to the committed state store: 227 starts and 226 finishes. All 61 protection-monitor runs that GitHub Actions launched since 2026-10-12 match a record. The one unfinished run shows up when the records are read back. The only run with no store record is the 2026-11-03 daily summary, lost to a store timeout. That run still left a dated commit (87d2c6e) and a log entry saying the record was unavailable. It is one equivalent-record exception out of about 227 runs, so this C-bar criterion is met. Runs before 2026-10-12 have no store records, so coverage counts from that date."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "OP2: the 2026-11-03 daily-summary has no start/finish line in state/events.jsonl, and runs before 2026-10-12 are unrecorded. Recording the provenance line in the log whenever the store is unavailable (the #315 path) would close the remaining gap.",
+  "OP2: market-open-20261112T133336Z-668c3c has a start and no finish. A periodic check that flags a start with no finish and opens an incident would make this gap explicit, not something found by hand."
+ ]
+}

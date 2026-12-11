@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import re
 import os
+import re
 import sys
 import uuid
 from dataclasses import dataclass, field
@@ -105,9 +105,7 @@ class FakeLedger:
             }
         )
 
-    def record_stop(
-        self, order_id: uuid.UUID, *, response: dict, http_status: int
-    ) -> None:
+    def record_stop(self, order_id: uuid.UUID, *, response: dict, http_status: int) -> None:
         self.stops.append(
             {
                 "order_id": order_id,
@@ -422,9 +420,7 @@ def test_ledger_package_imports_without_psycopg() -> None:
         f"spec = u.spec_from_file_location('rb', {str(RECORD)!r})\n"
         "m = u.module_from_spec(spec); spec.loader.exec_module(m)\n"
     )
-    proc = subprocess.run(
-        [sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True
-    )
+    proc = subprocess.run([sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
 
 
@@ -444,8 +440,17 @@ def test_validate_order_ledger_disabled_still_returns_verdict(
         "argv",
         [
             "validate_order.py",
-            "--symbol", "AAPL", "--qty", "10", "--side", "buy",
-            "--price", "100", "--trail-percent", "10", "--json",
+            "--symbol",
+            "AAPL",
+            "--qty",
+            "10",
+            "--side",
+            "buy",
+            "--price",
+            "100",
+            "--trail-percent",
+            "10",
+            "--json",
         ],
     )
     assert vo.main() == 0
@@ -466,8 +471,7 @@ def test_validate_order_ledger_disabled_refusal_still_exits_refused(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["validate_order.py", "--symbol", "AAPL", "--qty", "10", "--side", "buy",
-         "--price", "100"],
+        ["validate_order.py", "--symbol", "AAPL", "--qty", "10", "--side", "buy", "--price", "100"],
     )
     assert vo.main() == vo.EXIT_REFUSED
 
@@ -481,8 +485,17 @@ def test_record_broker_response_ledger_disabled_is_noop(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["record_broker_response.py", "--order-id", "None", "--kind", "submit",
-         "--http-status", "200", "--response", '{"id":"brk-1"}'],
+        [
+            "record_broker_response.py",
+            "--order-id",
+            "None",
+            "--kind",
+            "submit",
+            "--http-status",
+            "200",
+            "--response",
+            '{"id":"brk-1"}',
+        ],
     )
     assert mod.main() == 0
     captured = capsys.readouterr()
@@ -493,9 +506,7 @@ def test_record_broker_response_ledger_disabled_is_noop(
 # --- workflow prose: live path instructs ledger writes ----------------------
 
 
-_BAD_LEDGER_CAPTURE = re.compile(
-    r'python3\s+-c\s+"[^"]*\["ledger_order_id"\]'
-)
+_BAD_LEDGER_CAPTURE = re.compile(r'python3\s+-c\s+"[^"]*\["ledger_order_id"\]')
 _HTTP_STATUS_HARDCODED = re.compile(r"--http-status\s+200\b")
 _TRAIL_THEN_RECORD_KIND = re.compile(
     r"(?:build_oto_order\.py\s+trail|replace_stop\.py\s+--order-id\s+\S+\s+--trail-percent)[\s\S]{0,700}?"
@@ -531,7 +542,7 @@ def test_workflow_ledger_order_id_capture_quoting(path: Path) -> None:
         f"{path.relative_to(REPO)}: double-quoted python -c with "
         '["ledger_order_id"] raises NameError under bash — use single quotes'
     )
-    assert "LEDGER_ORDER_ID=$(printf \"%s\" \"$VALIDATE_JSON\" | python3 -c '" in text, (
+    assert 'LEDGER_ORDER_ID=$(printf "%s" "$VALIDATE_JSON" | python3 -c \'' in text, (
         f"{path.relative_to(REPO)}: missing safe single-quoted LEDGER_ORDER_ID capture"
     )
     assert 'json.load(sys.stdin)["ledger_order_id"]' in text
@@ -552,7 +563,7 @@ def test_workflow_sets_ledger_order_id_before_each_record(path: Path) -> None:
         )
         block = "\n".join(lines[i : min(len(lines), i + 6)])
         assert '"$LEDGER_ORDER_ID"' in block, (
-            f"{path.relative_to(REPO)}: record must pass --order-id \"$LEDGER_ORDER_ID\""
+            f'{path.relative_to(REPO)}: record must pass --order-id "$LEDGER_ORDER_ID"'
         )
         assert "validate_order.py" in window and "--json" in window, (
             f"{path.relative_to(REPO)}: each record must follow a validate --json "
@@ -579,8 +590,7 @@ def test_workflow_trail_uses_kind_stop_parent_uses_submit(path: Path) -> None:
     # trade.md / market-open have OTO parent submits; midday may not.
     for kind in oto_kinds:
         assert kind == "submit", (
-            f"{path.relative_to(REPO)}: parent OTO must record --kind submit, "
-            f"got --kind {kind}"
+            f"{path.relative_to(REPO)}: parent OTO must record --kind submit, got --kind {kind}"
         )
 
 
@@ -596,7 +606,7 @@ def test_workflow_derives_http_status_not_hardcoded(path: Path) -> None:
         f"{path.relative_to(REPO)}: must assign HTTP_STATUS for record_broker_response"
     )
     assert '--http-status "$HTTP_STATUS"' in text, (
-        f"{path.relative_to(REPO)}: record must pass --http-status \"$HTTP_STATUS\""
+        f'{path.relative_to(REPO)}: record must pass --http-status "$HTTP_STATUS"'
     )
     assert "ALPACA_HTTP_STATUS_FILE" in text, (
         f"{path.relative_to(REPO)}: must wire ALPACA_HTTP_STATUS_FILE so status "
@@ -636,9 +646,7 @@ def test_integration_decision_then_submission_audit_trail() -> None:
     proposal = buy()
     result = validate_order(proposal, portfolio())
     ledger = Ledger(conn)
-    order = persist_decision(
-        ledger, proposal, result, idempotency_key=f"t4-int-{uuid.uuid4()}"
-    )
+    order = persist_decision(ledger, proposal, result, idempotency_key=f"t4-int-{uuid.uuid4()}")
     assert order.status == "proposed"
     persist_broker_response(
         ledger,

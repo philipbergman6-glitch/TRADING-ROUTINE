@@ -1,0 +1,31 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "RE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE6",
+   "met": true,
+   "evidence": [
+    "$ git checkout 38209e98c871b68d3ff4ba4ac87500264166fd7e (clone was at dda5334; merge commit of the same PR #311); git rev-parse HEAD -> 38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_risk_engine_fail_closed.py:121@38209e98c871b68d3ff4ba4ac87500264166fd7e test_an_exception_reading_a_limit_is_raised_not_approved (pytest.raises(Boom), not an approval)",
+    "tests/test_risk_engine_fail_closed.py:126@38209e98c871b68d3ff4ba4ac87500264166fd7e test_an_exception_reading_the_book_is_raised_not_approved (buy and sell)",
+    "tests/test_risk_engine_fail_closed.py:236@38209e98c871b68d3ff4ba4ac87500264166fd7e missing side key refused; :271 unreadable fill (bad qty, bad/naive/int timestamp) refused not skipped; :287 buy with None/empty/negative filled_qty refused; :294 buy missing fill keys refused; :256 history at page cap refused as possibly truncated",
+    "risk_engine/weekly.py:44-63@38209e98c871b68d3ff4ba4ac87500264166fd7e raises on truncated history, non-object rows, missing side, missing/negative filled_qty",
+    "tests/test_mutation_validation.py:266@38209e98c871b68d3ff4ba4ac87500264166fd7e exception inside a gate read is a refusal; :272 exception inside an engine check is a refusal; :299 CLI exits 3 with 'REFUSED mutation'",
+    "scripts/validate_mutation.py:443@38209e98c871b68d3ff4ba4ac87500264166fd7e `except Exception` -> as_refusal(exc), every exception refuses",
+    "scripts/validate_order.py:162-165@38209e98c871b68d3ff4ba4ac87500264166fd7e unreadable weekly history exits EXIT_NO_STATE rather than proceeding",
+    "$ .venv/bin/python -m pytest tests/test_risk_engine_fail_closed.py tests/test_mutation_validation.py -q -> 152 passed in 0.96s",
+    "$ python3 -S -c '...PortfolioState(10000,10000,True,(),trades_this_week=X)...' for X in -5, None, \"2\", 2.5, True -> RAISED ValueError 'PortfolioState.trades_this_week must be a non-negative int' (TypeError for bool); no approval",
+    "$ (evidence list 2 command, rerun) -> False ['max_trades_per_week: would be trade 4 this week, max is 3'] / True []"
+   ],
+   "note": "Tests show the engine fails closed on exceptions inside checks, malformed limits/book/proposal, unreadable broker history, and missing data. List 2's counterexample does reproduce, but it works by setting filled_qty to a valid '0' with filled_at null. That is the documented shape of a canceled buy that filled nothing (weekly.py:64), and such a buy is not a trade under rule 8, so this is not a fail-open on missing or malformed input. Remaining gap: the contradictory status field is ignored."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "risk_engine/weekly.py:64 ignores `status`, so a closed buy marked status='filled' but with filled_qty '0' and filled_at null is dropped from the weekly count instead of being refused as contradictory; no test covers this inconsistency."
+ ]
+}

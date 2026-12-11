@@ -1,0 +1,108 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "SE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "SE1",
+   "met": true,
+   "evidence": [
+    "$ git rev-parse --is-shallow-repository → false",
+    "$ /tmp/se-verify.6GI635d6/gitleaks git . --log-opts='--all --full-history --diff-merges=first-parent --root' --redact --no-banner --no-color → 2:49PM INF 1468 commits scanned.\n2:49PM INF scanned ~10987953 bytes (10.99 MB) in 2.23s\n2:49PM INF no leaks found",
+    "$ /tmp/se-verify.6GI635d6/gitleaks dir . --redact --no-banner --no-color → 2:48PM INF no leaks found"
+   ],
+   "note": "Gitleaks 8.30.1 found no secrets in the working tree or across the prepared clone’s full history, including merge changes."
+  },
+  {
+   "id": "SE2",
+   "met": false,
+   "evidence": [
+    "scripts/_env.sh:23@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:64@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ git check-ignore -v .env .env.drill → .gitignore:1:.env\t.env\n.gitignore:2:.env.*\t.env.drill",
+    "env.template:5@b1e5d47f754d3526e47430eaba501c875322c344",
+    "env.template:25@b1e5d47f754d3526e47430eaba501c875322c344",
+    "env.template:26@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The wrappers read secrets from the environment and Git ignores both local secrets files. The committed template fails the explicit no-values requirement: its credential variables have nonempty placeholders and EMAIL_TO has a concrete recipient."
+  },
+  {
+   "id": "SE3",
+   "met": true,
+   "evidence": [
+    ".github/workflows/secret-scan.yml:15@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/secret-scan.yml:16@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/secret-scan.yml:29@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/secret-scan.yml:47@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "Pushes and pull requests trigger a full-history checkout and a redacted Gitleaks scan."
+  },
+  {
+   "id": "SE4",
+   "met": true,
+   "evidence": [
+    "$ git grep -IilE 'Authorization[\"[:space:]]*:|APCA-API-(KEY-ID|SECRET-KEY)[\"[:space:]]*:|Bearer[[:space:]]+[A-Za-z0-9_./+=-]+|(pplx-|re_|ghp_|sk-)[A-Za-z0-9_-]{16,}|(AK|PK)[A-Z0-9]{18}' HEAD -- memory state data replay docs/brain docs/dashboard/data.js; echo \"git grep exit=$?\" → git grep exit=1",
+    "$ /tmp/se-verify.6GI635d6/gitleaks dir . --redact --no-banner --no-color → 2:48PM INF no leaks found"
+   ],
+   "note": "The targeted search found no authorization headers or provider-token patterns in the committed logs, run records, broker data, replay cases or generated records."
+  },
+  {
+   "id": "SE5",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:31@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:39@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ env -i PATH=\"$PATH\" ALPACA_ENDPOINT=https://api.alpaca.markets/v2 bash scripts/alpaca.sh account; echo \"wrapper exit=$?\" → REFUSING: ALPACA_ENDPOINT is not a paper endpoint (https://api.alpaca.markets/v2).\nThis deployment is paper-only; no live override is supported.\nwrapper exit=4",
+    ".github/workflows/heartbeat.yml:44@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/heartbeat.py:295@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "The trading wrapper defaults to the exact paper URL and rejected the live URL before any request. The read-only calendar workflow sets the paper URL explicitly, though its Python guard checks only the URL prefix."
+  },
+  {
+   "id": "SE6",
+   "met": true,
+   "evidence": [
+    "docs/THREAT-MODEL.md:257@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/THREAT-MODEL.md:260@b1e5d47f754d3526e47430eaba501c875322c344",
+    "docs/THREAT-MODEL.md:263@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/validate_mutation.py:395@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alpaca.sh:133@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/email.sh:102@b1e5d47f754d3526e47430eaba501c875322c344",
+    "state/events.jsonl:32@b1e5d47f754d3526e47430eaba501c875322c344",
+    "$ env -u DATABASE_URL pytest -q tests/test_threat_model_citations.py tests/test_broker_boundary.py::test_changed_quantity_never_reaches_post tests/test_build_dashboard_data.py::test_alpaca_wrapper_refuses_live_endpoint tests/test_email_sh.py::test_send_only_key_is_sent_unverified_not_a_failure → 7 passed in 2.59s"
+   ],
+   "note": "The analysis maps injected research to order validation, broker access to paper and account guards, and email exposure to a send-only key. The recorded restricted-key response supports the email mitigation, whose scope still permits outbound mail."
+  },
+  {
+   "id": "SE7",
+   "met": true,
+   "evidence": [
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/tmp/se-verify.6GI635d6/db /tmp/se-verify.6GI635d6/osv-scanner scan source --offline --offline-vulnerabilities --all-vulns -L uv.lock → Scanned /var/folders/dg/l8j2f3kx1s987yrws87fdqbh0000gn/T/trading-grading/clones/2026-12-08-final4-SE-codex/uv.lock file and found 18 packages",
+    "$ OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/tmp/se-verify.6GI635d6/db /tmp/se-verify.6GI635d6/osv-scanner scan source --offline --offline-vulnerabilities --all-vulns -L uv.lock → Loaded PyPI local db from /tmp/se-verify.6GI635d6/db/osv-scanner/PyPI/all.zip\nNo issues found"
+   ],
+   "note": "OSV-Scanner checked all 18 locked packages against its local PyPI advisory database and reported no known vulnerabilities."
+  },
+  {
+   "id": "SE8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/dashboard.yml:24@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/heartbeat.yml:30@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/protection-monitor.yml:51@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/secret-scan.yml:19@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/tests.yml:14@b1e5d47f754d3526e47430eaba501c875322c344",
+    ".github/workflows/dashboard.yml:86@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/state_store.py:305@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/heartbeat.py:327@b1e5d47f754d3526e47430eaba501c875322c344",
+    "scripts/alert_unverified.sh:87@b1e5d47f754d3526e47430eaba501c875322c344"
+   ],
+   "note": "All five workflows declare permissions. Tests and secret scanning have read-only access, contents writes support dashboard publication and monitor records, and the alerting jobs have issue writes plus Actions read where the heartbeat inspects workflow runs."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "SE2 is the sole unmet criterion. Leave assignments empty in env.template and move example values to setup documentation. Section 1 requires both C criteria for a grade of C or higher."
+ ]
+}

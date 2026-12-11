@@ -1,0 +1,28 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "RE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "$ python3 -m pytest -q -p no:cacheprovider tests/test_risk_engine_fail_closed.py tests/test_mutation_validation.py -> 67 passed in 0.84s",
+    "tests/test_risk_engine_fail_closed.py:102@0017cfe5410be1bf2b587a163c5a440146e5fae4 (test_an_exception_reading_a_limit_is_raised_not_approved)",
+    "tests/test_mutation_validation.py:259@0017cfe5410be1bf2b587a163c5a440146e5fae4 (test_an_exception_inside_an_engine_check_is_a_refusal)",
+    "risk_engine/models.py:226@0017cfe5410be1bf2b587a163c5a440146e5fae4 (cooldown_symbols coerced with frozenset(... for s in self.cooldown_symbols) and its type is not checked, so a bare string is split into characters)",
+    "risk_engine/models.py:207@0017cfe5410be1bf2b587a163c5a440146e5fae4 (positions coerced with tuple(self.positions) and its type is not checked)",
+    "$ python3 -I /tmp/re6probe2.py $PWD  (V2 params, OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=93,sector=\"Technology\"), PortfolioState(100000,100000,True,(),cooldown_symbols=...)) -> frozenset({'AAPL'}) -> frozenset({'AAPL'}) False [<Rule.REENTRY_COOLDOWN: 'reentry_cooldown'>] / 'AAPL' -> frozenset({'A', 'L', 'P'}) True []",
+    "$ python3 -I /tmp/re6probe.py $PWD -> dict{} positions= () approved= True / str'' positions= () approved= True",
+    "$ grep -rn 'cooldown_symbols=\"' tests -> (no output; no test covers a malformed cooldown_symbols)"
+   ],
+   "note": "The tests do show that an exception inside a check or a data read is raised or refused, not approved, and that several malformed fields are rejected. But the engine does not fail closed for every malformed input. Under V2, passing cooldown_symbols as a bare string (\"AAPL\") instead of a set turns it into {'A','P','L'}. The re-entry-cooldown refusal then disappears, and an order that is refused when the input is well-formed is approved. Positions passed as a dict or a string are also accepted silently and treated as an empty book. The production caller passes a frozenset (scripts/validate_order.py:225), but the criterion asks for 'never an approval' on malformed input, and no test covers these cases. Unmet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "RE6: PortfolioState does not type-check cooldown_symbols or positions (risk_engine/models.py:207,226). A string cooldown_symbols loses a V2 re-entry-cooldown refusal and approves the order. No test covers malformed collection fields."
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "OP",
+ "grader": "claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "OP1",
+   "met": true,
+   "evidence": [
+    "$ git log --format='%ad|%s' --date=format:%Y-%m | grep -iE 'pre-market research|EOD snapshot' | cut -d'|' -f1 | sort | uniq -c -> 29 2026-06, 45 2026-07, 41 2026-08, 45 2026-09, 44 2026-10, 41 2026-11, 6 2026-12",
+    "93b1392 (2026-08-17 11:39:31 +0000, author Claude): 'pre-market research 2026-08-17'",
+    "e3d8370 (2026-11-05 11:35:36 +0000, author Claude): 'pre-market research 2026-11-05'",
+    "5aefc80 (2026-12-08 11:33:32 +0000, author Claude): 'pre-market research 2026-12-08'",
+    ".github/workflows/protection-monitor.yml:36@b1e5d47f754d3526e47430eaba501c875322c344 cron \"0,30 13-20 * * 1-5\""
+   ],
+   "note": "Routine commits authored by Claude land at consistent scheduled times (about 11:3xZ) every weekday from June to December 2026, which is more than 5 months of dated scheduled runs in git history. Note: HEAD was 63a0317, which has the same tree and parents as b1e5d47, so the content is identical."
+  },
+  {
+   "id": "OP2",
+   "met": true,
+   "evidence": [
+    "state/events.jsonl:1@b1e5d47f754d3526e47430eaba501c875322c344 {\"kind\":\"run\",...\"op\":\"start\",\"run\":\"daily-summary-20261012T201439Z-fe1f5e\",...}",
+    "state/events.jsonl:2@b1e5d47f754d3526e47430eaba501c875322c344 {\"kind\":\"run\",...\"op\":\"finish\",...\"outcome\":\"incident\"...}",
+    "$ python3 -I -c '<count run ops in state/events.jsonl>' -> Counter({('run','start'): 227, ('run','finish'): 226, ...}); unfinished ['market-open-20261112T133336Z-668c3c']",
+    "scripts/run_record.py:1@b1e5d47f754d3526e47430eaba501c875322c344 (start/finish run records, ADR 0012)"
+   ],
+   "note": "Every run since 2026-10-12 writes a JSON start line and a finish line to the committed state store. The one unfinished run is detectable by machine."
+  },
+  {
+   "id": "OP3",
+   "met": true,
+   "evidence": [
+    "scripts/heartbeat.py:370@b1e5d47f754d3526e47430eaba501c875322c344 if report[\"issues\"] and not args.no_email: body = f\"HEARTBEAT {today}: ... missed expectation(s)\" ... send_alert(body)",
+    ".github/workflows/heartbeat.yml:24@b1e5d47f754d3526e47430eaba501c875322c344 cron \"45 22 * * 1-5\" plus workflow_run on protection-monitor/dashboard-data/tests failure",
+    ".github/workflows/heartbeat.yml:97@b1e5d47f754d3526e47430eaba501c875322c344 gh issue create ... when the alert path itself failed",
+    "$ uv run --offline --frozen pytest -q tests/test_heartbeat.py ... -> 181 passed (includes test_missing_midday_and_eod_are_named, test_alert_failure_fails_the_job_even_when_only_issues_exist)"
+   ],
+   "note": "A missing or failed run triggers a delivery-verified email. A failed alert path opens a GitHub issue. Both paths are in code, not just a log line."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "da3cb05 'dashboard parser: tolerate bold around Portfolio-line values...' body: 'The 2026-10-15 EOD snapshot bolded its Day P&L value, which the PORTFOLIO regex rejected: dashboard-data and tests failed on f7bde99 ... the 2026-10-16 pre-market STOPPED'",
+    "f7b5be4 'Log-format gate in every routine...' body: 'plain \"Midday\" is an unknown kind and the build hard-fails by design, so every memory/** push after it ... failed dashboard-data and tests'",
+    "4626518 'dashboard: rebuild on main's tip and retry the publish push (#165)' body: 'the workflow's push built on the triggering commit was rejected as non-fast-forward on the last two routine pushes'",
+    "docs/PROJECT-STATUS.md:430@b1e5d47f754d3526e47430eaba501c875322c344 incident write-up added in fix commit da3cb05",
+    "docs/PROJECT-STATUS.md:362@b1e5d47f754d3526e47430eaba501c875322c344 EOD reconcile root cause (Alpaca stamps 11-27 early close) fixed by PR #233/#248 (fac240d, d482561)"
+   ],
+   "note": "At least four production incidents are written up with a root cause, each in the commit that fixed it and in the handoff doc."
+  },
+  {
+   "id": "OP5",
+   "met": true,
+   "evidence": [
+    "scripts/submit_entry.py:190@b1e5d47f754d3526e47430eaba501c875322c344 if res.live or res.filled: raise Outcome(EXIT_OK, 'already_filled'/'already_submitted') (client_order_id = intent id)",
+    "scripts/replace_stop.py:16@b1e5d47f754d3526e47430eaba501c875322c344 'Submit the replacement with client_order_id rs-<old id>'",
+    "tests/test_submit_entry.py:118@b1e5d47f754d3526e47430eaba501c875322c344 test_rerun_finds_the_earlier_buy_and_does_not_submit asserts broker.submitted == []",
+    "tests/test_replace_stop.py:207@b1e5d47f754d3526e47430eaba501c875322c344 test_rerun_after_crash_post_cancel_resumes_without_duplicates asserts len(b.posted()) == 1",
+    "$ uv run --offline --frozen pytest -q tests/test_submit_entry.py tests/test_replace_stop.py tests/test_heartbeat.py tests/test_protection_monitor.py tests/test_rerun_routine.py -> 181 passed in 60.83s"
+   ],
+   "note": "Deterministic client order ids plus a broker lookup make reruns resume instead of duplicating, and the tests that cover this pass."
+  },
+  {
+   "id": "OP6",
+   "met": true,
+   "evidence": [
+    "docs/RUNBOOK.md:49@b1e5d47f754d3526e47430eaba501c875322c344 '## Broker unavailable' -> scripts/alpaca.sh verify-account, scripts/coordinator.py recover (line 84), scripts/rerun_routine.py (line 94)",
+    "docs/RUNBOOK.md:108@b1e5d47f754d3526e47430eaba501c875322c344 '## Missed scheduled run' -> scripts/rerun_routine.py (line 137)",
+    "docs/RUNBOOK.md:300@b1e5d47f754d3526e47430eaba501c875322c344 '## Unprotected position' -> coordinator.py recover, replace_stop.py, close_position.py (lines 326-327)",
+    "scripts/coordinator.py:1352@b1e5d47f754d3526e47430eaba501c875322c344 choices=(\"status\", \"recover\")",
+    "scripts/rerun_routine.py:8@b1e5d47f754d3526e47430eaba501c875322c344 'python3 scripts/rerun_routine.py protection-monitor'"
+   ],
+   "note": "All three named failure modes have entries that name recovery scripts, and I confirmed those scripts and subcommands exist."
+  },
+  {
+   "id": "OP7",
+   "met": false,
+   "evidence": [
+    "$ python3 -I -c '<per-weekday run starts 2026-11-08..2026-12-08 from state/events.jsonl>' -> 2026-11-23 Mon {'pre-market':1,'market-open':1,'midday':1,'daily-summary':1} (no protection-monitor); same for 2026-11-30 and 2026-12-07",
+    "$ gh run list --workflow protection-monitor.yml -L 200 (filtered to window) -> 24 runs; state/events.jsonl protection-monitor starts in window -> 24",
+    ".github/workflows/protection-monitor.yml:36@b1e5d47f754d3526e47430eaba501c875322c344 cron \"0,30 13-20 * * 1-5\" (16 expected runs per weekday)",
+    "$ grep incidents in run finishes on 2026-11-23/11-30/12-07 for 'monitor|protection' -> no output"
+   ],
+   "note": "Every Claude routine has a record in the window, and the 11-12 unfinished market-open is explained in memory/TRADE-LOG.md:4731. But the protection-monitor cron expects 16 runs per weekday, only about 1 per day ran, and whole days (11-23, 11-30, 12-07) have no monitor record. The only explanation is a general research doc, not a per-gap incident record."
+  },
+  {
+   "id": "OP8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@b1e5d47f754d3526e47430eaba501c875322c344 cron \"0,30 13-20 * * 1-5\" running python3 scripts/protection_monitor.py --email (line 96)",
+    "scripts/protection_monitor.py:202@b1e5d47f754d3526e47430eaba501c875322c344 Plan(coverage=reconcile_protection(positions, orders, now))",
+    "$ grep -n '^import\\|^from' scripts/protection_monitor.py -> only stdlib, risk_engine.*, scripts.* imports; grep anthropic|claude|perplexity|openai -> only docstring 'runs without Claude'",
+    "$ gh run list --workflow protection-monitor.yml -L 5 -> 'completed success protection-monitor live ... schedule ... 2026-12-08T02:50:31Z'"
+   ],
+   "note": "A scheduled GitHub Actions job runs a deterministic coverage check on every position, with no LLM dependency. Its cadence is unreliable (see OP7)."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "OP7: protection-monitor cron slots (16 per weekday) mostly never ran, and whole days (2026-11-23, 11-30, 12-07) have no monitor record. To meet it, provision the Cloudflare dispatcher (or another reliable scheduler) so every slot leaves a run record, or commit a dated incident record for each missed slot or day in the 30-day window."
+ ]
+}

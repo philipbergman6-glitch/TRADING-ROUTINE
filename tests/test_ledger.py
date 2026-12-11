@@ -22,20 +22,30 @@ from risk_engine import (
     validate_order,
 )
 
-psycopg = pytest.importorskip("psycopg", reason="psycopg not installed")
+# Collected with or without the ledger extra, so `pytest --collect-only` (and
+# the README's test count, scripts/readme_numbers.py) is the same in a clone
+# set up with only the dev extra. psycopg is needed to run them, not to count them.
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
 
 DSN = os.environ.get("DATABASE_URL")
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.skipif(psycopg is None, reason="psycopg not installed (the ledger extra)"),
     pytest.mark.skipif(not DSN, reason="DATABASE_URL unset; skipping ledger tests"),
 ]
 
-from ledger import Ledger, connect, migrate  # noqa: E402
+# `ledger.Ledger`, `connect` and `migrate` load ledger.store, which imports
+# psycopg, so they are imported inside the fixtures and tests, never at collection.
 
 
 @pytest.fixture(scope="module")
 def conn():
+    from ledger import connect, migrate
+
     connection = connect(DSN)
     migrate(connection)
     yield connection
@@ -53,6 +63,8 @@ def clean(conn):
 
 @pytest.fixture
 def ledger(conn):
+    from ledger import Ledger
+
     return Ledger(conn)
 
 
@@ -87,6 +99,8 @@ def key() -> str:
 
 
 def test_migrations_are_idempotent(conn):
+    from ledger import migrate
+
     assert migrate(conn) == ["001_init"]
     assert migrate(conn) == ["001_init"]
 
@@ -99,9 +113,7 @@ def test_approved_order_is_recorded_as_proposed(ledger):
     result = validate_order(proposal, portfolio())
     assert result.approved
 
-    order = ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    order = ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
     assert order.status == "proposed"
 
     trail = ledger.audit_trail(order.id)
@@ -116,9 +128,7 @@ def test_refused_order_is_recorded_too(ledger):
     result = validate_order(proposal, portfolio())
     assert not result.approved
 
-    order = ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    order = ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
     assert order.status == "refused"
 
     counts = {row["rule"]: row["n"] for row in ledger.violation_counts()}
@@ -127,7 +137,9 @@ def test_refused_order_is_recorded_too(ledger):
 
 def test_every_violated_rule_becomes_its_own_row(ledger):
     proposal = buy(qty=Decimal("500"), trail_percent=None)
-    result = validate_order(proposal, portfolio(trades_this_week=5, cash=Decimal("1000")))
+    # A consistent book with $1,000 (ADR 0017: equity is cash plus positions).
+    book = portfolio(trades_this_week=5, equity=Decimal("1000"), cash=Decimal("1000"))
+    result = validate_order(proposal, book)
     ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
 
     counts = {row["rule"]: row["n"] for row in ledger.violation_counts()}
@@ -151,9 +163,7 @@ def test_duplicate_idempotency_key_is_refused_by_the_database(ledger):
     ledger.record_decision(proposal, result, idempotency_key=shared, strategy_version="v1")
 
     with pytest.raises(psycopg.errors.UniqueViolation):
-        ledger.record_decision(
-            proposal, result, idempotency_key=shared, strategy_version="v1"
-        )
+        ledger.record_decision(proposal, result, idempotency_key=shared, strategy_version="v1")
 
 
 def test_order_is_findable_by_idempotency_key(ledger):
@@ -174,9 +184,7 @@ def test_order_is_findable_by_idempotency_key(ledger):
 def approved_order(ledger):
     proposal = buy()
     result = validate_order(proposal, portfolio())
-    return ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    return ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
 
 
 def filled_buy(ledger):
@@ -193,9 +201,7 @@ def test_full_lifecycle_builds_an_audit_trail(ledger):
         order.id, broker_order_id="brk-1", response={"id": "brk-1"}, http_status=200
     )
     ledger.record_fill(order.id, filled_qty=Decimal("100"), filled_price=Decimal("100.25"))
-    ledger.record_stop(
-        order.id, response={"id": "brk-2", "type": "trailing_stop"}, http_status=200
-    )
+    ledger.record_stop(order.id, response={"id": "brk-2", "type": "trailing_stop"}, http_status=200)
 
     assert [e["event_type"] for e in ledger.audit_trail(order.id)] == [
         "order.validated",
@@ -209,9 +215,7 @@ def test_cannot_record_a_fill_before_a_submission(ledger):
     """Illegal state transitions are refused, not silently applied."""
     order = approved_order(ledger)
     with pytest.raises(RuntimeError, match="not in 'submitted' state"):
-        ledger.record_fill(
-            order.id, filled_qty=Decimal("100"), filled_price=Decimal("100")
-        )
+        ledger.record_fill(order.id, filled_qty=Decimal("100"), filled_price=Decimal("100"))
 
 
 def test_cannot_submit_the_same_order_twice(ledger):
@@ -225,9 +229,7 @@ def test_refused_orders_cannot_be_submitted(ledger):
     """The ledger will not record an execution the engine never approved."""
     proposal = buy(trail_percent=None)
     result = validate_order(proposal, portfolio())
-    order = ledger.record_decision(
-        proposal, result, idempotency_key=key(), strategy_version="v1"
-    )
+    order = ledger.record_decision(proposal, result, idempotency_key=key(), strategy_version="v1")
     with pytest.raises(RuntimeError, match="not in 'proposed' state"):
         ledger.record_submission(order.id, broker_order_id="brk-1", response={})
 

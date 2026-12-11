@@ -1,0 +1,117 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "PL",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "PL1",
+   "met": true,
+   "evidence": [
+    "$ jq -rs 'map(select(.kind == \"run\" and .op == \"start\" and .trigger == \"cloud\")) | group_by(.command_file)[] | \"\\(.[0].command_file) \\(length)\"' state/events.jsonl → routines/daily-summary.md 40\nroutines/market-open.md 37\nroutines/midday.md 36\nroutines/pre-market.md 41\nroutines/weekly-review.md 8",
+    "$ python3 -c 'import hashlib,json,subprocess as s; rs=[r for r in map(json.loads,open(\"state/events.jsonl\")) if r.get(\"trigger\")==\"cloud\" and r.get(\"op\")==\"start\"]; print(len(rs),\"cloud starts,\",len(set(r[\"command_file\"] for r in rs)),\"prompt files,\",sum(hashlib.sha256(s.check_output([\"git\",\"show\",r[\"code_sha\"]+\":\"+r[\"command_file\"]])).hexdigest()!=r[\"command_sha256\"] for r in rs),\"hash mismatches\")' → 162 cloud starts, 5 prompt files, 0 hash mismatches"
+   ],
+   "note": "All five scheduled model routines identify a tracked prompt file. Every recorded cloud start has a prompt hash matching that file at the run’s own commit."
+  },
+  {
+   "id": "PL2",
+   "met": true,
+   "evidence": [
+    "tests/test_t1_validate_gate.py:159@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:116@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:130@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:231@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_broker_boundary.py:120@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ pytest -q tests/test_mutation_validation.py tests/test_broker_boundary.py tests/test_t1_validate_gate.py::test_workflow_requires_validate_order_before_mutations → 63 passed in 12.39s"
+   ],
+   "note": "The cloud and local market-open and midday prompts, plus local /trade, route mutations through deterministic scripts. The wrapper revalidates the exact command and argument before the HTTP write. In the offline broker test, changing an approved quantity prevents the POST."
+  },
+  {
+   "id": "PL3",
+   "met": true,
+   "evidence": [
+    "scripts/validate_mutation.py:235@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:346@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/models.py:405@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:388@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_mutation_validation.py:73@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_mutation_validation.py:238@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The gate parses the order JSON, checks allowed fields and stop-leg shape, then constructs a typed OrderProposal before calling validate_order. Tests reject an extra field, an ambiguous stop leg and a boolean share quantity."
+  },
+  {
+   "id": "PL4",
+   "met": true,
+   "evidence": [
+    "docs/rulebook-pins.json:3@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/versions.py:149@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".claude/commands/conviction.md:50@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/market-open.md:231@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/market-open.md:235@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/midday.md:198@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/midday.md:274@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:630@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:659@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "I chose the first five numbered rules with numeric engine checks in the approved v1.3 rulebook. The prompts agree with the v1 engine on rule 2 (85% deployment ceiling), rule 3 (six positions, 20% each), rule 4 (10% entry stop, 9.5–10.5% band), rule 6 (7% trail at +15%, 5% at +20%) and rule 7 (3% minimum for a placement or change, with same-level renewal handled separately)."
+  },
+  {
+   "id": "PL5",
+   "met": true,
+   "evidence": [
+    "memory/TRADE-LOG.md:5120@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "state/events.jsonl:483@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "state/events.jsonl:487@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "state/events.jsonl:491@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ jq -r '..|objects|select(.order_id?==\"dd8bbb0e-7020-434d-9f57-51fcc58f2ca3\")|[.transaction_time,.side,.qty,.symbol,.price,.order_status]|join(\" \")' data/broker/activities.json → 2026-11-24T14:32:33.85896Z buy 70 DUK 129.55 filled"
+   ],
+   "note": "I selected November 24 from the last fill in the committed broker activity file. The market-open log records the proposed 70-share DUK buy at $129.14 with a $116.23 stop, engine exit 0, intent en-20261124-DUK and parent order dd8bbb0e. The intent reached filled, and the matching broker order reports all 70 shares filled at $129.55."
+  },
+  {
+   "id": "PL6",
+   "met": true,
+   "evidence": [
+    "$ python3 -c 'from scripts.replay import load_cases,check_sources; c=load_cases();print(len(c),\"cases,\",sum(len(check_sources(i)) for i in c),\"source discrepancies\")' → 27 cases, 0 source discrepancies",
+    "$ pytest -q tests/test_replay.py → 78 passed in 6.42s",
+    "scripts/replay.py:257@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_replay.py:97@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "c92afdeb9af51e7e3aac70a84c8efdf0745f87bb weekly review 2026-09-25",
+    "$ git show c92afde:memory/TRADING-STRATEGY.md | shasum -a 256 → 09bdf110b06f4bae62ba1891926934843f12bf6ff0b9304850dcbc1df83b580d  -",
+    "$ shasum -a 256 replay/rulebook/c92afde-after.md → 09bdf110b06f4bae62ba1891926934843f12bf6ff0b9304850dcbc1df83b580d  replay/rulebook/c92afde-after.md"
+   ],
+   "note": "All 27 cases replayed offline and their cited model text matched its source. For the September 25 case, the edited rulebook matches the historical weekly-review commit byte for byte. The case labels the later gate’s refusal as counterfactual."
+  },
+  {
+   "id": "PL7",
+   "met": false,
+   "evidence": [
+    "scripts/strategy_version.py:130@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/strategy_version.py:175@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_run_record.py:240@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/run_record.py:432@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/pre-market.md:46@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ rg -l 'python3 scripts/strategy_version.py' routines/*.md → routines/market-open.md\nroutines/midday.md",
+    "$ pytest -q tests/test_strategy_version.py tests/test_run_record.py → 126 passed in 20.96s"
+   ],
+   "note": "A hash mismatch stops market-open and midday. Pre-market also reads the rulebook, but its start can succeed with rulebook_pinned=false and it proceeds to research without checking that result. The run-record test explicitly verifies that an edited rulebook can produce a successful start."
+  },
+  {
+   "id": "PL8",
+   "met": false,
+   "evidence": [
+    "scripts/run_record.py:430@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "routines/daily-summary.md:37@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "87d2c6e62daf15db030bd7c23f666e4ead3e3dac EOD snapshot 2026-11-03",
+    "memory/TRADE-LOG.md:4439@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ jq -sr 'map(select(.op==\"start\" and .routine==\"daily-summary\" and (.at|startswith(\"2026-11-03\"))))|length' state/events.jsonl → 0"
+   ],
+   "note": "Stored model-run starts include a model ID, prompt hash and rulebook version. The November 3 daily summary committed its output after the state-store fetch timed out, leaving no start record or equivalent provenance in the snapshot. The current prompt still permits this path."
+  }
+ ],
+ "grade": "B",
+ "top_gaps": [
+  "PL7: Check the approved pin before every model routine that consumes the rulebook, and test that an edited rulebook stops pre-market before research begins.",
+  "PL8: When a routine continues through a state-store outage, persist its model ID and prompt or rulebook digest with the dated output. Test that the provenance survives the same failure seen on November 3."
+ ]
+}

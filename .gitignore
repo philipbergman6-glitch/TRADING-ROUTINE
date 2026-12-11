@@ -12,3 +12,11 @@ __pycache__/
 # Cloudflare wrangler local state (dispatcher/, ADR 0009)
 .wrangler/
 node_modules/
+
+# Tool caches and coverage output (CI: ruff, mypy, pytest-cov)
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.json

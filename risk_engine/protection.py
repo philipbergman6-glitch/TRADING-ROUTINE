@@ -14,11 +14,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import ROUND_CEILING, Decimal, ROUND_HALF_UP
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Mapping
 
 from .engine import BASE_TRAIL_PCT
-from .models import to_money
+from .models import EQUITY_SYMBOL, require_collection, to_money
 
 __all__ = [
     "FixedStop",
@@ -36,6 +36,12 @@ __all__ = [
     "RENEWAL_WINDOW_DAYS",
     "build_fixed_stop",
     "expiring_protective_stops",
+    "check_order_row",
+    "trailing_level",
+    "ORDER_STATUSES",
+    "FILL_STATES",
+    "broker_time",
+    "ORDER_TYPES",
 ]
 
 
@@ -46,9 +52,7 @@ class FixedStop:
     stop_price: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self, "stop_price", to_money(self.stop_price, "FixedStop.stop_price")
-        )
+        object.__setattr__(self, "stop_price", to_money(self.stop_price, "FixedStop.stop_price"))
         if self.stop_price <= 0:
             raise ValueError(f"FixedStop.stop_price must be positive, got {self.stop_price}")
 
@@ -78,9 +82,7 @@ class TrailingStop:
 Protection = FixedStop | TrailingStop
 
 
-def fixed_stop_at_distance(
-    entry_price: object, distance_pct: object = BASE_TRAIL_PCT
-) -> FixedStop:
+def fixed_stop_at_distance(entry_price: object, distance_pct: object = BASE_TRAIL_PCT) -> FixedStop:
     """Rule-4 distance fixed stop: entry * (1 - distance_pct/100)."""
     entry = to_money(entry_price, "entry_price")
     distance = to_money(distance_pct, "distance_pct")
@@ -108,8 +110,7 @@ def build_oto_entry(
     """
     if not isinstance(protection, FixedStop):
         raise TypeError(
-            "OTO entry requires FixedStop; trailing cannot be an OTO leg "
-            "(ADR 0002 / research 0001)"
+            "OTO entry requires FixedStop; trailing cannot be an OTO leg (ADR 0002 / research 0001)"
         )
     qty_dec = to_money(qty, "qty")
     if qty_dec <= 0:
@@ -193,25 +194,17 @@ def assert_leg_matches_fixed(leg: Mapping[str, Any], expected: FixedStop) -> Non
     """
     leg_type = str(leg.get("type", "")).lower()
     if leg_type != "stop":
-        raise AssertionError(
-            f"OTO leg type must be 'stop' (fixed), got {leg.get('type')!r}"
-        )
+        raise AssertionError(f"OTO leg type must be 'stop' (fixed), got {leg.get('type')!r}")
     raw_stop = leg.get("stop_price")
     if raw_stop is None:
         raise AssertionError("OTO leg missing stop_price")
     got = to_money(raw_stop, "leg.stop_price")
     if got != expected.stop_price:
-        raise AssertionError(
-            f"OTO leg stop_price {got} != expected {expected.stop_price}"
-        )
+        raise AssertionError(f"OTO leg stop_price {got} != expected {expected.stop_price}")
     for trail_key in ("trail_percent", "trail_price"):
         val = leg.get(trail_key)
         if val is not None and str(val).strip() not in ("", "null", "None"):
-            raise AssertionError(
-                f"OTO leg has {trail_key}={val!r}; silent downgrade / wrong leg"
-            )
-
-
+            raise AssertionError(f"OTO leg has {trail_key}={val!r}; silent downgrade / wrong leg")
 
 
 def is_leftover_fixed_stop(order: Mapping[str, Any]) -> bool:
@@ -249,6 +242,231 @@ RENEWAL_WINDOW_DAYS = 10
 
 _OPEN_STATUSES = ("new", "accepted", "held", "pending_new", "partially_filled")
 
+# The broker's vocabulary, spelt as the broker spells it. A row outside it is
+# malformed: the exact-match filters that find a resting or recently canceled
+# stop would otherwise skip it, and a skipped stop is a floor nobody checks.
+ORDER_TYPES = frozenset({"market", "limit", "stop", "stop_limit", "trailing_stop"})
+ORDER_STATUSES = frozenset(
+    {
+        "new",
+        "partially_filled",
+        "filled",
+        "done_for_day",
+        "canceled",
+        "expired",
+        "replaced",
+        "pending_cancel",
+        "pending_replace",
+        "accepted",
+        "pending_new",
+        "accepted_for_bidding",
+        "stopped",
+        "rejected",
+        "suspended",
+        "calculated",
+        "held",
+    }
+)
+
+
+# What each status says about the fill, from Alpaca's order lifecycle
+# (docs.alpaca.markets/us/docs/orders-at-alpaca and the trade_updates events):
+# how much of the order may have filled, whether it still rests at the broker,
+# and the end time it must carry. `filled` is done with every share filled and
+# `partially_filled` has filled some; nothing has executed on an order still
+# being accepted or routed, held as an OTO leg, or rejected. An order that
+# ended or paused otherwise (canceled, expired, replaced...) may have filled
+# part, not all: a full fill is `filled`. `calculated` is filled or done for
+# the day, settlement pending.
+@dataclass(frozen=True)
+class FillState:
+    filled: Literal["all", "some", "none", "part", "any"]
+    resting: bool = False
+    ends_with: str | None = None
+
+
+FILL_STATES: dict[str, FillState] = {
+    "new": FillState("none", resting=True),
+    "accepted": FillState("none", resting=True),
+    "pending_new": FillState("none", resting=True),
+    "accepted_for_bidding": FillState("none", resting=True),
+    "held": FillState("none", resting=True),
+    "partially_filled": FillState("some", resting=True),
+    "filled": FillState("all", ends_with="filled_at"),
+    "rejected": FillState("none"),
+    "canceled": FillState("part", ends_with="canceled_at"),
+    "expired": FillState("part"),
+    "done_for_day": FillState("part"),
+    "replaced": FillState("part"),
+    "pending_cancel": FillState("part"),
+    "pending_replace": FillState("part"),
+    "stopped": FillState("part"),
+    "suspended": FillState("part"),
+    "calculated": FillState("any"),
+}
+# When an order stopped resting. None precedes its submission.
+_END_TIMES = ("filled_at", "canceled_at", "expired_at", "failed_at", "replaced_at")
+# A trailing stop's stop_price is its high-water mark less the trail (a buy:
+# its low-water mark plus the trail). The broker reported it exactly on every
+# trailing row in the account's history (checked 2026-12-08); one cent allows
+# the broker's rounding and nothing more.
+TRAIL_TOLERANCE = Decimal("0.01")
+
+
+def _present(row: Mapping[str, Any], key: str) -> bool:
+    """The broker sent a value for `key` (not absent, null or blank)."""
+    return row.get(key) is not None and str(row.get(key)).strip() != ""
+
+
+def check_order_row(row: object, *, adds_risk: bool = False) -> Mapping[str, Any]:
+    """A broker order row whose fields agree with each other, or ValueError.
+
+    Every reader of order rows -- the mutation gate's stop floor, the
+    protection planner, stop renewal -- filters on exact symbol, side, type
+    and status, and reads a stop's level from stop_price. A row spelt
+    differently would drop out of those filters, and a trailing stop whose
+    stop_price disagrees with its high-water mark and trail would set a floor
+    below the real stop (ADR 0017).
+
+    `adds_risk` also requires the row's status to agree with its fill
+    (`_check_fill_state`). Only a reader that can approve a buy asks for it:
+    the weekly trade count. The readers that close, renew or repair
+    protection do not, so a row that turns contradictory mid-session can
+    never stop a de-risking action.
+    """
+    if not isinstance(row, Mapping):
+        raise TypeError(f"order row must be an object, got {type(row).__name__}")
+    oid = row.get("id")
+    symbol = row.get("symbol")
+    if not isinstance(symbol, str) or not EQUITY_SYMBOL.fullmatch(symbol):
+        raise ValueError(
+            f"order {oid!r}: symbol {symbol!r} is not a ticker as the broker spells it"
+        )
+    for key, allowed in (
+        ("side", frozenset({"buy", "sell"})),
+        ("type", ORDER_TYPES),
+        ("status", ORDER_STATUSES),
+    ):
+        if row.get(key) not in allowed:
+            raise ValueError(
+                f"order {oid!r}: {key} {row.get(key)!r} is not one of {sorted(allowed)}"
+            )
+    for key in ("qty", "stop_price", "hwm", "trail_price"):
+        if _present(row, key) and to_money(str(row[key]), f"order {key}") <= 0:
+            raise ValueError(f"order {oid!r}: {key} must be positive, got {row[key]!r}")
+    if adds_risk:
+        _check_fill_state(row, oid)
+    trails = [k for k in ("trail_percent", "trail_price") if _present(row, k)]
+    if row["type"] != "trailing_stop":
+        # The broker echoes a trail it dropped on a fixed leg (docs/research
+        # 0001: the OTO downgrade); such a stop stands at its stop_price.
+        return row
+    if len(trails) > 1:
+        raise ValueError(f"order {oid!r}: a trailing stop carries both {trails}")
+    if trails == ["trail_percent"]:
+        trail = to_money(str(row["trail_percent"]), "order trail_percent")
+        if not 0 < trail < 100:
+            raise ValueError(f"order {oid!r}: trail_percent must be in (0, 100), got {trail}")
+    # A trailing stop not yet activated may arrive without an hwm; its level
+    # is then bounded from below by trailing_level, never taken on trust.
+    if _present(row, "stop_price") and not trails:
+        raise ValueError(f"order {oid!r}: a trailing stop's stop_price comes with its trail")
+    if _present(row, "stop_price") and _present(row, "hwm"):
+        hwm = to_money(str(row["hwm"]), "order hwm")
+        sign = -1 if row["side"] == "sell" else 1
+        if trails == ["trail_percent"]:
+            implied = hwm * (1 + sign * trail / 100)
+        else:
+            implied = hwm + sign * to_money(str(row["trail_price"]), "order trail_price")
+        stop = to_money(str(row["stop_price"]), "order stop_price")
+        if abs(stop - implied) > TRAIL_TOLERANCE:
+            raise ValueError(
+                f"order {oid!r}: trailing stop_price {stop} is not hwm {hwm} "
+                f"{'less' if sign < 0 else 'plus'} the trail ({implied})"
+            )
+    return row
+
+
+def _check_fill_state(row: Mapping[str, Any], oid: object) -> None:
+    """The row's status agrees with what it says filled, and when (ADR 0017).
+
+    The weekly count reads `filled_qty` and the time the buy filled or ended.
+    A row whose status disagrees with them could be counted on whichever field
+    is wrong: a buy marked filled with nothing filled, or one whose end time
+    falls before its own submission, would drop out of the count.
+    """
+    status = row["status"]
+    state = FILL_STATES[status]
+    if not _present(row, "filled_qty"):
+        raise ValueError(f"order {oid!r}: status {status!r} with no filled_qty")
+    filled = to_money(row["filled_qty"], f"order {oid!r} filled_qty")
+    if filled < 0:
+        raise ValueError(f"order {oid!r}: filled_qty must not be negative, got {filled}")
+    qty = to_money(row["qty"], f"order {oid!r} qty") if _present(row, "qty") else None
+    if qty is not None and filled > qty:
+        raise ValueError(f"order {oid!r}: filled_qty {filled} exceeds qty {qty}")
+    if filled == 0 and _present(row, "filled_at"):
+        raise ValueError(f"order {oid!r}: a filled_at with nothing filled")
+    if filled > 0 and not (
+        _present(row, "filled_avg_price")
+        and to_money(row["filled_avg_price"], f"order {oid!r} filled_avg_price") > 0
+    ):
+        raise ValueError(f"order {oid!r}: {filled} filled with no positive filled_avg_price")
+    complete = qty is not None and filled == qty
+    agrees = {
+        "all": filled > 0 and (qty is None or complete),
+        "some": filled > 0 and not complete,
+        "none": filled == 0,
+        "part": not complete,
+        "any": True,
+    }[state.filled]
+    if not agrees:
+        raise ValueError(f"order {oid!r}: status {status!r} with filled_qty {filled} of {qty}")
+    ended = [k for k in _END_TIMES if _present(row, k)]
+    if state.resting and [k for k in ended if k != "filled_at"]:
+        raise ValueError(f"order {oid!r}: status {status!r} but it has {ended}")
+    if state.ends_with and state.ends_with not in ended:
+        raise ValueError(f"order {oid!r}: status {status!r} with no {state.ends_with}")
+    if status == "filled" and ended != ["filled_at"]:
+        raise ValueError(f"order {oid!r}: status filled but it has {ended}")
+    if not _present(row, "submitted_at"):
+        raise ValueError(f"order {oid!r}: no submitted_at to order its fill and end times by")
+    start = broker_time(row["submitted_at"], f"order {oid!r} submitted_at")
+    for key in ended:
+        if broker_time(row[key], f"order {oid!r} {key}") < start:
+            raise ValueError(f"order {oid!r}: {key} {row[key]!r} precedes submitted_at")
+
+
+def broker_time(value: object, what: str) -> datetime:
+    """A broker timestamp: an ISO-8601 string with its timezone, or an error."""
+    if not isinstance(value, str):
+        raise TypeError(f"{what}: timestamp must be a string, got {value!r}")
+    try:
+        at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{what}: unreadable timestamp {value!r}") from exc
+    if at.tzinfo is None:
+        raise ValueError(f"{what}: timestamp must be timezone-aware, got {value!r}")
+    return at
+
+
+def trailing_level(row: Mapping[str, Any], price: Decimal) -> Decimal | None:
+    """The level a checked protective row stands at, as a floor: its
+    stop_price, and for a sell trailing stop never below the trail measured
+    from `price`. The hwm of a live sell trail is at least the current price,
+    so the real stop is at least that: an hwm stated below the market, or
+    none at all (not yet activated), cannot lower the floor."""
+    level = to_money(str(row["stop_price"]), "stop_price") if _present(row, "stop_price") else None
+    if level is None or row.get("type") != "trailing_stop" or row.get("side") != "sell":
+        return level
+    if _present(row, "trail_percent"):
+        trailed = price * (1 - to_money(str(row["trail_percent"]), "trail_percent") / 100)
+    elif _present(row, "trail_price"):
+        trailed = price - to_money(str(row["trail_price"]), "trail_price")
+    else:
+        return level
+    return max(level, trailed)
+
 
 def expiring_protective_stops(
     orders: list[Mapping[str, Any]],
@@ -265,19 +483,27 @@ def expiring_protective_stops(
         raise ValueError("now must be timezone-aware")
     cutoff = now + timedelta(days=window_days)
     due: list[dict[str, str]] = []
-    for order in orders:
-        if str(order.get("side", "")).lower() != "sell":
+    for order in require_collection(orders, "orders"):
+        # Side, type and status are present and spelt as the broker spells
+        # them, or this raises: a resting stop is never skipped unrenewed.
+        check_order_row(order)
+        if order["side"] != "sell" or order["type"] not in ("stop", "trailing_stop"):
             continue
-        if str(order.get("type", "")).lower() not in ("stop", "trailing_stop"):
+        if order["status"] not in _OPEN_STATUSES:
             continue
-        if str(order.get("status", "")).lower() not in _OPEN_STATUSES:
-            continue
-        missing = [k for k in ("id", "symbol", "qty", "stop_price", "expires_at") if not order.get(k)]
+        missing = [
+            k for k in ("id", "symbol", "qty", "stop_price", "expires_at") if not order.get(k)
+        ]
         if missing:
             raise ValueError(f"protective order {order.get('id')!r} missing {missing}")
         expires = datetime.fromisoformat(str(order["expires_at"]).replace("Z", "+00:00"))
         if expires > cutoff:
             continue
+        if order["type"] == "trailing_stop" and not _present(order, "hwm"):
+            # Renewal fixes the level at stop_price: it must be checkable.
+            raise ValueError(
+                f"expiring trailing stop {order['id']!r} has no hwm to check its level"
+            )
         level = to_money(str(order["stop_price"]), "stop_price").quantize(
             Decimal("0.01"), rounding=ROUND_CEILING
         )

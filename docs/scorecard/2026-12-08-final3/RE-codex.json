@@ -1,0 +1,125 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "RE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "RE1",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:267@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:282@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'from risk_engine import OrderProposal,PortfolioState,validate_order; print(validate_order(OrderProposal(\"AAPL\",201,\"buy\",100,stop_price=90),PortfolioState(100000,100000,True,())).reasons())' → ['max_position_pct: AAPL would be 20.10% of equity, max is 20%']"
+   ],
+   "note": "The engine imported with only PATH in the environment and site packages disabled. It calculated the resulting position size and refused the order offline."
+  },
+  {
+   "id": "RE2",
+   "met": true,
+   "evidence": [
+    "risk_engine/models.py:41@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_risk_engine.py:78@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_risk_engine.py:398@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_versions.py:156@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_versions.py:181@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_versions.py:188@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_composition_mandate.py:65@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_t2_midday_trail_validators.py:104@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -i PATH=\"$PATH\" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_risk_engine.py tests/test_versions.py tests/test_composition_mandate.py tests/test_t2_midday_trail_validators.py::test_cli_refuses_trail_wider_than_ladder → 119 passed in 4.46s"
+   ],
+   "note": "Named refusal tests cover all 14 Rule values, including the v2 sector cap, universe and cooldown rules, and the v1 composition mandate. The trail-ladder test also checks that proposing 7% when 5% is required returns a refusal."
+  },
+  {
+   "id": "RE3",
+   "met": true,
+   "evidence": [
+    "docs/STRATEGY-SPEC.md:68@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_enforcement_table.py:44@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:563@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:325@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:340@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -i PATH=\"$PATH\" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_enforcement_table.py tests/test_risk_engine.py::test_fourth_trade_of_the_week_is_refused tests/test_risk_engine.py::test_lowering_a_stop_is_refused tests/test_risk_engine.py::test_order_exceeding_cash_is_refused → 36 passed in 0.02s"
+   ],
+   "note": "The inventory defines five classes and its row keys match all 14 active rulebook rules plus the checklist. I sampled three distinct decisions: rule 7’s validate_stop_change refuses a lower stop, rule 8’s weekly cap refuses a fourth buy, and rule 13’s SUFFICIENT_CASH check refuses spending above available cash."
+  },
+  {
+   "id": "RE4",
+   "met": true,
+   "evidence": [
+    "scripts/alpaca.sh:130@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:259@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:263@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:266@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:270@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:273@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:231@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:296@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:387@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:388@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/replace_stop.py:115@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_broker_boundary.py:120@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "All five HTTP write sites pass through validate_mutation: order POST and single-position close reach validate_order, single cancel takes the gate’s identity, status and portfolio checks, and cancel-all and close-all are refused before HTTP. Entry submission (submit_entry.py:265), close cancel/sell (close_position.py:354,413), stop cancel/replace/restore (replace_stop.py:345,405,420), and coordinator recovery/submit/retry (coordinator.py:893,990,1013) all use the same gated wrapper."
+  },
+  {
+   "id": "RE5",
+   "met": true,
+   "evidence": [
+    "scripts/validate_order.py:347@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/refusal_inputs.py:192@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/refusal_inputs.py:374@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_refusal_inputs.py:99@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_refusal_inputs.py:109@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_refusal_inputs.py:279@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "During a run, the refusal record stores the rule identifiers and readable reason. Tests read the record back, assert the specific stop_distance or max_positions rule, and replay the inputs to reproduce the recorded reason."
+  },
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "risk_engine/weekly.py:64@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_order.py:162@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:324@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -i PATH=\"$PATH\" python3 -S -c 'from risk_engine import *; from risk_engine.weekly import trades_this_week; from datetime import datetime,timezone; t=datetime(2026,12,8,15,tzinfo=timezone.utc); r=dict(side=\"buy\",status=\"filled\",qty=\"1\",filled_qty=\"1\",filled_at=t.isoformat()); rows=[dict(r,id=str(i)) for i in range(3)]; p=OrderProposal(\"AAPL\",1,\"buy\",100,stop_price=90); verdict=lambda:validate_order(p,PortfolioState(10000,10000,True,(),trades_this_week=trades_this_week(rows,t))); print(verdict().approved,verdict().reasons()); rows[2].update(filled_qty=\"0\",filled_at=None); print(verdict().approved,verdict().reasons())' → False ['max_trades_per_week: would be trade 4 this week, max is 3']\nTrue []"
+   ],
+   "note": "Three filled buys correctly blocked a fourth. When the third row still reported status filled but reported zero filled shares and no fill timestamp, the weekly counter silently skipped it and the engine approved the same proposal."
+  },
+  {
+   "id": "RE7",
+   "met": true,
+   "evidence": [
+    "README.md:169@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "README.md:288@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "ARCHITECTURE.md:251@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/STRATEGY-SPEC.md:112@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/engine.py:62@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/loss_cuts.py:66@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/blotter.py:142@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_risk_engine.py:428@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The README links directly to the inventory and architecture explanation. They identify the model’s selection judgments, advisory checklist and recording clauses, and script-owned actions such as loss cuts, sector bans and the deployment backstop, with reasons for keeping them outside the order engine."
+  },
+  {
+   "id": "RE8",
+   "met": true,
+   "evidence": [
+    "risk_engine/versions.py:187@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/strategy_version.py:102@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/strategy_version.py:155@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:250@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/validate_mutation.py:276@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_strategy_version.py:49@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_mutation_validation.py:150@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_replace_stop.py:780@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The binding selects a versioned parameter record from the approved pin. Tests verify that an unapproved v2 buy is refused and that protective-stop restoration by an unbound runner must still satisfy the approved version’s rules."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "RE6: Reject a closed buy whose filled status contradicts its fill data before computing the weekly count. Add a regression test showing that this malformed third row blocks a fourth buy before submission."
+ ]
+}

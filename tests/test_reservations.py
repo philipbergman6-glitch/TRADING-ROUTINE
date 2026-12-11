@@ -20,7 +20,6 @@ from risk_engine import (
     max_affordable_shares,
     validate_order,
 )
-from risk_engine.protection import fixed_stop_at_distance
 
 EQUITY = Decimal("100000")
 
@@ -34,7 +33,12 @@ def portfolio(**overrides) -> PortfolioState:
         positions=(),
         trades_this_week=0,
     )
-    return PortfolioState(**{**defaults, **overrides})
+    merged = {**defaults, **overrides}
+    if "cash" not in overrides:
+        # A consistent book: equity is cash plus what is held (ADR 0017).
+        held = sum((Decimal(p.market_value) for p in merged["positions"]), Decimal(0))
+        merged["cash"] = Decimal(merged["equity"]) - held
+    return PortfolioState(**merged)
 
 
 def reservation(**overrides) -> Reservation:
@@ -46,7 +50,10 @@ def reservation(**overrides) -> Reservation:
 def buy(**overrides) -> OrderProposal:
     """100 shares of AAPL at $100 = 10% of equity, with the v1 entry trail."""
     defaults = dict(
-        symbol="AAPL", qty=Decimal("100"), side=Side.BUY, price=Decimal("100"),
+        symbol="AAPL",
+        qty=Decimal("100"),
+        side=Side.BUY,
+        price=Decimal("100"),
         trail_percent=Decimal("10"),
     )
     return OrderProposal(**{**defaults, **overrides})
@@ -70,33 +77,42 @@ def test_portfolio_state_without_reservations_fails_loudly():
 def test_reservation_money_is_decimal_and_symbol_is_cleaned():
     r = reservation(symbol=" msft ", qty="3", price="12.50")
     assert (r.symbol, r.qty, r.price, r.notional) == (
-        "MSFT", Decimal("3"), Decimal("12.50"), Decimal("37.50"),
+        "MSFT",
+        Decimal("3"),
+        Decimal("12.50"),
+        Decimal("37.50"),
     )
 
 
-@pytest.mark.parametrize("bad, error", [
-    (dict(price=100.0), TypeError),
-    (dict(qty=1.0), TypeError),
-    (dict(qty="0"), ValueError),
-    (dict(qty="-1"), ValueError),
-    (dict(qty="1.5"), ValueError),
-    (dict(price="0"), ValueError),
-    (dict(intent_id=""), ValueError),
-    (dict(intent_id=" "), ValueError),
-    (dict(intent_id=7), TypeError),
-    (dict(symbol=""), ValueError),
-    (dict(sector=""), ValueError),
-])
+@pytest.mark.parametrize(
+    "bad, error",
+    [
+        (dict(price=100.0), TypeError),
+        (dict(qty=1.0), TypeError),
+        (dict(qty="0"), ValueError),
+        (dict(qty="-1"), ValueError),
+        (dict(qty="1.5"), ValueError),
+        (dict(price="0"), ValueError),
+        (dict(intent_id=""), ValueError),
+        (dict(intent_id=" "), ValueError),
+        (dict(intent_id=7), TypeError),
+        (dict(symbol=""), ValueError),
+        (dict(sector=""), ValueError),
+    ],
+)
 def test_malformed_reservation_is_refused_at_construction(bad, error):
     with pytest.raises(error):
         reservation(**bad)
 
 
-@pytest.mark.parametrize("bad, error", [
-    (None, TypeError),
-    ("i-1", TypeError),
-    (({"intent_id": "i-1", "symbol": "MSFT", "qty": "1", "price": "100"},), TypeError),
-])
+@pytest.mark.parametrize(
+    "bad, error",
+    [
+        (None, TypeError),
+        ("i-1", TypeError),
+        (({"intent_id": "i-1", "symbol": "MSFT", "qty": "1", "price": "100"},), TypeError),
+    ],
+)
 def test_reservations_must_be_reservation_objects(bad, error):
     with pytest.raises(error):
         portfolio(reservations=bad)
@@ -109,16 +125,23 @@ def test_one_intent_cannot_reserve_twice():
 
 def v2_buy(**overrides) -> OrderProposal:
     """A v2-abiding buy: 100 AMD at $100 (10% of equity), 7% fixed stop."""
-    defaults = dict(symbol="AMD", qty=Decimal("100"), side=Side.BUY, price=Decimal("100"),
-                    stop_price=Decimal("93"), sector="Information Technology")
+    defaults = dict(
+        symbol="AMD",
+        qty=Decimal("100"),
+        side=Side.BUY,
+        price=Decimal("100"),
+        stop_price=Decimal("93"),
+        sector="Information Technology",
+    )
     return OrderProposal(**{**defaults, **overrides})
 
 
 def v2_held(count: int) -> tuple[Position, ...]:
     sectors = ("Energy", "Utilities", "Financials", "Health Care", "Materials")
     return tuple(
-        Position(symbol=f"SYM{i}", qty=Decimal("1"), market_value=Decimal("1000"),
-                 sector=sectors[i])
+        Position(
+            symbol=f"SYM{i}", qty=Decimal("1"), market_value=Decimal("1000"), sector=sectors[i]
+        )
         for i in range(count)
     )
 
@@ -194,16 +217,17 @@ def test_each_reserving_intent_is_its_own_weekly_trade():
 def test_an_add_to_held_reservation_still_takes_a_weekly_trade():
     """The engine counts adds as trades, and the add's fill will be counted."""
     adds = (reservation(symbol="SYM0"),)
-    result = validate_order(buy(), portfolio(positions=held(1), trades_this_week=2,
-                                             reservations=adds))
+    result = validate_order(
+        buy(), portfolio(positions=held(1), trades_this_week=2, reservations=adds)
+    )
     assert result.broke(Rule.MAX_TRADES_PER_WEEK)
 
 
 def test_a_fallback_reservation_takes_no_weekly_trade():
     spy = (reservation(symbol="SPY"),)
-    assert not validate_order(
-        v2_buy(), portfolio(trades_this_week=2, reservations=spy), V2
-    ).broke(Rule.MAX_TRADES_PER_WEEK)
+    assert not validate_order(v2_buy(), portfolio(trades_this_week=2, reservations=spy), V2).broke(
+        Rule.MAX_TRADES_PER_WEEK
+    )
 
 
 # --- Rule 3: position size --------------------------------------------------
@@ -235,9 +259,11 @@ def test_reserved_notional_counts_as_deployed():
 
 
 def test_reserved_notional_is_not_available_cash():
-    assert validate_order(buy(), portfolio(cash=Decimal("10000")))
-    result = validate_order(buy(), portfolio(cash=Decimal("10000"),
-                                             reservations=(reservation(),)))
+    # $10,000 cash (equity is cash plus positions): the order's cost, until a
+    # reservation promises some of it.
+    state = dict(positions=held(1, "90000"))
+    assert not validate_order(buy(), portfolio(**state)).broke(Rule.SUFFICIENT_CASH)
+    result = validate_order(buy(), portfolio(**state, reservations=(reservation(),)))
     assert result.broke(Rule.SUFFICIENT_CASH)
     assert "i-1" in " ".join(result.reasons())
 
@@ -249,8 +275,11 @@ def test_a_fallback_reservation_still_uses_cash_and_deployment():
     spy = (reservation(symbol="SPY", qty="751"),)  # $75,100 reserved
     result = validate_order(v2_buy(), portfolio(reservations=spy), V2)
     assert result.broke(Rule.MAX_DEPLOYMENT_PCT)
-    tight = validate_order(v2_buy(), portfolio(cash=Decimal("10000"),
-                                               reservations=(reservation(symbol="SPY"),)), V2)
+    tight = validate_order(
+        v2_buy(),
+        portfolio(positions=held(1, "90000"), reservations=(reservation(symbol="SPY"),)),
+        V2,
+    )
     assert tight.broke(Rule.SUFFICIENT_CASH)
 
 
@@ -285,11 +314,11 @@ def test_an_add_to_held_reservation_is_not_counted_twice_in_its_sector():
 # --- Sizing uses the same view ----------------------------------------------
 
 
-def test_max_affordable_shares_leaves_reserved_cash_alone():
-    state = dict(cash=Decimal("10000"))
-    assert max_affordable_shares(portfolio(**state), "100", "AAPL") == 100
+def test_max_affordable_shares_leaves_reserved_capacity_alone():
+    state = dict(positions=held(1, "70000"))  # 85% cap leaves $15,000
+    assert max_affordable_shares(portfolio(**state), "100", "AAPL") == 150
     reserved = (reservation(qty="50"),)  # $5,000 reserved in MSFT
-    assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 50
+    assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 100
 
 
 def test_max_affordable_shares_counts_reserved_shares_in_the_same_name():
@@ -299,5 +328,5 @@ def test_max_affordable_shares_counts_reserved_shares_in_the_same_name():
 
 def test_max_affordable_shares_counts_reservations_as_deployed():
     state = dict(positions=held(5, "15000"), cash=Decimal("25000"))  # 85% cap leaves $10,000
-    reserved = (reservation(symbol="SYM0", qty="50"),)
+    reserved = (reservation(qty="50"),)  # $5,000 of MSFT
     assert max_affordable_shares(portfolio(**state, reservations=reserved), "100", "AAPL") == 50

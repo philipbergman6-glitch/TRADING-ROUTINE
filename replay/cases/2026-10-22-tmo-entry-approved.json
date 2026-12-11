@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "2026-10-22-tmo-entry-approved",
+  "date": "2026-10-22",
+  "routine": "market-open",
+  "proposal": "BUY TMO 15 (market OTO, fixed stop 627.85, Health Care) at the tightened ask 697.61",
+  "model_wrote": {
+    "text": "`validate_order.py --symbol TMO --qty 15 --side buy --price 697.61 --stop-price 627.85 --sector \"Health Care\"`",
+    "from": "memory/TRADE-LOG.md:4022"
+  },
+  "binding": {
+    "approved": {"value": "v1.3", "from": "run:market-open-20261022T133326Z-b1bba7", "quote": "\"rulebook_version\":\"v1.3\""}
+  },
+  "portfolio": {
+    "equity": {"value": "106504.88", "from": "memory/RESEARCH-LOG.md:8706", "quote": "**Equity $106,504.88**"},
+    "cash": {"value": "27672.41", "from": "memory/RESEARCH-LOG.md:8706", "quote": "**Cash $27,672.41**"},
+    "trades_this_week": {"value": "1", "from": "memory/RESEARCH-LOG.md:8707", "quote": "Week trades **1/3**"},
+    "positions": [
+      {"symbol": "XLP", "sector": "Consumer Staples",
+       "qty": {"value": "250", "from": "memory/TRADE-LOG.md:4001", "quote": "| XLP | 250 |"},
+       "market_value": {"value": "22003.91", "from": "memory/RESEARCH-LOG.md:8707", "quote": "XLP 20.66%", "derived": "20.66% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "XLE", "sector": "Energy",
+       "qty": {"value": "311", "from": "memory/TRADE-LOG.md:4000", "quote": "| XLE | 311 |"},
+       "market_value": {"value": "21386.18", "from": "memory/RESEARCH-LOG.md:8707", "quote": "XLE 20.08%", "derived": "20.08% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "GEV", "sector": "Industrials",
+       "qty": {"value": "21", "from": "memory/TRADE-LOG.md:3998", "quote": "| GEV | 21 |"},
+       "market_value": {"value": "18744.86", "from": "memory/RESEARCH-LOG.md:8707", "quote": "GEV 17.60%", "derived": "17.60% x pre-market equity 106504.88 (that morning's marks)"}},
+      {"symbol": "PSX", "sector": "Energy",
+       "qty": {"value": "57", "from": "memory/TRADE-LOG.md:3999", "quote": "| PSX | 57 |"},
+       "market_value": {"value": "16699.97", "from": "memory/RESEARCH-LOG.md:8707", "quote": "PSX 15.68%", "derived": "15.68% x pre-market equity 106504.88 (that morning's marks)"}}
+    ]
+  },
+  "steps": [
+    {
+      "gate": "bind",
+      "label": "rulebook pin",
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4018", "quote": "rulebook pinned — `strategy_version.py` exit 0"}
+    },
+    {
+      "gate": "validate_order",
+      "label": "engine, pre-submit check",
+      "body": {
+        "symbol": "TMO", "side": "buy", "sector": "Health Care",
+        "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4022", "quote": "--qty 15"},
+        "price": {"value": "697.61", "from": "memory/TRADE-LOG.md:4022", "quote": "--price 697.61"},
+        "stop_price": {"value": "627.85", "from": "memory/TRADE-LOG.md:4022", "quote": "--stop-price 627.85"}
+      },
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "memory/TRADE-LOG.md:4022", "quote": "--sector \"Health Care\"` → **exit 0**"}
+    },
+    {
+      "gate": "validate_mutation",
+      "label": "broker gate, submit_entry",
+      "now": {"value": "2026-10-22T13:44:39Z", "from": "state/events.jsonl:107", "quote": "\"at\":\"2026-10-22T13:44:39+00:00\",\"writer\":\"market-open-20261022T133326Z-b1bba7\"", "derived": "replay clock: the en-20261022-TMO intent was recorded at 13:44:39, just before the gated POST (acknowledged 13:44:44)"},
+      "body": {
+        "symbol": "TMO", "side": "buy", "type": "market", "time_in_force": "gtc", "order_class": "oto",
+        "client_order_id": "en-20261022-TMO",
+        "qty": {"value": "15", "from": "memory/TRADE-LOG.md:4022", "quote": "--qty 15"},
+        "stop_loss": {"stop_price": {"value": "627.85", "from": "memory/TRADE-LOG.md:4022", "quote": "--stop-price 627.85"}}
+      },
+      "reads": [
+        {"args": ["asset", "TMO"], "result": {"symbol": "TMO", "class": "us_equity", "status": "active", "tradable": true}},
+        {"args": ["orders", "open"], "result": [
+          {"symbol": "GEV", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "PSX", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLE", "side": "sell", "status": "new", "type": "trailing_stop"},
+          {"symbol": "XLP", "side": "sell", "status": "new", "type": "stop"}
+        ]},
+        {"args": ["quote", "TMO"], "result": {"quote": {
+          "ap": {"value": "697.61", "from": "memory/TRADE-LOG.md:4022", "quote": "bid $695.65 / ask $697.61"},
+          "t": {"value": "2026-10-22T13:44:19Z", "from": "memory/TRADE-LOG.md:4022", "quote": "at 13:44:19 it was bid $695.65 / ask $697.61", "derived": "date 2026-10-22, times in the log are UTC"}
+        }}}
+      ],
+      "expect": {"ruling": "APPROVED"},
+      "recorded": {"from": "run:market-open-20261022T133326Z-b1bba7", "quote": "BUY TMO 15 @ 696.57 OTO (fixed stop 627.85)"}
+    }
+  ]
+}

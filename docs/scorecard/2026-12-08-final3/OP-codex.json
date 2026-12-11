@@ -1,0 +1,107 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final3",
+ "sha": "38209e98c871b68d3ff4ba4ac87500264166fd7e",
+ "dimension": "OP",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "OP1",
+   "met": true,
+   "evidence": [
+    "$ git rev-parse refs/replace/38209e98c871b68d3ff4ba4ac87500264166fd7e -> dda533494a504317523dcd4e685c547b49b1f68f",
+    "$ python3 -c \"from pathlib import Path; from scripts.run_record import fold; from scripts.state_store import replay; r=fold(replay(Path('state/events.jsonl').read_text())); d=sorted({x.started_at[:10] for x in r if x.trigger=='schedule' and x.ended_at}); print(len(d), d[0], d[-1])\" -> 40 2026-10-12 2026-12-08",
+    "7aebe3737738c8da4ccb149a13cc2b1b664d5b57 state: protection-monitor-20261012T213829Z-783273 run-finish [skip ci]",
+    "9396123c60a5587d3b31145ad4d2d967c8f7ff25 state: protection-monitor-20261208T025041Z-71653d run-finish [skip ci]"
+   ],
+   "note": "Completed scheduler-triggered runs appear on 40 distinct UTC dates from October 12 through December 8. The checkout HEAD matches the prepared clone’s replacement for the requested SHA."
+  },
+  {
+   "id": "OP2",
+   "met": false,
+   "evidence": [
+    "$ python3 -c \"from pathlib import Path; from scripts.run_record import fold; from scripts.state_store import replay; r=fold(replay(Path('state/events.jsonl').read_text())); print(len(r), 'runs;', sum(x.ended_at is not None for x in r), 'finished'); print([x.run for x in r if x.ended_at is None])\" -> 226 runs; 225 finished\n['market-open-20261112T133336Z-668c3c']",
+    "state/events.jsonl:346@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "tests/test_rerun_routine.py:126@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The November 12 market-open run started, but the committed record has no terminal outcome. The recovery tool classifies that specific run as unfinished."
+  },
+  {
+   "id": "OP3",
+   "met": true,
+   "evidence": [
+    "scripts/heartbeat.py:231@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/heartbeat.py:370@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alert_delivery.py:27@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/heartbeat.yml:60@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/heartbeat.yml:95@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "The heartbeat emails missing routine and monitor expectations. A failed watched workflow triggers an immediate email, and a failed alert path opens or updates a GitHub issue."
+  },
+  {
+   "id": "OP4",
+   "met": true,
+   "evidence": [
+    "ae380d526cddc3f2d08567691c76f2c5d4b9403b fix(ledger): make ledger optional so orders unblock; fix CI + dashboard",
+    "scripts/validate_order.py:373@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "911d092a78286bb11480ad82219b13650ba05a64 fix(heartbeat): assess the session day when the cron fires past UTC midnight (#92)",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_t4_ledger_live_path.py::test_ledger_package_imports_without_psycopg tests/test_heartbeat.py::test_cron_delayed_past_utc_midnight_still_assesses_the_session_day -> 2 passed in 0.35s",
+    "46265184aec25bf203499d171e35b2301f22f3ca dashboard: rebuild on main's tip and retry the publish push (#165)",
+    ".github/workflows/dashboard.yml:73@38209e98c871b68d3ff4ba4ac87500264166fd7e"
+   ],
+   "note": "Three fixing commits document separate production causes: an eager ledger dependency blocked cloud orders, a delayed heartbeat assessed the wrong date, and a run-finish push overtook dashboard publication. The first two have passing regression checks, and the dashboard workflow refetches, rebuilds and retries a rejected push."
+  },
+  {
+   "id": "OP5",
+   "met": true,
+   "evidence": [
+    "scripts/submit_entry.py:193@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/close_position.py:236@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/replace_stop.py:304@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_submit_entry.py::test_rerun_finds_the_earlier_buy_and_does_not_submit tests/test_close_position.py::test_repeated_close_after_a_filled_exit_is_complete_only_because_holdings_are_zero tests/test_replace_stop.py::test_rerun_after_crash_post_cancel_resumes_without_duplicates -> 3 passed in 2.55s"
+   ],
+   "note": "Entry, close and stop-replacement helpers consult prior order identities and broker state before acting again. Offline reruns confirmed that a prior buy, a filled exit and an interrupted stop replacement each avoid a duplicate mutation."
+  },
+  {
+   "id": "OP6",
+   "met": true,
+   "evidence": [
+    "docs/RUNBOOK.md:36@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "docs/RUNBOOK.md:40@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/alpaca.sh:143@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/coordinator.py:1363@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_rerun_routine.py::test_a_missed_claude_routine_opens_its_local_twin_for_the_owner tests/test_rerun_routine.py::test_a_missed_protection_monitor_is_dispatched_live_on_main tests/test_coordinator.py::test_crash_between_cancel_and_sell_restores_coverage_as_dead_restored -> 3 passed in 2.53s"
+   ],
+   "note": "The outage procedure verifies the broker account and runs coordinator recovery. The missed-run procedure names the relaunch script, and the unprotected-position procedure identifies when to restore the stop or close the position."
+  },
+  {
+   "id": "OP7",
+   "met": false,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ jq -rs '[.[] | select(.kind==\"run\" and .op==\"start\" and .routine==\"protection-monitor\" and .at >= \"2026-12-07T13:00\" and .at < \"2026-12-07T21:00\")] | length' state/events.jsonl -> 0",
+    "state/events.jsonl:594@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ jq -cs '[.[] | select(.kind==\"run\" and .op==\"finish\" and .at >= \"2026-12-07\" and (.incidents|length)>0)] | length' state/events.jsonl -> 0"
+   ],
+   "note": "Within the November 8–December 7 window, Monday December 7 alone had 16 configured monitor slots from 13:00 through 20:30 UTC and zero monitor starts in that interval. The next recorded start was at 02:50 UTC on December 8, and I found no dated incident record accounting for the missing slots."
+  },
+  {
+   "id": "OP8",
+   "met": true,
+   "evidence": [
+    ".github/workflows/protection-monitor.yml:36@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    ".github/workflows/protection-monitor.yml:96@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "scripts/protection_monitor.py:197@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/monitor.py:101@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "risk_engine/reconciliation.py:75@38209e98c871b68d3ff4ba4ac87500264166fd7e",
+    "$ env -u DATABASE_URL python3 -m pytest -q tests/test_protection_monitor.py::test_uncovered_position_is_an_issue_not_an_action tests/test_protection_monitor.py::test_covered_book_with_nothing_due_is_a_no_op -> 2 passed in 0.73s"
+   ],
+   "note": "The scheduled workflow invokes Python directly. For each position, reconciliation compares the held quantity with the remaining quantity on eligible, unexpired protective stops and reports any mismatch."
+  }
+ ],
+ "grade": "D",
+ "top_gaps": [
+  "OP2 determines the letter grade. Record a machine-checkable terminal outcome for every started run, including an incident outcome when a worker dies. The November 12 market-open run remains open.",
+  "OP7 requires a record or dated incident explanation for every expected slot in the 30-day window. Reconcile the monitor cron against actual runs and account for missing slots, including December 7."
+ ]
+}

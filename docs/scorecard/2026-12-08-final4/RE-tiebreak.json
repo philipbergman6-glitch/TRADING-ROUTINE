@@ -1,0 +1,28 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "RE",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "RE6",
+   "met": false,
+   "evidence": [
+    "risk_engine/weekly.py:64@b1e5d47f754d3526e47430eaba501c875322c344 (`if not row.get(\"filled_at\") and filled == 0: continue`: the closed-order `status` field is never read, so a buy row that contradicts itself is skipped without an error)",
+    "risk_engine/weekly.py:3-5@b1e5d47f754d3526e47430eaba501c875322c344 (the module's own contract, 'A row this cannot read is an error, never skipped ... a lower count turns a refused fourth buy into an approval'; this is a claim, and the command below shows it does not hold)",
+    "scripts/validate_order.py:160@b1e5d47f754d3526e47430eaba501c875322c344 (only ValueError/TypeError from weekly.trades_this_week lead to exit 4; a row that is skipped without an error passes through as a lower count)",
+    "$ env -i .venv/bin/python -c '...three_buys with status=\"filled\"; rows[2].update(filled_at=None,filled_qty=\"0\") ...' -> complete: False ['max_trades_per_week: would be trade 4 this week, max is 3'] / inconsistent filled row: 2 True []",
+    "$ grep -n status risk_engine/weekly.py -> (no matches)",
+    "scripts/validate_mutation.py:414-455@b1e5d47f754d3526e47430eaba501c875322c344 and scripts/validate_order.py:118-138@b1e5d47f754d3526e47430eaba501c875322c344 (exceptions and adapter failures are turned into refusal exit codes)",
+    "tests/test_mutation_validation.py:272@b1e5d47f754d3526e47430eaba501c875322c344 (an exception inside an engine check is a refusal); tests/test_risk_engine_fail_closed.py:228@b1e5d47f754d3526e47430eaba501c875322c344 (a sideless row is refused)",
+    "$ .venv/bin/python -m pytest -q tests/test_risk_engine_fail_closed.py tests/test_mutation_validation.py tests/test_broker_boundary.py tests/test_coordinator.py -> 197 passed in 29.70s"
+   ],
+   "note": "Exceptions, unavailable data and most malformed rows do lead to refusals, and tests show it. But a closed buy marked status 'filled' with filled_qty 0 and no filled_at is silently left out of the weekly count, so a fourth buy that should be refused is approved (reproduced above). No test covers this contradictory-row case, so the 'never an approval' requirement is not shown."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "RE6: make risk_engine/weekly.trades_this_week raise, or count the row, when a buy's status contradicts its filled_qty or filled_at (for example status 'filled' with filled_qty 0), and add a test that such a history refuses the fourth buy"
+ ]
+}

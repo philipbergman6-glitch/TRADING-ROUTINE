@@ -10,15 +10,15 @@ name: protection-monitor
 # the exchange is open the newest successful run is never older than 90 min.
 # GitHub's schedule does not meet it (docs/research/0008: ~2 runs a day, the
 # first ~5 h after the open); the heartbeat measures the breach daily. The
-# level is met by dispatcher/worker.js (ADR 0009), a Cloudflare cron that
-# dispatches this workflow with dry_run=false in the same slots; the cron
+# intended fix, dispatcher/worker.js (ADR 0009), a Cloudflare cron sending
+# dry_run=false in the same slots, is not provisioned yet (#130); the cron
 # below stays as a second source. Manual dispatches default to dry_run=true.
 #
 # Exit 9 = the alert email could not be delivered (scripts/email.sh); the job
 # fails so the heartbeat's workflow_run trigger and GitHub's own notifications
 # become the fallback signal. An email sent with a send-only Resend key cannot
-# be verified: a warning plus one issue a day (scripts/alert_unverified.sh),
-# not a failure (ticket #147).
+# be verified: a warning plus a daily note on one rolling issue
+# (scripts/alert_unverified.sh), not a failure (tickets #147, #241).
 #
 # run-name stamps the mode into the run's display_title, the only place the
 # Actions run list exposes it: scripts/heartbeat.py counts only
@@ -29,8 +29,10 @@ run-name: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.d
 
 on:
   schedule:
-    # Every 30 minutes, 09:00-16:30 ET on weekdays (13:00-20:30 UTC in EDT;
-    # one hour later in EST — the extra pre-open runs are harmless reads).
+    # Every 30 minutes, 13:00-20:30 UTC on weekdays: 09:00-16:30 ET in EDT,
+    # an hour earlier, 08:00-15:30 ET, in EST (cron is UTC). In winter the
+    # pre-open runs are harmless reads, and the last run is 15:30, so the final
+    # half hour before the 16:00 close goes unchecked.
     - cron: "0,30 13-20 * * 1-5"
   workflow_dispatch:
     inputs:
@@ -65,9 +67,11 @@ jobs:
       STRATEGY_VERSION: ${{ vars.STRATEGY_VERSION }}
     steps:
       - uses: actions/checkout@v4
+      # Standard library and repo code only: nothing to install, so no lock
+      # to read. The interpreter is the one pinned in .python-version.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
       - name: Refuse to run without broker credentials
         run: |
           test -n "$ALPACA_API_KEY" && test -n "$ALPACA_SECRET_KEY" \

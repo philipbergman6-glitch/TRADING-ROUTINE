@@ -1,17 +1,24 @@
 """scripts/email.sh is delivery-verified: it captures the Resend id, reads the
 email's last_event back, and exits non-zero whenever it cannot prove the
-alert was accepted (ADR 0007). Exercised end to end against a stub Resend."""
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+alert was accepted (ADR 0007). Exercised end to end against a stub Resend.
+
+Each run uses a copy of email.sh and _env.sh in a fresh directory. _env.sh
+fills any empty variable from the .env beside the scripts, so running the
+real script would let a developer's .env refill a key a test blanked and send
+a real request with it. RESEND_API_BASE defaults to a closed local port, so a
+test without a stub cannot reach Resend either."""
+
 import json
 import os
-from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import threading
-
-import pytest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EMAIL = ROOT / "scripts" / "email.sh"
+NO_RESEND = "http://127.0.0.1:9"  # discard port: nothing listens, nothing leaves the host
 
 
 class Stub:
@@ -52,14 +59,32 @@ class Stub:
 
 def run(msg, stub=None, tmp_path=None, **extra):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("RESEND_", "EMAIL_"))}
-    env.update({"RESEND_API_KEY": "re_test", "EMAIL_TO": "owner@example.com", "EMAIL_FROM": "bot@example.com",
-                "EMAIL_STATUS_WAIT": "0", "EMAIL_STATUS_RETRY_WAIT": "0"})
-    if stub:
-        env["RESEND_API_BASE"] = stub.base
+    env.update(
+        {
+            "RESEND_API_KEY": "re_test",
+            "EMAIL_TO": "owner@example.com",
+            "EMAIL_FROM": "bot@example.com",
+            "EMAIL_STATUS_WAIT": "0",
+            "EMAIL_STATUS_RETRY_WAIT": "0",
+        }
+    )
+    env["RESEND_API_BASE"] = stub.base if stub else NO_RESEND
     if tmp_path:
         env["EMAIL_FALLBACK_FILE"] = str(tmp_path / "fallback.md")
     env.update(extra)
-    return subprocess.run(["bash", str(EMAIL), msg], env=env, capture_output=True, text=True, timeout=60)
+    with tempfile.TemporaryDirectory() as root:
+        scripts = Path(root) / "scripts"
+        scripts.mkdir()
+        for name in ("email.sh", "_env.sh"):
+            shutil.copy(ROOT / "scripts" / name, scripts / name)
+        return subprocess.run(
+            ["bash", str(scripts / "email.sh"), msg],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            cwd=root,
+        )
 
 
 def test_missing_credentials_exit_non_zero_and_name_the_gap(tmp_path):
@@ -70,11 +95,15 @@ def test_missing_credentials_exit_non_zero_and_name_the_gap(tmp_path):
 
 
 def test_accepted_and_delivered_exits_zero_with_the_resend_id():
-    stub = Stub((200, {"id": "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794"}),
-                [(200, {"id": "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794", "last_event": "delivered"})])
+    stub = Stub(
+        (200, {"id": "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794"}),
+        [(200, {"id": "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794", "last_event": "delivered"})],
+    )
     r = run("stops ok", stub)
     assert r.returncode == 0, r.stderr
-    assert "id=49a3999c-0ce1-4ea6-ab68-afcd6dc2e794" in r.stdout and "last_event=delivered" in r.stdout
+    assert (
+        "id=49a3999c-0ce1-4ea6-ab68-afcd6dc2e794" in r.stdout and "last_event=delivered" in r.stdout
+    )
     post, get = stub.requests
     assert post[1] == "/emails" and post[2]["Authorization"] == "Bearer re_test"
     assert post[3]["to"] == ["owner@example.com"] and post[3]["text"] == "stops ok"
@@ -94,7 +123,9 @@ def test_bounced_is_a_delivery_failure():
 
 
 def test_rejected_send_shows_the_resend_error_and_exits_two():
-    stub = Stub((401, {"statusCode": 401, "name": "missing_api_key", "message": "Missing API key"}), [])
+    stub = Stub(
+        (401, {"statusCode": 401, "name": "missing_api_key", "message": "Missing API key"}), []
+    )
     r = run("x", stub)
     assert r.returncode == 2 and "missing_api_key" in r.stderr and "401" in r.stderr
 
@@ -115,8 +146,14 @@ def test_empty_message_is_a_usage_error():
     assert run("   ").returncode == 1
 
 
-RESTRICTED = (401, {"statusCode": 401, "message": "This API key is restricted to only send emails",
-                    "name": "restricted_api_key"})
+RESTRICTED = (
+    401,
+    {
+        "statusCode": 401,
+        "message": "This API key is restricted to only send emails",
+        "name": "restricted_api_key",
+    },
+)
 
 
 def test_send_only_key_is_sent_unverified_not_a_failure(tmp_path):

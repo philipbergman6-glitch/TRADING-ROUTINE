@@ -1,0 +1,44 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-08-final4",
+ "sha": "b1e5d47f754d3526e47430eaba501c875322c344",
+ "dimension": "PL",
+ "grader": "tiebreak-claude-opus-5-5",
+ "criteria": [
+  {
+   "id": "PL7",
+   "met": true,
+   "evidence": [
+    "docs/rulebook-pins.json:3@b1e5d47f754d3526e47430eaba501c875322c344 (\"active\": \"v1.3\"; v1.3 sha256 025e0702cb41...)",
+    "scripts/strategy_version.py:129-135@b1e5d47f754d3526e47430eaba501c875322c344 (sha256 of the rulebook != pin -> 'RULEBOOK CHANGED without version bump'; main() returns 5)",
+    "scripts/validate_mutation.py:232-233,250@b1e5d47f754d3526e47430eaba501c875322c344 (binding error refuses close/cancel, and refuses any order except protective-stop restoration)",
+    "routines/market-open.md:119@b1e5d47f754d3526e47430eaba501c875322c344 (STEP 0c: if the gate exits non-zero -> email, finish the run record with an incident, exit 1)",
+    "$ shasum -a 256 memory/TRADING-STRATEGY.md -> 025e0702cb412f7066a806ac5175157d38e6129e3b66efa1d5d57a65e680b39c (equals the active pin)",
+    "$ echo x >> memory/TRADING-STRATEGY.md; STRATEGY_VERSION=v1 python3 scripts/strategy_version.py -> 'RULEBOOK CHANGED without version bump: approved v1.3 pinned 025e0702cb41, file is a7abb5a9b5dd...' exit 5 (unedited file: exit 0)",
+    "tests/test_strategy_version.py:59@b1e5d47f754d3526e47430eaba501c875322c344 (test_edited_rulebook_without_bump_is_an_error)",
+    "tests/test_replay.py:57-63@b1e5d47f754d3526e47430eaba501c875322c344 (the pin refuses the unbumped edit, and the gate then refuses the buy)",
+    "tests/test_mutation_validation.py:150,160@b1e5d47f754d3526e47430eaba501c875322c344 (an unbound runner cannot buy, close or cancel)",
+    "$ python3 -m pytest -q tests/test_strategy_version.py tests/test_replay.py tests/test_mutation_validation.py tests/test_run_record.py -> 281 passed in 14.36s"
+   ],
+   "note": "The rulebook is pinned by sha256 in the pins file. On a mismatch, the routine gate halts the run and every mutation path refuses; the only exception is protective-stop restoration. I checked this live, and tests cover it."
+  },
+  {
+   "id": "PL8",
+   "met": false,
+   "evidence": [
+    "scripts/run_record.py:544-560@b1e5d47f754d3526e47430eaba501c875322c344 (start writes rulebook_version, rulebook_sha256, command_file, command_sha256 and model_id)",
+    "$ python3 (scan of the start lines in state/events.jsonl) -> 227 starts; no model run has a null model_id; every start has rulebook_sha256",
+    "$ python3 (EOD-snapshot commit days since 2026-10-12 with no daily-summary start line) -> ['20261103']",
+    "87d2c6e62daf15db030bd7c23f666e4ead3e3dac 'EOD snapshot 2026-11-03'",
+    "memory/TRADE-LOG.md:4439@b1e5d47f754d3526e47430eaba501c875322c344 ('Run record unavailable (store fetch timed out; alert emailed).')",
+    "memory/TRADE-LOG.md:5487@b1e5d47f754d3526e47430eaba501c875322c344 (that run 'has no start line in state/events.jsonl, so its model and rulebook version were never recorded')",
+    "scripts/run_record.py:576@b1e5d47f754d3526e47430eaba501c875322c344 and tests/test_run_record.py:742@b1e5d47f754d3526e47430eaba501c875322c344 (the provenance fallback for a failed store merged in #315 on 2026-12-08, the graded day)"
+   ],
+   "note": "The criterion fails as written: not every run recorded its model and rulebook. The 2026-11-03 daily-summary run made a commit but recorded neither, and the repo admits it. The fallback that would prevent this merged on the graded day, and no production run has used it yet."
+  }
+ ],
+ "grade": "n/a",
+ "top_gaps": [
+  "PL8: show that every run records its model and rulebook. The fix is to have production runs exercise the #315 provenance fallback, so that no committed run (as on 2026-11-03) lacks a start or provenance line with model_id and rulebook_sha256."
+ ]
+}

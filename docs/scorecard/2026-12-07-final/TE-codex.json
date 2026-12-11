@@ -1,0 +1,99 @@
+{
+ "rubric_version": "1.0",
+ "run_id": "2026-12-07-final",
+ "sha": "0017cfe5410be1bf2b587a163c5a440146e5fae4",
+ "dimension": "TE",
+ "grader": "codex-0.172.0",
+ "criteria": [
+  {
+   "id": "TE1",
+   "met": true,
+   "evidence": [
+    "README.md:283@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "$ uv sync --locked --extra dev && .venv/bin/python -m pytest -q -m 'not integration' → 1409 passed, 1 skipped, 1 deselected in 203.37s (0:03:23)"
+   ],
+   "note": "The documented offline test command passed in a fresh checkout environment with only the locked development dependencies and no credentials."
+  },
+  {
+   "id": "TE2",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m coverage json --data-file=/tmp/te-0017-covdata --include='risk_engine/*' -o /tmp/te-0017-risk.json → Wrote JSON report to /tmp/te-0017-risk.json",
+    "$ jq '.totals | {covered_lines,num_statements,percent_statements_covered}' /tmp/te-0017-risk.json → \"percent_statements_covered\": 97.96819787985866"
+   ],
+   "note": "The suite covered 1,109 of 1,132 executable lines across all ten risk-engine modules, or 97.97%."
+  },
+  {
+   "id": "TE3",
+   "met": true,
+   "evidence": [
+    "risk_engine/engine.py:150@0017cfe5410be1bf2b587a163c5a440146e5fae4 — disabled `if not portfolio.is_paper:`. $ python -m pytest -q -x tests/test_risk_engine.py tests → FAILED tests/test_risk_engine.py::test_live_account_is_refused",
+    "risk_engine/engine.py:324@0017cfe5410be1bf2b587a163c5a440146e5fae4 — disabled `if notional > available:`. $ python -m pytest -q -x tests/test_risk_engine.py tests → FAILED tests/test_coordinated_helpers.py::test_a_pending_entry_reservation_refuses_a_buy_broker_state_alone_would_allow",
+    "risk_engine/engine.py:495@0017cfe5410be1bf2b587a163c5a440146e5fae4 — disabled `if proposed < current:`. $ python -m pytest -q -x tests/test_risk_engine.py tests → FAILED tests/test_audit_regressions.py::test_tightening_must_not_lower_actual_resting_stop"
+   ],
+   "note": "I chose one check each for account eligibility, available cash and stop protection. Replacing each predicate with `False` in isolation caused a test for that behavior to fail."
+  },
+  {
+   "id": "TE4",
+   "met": true,
+   "evidence": [
+    "ae380d526cddc3f2d08567691c76f2c5d4b9403b — “path crashed since 2026-09-10.” The commit added a subprocess test that blocks psycopg imports and loads the order path. tests/test_t4_ledger_live_path.py:415@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "911d092a78286bb11480ad82219b13650ba05a64 — “emailed four false misses.” The commit added a test using the observed 01:34 UTC timestamp and asserting the previous session date. tests/test_heartbeat.py:161@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "4a66583980ea929ea95b74e1c60c2251b9b9815b — “the heartbeat saw zero protection-monitor runs every day.” The commit added an October 12 API fixture and a test asserting the exact live check recovered from it. tests/test_heartbeat.py:297@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "Each of the three commit diffs adds an assertion that exercises the live failure described in its message."
+  },
+  {
+   "id": "TE5",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python scripts/coverage_floor.py /tmp/te-0017-cov-2.json → risk_engine branch coverage 437/464 = 94.2% (floor 90%) ok\nwhole-codebase line coverage 5574/6587 = 84.6% (floor 70%) ok",
+    "$ node --experimental-test-coverage --test dispatcher/worker.test.js → #  worker.js      | 100.00 |   100.00 |   75.00 |",
+    "$ .venv/bin/python /tmp/te-0017-scope.py → Conservative source-line coverage: 5632/8004 = 70.36%"
+   ],
+   "note": "Risk-engine branch coverage reached 94.2%, and line coverage across risk_engine, ledger and scripts reached 84.6%. Counting the measured worker lines and treating the shell, SQL, Makefile, audit Python and inline dashboard JavaScript as uncovered still clears 70%."
+  },
+  {
+   "id": "TE6",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m pytest -q tests/test_replay.py → 78 passed in 1.58s",
+    "scripts/replay.py:488@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replay.py:494@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "scripts/replay.py:155@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replay.py:97@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replay.py:172@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_replay.py:199@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "Of 27 cases, 23 non-counterfactual proposals directly exercised the real order or stop-change engine, and all 23 matched. The replay tests check the verdict, each expected refusal rule and the cited source text, and replay the set with sockets and subprocesses blocked."
+  },
+  {
+   "id": "TE7",
+   "met": true,
+   "evidence": [
+    "$ .venv/bin/python -m pytest -q -rs --cov --cov-report=json:/tmp/te-0017-cov-1.json --junitxml=/tmp/te-0017-run-1.xml → 1409 passed, 21 skipped in 234.76s (0:03:54)",
+    "$ .venv/bin/python -m pytest -q -rs --cov --cov-report=json:/tmp/te-0017-cov-2.json --junitxml=/tmp/te-0017-run-2.xml → 1409 passed, 21 skipped in 184.70s (0:03:04)",
+    "$ .venv/bin/python /tmp/te-0017-compare.py → 1430 identical pytest outcomes by test ID\nSkips by reason: {'DATABASE_URL unset; skipping ledger tests': 20, 'DATABASE_URL unset': 1}\n19 identical Node outcomes by test name",
+    "tests/test_ledger.py:25@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_ledger.py:31@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_t4_ledger_live_path.py:636@0017cfe5410be1bf2b587a163c5a440146e5fae4"
+   ],
+   "note": "Two consecutive unfiltered runs matched test by test, including skip reasons, and all 19 dispatcher tests passed both times. The 21 PostgreSQL tests skipped because DATABASE_URL was unset. Neither run reported an xfail."
+  },
+  {
+   "id": "TE8",
+   "met": false,
+   "evidence": [
+    "risk_engine/versions.py:170@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "risk_engine/engine.py:451@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "tests/test_versions.py:110@0017cfe5410be1bf2b587a163c5a440146e5fae4",
+    "With only the v2 lower stop-distance limit changed from 6.50% to 6.49% in a scratch checkout: $ python -m pytest -q -m 'not integration' → 1409 passed, 21 deselected in 238.80s (0:03:58)"
+   ],
+   "note": "At a $100 entry, a $93.51 stop changed from refused to approved when the lower limit moved by one basis point. The suite stayed green, demonstrating a missing just-outside assertion."
+  }
+ ],
+ "grade": "A-",
+ "top_gaps": [
+  "TE8 needs assertions at, just inside and just outside every numeric engine threshold. For the v2 entry-stop band at a $100 entry, test $93.49, $93.50 and $93.51 at the lower distance limit, and $92.49, $92.50 and $92.51 at the upper limit."
+ ]
+}

@@ -1,23 +1,26 @@
 """Shared offline fixtures for the coordinator (ADR 0010): a local bare
 repository plays `origin`, a stateful stub plays the broker, and a fake clock
 lets a lease expire without waiting."""
+
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import json
 import shutil
 import subprocess
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts.state_store import STATE_FILE, StateStore, replay
 
-NOW = datetime(2026, 10, 13, 15, 0, tzinfo=timezone.utc)   # Tuesday, market open
+NOW = datetime(2026, 10, 13, 15, 0, tzinfo=timezone.utc)  # Tuesday, market open
 EXPIRES = "2026-12-18T21:00:00Z"
 
 
 def git(*args, cwd):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def make_origin(tmp_path: Path) -> Path:
@@ -30,7 +33,9 @@ def make_origin(tmp_path: Path) -> Path:
     (seed / "README.md").write_text("seed\n")
     git("add", ".", cwd=seed)
     git("commit", "-q", "-m", "seed", cwd=seed)
-    git("push", "-q", str(bare), "HEAD:main", "HEAD:drill-state", cwd=seed)  # drill profile's store (#112)
+    git(
+        "push", "-q", str(bare), "HEAD:main", "HEAD:drill-state", cwd=seed
+    )  # drill profile's store (#112)
     return bare
 
 
@@ -52,6 +57,7 @@ def fresh_stores(tmp_path: Path):
         shutil.copytree(_template(), root, symlinks=True)
         git("remote", "set-url", "origin", str(root / "origin.git"), cwd=root / "routine")
         return StateStore(root / "routine")
+
     return open_store
 
 
@@ -73,7 +79,11 @@ def stored(origin: Path) -> list[dict]:
 
 
 def intent_lines(origin: Path, intent: str | None = None) -> list[dict]:
-    return [e for e in stored(origin) if e["kind"] == "intent" and (intent is None or e["intent"] == intent)]
+    return [
+        e
+        for e in stored(origin)
+        if e["kind"] == "intent" and (intent is None or e["intent"] == intent)
+    ]
 
 
 class Clock:
@@ -106,26 +116,40 @@ class Broker:
         self.positions: dict[str, dict] = {}
         self.posts: list[dict] = []
         self.cancels: list[str] = []
-        self.lose_responses = 0      # next N POSTs land, but the caller gets no answer
-        self.hidden_lookups = 0      # landed orders stay invisible to the next N lookups
+        self.lose_responses = 0  # next N POSTs land, but the caller gets no answer
+        self.hidden_lookups = 0  # landed orders stay invisible to the next N lookups
         self.buy_status = "accepted"
-        self.buy_filled_qty = None   # e.g. "4" for a partial fill
-        self.sell_fills = True       # a market sell fills at once and removes the position
+        self.buy_filled_qty = None  # e.g. "4" for a partial fill
+        self.sell_fills = True  # a market sell fills at once and removes the position
         self.fail_reads = False
         self._n = 0
 
     # setup ---------------------------------------------------------------------
     def hold(self, symbol, qty, price="100"):
-        self.positions[symbol] = {"symbol": symbol, "qty": str(qty),
-                                  "market_value": str(int(qty) * int(price))}
+        self.positions[symbol] = {
+            "symbol": symbol,
+            "side": "long",
+            "qty": str(qty),
+            "market_value": str(int(qty) * int(price)),
+            "current_price": str(price),
+        }
 
     def stop(self, symbol, qty, stop_price, status="new", type="stop", cid=None):
         self._n += 1
         oid = f"stop-{self._n}"
-        self.orders[oid] = {"id": oid, "client_order_id": cid or f"auto-{oid}", "symbol": symbol,
-                            "side": "sell", "type": type, "qty": str(qty), "filled_qty": "0",
-                            "stop_price": str(stop_price), "status": status, "time_in_force": "gtc",
-                            "expires_at": EXPIRES}
+        self.orders[oid] = {
+            "id": oid,
+            "client_order_id": cid or f"auto-{oid}",
+            "symbol": symbol,
+            "side": "sell",
+            "type": type,
+            "qty": str(qty),
+            "filled_qty": "0",
+            "stop_price": str(stop_price),
+            "status": status,
+            "time_in_force": "gtc",
+            "expires_at": EXPIRES,
+        }
         return oid
 
     def by_client(self, cid):
