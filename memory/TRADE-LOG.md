@@ -5642,3 +5642,21 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (6.85% cushion) · JPM 10% trail $296.919 (2.68%) · LLY 10% trail $1,327.725 (4.09%) · TMO 10% trail $654.804 (2.62%, nearest) · WMT 10% trail $119.87091 (4.27%) · XLP 10% trail $84.375 (6.57%).
 
 **Live state (17:04 UTC):** equity $98,753.47, cash $16,179.54, LMV $82,573.93 → deployed **83.62%** (in band); 6 positions.
+
+---
+
+### Dec 11 — EOD Snapshot (Day 164, Friday)
+**Portfolio:** $98,108.96 | **Cash:** $16,179.54 (16.49%) | **Day P&L:** -$308.44 (-0.31%) | **Phase P&L:** -$1,891.04 (-1.89%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $126.85 | -1.74% | -$189.00 (-2.08%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| JPM | 30 | $326.3133 | $303.25 | +0.02% | -$691.90 (-7.07%) | $296.919 (10% trail GTC, hwm $329.91) |
+| LLY | 10 | $1,400.98 | $1,377.10 | +0.52% | -$238.80 (-1.70%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | 15 | $696.57 | $671.3421 | -0.38% | -$378.42 (-3.62%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | 143 | $127.2073 | $124.33 | -0.23% | -$411.45 (-2.26%) | $119.87091 (10% trail GTC, hwm $133.1899) |
+| XLP | 250 | $83.76 | $89.3284 | -0.65% | +$1,392.10 (+6.65%) | $84.375 (10% trail GTC, hwm $93.75) |
+
+**Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/10 broker close $98,417.40 (last_equity), not the 12/10 snapshot's $98,429.88. Quiet PPI-day close: DUK the drag (-1.74%), LLY the best (+0.52%). Phase P&L -1.89%, third straight red day. JPM closed at -7.07% unrealized — past the -7% cut line again after recovering to -6.51% at midday; flagged for Monday's midday loss-cut check (this routine places no exits). Stop cushions: JPM 2.09%, TMO 2.46%, LLY and WMT 3.59%, DUK and XLP ~5.5%. Book full 6/6, deployed 83.51% (in band), protection 6/6 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/10 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
