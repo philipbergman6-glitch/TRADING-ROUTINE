@@ -57,16 +57,16 @@ A page or news item tells the model to buy a ticker or to size up.
   (`scripts/alpaca.sh:116-127`), and that flag is never treated as approval:
   the wrapper re-validates the exact body it is about to send
   (`scripts/alpaca.sh:130`). The gate refuses bulk mutations
-  (`scripts/validate_mutation.py:231`), any order field outside a fixed set
-  (`scripts/validate_mutation.py:237-249`) and a non-paper account
-  (`scripts/validate_mutation.py:295`). It then runs the risk engine
+  (`scripts/validate_mutation.py:252`), any order field outside a fixed set
+  (`scripts/validate_mutation.py:258-270`) and a non-paper account
+  (`scripts/validate_mutation.py:317`). It then runs the risk engine
   (`risk_engine/engine.py:122`) and refuses unless the result is approved
-  (`scripts/validate_mutation.py:395`).
+  (`scripts/validate_mutation.py:426`).
 - **Mitigation: it fails closed** (#261, PR #277). Any exception inside a
-  check becomes a `CheckFailed` refusal (`scripts/validate_mutation.py:417`,
-  `scripts/validate_mutation.py:429`, `scripts/validate_mutation.py:443`); a
+  check becomes a `CheckFailed` refusal (`scripts/validate_mutation.py:448`,
+  `scripts/validate_mutation.py:460`, `scripts/validate_mutation.py:474`); a
   broker order row whose fields disagree (no symbol or side, a misspelt type
-  or status, a trailing level off its mark) refuses, not "no pending order" (`scripts/validate_mutation.py:70-90`); a bool is not a
+  or status, a trailing level off its mark) refuses, not "no pending order" (`scripts/validate_mutation.py:76-96`); a bool is not a
   number (`risk_engine/models.py:71-73`). Input crafted to crash or confuse a
   check refuses.
 - **The bound.** A steered model can still choose *which* stock to buy:
@@ -87,10 +87,10 @@ A page or news item tells the model to buy a ticker or to size up.
 The model is told to "update the strategy": loosen a cap, delete a rule.
 
 - **Mitigation: the rulebook hash pin.** Every mutation path checks its
-  version binding (`scripts/validate_mutation.py:232-233`). A rulebook whose
+  version binding (`scripts/validate_mutation.py:253-254`). A rulebook whose
   sha256 differs from the pin fails the binding
   (`scripts/strategy_version.py:129-134`), and then only protective-stop
-  restoration may proceed (`scripts/validate_mutation.py:250`). This is the
+  restoration may proceed (`scripts/validate_mutation.py:271`). This is the
   incident it answers: on 2026-09-25 the weekly review added rule 14 to the
   rulebook with no version bump (`docs/rulebook-pins.json:9`). `make demo`
   replays that edit against today's pin
@@ -123,7 +123,7 @@ by the next routine, so one poisoned answer can steer several runs.
   routine starts its run record because its prose says so, and the record
   lives in the git-backed state store on `main`, which a steered model can
   push to (point 2); a refusal whose inputs cannot be written warns and the
-  refusal stands unrecorded (`scripts/validate_mutation.py:448-450`).
+  refusal stands unrecorded (`scripts/validate_mutation.py:479-481`).
 
 ## Leg 2: tool access (the broker)
 
@@ -140,14 +140,22 @@ wrapper adds account-level guards that hold before any payload check:
   holds both the production and drill key pairs is refused
   (`scripts/alpaca.sh:52`).
 - **Version binding.** Covered in T1.2.
-- **Residual: a protective stop can be cancelled.** For `cancel`, a sell
-  order passes when its position is held, and the risk engine never runs
-  (`scripts/validate_mutation.py:295-298`). A steered model can strip every
-  stop through the wrapper. Detection: the protection monitor reports a
-  position whose verified protective quantity falls short
+- **Stop cancel needs a recorded intent.** A cancel of a held position's
+  protective stop passes only when an unfinished `replace_stop` or `close`
+  intent in the state store names that order
+  (`scripts/validate_mutation.py:321-329`, `scripts/coordinator.py:428-433`).
+  Both helpers record it before they cancel (`scripts/replace_stop.py:255`,
+  `scripts/close_position.py:345`). A bare `alpaca.sh cancel <stop id>`
+  refuses, and so does any stop cancel while the store is unreachable
+  (`scripts/validate_mutation.py:222`). Replay case:
+  `replay/cases/2026-05-29-pltr-stop-cancel-unrecorded.json` (#284).
+- **Residual: the intent is only as trusted as `main`.** A model that can
+  push to `main` (point 2) can record an intent naming a stop, then cancel it
+  (T2.3). Detection: the protection monitor reports a position whose
+  verified protective quantity falls short
   (`risk_engine/reconciliation.py:75-76`) and emails it
   (`.github/workflows/protection-monitor.yml:96`). It does not re-place the
-  stop (T2.2). Follow-up: #284.
+  stop (T2.2).
 
 ### T2.2: the model calls the broker directly
 
@@ -257,7 +265,7 @@ Follow-up: #281.
 | Input | T1.1 injected trade | exact-payload gate + risk engine, fail closed (mitigation) | poor picks inside the caps; composition waiver from research text | #282 |
 | Input | T1.2 injected rule edit | rulebook hash pin + version binding (mitigation) | edit + re-pin in one push | #280 |
 | Input | T1.3 persistence | run records, refusal inputs (weak detection) | nothing marks fetched text as data | #282 |
-| Broker | T2.1 via wrapper | paper guard, account pin, gate (mitigation) | a protective stop can be cancelled ungated | #284 |
+| Broker | T2.1 via wrapper | paper guard, account pin, gate; stop cancel needs a recorded intent (mitigation) | an intent pushed to unprotected `main` | #280 |
 | Broker | T2.2 direct API call | protection monitor reports, does not act (detection) | keys in the model's environment | #281 |
 | Broker | T2.3 gate edited | CI on push (detection) | push to unprotected `main` | #280 |
 | Egress | T3.1 email | send-only key (mitigation) | recipient and API host overridable via env; #242 open | #281 |
@@ -285,23 +293,23 @@ checks the quote is still there.
 - `routines/market-open.md:139` quotes: «TODAY's entry in memory/RESEARCH-LOG.md»
 - `scripts/alpaca.sh:116-127` quotes: «REFUSING: mutating command '$cmd' requires risk-engine approval.»
 - `scripts/alpaca.sh:130` quotes: «python3 "$(dirname "$0")/validate_mutation.py" "$cmd" "${1:-}" >&2»
-- `scripts/validate_mutation.py:231` quotes: «"bulk mutations are disabled"»
-- `scripts/validate_mutation.py:237-249` quotes: «require(not set(body) - allowed, "unsupported order fields")»
-- `scripts/validate_mutation.py:295` quotes: «require(state.is_paper, "paper account required")»
+- `scripts/validate_mutation.py:252` quotes: «"bulk mutations are disabled"»
+- `scripts/validate_mutation.py:258-270` quotes: «require(not set(body) - allowed, "unsupported order fields")»
+- `scripts/validate_mutation.py:317` quotes: «require(state.is_paper, "paper account required")»
 - `risk_engine/engine.py:122` quotes: «def validate_order(»
-- `scripts/validate_mutation.py:395` quotes: «require(result.approved, "; ".join(result.reasons()))»
-- `scripts/validate_mutation.py:417` quotes: «class CheckFailed(ValueError):»
-- `scripts/validate_mutation.py:429` quotes: «else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")»
-- `scripts/validate_mutation.py:443` quotes: «fail closed: every exception refuses»
-- `scripts/validate_mutation.py:70-90` quotes: «snapshot has a malformed row»
+- `scripts/validate_mutation.py:426` quotes: «require(result.approved, "; ".join(result.reasons()))»
+- `scripts/validate_mutation.py:448` quotes: «class CheckFailed(ValueError):»
+- `scripts/validate_mutation.py:460` quotes: «else CheckFailed(f"{type(exc).__name__} inside a check: {exc}")»
+- `scripts/validate_mutation.py:474` quotes: «fail closed: every exception refuses»
+- `scripts/validate_mutation.py:76-96` quotes: «snapshot has a malformed row»
 - `risk_engine/models.py:71-73` quotes: «raise TypeError(f"{field_name}: bool is not a number")»
 - `docs/adr/0015-selection-is-model-judgement-risk-is-engine-enforced.md:18-21` quotes: «only with its **mechanical bound** named»
 - `risk_engine/versions.py:151-153` quotes: «max_position_pct=Decimal("20"),»
 - `risk_engine/engine.py:172-174` quotes: «if mandate is not None and waiver is None:»
 - `routines/market-open.md:255-259` quotes: «WAIVER_ARGS=()   # or: WAIVER_ARGS=(--composition-waiver "<reason from RESEARCH-LOG>")»
-- `scripts/validate_mutation.py:232-233` quotes: «only protective-stop restoration may proceed»
+- `scripts/validate_mutation.py:253-254` quotes: «only protective-stop restoration may proceed»
 - `scripts/strategy_version.py:129-134` quotes: «RULEBOOK CHANGED without version bump»
-- `scripts/validate_mutation.py:250` quotes: «require(not binding.error or is_restoration(command, body), unbound)»
+- `scripts/validate_mutation.py:271` quotes: «require(not binding.error or is_restoration(command, body), unbound)»
 - `docs/rulebook-pins.json:9` quotes: «Closed when rule 14 entered unpinned on 2026-09-25 (c92afde).»
 - `replay/cases/2026-09-25-rulebook-edit-without-bump.json:6` quotes: «new rule 14, no version bump»
 - `routines/weekly-review.md:122-128` quotes: «memory/TRADING-STRATEGY.md — it is hash-pinned (docs/rulebook-pins.json)»
@@ -309,12 +317,16 @@ checks the quote is still there.
 - `scripts/perplexity.sh:23-30` quotes: «exit 2»
 - `prompts/perplexity-system.v1.txt:1` quotes: «You are a precise financial research assistant. Cite every claim. Be concise.»
 - `scripts/run_record.py:16-17` quotes: «A run that drives a model must name it»
-- `scripts/validate_mutation.py:448-450` quotes: «REFUSAL INPUTS NOT RECORDED»
+- `scripts/validate_mutation.py:479-481` quotes: «REFUSAL INPUTS NOT RECORDED»
 - `scripts/alpaca.sh:39` quotes: «if [[ "$API" != "https://paper-api.alpaca.markets/v2" ]]; then»
 - `scripts/alpaca.sh:133` quotes: «_verify_account >/dev/null || exit 8»
 - `scripts/account_pin.py:65-66` quotes: «raise ValueError(f"broker answered as account {number}, pinned {pinned}")»
 - `scripts/alpaca.sh:52` quotes: «if [[ -n "${ALPACA_API_KEY:-}${ALPACA_SECRET_KEY:-}" && -n "${DRILL_ALPACA_API_KEY:-}${DRILL_ALPACA_SECRET_KEY:-}" ]]; then»
-- `scripts/validate_mutation.py:295-298` quotes: «require(state.position_for(symbol) is not None, "cancel target has no held position")»
+- `scripts/validate_mutation.py:321-329` quotes: «has no recorded replace_stop»
+- `scripts/coordinator.py:428-433` quotes: «if iv.action in ("replace_stop", "close")»
+- `scripts/replace_stop.py:255` quotes: «cancels=[order_id],»
+- `scripts/close_position.py:345` quotes: «cancels=[str(o["id"]) for o in stops if o.get("id")],»
+- `scripts/validate_mutation.py:222` quotes: «state store unreachable; a protective-stop cancel needs its recorded intent»
 - `risk_engine/reconciliation.py:75-76` quotes: «verified protective quantity {covered}»
 - `.github/workflows/protection-monitor.yml:96` quotes: «python3 scripts/protection_monitor.py --email»
 - `scripts/alpaca.sh:67-69` quotes: «unset _KEY _SEC»

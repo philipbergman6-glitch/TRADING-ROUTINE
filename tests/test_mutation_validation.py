@@ -314,3 +314,111 @@ def test_a_broker_read_that_exits_is_not_turned_into_a_refusal(snapshot):
 
     with pytest.raises(SystemExit):
         gate(snapshot, read=read)
+
+
+# ---- protective-stop cancel (#284): only a recorded coordinated action may cancel -----
+
+STOP_ID = "11111111-2222-3333-4444-555555555555"
+
+
+def cancel_stop(snapshot, gate=validate_mutation, **kwargs):
+    snapshot[("order-info", STOP_ID)] = {
+        "id": STOP_ID,
+        "symbol": "AAPL",
+        "side": "sell",
+        "type": "trailing_stop",
+        "status": "new",
+    }
+    return gate(
+        "cancel",
+        STOP_ID,
+        read=lambda *a: snapshot[a],
+        now=NOW,
+        portfolio=PortfolioState(
+            equity="100000",
+            cash="88000",
+            is_paper=True,
+            reservations=(),
+            positions=(Position("AAPL", "100", "12000"),),
+        ),
+        **kwargs,
+    )
+
+
+def test_a_bare_cancel_of_a_held_positions_protective_stop_refuses(snapshot):
+    with pytest.raises(
+        ValueError, match="protective stop .* no recorded replace_stop or close intent"
+    ):
+        cancel_stop(snapshot, recorded_cancels=frozenset())
+
+
+def test_a_protective_stop_cancel_named_by_a_recorded_intent_passes(snapshot):
+    assert cancel_stop(snapshot, recorded_cancels=frozenset({STOP_ID})) is None
+
+
+def test_a_protective_stop_cancel_refuses_when_the_store_is_unreachable(snapshot):
+    # conftest points TRADING_STATE_REPO at a path that does not exist
+    with pytest.raises(ValueError, match="state store unreachable"):
+        cancel_stop(snapshot)
+
+
+def test_a_pending_buy_cancel_needs_no_intent(snapshot):
+    snapshot[("order-info", "buy-1")] = {
+        "id": "buy-1",
+        "symbol": "AAPL",
+        "side": "buy",
+        "type": "market",
+        "status": "new",
+    }
+    validate_mutation(
+        "cancel",
+        "buy-1",
+        read=lambda *a: snapshot[a],
+        portfolio=PortfolioState(equity="100000", cash="100000", is_paper=True, reservations=()),
+        recorded_cancels=frozenset(),
+    )
+
+
+def test_a_recorded_bare_cancel_refusal_replays_offline_to_the_same_refusal(
+    snapshot, tmp_path, monkeypatch
+):
+    import subprocess
+
+    from scripts import refusal_inputs as ri
+    from scripts.validate_mutation import checked_mutation
+
+    run = "midday-20260917T140000Z-a1b2c3"
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".git" / "trading-routine-run.json").write_text(json.dumps({"run": run}))
+    monkeypatch.setattr(ri, "REPO", tmp_path)
+    with pytest.raises(ValueError, match="no recorded replace_stop") as refused:
+        cancel_stop(snapshot, gate=checked_mutation, recorded_cancels=frozenset())
+    (record,) = ri.take_pending(tmp_path, run)
+    assert ri.replay(json.loads(json.dumps(record))) == str(refused.value)
+
+
+@pytest.mark.parametrize("change", [{"type": "Trailing_Stop"}, {"type": None}, {"side": "SELL"}])
+def test_a_cancel_target_spelt_unlike_the_broker_refuses(snapshot, change):
+    # Spelt differently, a protective stop would drop out of the stop filter and pass.
+    snapshot[("order-info", "odd-1")] = {
+        "id": "odd-1",
+        "symbol": "AAPL",
+        "side": "sell",
+        "status": "new",
+        "type": "trailing_stop",
+        **change,
+    }
+    with pytest.raises(ValueError, match="malformed"):
+        validate_mutation(
+            "cancel",
+            "odd-1",
+            read=lambda *a: snapshot[a],
+            portfolio=PortfolioState(
+                equity="100000",
+                cash="88000",
+                is_paper=True,
+                reservations=(),
+                positions=(Position("AAPL", "100", "12000"),),
+            ),
+            recorded_cancels=frozenset(),
+        )

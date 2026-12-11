@@ -30,7 +30,9 @@ case, so a new file here is a new golden-replay test with no code change.
 Gates, named for the function each runs: `validate_order`,
 `validate_stop_change`, `validate_mutation` (a fake broker `read` answers from
 `reads: [{"args", "result"}]`; every read the gate makes needs an answer, and
-the step needs a portfolio) and `bind` (vendored rulebook texts in
+the step needs a portfolio; a cancel step sets `"command": "cancel"`, the
+order id as `body`, and `recorded_cancels`: the stop ids the state store's
+unfinished intents named, #284) and `bind` (vendored rulebook texts in
 `rulebook/`). Inputs are keyed as in #255's refusal records, so a recorded
 refusal maps onto a step field for field. The full format is in the
 `scripts/replay.py` docstring.
