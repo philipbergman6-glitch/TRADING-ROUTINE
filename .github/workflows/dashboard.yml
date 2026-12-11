@@ -1,7 +1,8 @@
 name: dashboard-data
 
 # Triggered by the EOD routine's ~20:10 push to memory/**, and by merges that
-# change a README-number source (docs/STRATEGY-SPEC.md, tests/**,
+# change a vault source (docs/adr/**, routines/**) or a README-number
+# source (docs/STRATEGY-SPEC.md, tests/**,
 # scripts/readme_numbers.py, and the returns table's broker records in
 # data/broker/** with scripts/performance.py). No cron here.
 # Self-retrigger guard: the files this job commits (docs/dashboard/**,
@@ -14,6 +15,9 @@ on:
       - "memory/**"
       - "scripts/build_dashboard_data.py"
       - "scripts/build_brain_index.py"
+      - "scripts/build_brain_vault.py"
+      - "docs/adr/**"
+      - "routines/**"
       - "scripts/readme_numbers.py"
       - "scripts/performance.py"
       - "data/broker/**"
@@ -52,6 +56,12 @@ jobs:
       - name: Regenerate docs/brain/index.json and INDEX.md (hard-fails on parse mismatch)
         run: python3 scripts/build_brain_index.py
 
+      # The Obsidian vault reads the index just written; it deletes stale notes
+      # and hard-fails on a dangling link, a figure the scanner flags, or a log
+      # entry no longer at its indexed line.
+      - name: Regenerate docs/brain/vault (hard-fails on parse mismatch)
+        run: python3 scripts/build_brain_vault.py
+
       # Rules from docs/STRATEGY-SPEC.md, refusals and runs from
       # state/events.jsonl, the test count from pytest's own collection, the
       # returns table from data/broker/ via scripts/performance.py.
@@ -76,13 +86,18 @@ jobs:
             python3 scripts/build_dashboard_data.py
             python3 scripts/build_brain_index.py
             python3 scripts/build_brain_index.py --check
+            python3 scripts/build_brain_vault.py
+            python3 scripts/build_brain_vault.py --check
             python3 scripts/readme_numbers.py --write
-            if git diff --quiet docs/dashboard/data.js docs/brain/index.json docs/brain/INDEX.md README.md; then
-              echo "data.js, brain index and README numbers unchanged — nothing to publish"
+            # Stage first: a new note is untracked and a deleted one is gone,
+            # which a plain `git diff` would not see.
+            git add docs/dashboard/data.js docs/brain/index.json docs/brain/INDEX.md README.md
+            git add -A docs/brain/vault
+            if git diff --cached --quiet; then
+              echo "data.js, brain index, vault and README numbers unchanged — nothing to publish"
               exit 0
             fi
-            git add docs/dashboard/data.js docs/brain/index.json docs/brain/INDEX.md README.md
-            git commit -m "dashboard data + brain index + README numbers: $(date -u +%F) [skip ci]"
+            git commit -m "dashboard data + brain index + vault + README numbers: $(date -u +%F) [skip ci]"
             if git push origin HEAD:main; then
               exit 0
             fi

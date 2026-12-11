@@ -4,12 +4,33 @@ The knowledge base for this fund: every idea, the order it became, the fill,
 the exit, and what was learned, linked so a routine or a person can follow one
 trade end to end and see the whole book's state in one place.
 
-Status 2026-10-15: **the raw record exists and is complete; the first slice
-of the brain, the index, is built.** Everything below is already committed to
-this repository and written by the routines themselves. The linkage that turns
-a chronological log into something a routine can query lands here piece by
-piece; the map is tracker issue
-[#169](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/169).
+Status 2026-12-11: **the index and the Obsidian vault are built and kept
+current by the EOD dashboard workflow.** Everything below is committed to this
+repository and written by the routines themselves. The map that planned more
+of the brain, [#169](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/169),
+was closed not-planned on 2026-12-06 (#244); "What the brain adds" below is
+that plan, kept as a record, not a roadmap.
+
+## Open it in Obsidian
+
+"Open folder as vault" → `docs/brain/vault`. Start at `Home.md` (book state,
+links to every hub). Graph view colours notes by type (`.obsidian/graph.json`,
+committed; Obsidian's own workspace files are ignored).
+
+- One note per symbol, trade (closed round trip or open lot), UTC day, week,
+  run, intent and refusal; one for the rulebook, each ADR and each routine; a
+  hub per kind. Notes link both ways, so a trade note's chain reads idea
+  (research days that named it) → orders (intents) → entry fill → runs and
+  refusals while held → exit fill → the weekly review covering the exit.
+- Built by `scripts/build_brain_vault.py` (`make brain-vault` rebuilds the
+  index, then the vault) from `index.json` and the source lines it cites; no
+  network, no LLM. `--check` reproduces the committed vault or fails; a write
+  deletes stale notes. It hard-fails on a dangling link, on a figure
+  `scripts/check_figures.py` would flag, and on a log entry that is no longer
+  at its indexed line.
+- Generated: do not edit or add notes there, the next build deletes them.
+  Quoted log text carries each figure as `[figure omitted]`, as the index
+  does; read it at the cited source line.
 
 ## The index (built)
 
@@ -83,10 +104,8 @@ renders the daily state, the blotter and the run records from these files.
 
 ## Build plan
 
-Tracked on the issue tracker under map
-[#169 Fund Brain](https://github.com/philipbergman6-glitch/TRADING-ROUTINE/issues/169)
-(trade id, thread per trade, thesis record, outcome review, brief reads the
-brain), with map #69 (state brief) as the first consumer and the v2 paper
-experiment (`docs/PAPER-EXPERIMENT.md`) as the client. Pieces land here,
-under `docs/brain/`, as generated files with their builder scripts and tests,
-in the same way `docs/dashboard/data.js` is generated today.
+None open. Map #169 (trade id, thread per trade, thesis record, outcome
+review, brief reads the brain) and map #69 (state brief) were closed
+not-planned on 2026-12-06. Anything added later lands under `docs/brain/` as
+generated files with their builder scripts and tests, as the index and the
+vault do.
