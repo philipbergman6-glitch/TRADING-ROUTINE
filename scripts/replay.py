@@ -31,7 +31,9 @@ Gates and their inputs, keyed as in #255's refusal records (scripts/refusal_inpu
 `validate_order` (`body`: symbol, qty, side, price, stop_price?, trail_percent?,
 sector?; and the step's own `composition_waiver?`, a malformed one being the
 engine's refusal of that input), `validate_mutation` (`body`: the order body; `now`; `reads`:
-[{"args", "result"}] answering every broker read), `validate_stop_change`
+[{"args", "result"}] answering every broker read; `command`: "order" (default)
+or "cancel", whose `body` is the order id and whose `recorded_cancels` lists the
+stop ids the state store's unfinished intents named, #284), `validate_stop_change`
 (`current_stop`, `new_stop`, `price`) and `bind` (the case's rulebook binding).
 `validate_order` and `validate_mutation` judge `portfolio`: the case's, or the
 step's own. A `recorded` step instead points at a refusal the live gate
@@ -223,6 +225,18 @@ def load_case(path: Path) -> Case:
             ):
                 raise CaseError(
                     f'{path.name}: {at}record must be {{"from": "run:<id>", "index": n}}'
+                )
+        if step["gate"] == "validate_mutation" and step.get("command", "order") != "order":
+            # A cancel names the order and what the store held: no store is read.
+            if not (
+                step.get("command") == "cancel"
+                and isinstance(step.get("body"), str)
+                and isinstance(step.get("recorded_cancels"), list)
+                and all(isinstance(c, str) for c in step["recorded_cancels"])
+            ):
+                raise CaseError(
+                    f"{path.name}: {at}command must be order or cancel; a cancel's body is the "
+                    "order id and it lists recorded_cancels"
                 )
         if (
             step["gate"] in ("validate_order", "validate_mutation")
@@ -513,15 +527,17 @@ def _engine_ruling(result, cleared: str) -> tuple[str, str]:
 
 def _broker(step, case, binding):
     now = datetime.fromisoformat(step["now"].replace("Z", "+00:00"))
+    cancel = step.get("command") == "cancel"
     try:
         validate_mutation(
-            "order",
-            json.dumps(step["body"]),
+            "cancel" if cancel else "order",
+            step["body"] if cancel else json.dumps(step["body"]),
             read=_fake_broker(step.get("reads", [])),
             portfolio=_portfolio(step, case),
             now=now,
             binding=binding,
             reservations=(),
+            recorded_cancels=frozenset(step["recorded_cancels"]) if cancel else None,
         )
     except ValueError as exc:  # the gate's refusal; case and replay errors are not ValueErrors
         return REFUSED, str(exc)

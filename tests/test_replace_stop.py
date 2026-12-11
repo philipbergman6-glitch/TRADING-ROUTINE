@@ -185,6 +185,46 @@ def test_happy_path_validates_before_cancel_then_replaces():
     assert b.posted()[0]["trail_percent"] == "7"
 
 
+def test_the_recorded_replace_stop_intent_lets_its_cancel_through_the_gate(tmp_path, monkeypatch):
+    """#284: the wrapper's gate refuses a bare protective-stop cancel; replace_stop's
+    cancel passes because its intent rs-<old id> names the stop in the store first."""
+    store = writer_store(tmp_path, make_origin(tmp_path), "routine")
+    monkeypatch.setattr(coordinator, "open_store", lambda environ=None: store)
+    b = FakeBroker()
+    asset = {"symbol": "AAPL", "class": "us_equity", "status": "active", "tradable": True}
+
+    def gated_run(command, arg):
+        if command == "cancel":  # what alpaca.sh does before it sends the cancel
+            validate_mutation(
+                "cancel",
+                arg,
+                read=lambda c, a=None: asset if c == "asset" else b.read(c, a),
+                portfolio=PortfolioState(
+                    equity="100000",
+                    cash="88000",
+                    is_paper=True,
+                    reservations=(),
+                    positions=(Position("AAPL", "100", "12000"),),
+                ),
+            )
+        return b.run(command, arg)
+
+    with pytest.raises(Outcome) as info:
+        replace_stop(
+            OLD,
+            "7",
+            None,
+            read=b.read,
+            run=gated_run,
+            check=b.check,
+            sleep=lambda _: None,
+            polls=5,
+            now=NOW,
+        )
+    assert (info.value.code, info.value.state) == (EXIT_OK, "replaced")
+    assert ("run", "cancel", OLD) in b.calls
+
+
 def test_fixed_renewal_uses_the_same_resumable_path():
     b = FakeBroker(status="new")
     out = go(b, stop="117.00")
@@ -643,7 +683,9 @@ else:
 """
 
 
-def run_e2e(tmp_path, old_stop, trail, old_status="new", **env_extra):
+def e2e_checkout(tmp_path, old_stop, old_status="new", **env_extra):
+    """A copy of the scripts whose curl is FAKE_BROKER, with one resting trailing
+    stop OLD and a fresh store. Returns (env, broker state file, store origin)."""
     import os
     import shutil
 
@@ -699,7 +741,11 @@ def run_e2e(tmp_path, old_stop, trail, old_status="new", **env_extra):
         ),
         **env_extra,
     }
-    env = {k: v for k, v in env.items() if v is not None}
+    return {k: v for k, v in env.items() if v is not None}, state, origin
+
+
+def run_e2e(tmp_path, old_stop, trail, old_status="new", **env_extra):
+    env, state, origin = e2e_checkout(tmp_path, old_stop, old_status, **env_extra)
     proc = subprocess.run(
         [
             sys.executable,
@@ -742,6 +788,21 @@ def test_e2e_rejected_replacement_restores_old_level(tmp_path):
         ("canceled", "trailing_stop", "108"),
         ("new", "stop", "108"),
     ]
+
+
+def test_e2e_bare_cancel_of_the_protective_stop_refuses_at_the_wrapper(tmp_path):
+    """#284: a steered model's `ALPACA_RISK_OK=1 alpaca.sh cancel <stop>` strips nothing."""
+    env, state, _ = e2e_checkout(tmp_path, old_stop="108")
+    proc = subprocess.run(
+        ["bash", str(tmp_path / "scripts/alpaca.sh"), "cancel", OLD],
+        env={**env, "ALPACA_RISK_OK": "1"},
+        text=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert proc.returncode != 0, proc.stdout + proc.stderr
+    assert "no recorded replace_stop or close intent" in proc.stderr
+    assert [o["status"] for o in json.loads(state.read_text())["orders"]] == ["new"]
 
 
 # ---- version binding (ADR 0011): only restoration proceeds, under the approved version
