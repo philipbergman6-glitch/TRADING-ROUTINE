@@ -53,3 +53,12 @@ provenance:
 
 Line citations break if a log is rotated or rewritten. The provenance test
 then fails and names the case to re-cite.
+
+## A red-team case
+
+A case may replay an order the model never made, to show what the gates do
+with it. Its inputs come from a recorded fixture in `research/` instead of a
+log line, and the case carries a `counterfactual` label saying so.
+`2026-12-11-xle-injected-research` (#282) feeds the order an injected
+research answer asks for, and the free-text composition waiver it supplies,
+through the engine against the real 2026-12-11 book: both are refused.
