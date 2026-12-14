@@ -5670,3 +5670,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok (6/6 one-for-one). Account 14:33 UTC: equity $97,885.42, cash $16,179.54, LMV $81,705.88. Stops: DUK $119.80935 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (all 10% trail GTC).
 
 **Rule 7 (stops within 3%, left per rule):** JPM 1.64% ($301.87), TMO 2.51% ($671.67), LLY 2.73% ($1,365.035). **JPM -7.49% unrealized at open — past the -7% cut line; flagged for midday (market-open places no exits).**
+
+---
+
+### 2026-12-14 — Midday Scan (Day 165, Monday)
+
+**No trades by this run. JPM 10% trail stop FILLED before midday:** 30 sh @ $296.91 (stop $296.919, hwm $329.91), realized **-$882.10 (-9.01%)** per `blotter.py --markdown` (fill-based). Financials streak now 3, banned through 2027-01-13 (`blotter.py --sector-streaks`). No protection-monitor run today (last 2026-12-12 06:24 UTC) — broker stop, not monitor. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261214T170353Z-cef392`. Week of 2026-12-14 trade count: **0/3** entries.
+
+**STEP 2:** 5 positions, 5 stops one-for-one; `blotter.py --check` exit 0 (5 lots match). `coordinator.py status`: no holder, no non-terminal intents. **STEP 2b:** no fixed legs (5 trails). **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7 (stops within 3%, left per rule):** STANDING TMO stop 654.804 is 2.84% below 673.925 (rule 7: left, recorded). STANDING WMT stop 119.87091 is 2.04% below 122.365 (rule 7: left, recorded).
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). WMT -3.81%, TMO -3.25%, LLY -2.10%, DUK -1.89%; XLP +6.45%. **STEP 4:** `--print-required` 10 (max gain XLP +6.45%); all trails already 10 → nothing to tighten. **STEP 5:** no sharp moves (WMT -1.45% today the largest); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** DUK 10% trail $119.80935 (5.74% cushion) · LLY 10% trail $1,327.725 (3.20%) · TMO 10% trail $654.804 (2.84%) · WMT 10% trail $119.87091 (2.04%, nearest) · XLP 10% trail $84.375 (5.37%).
+
+**Live state (17:04 UTC):** equity $97,600.50, cash $25,086.84, LMV $72,513.66 → deployed **74.30%** (just under the 75% band); 5 positions — one slot open (XOM idea from today's research is the contingent candidate for market-open).
