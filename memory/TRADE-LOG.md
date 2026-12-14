@@ -5660,3 +5660,13 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** none. **Week trades: 0/3** entries (week of 12/07). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/10 broker close $98,417.40 (last_equity), not the 12/10 snapshot's $98,429.88. Quiet PPI-day close: DUK the drag (-1.74%), LLY the best (+0.52%). Phase P&L -1.89%, third straight red day. JPM closed at -7.07% unrealized — past the -7% cut line again after recovering to -6.51% at midday; flagged for Monday's midday loss-cut check (this routine places no exits). Stop cushions: JPM 2.09%, TMO 2.46%, LLY and WMT 3.59%, DUK and XLP ~5.5%. Book full 6/6, deployed 83.51% (in band), protection 6/6 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/10 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-14 — Market-Open (Day 165, Monday)
+
+**No trades.** HOLD per today's research — book full (6/6 positions, max per rule 3), deployed 83.47% (in band), no rule-12 mandate (`deployment_status.py` exit 0, sessions_under_band 0, last_eod 2026-12-11). XOM idea contingent on a slot opening; none open. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261214T143311Z-31d5b5`. Week of 2026-12-14 trade count: **0/3**.
+
+**Checks:** STEP 2b no fixed legs (6 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0, coverage ok (6/6 one-for-one). Account 14:33 UTC: equity $97,885.42, cash $16,179.54, LMV $81,705.88. Stops: DUK $119.80935 · JPM $296.919 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (all 10% trail GTC).
+
+**Rule 7 (stops within 3%, left per rule):** JPM 1.64% ($301.87), TMO 2.51% ($671.67), LLY 2.73% ($1,365.035). **JPM -7.49% unrealized at open — past the -7% cut line; flagged for midday (market-open places no exits).**
