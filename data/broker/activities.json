@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-11T22:05:27Z",
+ "fetched_at": "2026-12-14T21:09:34Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
@@ -2731,6 +2731,20 @@
    "leaves_qty": "0",
    "order_id": "dd8bbb0e-7020-434d-9f57-51fcc58f2ca3",
    "cum_qty": "70",
+   "order_status": "filled"
+  },
+  {
+   "id": "20261214112113714::481bb938-86a1-4921-acf3-204f48cd9464",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-14T16:21:13.714749Z",
+   "type": "fill",
+   "price": "296.91",
+   "qty": "30",
+   "side": "sell",
+   "symbol": "JPM",
+   "leaves_qty": "0",
+   "order_id": "e6c015c9-dca7-40f8-8396-94fa0380d23b",
+   "cum_qty": "30",
    "order_status": "filled"
   }
  ]
