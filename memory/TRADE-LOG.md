@@ -5703,3 +5703,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** SELL JPM 30 @ $296.91 (10% trail stop fill, 16:21 UTC), realized -$882.10 (-9.01%). No buys. **Week trades: 0/3** entries (week of 12/14), 1 exit. Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/11 broker close $98,041.05 (last_equity), not the 12/11 snapshot's $98,108.96. JPM's trailing stop filled late morning, closing the position at -9.01% (beyond the -7% cut line it had breached at Friday's close and this open); Financials streak 3, banned through 2027-01-13. Rest of the book drifted lower, WMT the drag (-1.10%); TMO the only green name. Phase P&L -2.47%, fourth straight red day. Book 5/6, deployed 74.28% — just under the 75% band with one slot open (XOM the contingent candidate). Stop cushions: WMT 2.39%, TMO 2.62%, LLY 2.80%, XLP 5.29%, DUK 5.41%. Protection 5/5 one-for-one, all 10% trails. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/11 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-15 — Market-Open Trades (Day 166, Tuesday)
+
+**BUY XOM 64 sh @ $149.792 (filled 14:38:29 UTC)** — Energy, single name. Stop **$134.81 fixed GTC** (10.0% below, OTO leg `28a4569e`). Target $179.75 (2:1), R:R 2.0. Thesis: Energy YTD sector leader (rule 9); catalyst LNG FIDs (~$45B Mozambique/PNG) + $20B 2027 buyback (today's RESEARCH-LOG). Caveats: below 200-day, DB downgrade, oil soft. Plan's open condition met (≥$145, no PPI selloff). STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261215T143306Z-a57e8b`. Week of 2026-12-14 trade count: **1/3**.
+
+**Execution:** IEX quote opened wide (bid $140.97 / ask $156.37 stale). `validate_order.py` exit 0 at every price tried (LEDGER DISABLED). `submit_entry.py` refused 3× on `stop_distance` (13.6–13.8%) as the wide ask flickered back between validate and submit — intents `en-20261215-XOM` (refused), `-2` (refused), `-3` (dead, HTTP 000, alpaca.sh gate refused); nothing reached the broker. `-4` at tight $149.64/$149.79 → **exit 0 submitted**, HTTP 200, parent `e936e85c`. **STEP-4 gate met:** filled_qty 64 == qty 64; leg FixedStop (`type=stop`, trail null, $134.81).
+
+**STEP 5:** `validate_order.py` sell trail 10 exit 0; `replace_stop.py` **exit 3 `stop_never_lowered`** (134.81 → 134.739) — HOLD fixed XOM @ $134.81 (rule 4 permitted protection); convert the first session a 10% trail sits at or above it.
+
+**Checks:** STEP 2b no fixed legs before entry (5 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 before buy and after (6/6 one-for-one). `deployment_status.py` exit 0 (74.25%, sessions_under_band 1, no mandate). Rule 10: Energy streak 2, not banned. Post-trade 14:39 UTC: equity $97,396.39, cash $15,499.95, LMV $81,896.44 → deployed **84.09%** (in band); 6/6 positions.
+
+**Rule 7 (stops within 3%, left per rule):** LLY 1.93% ($1,353.825), TMO 1.98% ($668.02), WMT 2.31% ($122.70).
