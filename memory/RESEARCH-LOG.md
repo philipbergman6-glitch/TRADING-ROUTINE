@@ -10013,3 +10013,38 @@ Rule 14 lapsed (DUK, JPM, LLY, TMO, WMT single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries. No new entries; XOM only if a slot opens. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).
+
+---
+
+### 2026-12-15 — Pre-Market Research (Tuesday, PPI day)
+
+### Account snapshot
+- **Equity $97,701.55** (`last_equity` $97,466.49) · **Cash $25,086.64** · Long MV $72,614.91 · `buying_power` $303,668 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (JPM stopped out 12/14): XLP 22.85% · WMT 17.98% · LLY 14.03% · TMO 10.39% · DUK 9.07%. Week trades **0/3** (week of 12/14).
+- Stops 5/5, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (hwms unchanged). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261215T113235Z-db58b4`.
+
+### Market context
+- **WTI ~$77.4 (-0.1%) · Brent ~$84.6 (-0.3%)** — flat; OPEC+ output rising weighs on Energy.
+- **ES ~7,090 (+0.5%)** after Mon's S&P -1.15%; Oracle results lifted risk sentiment. **VIX ~23.6–24.1** (closed 24.61 Mon).
+- Today: **PPI 8:30 ET** (headline f/c -0.2%, core +0.2%); ADP weekly 8:15; central-bank decisions this week (ECB/BoE/BoJ). China Nov data missed. MU Thu. BMO earnings minor (GENC, EH, OGI). No FOMC/CPI/NFP.
+- Sector YTD (rule 9, thru 12/14, single source): Energy +32.1%, Staples +17.7%, Health Care +17.1%, Real Estate +12.4%, Discretionary +9.1%, Industrials +7.7%, Tech +3.0%, Utilities +0.5%, Financials -0.5% (**banned** thru 2027-01-13), Materials -4.4%, Comm Svcs -11.3%. S&P TR +3.2%.
+- Holdings: no verified same-day news for DUK/LLY/TMO/WMT/XLP. XOM: nearing FIDs on ~$45B LNG (Mozambique, PNG); Guyana ~1.1M bpd; 2027 dividend hike + $20B buyback reported; Deutsche Bank downgrade to Hold; closed ~$151.2, below 200-day MA.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, LLY, TMO, WMT single names). One slot open (5/6) after JPM's stop.
+1. **Exxon Mobil (XOM)** — Energy (YTD leader, sector not banned, streak 2: a 3rd loss re-bans). Catalyst: LNG FIDs + $20B 2027 buyback. 64 sh @ $151.65 (12/14 quote mid; spread wide), **stop $136.49 (10%)**, target $181.98 (2:1). `validate_order.py --symbol XOM --qty 64 --side buy --price 151.65 --stop-price 136.49 --trades-this-week 0 --sector "Energy"` → **APPROVED exit 0** (notional $9,705.60; post-trade deployed ~84.3%). Caveats: below 200-day, analyst downgrade, oil soft.
+2. **Linde (LIN)** — Materials now -4.4% YTD → fails sector momentum. Dropped.
+
+### Risk factors
+- PPI 8:30 plus three central-bank hikes this week; rate-sensitives (DUK, staples ~40.8%) exposed. China data weak.
+- **Rule 7 — stops within 3% of price (premarket marks; leave, record):** **WMT 2.44%** ($122.87 vs $119.87091) and **LLY 3.13%** is next; TMO 3.20%, XLP 5.52%, DUK 5.41%. Only WMT inside 3%.
+- Worst unrealized WMT -3.41%; nothing near -7%.
+- Concentration: Consumer Staples ~40.8% (XLP+WMT), Health Care ~24.4%, Utilities ~9.1%. XLP 22.9% over cap on drift only — no trim. XOM adds Energy ~9.9%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **74.32**, band [75, 85], `sessions_under_band` **1**, `mandate` **false**, `exemption_allowed` false, `target_notional` $5,546, `last_eod` 2026-12-14. No mandate.
+
+### Decision
+**TRADE: BUY XOM 64 sh** at market-open (validated, stop $136.49 10% fixed → trail per rule 4), conditional on XOM opening ≥ $145 and PPI not triggering a broad selloff; otherwise HOLD. Returns book to 6/6 and deployment into band. No stop changes; all 5 stops active and correct (WMT within 3% — left per rule 7).
