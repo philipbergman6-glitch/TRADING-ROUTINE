@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-14T21:09:34Z",
+ "fetched_at": "2026-12-15T21:09:39Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
@@ -2734,6 +2734,28 @@
    "order_status": "filled"
   },
   {
+   "id": "20261214000000000::0614bc96-c6d6-479f-8f63-a39ef21d4975",
+   "activity_type": "FEE",
+   "activity_sub_type": "REG",
+   "date": "2026-12-14",
+   "created_at": "2026-12-15T01:16:03.485656Z",
+   "net_amount": "-0.19",
+   "description": "REG fee for proceed of $8907.3 on 2026-12-14 by PA38JXAA3CY1",
+   "status": "executed",
+   "currency": "USD"
+  },
+  {
+   "id": "20261214000000000::c82a8bdc-eb03-4195-8024-752cbf8dc7af",
+   "activity_type": "FEE",
+   "activity_sub_type": "CAT",
+   "date": "2026-12-14",
+   "created_at": "2026-12-15T01:06:01.242247Z",
+   "net_amount": "-0.01",
+   "description": "CAT fee for proceed of 1 trades on 2026-12-14 by PA38JXAA3CY1",
+   "status": "executed",
+   "currency": "USD"
+  },
+  {
    "id": "20261214112113714::481bb938-86a1-4921-acf3-204f48cd9464",
    "activity_type": "FILL",
    "transaction_time": "2026-12-14T16:21:13.714749Z",
@@ -2745,6 +2767,34 @@
    "leaves_qty": "0",
    "order_id": "e6c015c9-dca7-40f8-8396-94fa0380d23b",
    "cum_qty": "30",
+   "order_status": "filled"
+  },
+  {
+   "id": "20261215093827990::6b8e7ebc-5149-4007-98c9-2b5f2758c966",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-15T14:38:27.990262Z",
+   "type": "partial_fill",
+   "price": "149.78",
+   "qty": "53",
+   "side": "buy",
+   "symbol": "XOM",
+   "leaves_qty": "11",
+   "order_id": "e936e85c-fceb-453b-a658-d12f0a92c841",
+   "cum_qty": "53",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261215093829233::bb688cfc-6e8f-4a29-b83b-adcca7a8ac26",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-15T14:38:29.233662Z",
+   "type": "fill",
+   "price": "149.85",
+   "qty": "11",
+   "side": "buy",
+   "symbol": "XOM",
+   "leaves_qty": "0",
+   "order_id": "e936e85c-fceb-453b-a658-d12f0a92c841",
+   "cum_qty": "64",
    "order_status": "filled"
   }
  ]

@@ -5733,3 +5733,21 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (4.63% cushion) · LLY 10% trail $1,327.725 (1.84%) · TMO 10% trail $654.804 (1.67%) · WMT 10% trail $119.87091 (1.39%, nearest) · XLP 10% trail $84.375 (4.68%) · XOM fixed $134.81 (8.98%, HELD).
 
 **Live state (17:05 UTC):** equity $96,785.23, cash $15,499.95, LMV $81,285.28 → deployed **83.99%** (in band); 6/6 positions.
+
+---
+
+### Dec 15 — EOD Snapshot (Day 166, Tuesday)
+**Portfolio:** $96,325.80 | **Cash:** $15,499.95 (16.09%) | **Day P&L:** -$1,140.69 (-1.17%) | **Phase P&L:** -$3,674.20 (-3.67%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $125.39 | -1.00% | -$291.20 (-3.21%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| LLY | 10 | $1,400.98 | $1,346.99 | -1.20% | -$539.90 (-3.85%) | $1,327.725 (10% trail GTC, hwm $1,475.25) |
+| TMO | 15 | $696.57 | $662.67 | -1.45% | -$508.50 (-4.87%) | $654.804 (10% trail GTC, hwm $727.56) |
+| WMT | 143 | $127.2073 | $120.55 | -1.67% | -$951.99 (-5.23%) | $119.87091 (10% trail GTC, hwm $133.1899) |
+| XLP | 250 | $83.76 | $88.0625 | -1.11% | +$1,075.63 (+5.14%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $146.63 | -3.04% | -$202.37 (-2.11%) | $134.81 (fixed GTC, OTO leg) |
+
+**Trades today:** BUY XOM 64 @ $149.792 (14:38 UTC). No sells. **Week trades: 1/3** entries (week of 12/14), 1 exit (JPM 12/14). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/14 broker close $97,466.49 (last_equity), not the 12/14 snapshot's $97,532.02. Broad red day — every name down; XOM the drag (-3.04% vs prior close, oil soft) on its first day, WMT next (-1.67%). Phase P&L -3.67%, fifth straight red day. WMT is 0.56% above its stop and -5.23% unrealized — likely to stop out on any further weakness; TMO (1.19%) and LLY (1.43%) also thin. XOM fixed stop held at $134.81 (converts to a 10% trail once one sits at or above it). Book full 6/6, deployed 83.91% (in band), protection 6/6 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/14 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.

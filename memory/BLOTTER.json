@@ -480,6 +480,15 @@
       "entry_order_ids": [
         "dd8bbb0e-7020-434d-9f57-51fcc58f2ca3"
       ]
+    },
+    {
+      "symbol": "XOM",
+      "entered": "2026-12-15T14:38:27.990262+00:00",
+      "qty": "64",
+      "avg_in": "149.7920",
+      "entry_order_ids": [
+        "e936e85c-fceb-453b-a658-d12f0a92c841"
+      ]
     }
   ]
 }
