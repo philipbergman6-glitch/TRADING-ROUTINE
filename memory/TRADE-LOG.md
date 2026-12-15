@@ -5717,3 +5717,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b no fixed legs before entry (5 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 before buy and after (6/6 one-for-one). `deployment_status.py` exit 0 (74.25%, sessions_under_band 1, no mandate). Rule 10: Energy streak 2, not banned. Post-trade 14:39 UTC: equity $97,396.39, cash $15,499.95, LMV $81,896.44 → deployed **84.09%** (in band); 6/6 positions.
 
 **Rule 7 (stops within 3%, left per rule):** LLY 1.93% ($1,353.825), TMO 1.98% ($668.02), WMT 2.31% ($122.70).
+
+---
+
+### 2026-12-15 — Midday Scan (Day 166, Tuesday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261215T170359Z-b0d4d5`. Week of 2026-12-14 trade count: **1/3** entries.
+
+**STEP 2:** 6 positions, 6 stops one-for-one; `blotter.py --check` exit 0 (6 lots match). `coordinator.py status`: no holder, no non-terminal intents. Protection monitor last ran 2026-12-15 10:39 UTC (success). **STEP 2b:** XOM fixed $134.81 — `validate_stop_change.py` exit 3 `stop_never_lowered` (134.81 → 133.30) → HOLD fixed XOM @ 134.81. **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7 (stops within 3%, left per rule):** STANDING LLY stop 1327.725 is 1.84% below 1352.62 (rule 7: left, recorded). STANDING TMO stop 654.804 is 1.67% below 665.95 (rule 7: left, recorded). STANDING WMT stop 119.87091 is 1.39% below 121.56 (rule 7: left, recorded).
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (6 checked). WMT -4.44%, TMO -4.40%, LLY -3.45%, DUK -3.03%, XOM -1.12%; XLP +5.68%. **STEP 4:** `--print-required` 10 (max gain XLP +5.68%); all trails already 10 → nothing to tighten. **STEP 5:** no sharp moves (XOM -2.06% today the largest, oil soft — known caveat); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** DUK 10% trail $119.80935 (4.63% cushion) · LLY 10% trail $1,327.725 (1.84%) · TMO 10% trail $654.804 (1.67%) · WMT 10% trail $119.87091 (1.39%, nearest) · XLP 10% trail $84.375 (4.68%) · XOM fixed $134.81 (8.98%, HELD).
+
+**Live state (17:05 UTC):** equity $96,785.23, cash $15,499.95, LMV $81,285.28 → deployed **83.99%** (in band); 6/6 positions.
