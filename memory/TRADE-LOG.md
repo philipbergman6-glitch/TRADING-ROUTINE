@@ -5777,3 +5777,18 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (3.40% cushion, nearest) · XLP 10% trail $84.375 (4.36%) · XOM fixed $134.81 (7.87%, HELD).
 
 **Live state (17:04 UTC):** equity $95,914.93, cash $55,812.96, LMV $40,101.97 → deployed **41.81%** (below band; rule 12 streak starts if EOD stays below 75%); 3/6 positions.
+
+---
+
+### Dec 16 — EOD Snapshot (Day 167, Wednesday)
+**Portfolio:** $95,825.36 | **Cash:** $55,812.96 (58.24%) | **Day P&L:** -$437.53 (-0.45%) | **Phase P&L:** -$4,174.64 (-4.17%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $123.92 | -1.17% | -$394.10 (-4.35%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| XLP | 250 | $83.76 | $87.72 | -0.20% | +$990.00 (+4.73%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $147.00 | +0.25% | -$178.69 (-1.86%) | $134.81 (fixed GTC, OTO leg) |
+
+**Trades today:** SELL WMT 143 @ $119.4765 (-$1,105.50, -6.08%) · SELL LLY 10 @ $1,325.805 (-$751.75, -5.37%) · SELL TMO 15 @ $664.6553 (-$478.72, -4.58%) — all broker-side 10% trailing stops at the open (14:34 UTC). Realized -$2,335.97. No buys. **Week trades: 1/3** entries (XOM 12/15), 4 exits (JPM 12/14, WMT/LLY/TMO 12/16). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/15 broker close $96,262.89 (last_equity), not the 12/15 snapshot's $96,325.80. Three thin stops (WMT, LLY, TMO) triggered at the open, as flagged last night; the book is now 3/6 positions with deployment at 41.76%, below the 75% band, so the rule 12 under-band streak starts today (session 1). Phase P&L -4.17%, sixth straight red day. DUK is the nearest stop (3.32% cushion); XOM's fixed stop is held at $134.81. Protection 3/3 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/15 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.

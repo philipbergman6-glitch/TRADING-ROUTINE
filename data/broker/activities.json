@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-15T21:09:39Z",
+ "fetched_at": "2026-12-16T21:09:38Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
@@ -2770,6 +2770,17 @@
    "order_status": "filled"
   },
   {
+   "id": "20261215000000000::1d8b57f5-392d-4cd6-b83e-76d490dca06e",
+   "activity_type": "FEE",
+   "activity_sub_type": "CAT",
+   "date": "2026-12-15",
+   "created_at": "2026-12-16T01:05:51.894883Z",
+   "net_amount": "-0.01",
+   "description": "CAT fee for proceed of 2 trades on 2026-12-15 by PA38JXAA3CY1",
+   "status": "executed",
+   "currency": "USD"
+  },
+  {
    "id": "20261215093827990::6b8e7ebc-5149-4007-98c9-2b5f2758c966",
    "activity_type": "FILL",
    "transaction_time": "2026-12-15T14:38:27.990262Z",
@@ -2795,6 +2806,118 @@
    "leaves_qty": "0",
    "order_id": "e936e85c-fceb-453b-a658-d12f0a92c841",
    "cum_qty": "64",
+   "order_status": "filled"
+  },
+  {
+   "id": "20261216093314093::9249b9d5-5e4a-49f9-9407-2a27516ac5bc",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:33:14.093195Z",
+   "type": "partial_fill",
+   "price": "1325.38",
+   "qty": "5",
+   "side": "sell",
+   "symbol": "LLY",
+   "leaves_qty": "5",
+   "order_id": "c47ec323-09cd-44cc-a322-9d4bfa057566",
+   "cum_qty": "5",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261216093335100::6ed772f5-2afd-4974-a7c7-c5128136bdc7",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:33:35.100798Z",
+   "type": "partial_fill",
+   "price": "664.51",
+   "qty": "2",
+   "side": "sell",
+   "symbol": "TMO",
+   "leaves_qty": "13",
+   "order_id": "2aeb09e7-3ebc-403c-8c90-7bcddeb555e5",
+   "cum_qty": "2",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261216093335484::1f5885bd-a78a-4a2d-8803-16ad09ece34b",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:33:35.4842Z",
+   "type": "partial_fill",
+   "price": "119.43",
+   "qty": "108",
+   "side": "sell",
+   "symbol": "WMT",
+   "leaves_qty": "35",
+   "order_id": "53d98eca-3e87-45c4-8870-8bcd6b130608",
+   "cum_qty": "108",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261216093359484::807681df-9614-42be-948d-0fcd26695850",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:33:59.484444Z",
+   "type": "partial_fill",
+   "price": "1326.5",
+   "qty": "2",
+   "side": "sell",
+   "symbol": "LLY",
+   "leaves_qty": "3",
+   "order_id": "c47ec323-09cd-44cc-a322-9d4bfa057566",
+   "cum_qty": "7",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261216093416035::0845848e-9732-494d-86a7-7010bfe48173",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:34:16.035784Z",
+   "type": "partial_fill",
+   "price": "664.47",
+   "qty": "11",
+   "side": "sell",
+   "symbol": "TMO",
+   "leaves_qty": "2",
+   "order_id": "2aeb09e7-3ebc-403c-8c90-7bcddeb555e5",
+   "cum_qty": "13",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261216093416303::32cdacb3-d5ab-47cb-8ead-3ca197a93163",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:34:16.303398Z",
+   "type": "fill",
+   "price": "119.62",
+   "qty": "35",
+   "side": "sell",
+   "symbol": "WMT",
+   "leaves_qty": "0",
+   "order_id": "53d98eca-3e87-45c4-8870-8bcd6b130608",
+   "cum_qty": "143",
+   "order_status": "filled"
+  },
+  {
+   "id": "20261216093445543::7133b438-1157-4d76-8a34-4c1c3c511834",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:34:45.543653Z",
+   "type": "fill",
+   "price": "1326.05",
+   "qty": "3",
+   "side": "sell",
+   "symbol": "LLY",
+   "leaves_qty": "0",
+   "order_id": "c47ec323-09cd-44cc-a322-9d4bfa057566",
+   "cum_qty": "10",
+   "order_status": "filled"
+  },
+  {
+   "id": "20261216093455738::18f71f9c-fde6-4331-b418-f53a7e9f4349",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-16T14:34:55.738222Z",
+   "type": "fill",
+   "price": "665.82",
+   "qty": "2",
+   "side": "sell",
+   "symbol": "TMO",
+   "leaves_qty": "0",
+   "order_id": "2aeb09e7-3ebc-403c-8c90-7bcddeb555e5",
+   "cum_qty": "15",
    "order_status": "filled"
   }
  ]
