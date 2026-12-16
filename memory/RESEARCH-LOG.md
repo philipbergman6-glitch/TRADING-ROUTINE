@@ -10048,3 +10048,38 @@ Rule 14 lapsed (DUK, LLY, TMO, WMT single names). One slot open (5/6) after JPM'
 
 ### Decision
 **TRADE: BUY XOM 64 sh** at market-open (validated, stop $136.49 10% fixed → trail per rule 4), conditional on XOM opening ≥ $145 and PPI not triggering a broad selloff; otherwise HOLD. Returns book to 6/6 and deployment into band. No stop changes; all 5 stops active and correct (WMT within 3% — left per rule 7).
+
+---
+
+### 2026-12-16 — Pre-Market Research (Wednesday)
+
+### Account snapshot
+- **Equity $96,181.40** (`last_equity` $96,262.89) · **Cash $15,499.94** · Long MV $80,681.46 · `buying_power` $287,908 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **6 positions**: XLP 22.81% · WMT 17.88% · LLY 14.00% · TMO 10.30% · XOM 9.75% · DUK 9.13%. Week trades **1/3** (week of 12/14: XOM 12/15).
+- Stops 6/6, one-for-one, qty matching: DUK $119.80935 · LLY $1,327.725 · TMO $654.804 · WMT $119.87091 · XLP $84.375 (10% trails GTC, hwms unchanged) · XOM $134.81 fixed GTC (OTO leg, held per rule 4). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261216T113231Z-ac0a9b`.
+
+### Market context
+- **WTI ~$76.3 (+0.5%) · Brent ~$83.7 (+0.5%)** — slight bounce; global-surplus worries keep Energy soft.
+- **ES ~7,098 (+0.6%)**. **VIX ~24.7** (closed 25.40 Tue). Worst-December-since-1980 narrative; sticky inflation / hawkish Fed (Jan hike talk), AI-financing stress.
+- Today: no CPI/PPI/FOMC/NFP; Fed Gov. Bowman speaks. One source flags **retail sales** today (calendar source does not — unconfirmed). BMO: JBL, PGR, TTC, ABM; AMC: LEN. MU Thu.
+- Sector YTD (rule 9, thru 12/15, mixed sources): Energy ~+27%, Health Care +27.5%, Tech +18.8%, Staples +16.0%, Industrials +9.9%, Real Estate +8.0%, Utilities +2.6%, Financials +1.4% (**banned** thru 2027-01-13), Discretionary +0.8%, Materials negative, Comm Svcs -8.3%. S&P ~+1% YTD.
+- Holdings: LLY — Foundayo (oral GLP-1) FDA approval (positive, known). TMO — ex-div $0.47 12/15. WMT — retail-media growth commentary. XOM — Guyana 1.1M bpd. DUK/XLP — no company news.
+- Perplexity: 8 queries, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, LLY, TMO, WMT, XOM single names). Book full (6/6) and in band — ideas **contingent on a slot opening** (most likely WMT, 0.32% above its stop).
+1. **Micron (MU)** — Tech (3rd YTD). Catalyst: earnings Thu 12/17 AMC — act only after the print, never into it. 13 sh @ $705.20 (12/15 close bid), **stop $634.68 (10%)**, target $846.24 (2:1). `validate_order.py --symbol MU --qty 13 --side buy --price 705.20 --stop-price 634.68 --trades-this-week 1 --sector "Information Technology"` → **REFUSED exit 3** (max_positions 7>6; deployment 93.42%) — valid only after an exit.
+2. **Merck (MRK)** — Health Care (co-leader YTD). Scout only; no specific catalyst identified → fails checklist today.
+
+### Risk factors
+- Elevated VIX, hawkish-Fed narrative, possible retail-sales print (consumer read-through to WMT/XLP, staples ~40.7%).
+- **Rule 7 — stops within 3% of price (premarket marks; leave, record):** **WMT 0.32%** ($120.26 vs $119.87091), **TMO 0.86%** ($660.47 vs $654.804), **LLY 1.43%** ($1,346.99 vs $1,327.725). Next: XLP 3.86%, DUK 4.53%, XOM 8.04%.
+- Unrealized: WMT -5.46%, TMO -5.18% (nearest -7% line), LLY -3.85%, DUK -3.13%, XOM -2.13%, XLP +4.78%. Trails likely fill before -7% on WMT/TMO.
+- Concentration: Consumer Staples ~40.7% (XLP+WMT), Health Care ~24.3%, Energy ~9.8%, Utilities ~9.1%. XLP 22.8% over cap on drift only — no trim.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **83.88**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-15. No mandate.
+
+### Decision
+**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held).
