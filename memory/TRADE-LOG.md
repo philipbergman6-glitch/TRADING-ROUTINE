@@ -5751,3 +5751,15 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** BUY XOM 64 @ $149.792 (14:38 UTC). No sells. **Week trades: 1/3** entries (week of 12/14), 1 exit (JPM 12/14). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/14 broker close $97,466.49 (last_equity), not the 12/14 snapshot's $97,532.02. Broad red day — every name down; XOM the drag (-3.04% vs prior close, oil soft) on its first day, WMT next (-1.67%). Phase P&L -3.67%, fifth straight red day. WMT is 0.56% above its stop and -5.23% unrealized — likely to stop out on any further weakness; TMO (1.19%) and LLY (1.43%) also thin. XOM fixed stop held at $134.81 (converts to a 10% trail once one sits at or above it). Book full 6/6, deployed 83.91% (in band), protection 6/6 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/14 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-16 — Market-Open (Day 167, Wednesday)
+
+**No trades.** Coverage short at the STEP 2b-ii gate (`protection_monitor.py --dry-run` exit 5, 14:34 UTC: "LLY: held 3, verified protective quantity 0", "TMO: held 2, verified protective quantity 0") while three trailing stops were mid-fill at the open → no new buys this session. Plan was HOLD regardless (today's RESEARCH-LOG; MU only after Thu's print). STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261216T143321Z-4f023a`. Week of 2026-12-14 trade count: **1/3** entries.
+
+**Stops filled at the open (broker-side 10% trails, not routine orders):** SELL WMT 143 @ $119.4765 (14:34:16 UTC), realized -$1,105.50 (-6.08%) · SELL LLY 10 @ $1,325.805 (14:34:45), realized -$751.75 (-5.37%) · SELL TMO 15 @ $664.6553 (14:34:55), realized -$478.72 (-4.58%). Total realized **-$2,335.97**. Re-check 14:35 UTC: `protection_monitor.py --dry-run` exit 0, 3/3 one-for-one — the coverage short was transient (partial fills). Email "COVERAGE SHORT" sent (delivery=unverified, restricted key).
+
+**Checks:** STEP 2b XOM fixed $134.81 — `validate_stop_change.py` exit 3 `stop_never_lowered` (134.81 → 132.24) → HOLD fixed XOM @ 134.81. `deployment_status.py` exit 0 (47.22% at check, sessions_under_band 0, no mandate; last_eod 12/15). Rule 10 not run (no buy reached STEP 3).
+
+**Live state (14:35 UTC):** equity $95,685.58, cash $55,812.96, LMV $39,872.62 → deployed **41.67%** (below band); 3/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM fixed $134.81 (HELD). Rule 12 streak starts if EOD stays below 75%.
