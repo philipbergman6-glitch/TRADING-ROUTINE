@@ -5763,3 +5763,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b XOM fixed $134.81 — `validate_stop_change.py` exit 3 `stop_never_lowered` (134.81 → 132.24) → HOLD fixed XOM @ 134.81. `deployment_status.py` exit 0 (47.22% at check, sessions_under_band 0, no mandate; last_eod 12/15). Rule 10 not run (no buy reached STEP 3).
 
 **Live state (14:35 UTC):** equity $95,685.58, cash $55,812.96, LMV $39,872.62 → deployed **41.67%** (below band); 3/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM fixed $134.81 (HELD). Rule 12 streak starts if EOD stays below 75%.
+
+---
+
+### 2026-12-16 — Midday Scan (Day 167, Wednesday)
+
+**No trades.** STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261216T170421Z-5bfac0`. Week of 2026-12-14 trade count: **1/3** entries.
+
+**STEP 2:** 3 positions, 3 stops one-for-one; `blotter.py --check` exit 0 (3 lots match). `coordinator.py status`: no holder, no non-terminal intents. Protection monitor last ran 2026-12-16 06:23 UTC (success). **STEP 2b:** XOM fixed $134.81 — `validate_stop_change.py` exit 3 `stop_never_lowered` (134.81 → 131.69) → HOLD fixed XOM @ 134.81. No stops within 3% of price. **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (3 checked). DUK -4.27%, XOM -2.32%; XLP +5.33%. **STEP 4:** `--print-required` 10 (max gain XLP +5.33%); trails already 10 → nothing to tighten. **STEP 5:** no sharp moves (DUK -1.09% today the largest); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** DUK 10% trail $119.80935 (3.40% cushion, nearest) · XLP 10% trail $84.375 (4.36%) · XOM fixed $134.81 (7.87%, HELD).
+
+**Live state (17:04 UTC):** equity $95,914.93, cash $55,812.96, LMV $40,101.97 → deployed **41.81%** (below band; rule 12 streak starts if EOD stays below 75%); 3/6 positions.
