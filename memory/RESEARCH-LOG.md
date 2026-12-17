@@ -10083,3 +10083,39 @@ Rule 14 lapsed (DUK, LLY, TMO, WMT, XOM single names). Book full (6/6) and in ba
 
 ### Decision
 **HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held).
+
+---
+
+### 2026-12-17 — Pre-Market Research (Thursday)
+
+### Account snapshot
+- **Equity $95,822.51** (`last_equity` $95,818.11) · **Cash $55,812.11** · Long MV $40,010.40 · `buying_power` $335,278 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **3 positions** (WMT/LLY/TMO stopped out 12/16): XLP 22.80% · XOM 9.91% · DUK 9.04%. Week trades **1/3** (week of 12/14: XOM 12/15).
+- Stops 3/3, one-for-one, qty matching: DUK $119.80935 · XLP $84.375 (10% trails GTC, hwms unchanged) · XOM $134.81 fixed GTC (OTO leg, held per rule 4). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261217T113227Z-20b425`.
+
+### Market context
+- **WTI ~$80.0 (+2.1%) · Brent ~$88.1 (+2.2%)** — oil climbing again.
+- **ES ~7,118 (+1.2%)**, NQ >+1% — chip-led rally extends Wed's best day in weeks. **VIX ~22.4 (-5.8%)**.
+- Catalysts: MU–Apple $8.5B U.S. memory deal (MU +7.9% Wed); reports U.S. may ease chip exports to China (NVDA; policy uncertain); **MU earnings AMC today**. Retail sales reportedly stalled; two central-bank decisions today.
+- Today: import/export prices + jobless claims 8:30; **FOMC minutes 2:00 PM ET** (source says 7 PM — time unconfirmed). No CPI/PPI/NFP. BMO: ACN, CTAS, GIS, FDS, KMX.
+- Sector YTD (rule 9, thru 12/16, mixed sources): Energy +27.9–30.5%, Health Care +13.9–15.3% (**banned** thru 2027-01-15), Staples +15.1% (**banned** thru 2027-01-15), Industrials +6.3%, Tech +4.6% (one dashboard: leading on relative strength), S&P +2.1%, Comm Svcs ~-7%. Financials **banned** thru 2027-01-13.
+- Holdings: DUK — Scotiabank downgrade to Sector Perform (PT $143); MS PT cut to $133. XOM — Iraq preliminary field agreements; ~$45B LNG FIDs near; windfall-tax debate. XLP — no news.
+- Perplexity: 8 queries, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, XOM single names). 3 slots open (3/6). Health Care, Staples, Financials banned (rule 10); Energy streak 2 (a 3rd loss re-bans).
+1. **NVIDIA (NVDA)** — Tech. Catalyst: chip rally + reported China export easing. 150 sh @ $124.03 (12/16 close quote mid; spread wide), **stop $111.63 (10%)**, target $148.84 (2:1). `validate_order.py --symbol NVDA --qty 150 --side buy --price 124.03 --stop-price 111.63 --trades-this-week 1 --sector "Information Technology"` → **APPROVED exit 0** (notional $18,604.50).
+2. **Micron (MU)** — Tech. Catalyst: earnings AMC today + Apple deal — **not into the print**; Fri earliest. 25 sh @ $764.74 (12/16 close bid), **stop $688.27 (10%)**, target $917.68 (2:1). `validate_order.py ... --symbol MU --qty 25 --price 764.74 --stop-price 688.27 --trades-this-week 1` → **APPROVED exit 0** (notional $19,118.50) — re-validate post-print.
+
+### Risk factors
+- Rally led by one theme (chips); China-export story unconfirmed; FOMC minutes (hawkish risk); MU print tonight swings semis.
+- **Rule 7 — stops within 3% of price (premarket marks):** none. Nearest DUK 3.22% ($123.80 vs $119.80935), XLP 3.46%, XOM 9.13%.
+- Unrealized: DUK -4.44% (downgrade; nearest -7% line ≈ $120.48), XOM -0.96%, XLP +4.35%.
+- Concentration: Consumer Staples 22.8% (XLP, over cap on drift only — no trim), Energy 9.9%, Utilities 9.0%. Cash 58%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **41.75**, band [75, 85], `sessions_under_band` **1**, `mandate` **false**, `exemption_allowed` false, `target_notional` $19,164, `last_eod` 2026-12-16. No mandate yet (fires at 3).
+
+### Decision
+**TRADE: BUY NVDA 150 sh** at market-open (validated, stop $111.63 10% fixed → trail per rule 4), conditional on NVDA opening ≤ $132 (no chase >~6% above $124) and ≥ $118, and futures not reversing; otherwise HOLD. MU only after tonight's print (Fri). No stop changes; all 3 stops active and correct.
