@@ -5792,3 +5792,13 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** SELL WMT 143 @ $119.4765 (-$1,105.50, -6.08%) · SELL LLY 10 @ $1,325.805 (-$751.75, -5.37%) · SELL TMO 15 @ $664.6553 (-$478.72, -4.58%) — all broker-side 10% trailing stops at the open (14:34 UTC). Realized -$2,335.97. No buys. **Week trades: 1/3** entries (XOM 12/15), 4 exits (JPM 12/14, WMT/LLY/TMO 12/16). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/15 broker close $96,262.89 (last_equity), not the 12/15 snapshot's $96,325.80. Three thin stops (WMT, LLY, TMO) triggered at the open, as flagged last night; the book is now 3/6 positions with deployment at 41.76%, below the 75% band, so the rule 12 under-band streak starts today (session 1). Phase P&L -4.17%, sixth straight red day. DUK is the nearest stop (3.32% cushion); XOM's fixed stop is held at $134.81. Protection 3/3 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/15 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-17 — Market-Open (Day 168, Thursday)
+
+**No trades.** Plan was BUY NVDA 150 conditional on opening ≤ $132 (no chase >~6% above $124.03); NVDA opened above it (quotes 14:33–14:34 UTC: $132.19/$132.35, $132.08/$132.13, $132.06/$132.11) → HOLD per the research plan's no-chase condition. Not validated or submitted (no buy reached STEP 3). MU deferred to Fri, post-print. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261217T143318Z-3ff760`. Week of 2026-12-14 trade count: **1/3** entries.
+
+**Checks:** STEP 2b XOM fixed $134.81 — `validate_stop_change.py` exit 3 `stop_never_lowered` (134.81 → 133.66) → HOLD fixed XOM @ 134.81. `protection_monitor.py --dry-run` exit 0 (3/3 one-for-one). `deployment_status.py` exit 0 (41.8%, sessions_under_band 1, no mandate; last_eod 12/16). Rule 10 not run (no buy reached STEP 3).
+
+**Live state (14:34 UTC):** equity $95,864.80, cash $55,812.11, LMV $40,052.69 → deployed **41.78%** (below band; rule 12 streak session 2 if EOD stays below 75%); 3/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM fixed $134.81 (HELD).
