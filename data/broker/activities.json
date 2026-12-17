@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-16T21:09:38Z",
+ "fetched_at": "2026-12-17T21:09:41Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
@@ -2807,6 +2807,28 @@
    "order_id": "e936e85c-fceb-453b-a658-d12f0a92c841",
    "cum_qty": "64",
    "order_status": "filled"
+  },
+  {
+   "id": "20261216000000000::b824d0be-f57e-4706-8205-93f19dae3496",
+   "activity_type": "FEE",
+   "activity_sub_type": "CAT",
+   "date": "2026-12-16",
+   "created_at": "2026-12-17T01:05:59.923191Z",
+   "net_amount": "-0.01",
+   "description": "CAT fee for proceed of 8 trades on 2026-12-16 by PA38JXAA3CY1",
+   "status": "executed",
+   "currency": "USD"
+  },
+  {
+   "id": "20261216000000000::c4ead314-b947-4f12-aeed-19e25c546c47",
+   "activity_type": "FEE",
+   "activity_sub_type": "REG",
+   "date": "2026-12-16",
+   "created_at": "2026-12-17T01:16:42.379688Z",
+   "net_amount": "-0.84",
+   "description": "REG fee for proceed of $40313.02 on 2026-12-16 by PA38JXAA3CY1",
+   "status": "executed",
+   "currency": "USD"
   },
   {
    "id": "20261216093314093::9249b9d5-5e4a-49f9-9407-2a27516ac5bc",

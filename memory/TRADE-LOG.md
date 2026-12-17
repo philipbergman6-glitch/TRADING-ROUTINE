@@ -5816,3 +5816,18 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (3.76% cushion, nearest) · XLP 10% trail $84.375 (3.91%) · XOM 10% trail $134.937 (10.00%).
 
 **Live state (17:05 UTC):** equity $96,074.43, cash $55,812.11, LMV $40,262.32 → deployed **41.91%** (below band; rule 12 streak session 2 if EOD stays below 75%); 3/6 positions.
+
+---
+
+### Dec 17 — EOD Snapshot (Day 168, Thursday)
+**Portfolio:** $96,224.11 | **Cash:** $55,812.11 (58.00%) | **Day P&L:** +$406.00 (+0.42%) | **Phase P&L:** -$3,775.89 (-3.78%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $125.28 | +1.10% | -$298.90 (-3.30%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| XLP | 250 | $83.76 | $88.08 | +0.41% | +$1,080.00 (+5.16%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $150.35 | +2.35% | +$35.71 (+0.37%) | $135.351 (10% trail GTC, hwm $150.39) |
+
+**Trades today:** none (no fills; NVDA skipped at the open on the no-chase condition). Stop change only: XOM fixed $134.81 → 10% trail at midday. **Week trades: 1/3** entries (XOM 12/15), 4 exits (JPM 12/14, WMT/LLY/TMO 12/16). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/16 broker close $95,818.11 (last_equity), not the 12/16 snapshot's $95,825.36. First green day after six red, all three names up, XOM leading on oil; its new trail has already ratcheted to $135.35. Deployment 42.00%, below the 75% band: rule 12 under-band streak session 2. DUK remains the nearest stop (4.37% cushion). Protection 3/3 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/16 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
