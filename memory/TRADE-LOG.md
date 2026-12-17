@@ -5802,3 +5802,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b XOM fixed $134.81 — `validate_stop_change.py` exit 3 `stop_never_lowered` (134.81 → 133.66) → HOLD fixed XOM @ 134.81. `protection_monitor.py --dry-run` exit 0 (3/3 one-for-one). `deployment_status.py` exit 0 (41.8%, sessions_under_band 1, no mandate; last_eod 12/16). Rule 10 not run (no buy reached STEP 3).
 
 **Live state (14:34 UTC):** equity $95,864.80, cash $55,812.11, LMV $40,052.69 → deployed **41.78%** (below band; rule 12 streak session 2 if EOD stays below 75%); 3/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM fixed $134.81 (HELD).
+
+---
+
+### 2026-12-17 — Midday Scan (Day 168, Thursday)
+
+**Stop converted: XOM fixed $134.81 → 10% trailing stop (ADR 0002 convergence).** No buys, no sells. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261217T170403Z-47a545`. Week of 2026-12-14 trade count: **1/3** entries.
+
+**STEP 2:** 3 positions, 3 stops one-for-one; `blotter.py --check` exit 0 (3 lots match). `coordinator.py status`: no holder, no non-terminal intents. Protection monitor last ran 2026-12-16 21:34 UTC (success). **STEP 2b:** XOM at $149.92 → a 10% trail sits at $134.93 ≥ fixed $134.81: `validate_stop_change.py` exit 0; `validate_order.py --symbol XOM --qty 64 --side sell --price 149.92 --trail-percent 10` exit 0 (ledger disabled); `replace_stop.py --order-id 28a4569e… --trail-percent 10` exit 0 `replaced` → new order aeeb9389 (client `rs-28a4569e-9989-44f9-a00a-8acfbf0d41af`), 10% trail GTC, stop $134.937, hwm $149.93, HTTP 200. No stops within 3% of price. **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (3 checked). DUK -3.91%, XOM +0.09%, XLP +4.84%. **STEP 4:** `--print-required` 10 (max gain XLP +4.84%); trails already 10 → nothing to tighten. **STEP 5:** no sharp moves (XOM +2.06% today on oil, the largest); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** DUK 10% trail $119.80935 (3.76% cushion, nearest) · XLP 10% trail $84.375 (3.91%) · XOM 10% trail $134.937 (10.00%).
+
+**Live state (17:05 UTC):** equity $96,074.43, cash $55,812.11, LMV $40,262.32 → deployed **41.91%** (below band; rule 12 streak session 2 if EOD stays below 75%); 3/6 positions.
