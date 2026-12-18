@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-17T21:09:41Z",
+ "fetched_at": "2026-12-18T21:09:35Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
@@ -2940,6 +2940,34 @@
    "leaves_qty": "0",
    "order_id": "2aeb09e7-3ebc-403c-8c90-7bcddeb555e5",
    "cum_qty": "15",
+   "order_status": "filled"
+  },
+  {
+   "id": "20261218093403826::2b4f5bb1-edf7-4aeb-b03c-517a989dfaec",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-18T14:34:03.826153Z",
+   "type": "partial_fill",
+   "price": "135.93",
+   "qty": "120",
+   "side": "buy",
+   "symbol": "NVDA",
+   "leaves_qty": "20",
+   "order_id": "f171afcb-3d82-47e9-8951-e6bb6565a180",
+   "cum_qty": "120",
+   "order_status": "partially_filled"
+  },
+  {
+   "id": "20261218093430999::eb34064b-4b8e-4184-8486-d42168cce3dd",
+   "activity_type": "FILL",
+   "transaction_time": "2026-12-18T14:34:30.999213Z",
+   "type": "fill",
+   "price": "135.64",
+   "qty": "20",
+   "side": "buy",
+   "symbol": "NVDA",
+   "leaves_qty": "0",
+   "order_id": "f171afcb-3d82-47e9-8951-e6bb6565a180",
+   "cum_qty": "140",
    "order_status": "filled"
   }
  ]

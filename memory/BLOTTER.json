@@ -510,6 +510,15 @@
       "entry_order_ids": [
         "e936e85c-fceb-453b-a658-d12f0a92c841"
       ]
+    },
+    {
+      "symbol": "NVDA",
+      "entered": "2026-12-18T14:34:03.826153+00:00",
+      "qty": "140",
+      "avg_in": "135.8886",
+      "entry_order_ids": [
+        "f171afcb-3d82-47e9-8951-e6bb6565a180"
+      ]
     }
   ]
 }

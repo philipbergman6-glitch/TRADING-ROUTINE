@@ -5859,3 +5859,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** DUK 10% trail $119.80935 (4.79% cushion, nearest) · XLP 10% trail $84.375 (5.92%) · XOM 10% trail $138.7665 (9.91%) · NVDA 10% trail $125.06184 (10.00%).
 
 **Live state (17:04 UTC):** equity $97,332.73, cash $36,787.71, LMV $60,545.02 → deployed **62.20%** (below band; rule 12 streak session 3 if EOD stays below 75%); 4/6 positions.
+
+---
+
+### Dec 18 — EOD Snapshot (Day 170, Friday)
+**Portfolio:** $97,497.64 | **Cash:** $36,787.71 (37.73%) | **Day P&L:** +$1,302.61 (+1.35%) | **Phase P&L:** -$2,502.36 (-2.50%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| DUK | 70 | $129.55 | $125.48 | +0.16% | -$284.90 (-3.14%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $140.95 | +2.31% | +$708.59 (+3.73%) | $127.5435 (10% trail GTC, hwm $141.715) |
+| XLP | 250 | $83.76 | $89.27 | +1.42% | +$1,377.50 (+6.58%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $154.31 | +2.78% | +$289.15 (+3.02%) | $139.05 (10% trail GTC, hwm $154.50) |
+
+**Trades today:** BUY NVDA 140 @ $135.888571 (14:34 UTC). No sells. Stop change: NVDA fixed $122.31 → 10% trail at midday. **Week trades: 2/3** entries (XOM 12/15, NVDA 12/18), 4 exits (JPM 12/14, WMT/LLY/TMO 12/16). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/17 broker close $96,195.03 (last_equity), not the 12/17 snapshot's $96,224.11. Second green day, all four names up; NVDA +$709 on its first day and its trail already ratcheted to $127.54, XOM's to $139.05. Deployment 62.27%, below the 75% band: rule 12 under-band streak session 3. DUK remains the nearest stop (4.52% cushion). Protection 4/4 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/17 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
