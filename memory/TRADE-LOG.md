@@ -5845,3 +5845,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b no fixed legs before entry (3 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 before buy and after (4/4 one-for-one). `deployment_status.py` exit 0 (42.06%, sessions_under_band 2, no mandate). Rule 10: Information Technology streak 3, not banned (lifted 2026-11-13); NVDA already in SECTORS.json. Rule 14 lapsed (DUK, XOM held). Email sent (delivery=unverified, restricted key).
 
 **Live state (14:35 UTC):** equity $96,345.13, cash $36,787.71, LMV $59,557.42 → deployed **61.82%** (below band); 4/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $136.917 · NVDA fixed $122.31 (HELD). No stops within 3% of price.
+
+---
+
+### 2026-12-18 — Midday Scan (Day 169, Friday)
+
+**Stop converted: NVDA fixed $122.31 → 10% trailing stop (ADR 0002 convergence).** No buys, no sells. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261218T170353Z-37ad00`. Week of 2026-12-14 trade count: **2/3** entries.
+
+**STEP 2:** 4 positions, 4 stops one-for-one; `blotter.py --check` exit 0 (4 lots match). `coordinator.py status`: no holder, no non-terminal intents. Protection monitor last ran 2026-12-17 22:22 UTC (success). **STEP 2b:** NVDA at $138.95 → a 10% trail sits at $125.06 ≥ fixed $122.31: `validate_stop_change.py` exit 0; `validate_order.py --symbol NVDA --qty 140 --side sell --price 138.95 --trail-percent 10` exit 0 (ledger disabled); `replace_stop.py --order-id ba1868f3… --trail-percent 10` exit 0 `replaced` → new order 2493e354 (client `rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379`), 10% trail GTC, stop $125.06184, hwm $138.9576, HTTP 200; recovery marked intent `en-20261218-NVDA` filled → complete. No stops within 3% of price. **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (4 checked). DUK -2.86%, NVDA +2.25%, XOM +2.83%, XLP +7.07%. **STEP 4:** `--print-required` 10 (max gain XLP +7.07%); trails already 10 → nothing to tighten. **STEP 5:** no sharp moves (XOM +2.60% today the largest); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** DUK 10% trail $119.80935 (4.79% cushion, nearest) · XLP 10% trail $84.375 (5.92%) · XOM 10% trail $138.7665 (9.91%) · NVDA 10% trail $125.06184 (10.00%).
+
+**Live state (17:04 UTC):** equity $97,332.73, cash $36,787.71, LMV $60,545.02 → deployed **62.20%** (below band; rule 12 streak session 3 if EOD stays below 75%); 4/6 positions.
