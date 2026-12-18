@@ -5831,3 +5831,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** none (no fills; NVDA skipped at the open on the no-chase condition). Stop change only: XOM fixed $134.81 → 10% trail at midday. **Week trades: 1/3** entries (XOM 12/15), 4 exits (JPM 12/14, WMT/LLY/TMO 12/16). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/16 broker close $95,818.11 (last_equity), not the 12/16 snapshot's $95,825.36. First green day after six red, all three names up, XOM leading on oil; its new trail has already ratcheted to $135.35. Deployment 42.00%, below the 75% band: rule 12 under-band streak session 2. DUK remains the nearest stop (4.37% cushion). Protection 3/3 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/16 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-18 — Market-Open Trades (Day 169, Friday)
+
+**BUY NVDA 140 sh @ $135.888571 (filled 14:34:30 UTC; 120 @ $135.93 at 14:34:03, rest after)** — Information Technology, single name. Stop **$122.31 fixed GTC** (10.0% below, OTO leg `ba1868f3`). Target $162.84 (2:1), R:R 2.0. Thesis: semis leadership (Tech YTD #2, rule 9); catalyst reported $17B debt raise to buy NVDA chips (+11.8% Thu), per today's RESEARCH-LOG. Plan's open condition met: quotes $135.87/$135.90 (14:33 UTC), inside $128–$138, no chase above Thu close $137.77. Caveats: triple witching, one-theme AI rally, MU guide. MU watch only. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261218T143314Z-a79893`. Week of 2026-12-14 trade count: **2/3**.
+
+**Execution:** `validate_order.py --symbol NVDA --qty 140 --side buy --price 135.90 --stop-price 122.31 --sector "Information Technology"` exit 0 (notional $19,026, LEDGER DISABLED). `submit_entry.py` exit 0 `submitted`, intent `en-20261218-NVDA`, HTTP 200, parent `f171afcb`. **STEP-4 gate met:** filled_qty 140 == qty 140; leg FixedStop (`type=stop`, trail null, $122.31, status new).
+
+**STEP 5:** at $135.67 a 10% trail sits at $122.10 < fixed $122.31 — `validate_stop_change.py` exit 3 `stop_never_lowered` → HOLD fixed NVDA @ $122.31 (rule 4 permitted protection); convert the first session a 10% trail sits at or above it.
+
+**Checks:** STEP 2b no fixed legs before entry (3 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 before buy and after (4/4 one-for-one). `deployment_status.py` exit 0 (42.06%, sessions_under_band 2, no mandate). Rule 10: Information Technology streak 3, not banned (lifted 2026-11-13); NVDA already in SECTORS.json. Rule 14 lapsed (DUK, XOM held). Email sent (delivery=unverified, restricted key).
+
+**Live state (14:35 UTC):** equity $96,345.13, cash $36,787.71, LMV $59,557.42 → deployed **61.82%** (below band); 4/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $136.917 · NVDA fixed $122.31 (HELD). No stops within 3% of price.
