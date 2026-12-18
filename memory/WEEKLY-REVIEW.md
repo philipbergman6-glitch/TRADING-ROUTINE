@@ -2513,3 +2513,93 @@ SPY rows from `performance.py --fetch` exit 0, `--week 2026-12-11 --markdown` ex
 ### Overall Grade: C
 
 **-2.94% (logged equity) in a hike/CPI risk-off week; on broker records bot −1.85% vs SPY −4.83% Thu→Thu, one week, 24 closed round trips in 158 sessions — no edge claim.** Every safety check held, the EOD-snapshot defect from last week is fixed, and no rule was broken. Not higher, because the phase P&L turned negative, there was no closed trade for a sixth week, and JPM closed past the -7% line twice without a same-day cut being possible. Not lower, because nothing was lost to process and protection stayed 6/6.
+
+---
+
+## Week ending 2026-12-18
+
+### Stats
+| Metric | Value |
+|--------|-------|
+| Starting portfolio | $98,108.96 (Mon Dec 14 AM = Fri Dec 11 logged EOD close) |
+| Ending portfolio | $97,497.64 (Dec 18 logged EOD snapshot, 21:09 UTC) |
+| Week return | -$611.32 (-0.62%) |
+| SPY week | +2.22% total return (Dec 10 close → Dec 17 close, 5 sessions; data/broker/ fetched 2026-12-18, scripts/performance.py --week 2026-12-18) |
+| Bot vs SPY | −4.48 pp: bot −2.26% (broker equity $98,417.40 → $96,195.03) vs SPY +2.22%, same closes; one week; 28 closed round trips in 163 sessions since the Apr 27 close: under 30, no beat, alpha or edge claim |
+| Trades | 2 new (W:0 / L:4 / open:4); 4 closed |
+| Win rate | 0% (0/4 closed) |
+| Best trade | TMO -4.58% |
+| Worst trade | JPM -9.01% |
+| Profit factor | 0.00 ($0 winners / $3,218.07 losers) |
+
+Arithmetic: week return = $97,497.64 - $98,108.96 = **-$611.32**; -611.32 / 98,108.96 = **-0.62%**. Phase: $97,497.64 vs $100,000 = **-2.50%**.
+Day-by-day (logged EOD Day P&L vs broker `last_equity`): Mon -$509.03 · Tue -$1,140.69 · Wed -$437.53 · Thu +$406.00 · Fri +$1,302.61.
+Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues, 4 open lots match broker): round_trips exited Mon 12/14 – Fri 12/18 = JPM -$882.10 (-9.01%), WMT -$1,105.50 (-6.08%), LLY -$751.75 (-5.37%), TMO -$478.72 (-4.58%). W = 0, L = 4 (pnl ≤ 0), open = 4. Win rate 0/4 = 0%. Losers sum 882.10 + 1,105.50 + 751.75 + 478.72 = **$3,218.07**; PF = 0 / 3,218.07 = **0.00**. Entries 2/3 (XOM 12/15, NVDA 12/18). TRADE-LOG and blotter agree.
+SPY rows from `performance.py --fetch` exit 0, `--week 2026-12-18 --markdown` exit 0 (Thu→Thu window; the "Week return" row is logged equity Fri→Fri and is not compared with SPY).
+
+### Closed Trades
+| Sym | In | Out | Qty | Avg in | Avg out | P&L $ | P&L % |
+|---|---|---|---|---|---|---|---|
+| JPM | 11-19 | 12-14 | 30 | 326.31 | 296.91 | -882.10 | -9.01 |
+| WMT | 11-13 | 12-16 | 143 | 127.21 | 119.48 | -1,105.50 | -6.08 |
+| LLY | 11-02 | 12-16 | 10 | 1400.98 | 1325.80 | -751.75 | -5.37 |
+| TMO | 10-22 | 12-16 | 15 | 696.57 | 664.66 | -478.72 | -4.58 |
+
+### Open Positions at Week End
+| Ticker | Entry | Close | Unrealized | Stop |
+|--------|-------|-------|------------|------|
+| XLP | $83.76 | $89.27 | +$1,377.50 (+6.58%) | $84.375 (10% trail GTC, hwm $93.75) |
+| NVDA | $135.8886 | $140.95 | +$708.59 (+3.73%) | $127.5435 (10% trail GTC, hwm $141.715) |
+| XOM | $149.792 | $154.31 | +$289.15 (+3.02%) | $139.05 (10% trail GTC, hwm $154.50) |
+| DUK | $129.55 | $125.48 | -$284.90 (-3.14%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+
+**Deployed:** $60,709.94 / $97,497.64 = **62.27%**, below band (rule 12 streak 3 sessions: 12/16, 12/17, 12/18). Cash $36,787.71 (37.73%). **4 positions.** Weights: **XLP ~22.9% · NVDA ~20.2% (both over 20% on drift only — no trim) · XOM ~10.1% · DUK ~9.0%**. Sectors: Staples 22.9%, Tech 20.2%, Energy 10.1%, Utilities 9.0%. Protection 4/4 one-for-one, all 10% trails, none lowered. Cushions: DUK 4.52%, XLP 5.48%, NVDA 9.51%, XOM 9.89%. `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Bans (rule 10): Financials to 2027-01-13; Health Care + Staples to 2027-01-15. Energy streak 2, Tech open.
+
+### What Worked
+- **Stops did their job:** every exit was a broker-side 10% trail; no position was held through a deeper loss and protection stayed one-for-one every session, including through three simultaneous fills at the 12/16 open.
+- **Rotation out of the losers' sectors:** freed cash went to Energy (XOM +3.02%) and Tech (NVDA +3.73% day one), both already green with trails ratcheted.
+- **Entry discipline:** NVDA skipped Thu on the no-chase condition, bought Fri inside the plan band; XOM held fixed until a trail could sit above it, then converted (ADR 0002) — no stop lowered.
+- Every gate clean: `blotter --check`, reconcile, coordinator and `strategy_version.py` exit 0 all week; EOD snapshot written all five sessions.
+
+### What Didn't Work
+- **0 for 4 on closes, -$3,218.07 realized; −4.48 pp vs SPY** on broker records as the defensive book (Staples/Health Care/Financials) sold off while chips led.
+- **JPM exited at -9.01%**, past the -7% rule-5 line — breached at Fri 12/11 close and Mon open, trail filled before Monday midday could cut it.
+- **Deployment collapsed 83% → 42%** in one open (three thin trails filled together, as flagged the night before); only one refill (NVDA) by Friday, so the book ends under band for 3 sessions.
+- Concentration again drove the loss: Staples (WMT) and Health Care (LLY, TMO) — the two biggest sectors last week — now carry 2-loss bans.
+
+### Key Lessons
+- Thin cushions on correlated names fill together; a 41% one-sector weight turned into three exits in 40 seconds.
+- A once-a-day -7% check cannot beat a 10% trail when the gap happens between checks — JPM's -9% was decided by timing, not the rule.
+- One week of −4.48 pp is an observation (28 closed round trips in 163 sessions, under 30); it proves nothing either way.
+
+### Adjustments for Next Week
+- **Mon 12/21 market-open: rule-12 mandate is live** (3 under-band EODs) — add at least one leadership single name from an unbanned sector (Tech/Energy/Industrials); MU post-guide is the standing candidate if it re-validates. Do not chase; one deferral max.
+- Week slots reset Mon 12/21 (0/3). Holiday-shortened week (Dec 24 early close, Dec 25 closed) — verify session clock.
+- Watch Tech weight: NVDA already ~20%; a second Tech add would push Tech near 40% — prefer Energy/Industrials for the second slot.
+
+### Proposed Rule Change (rule 15 — sector/factor exposure cap) — RE-PROPOSED, twelfth week, text unchanged
+
+**Not applied.** `memory/TRADING-STRATEGY.md` is hash-pinned (active **v1.3**); the owner applies the change and bumps the version.
+
+**Proposed text (identical to the last eleven weeks):**
+
+> 15. Sector exposure cap — no more than 35% of equity in any one GICS sector,
+>     counting broad-sector ETFs and single names together (an ETF counts at
+>     100% toward its own sector). Measured at the moment of entry against
+>     post-trade equity: a buy that would take a sector above 35% is rejected
+>     and the next-ranked candidate is taken instead. The cap never forces a
+>     sale — an existing overweight reached by appreciation or by a stop-out
+>     elsewhere is held and decays naturally, but no new position may be added
+>     in an over-cap sector until it is back under 35%. The reason for any
+>     candidate rejected by this cap is logged in that session's pre-market
+>     RESEARCH-LOG entry.
+
+**New evidence from this week:**
+- Staples (~41%) + Health Care (~24%) = ~65% of equity entering the week; WMT, LLY and TMO stopped out together at the 12/16 open for -$2,335.97, 73% of the week's realized loss.
+- Both sectors are now rule-10 banned; the cap would have limited the correlated drawdown before the bans fired.
+
+**Would start:** v1.4, on owner approval.
+
+### Overall Grade: D
+
+**-0.62% (logged equity); on broker records bot −2.26% vs SPY +2.22% Thu→Thu, one week, 28 closed round trips in 163 sessions — no edge claim.** Four closed losers, $3,218 realized, deployment cut to 62% and a rule-12 mandate owed Monday. Not lower, because every stop worked as designed, no rule was broken by a routine, and the two new entries are both green. Not higher, because the result was driven by the concentration the bot has carried for twelve weeks, and JPM closed 2 pp past the -7% line.
