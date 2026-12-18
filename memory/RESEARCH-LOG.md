@@ -10119,3 +10119,39 @@ Rule 14 lapsed (DUK, XOM single names). 3 slots open (3/6). Health Care, Staples
 
 ### Decision
 **TRADE: BUY NVDA 150 sh** at market-open (validated, stop $111.63 10% fixed → trail per rule 4), conditional on NVDA opening ≤ $132 (no chase >~6% above $124) and ≥ $118, and futures not reversing; otherwise HOLD. MU only after tonight's print (Fri). No stop changes; all 3 stops active and correct.
+
+---
+
+### 2026-12-18 — Pre-Market Research (Friday)
+
+### Account snapshot
+- **Equity $96,300.87** (`last_equity` $96,195.03) · **Cash $55,812.11** · Long MV $40,488.76 · `buying_power` $336,617 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **3 positions**: XLP 22.92% · XOM 10.01% · DUK 9.11%. Week trades **1/3** (week of 12/14: XOM 12/15).
+- Stops 3/3, one-for-one, qty matching: DUK $119.80935 · XLP $84.375 · XOM $135.351 (all 10% trails GTC). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261218T113247Z-4e4e68`.
+
+### Market context
+- **WTI ~$81.3 (-0.3%) · Brent ~$89.3 (-0.4%)** — flat after Thu's jump.
+- **ES ~7,244 (-0.2%)** after Thu's S&P +3.19% / Nasdaq +4.14% surge. **VIX ~20.9 (+2.5%)**, closed 20.38 (-14%).
+- Catalysts: NVDA +11.8% Thu (reported $17B debt raise to buy NVDA chips; AMD +11.6%), NVDA ~$135.70 premarket (-1.5%). **MU beat, but guide disappointed → ~$799 premarket (-7%)** from $859.81. **Quarterly triple witching** (vol risk). ECB hiked, BoE held. NVO weight-loss drug approval.
+- Today: no CPI/PPI/FOMC/NFP; only state employment 10:00 ET. BMO: CCL, DRI, WGO.
+- Sector YTD (rule 9, thru 12/17, mixed sources): Energy +31.3%, Tech +9.6%, Industrials +7.3%, S&P ~+5.5%, Comm Svcs -5.6%. Banned (rule 10): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15. Energy streak 2.
+- Holdings: XOM — Papua LNG $13.8B FID approved (positive). DUK — Scotiabank downgrade / MS PT $133 (known). XLP — outflows, no news.
+- Perplexity: 10 queries, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, XOM single names). 3 slots open (3/6).
+1. **NVIDIA (NVDA)** — Tech. Catalyst: AI-chip demand financing headline + semis leadership. 140 sh @ $135.70 (premarket), **stop $122.13 (10%)**, target $162.84 (2:1). `validate_order.py --symbol NVDA --qty 140 --side buy --price 135.70 --stop-price 122.13 --trades-this-week 1 --sector "Information Technology"` → **APPROVED exit 0** (notional $18,998). Caveat: +11.8% Thu — no chase.
+2. **Micron (MU)** — Tech. Post-print: record Q1, EPS guide above consensus, but revenue guide disappointed, -7% premarket. 23 sh @ $799.00, **stop $719.10 (10%)**, target $958.80 (2:1). `validate_order.py ... --symbol MU --qty 23 --price 799.00 --stop-price 719.10 --trades-this-week 1` → **APPROVED exit 0** (notional $18,377). Watch only — let the post-guide selloff settle.
+
+### Risk factors
+- Triple witching after a +3% index day; one-theme (AI chip) rally; MU guide questions AI-memory durability.
+- **Rule 7 — stops within 3% of price:** none. DUK 4.37% ($125.28 vs $119.80935), XLP 4.45%, XOM 10.18%.
+- Unrealized: DUK -3.30%, XOM +0.60%, XLP +5.42%. Nothing near -7%.
+- Concentration: Staples 22.9% (XLP, over cap on drift only — no trim), Energy 10.0%, Utilities 9.1%. Cash 58%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **42.04**, band [75, 85], `sessions_under_band` **2**, `mandate` **false**, `exemption_allowed` false, `target_notional` $19,260, `last_eod` 2026-12-17. No mandate; a third under-band EOD today makes Monday's add mandatory.
+
+### Decision
+**TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct.
