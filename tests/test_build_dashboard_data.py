@@ -174,7 +174,8 @@ def test_spxc_is_chained_from_logged_closes():
         if len(levels) >= 2:
             closes.append(float(levels[1].replace(",", "")))
     chained = [(closes[i] / closes[i - 1] - 1) * 100 for i in range(1, len(closes))]
-    got = [w["spxc"] for w in weeks if not w["est"]]
+    # SPY weeks (#300 on) carry performance.py's total return, not an index chain.
+    got = [w["spxc"] for w in weeks if not w["est"] and w["bm"] == "spx"]
     assert len(got) == len(chained) > 0
     for g, c in zip(got, chained, strict=True):
         assert abs(g - c) < 0.005, f"spxc {g} is not the chained value {c}"
@@ -826,21 +827,29 @@ def test_each_review_week_bar_is_its_performance_week_row():
         assert before[1] == after[0]
 
 
-def test_weeks_past_the_broker_records_carry_no_spy_figure():
+def records_through(cut, fetched_on):
+    """The committed broker records as a fetch on `fetched_on` saw them: every
+    session through `cut`, so a test's records do not grow with later fetches."""
     from scripts import performance
 
     full = performance.load_records()
-    cut = date(2026, 11, 25)
-    records = performance.Records(
+    return performance.Records(
         {d: v for d, v in full.equity.items() if d <= cut},
         {d: v for d, v in full.spy.items() if d <= cut},
         {d: v for d, v in full.spy_raw.items() if d <= cut},
         full.fills,
         full.flows,
-        date(2026, 11, 26),
+        fetched_on,
         full.spy_minutes,
     )
-    _, weeks = build()[:2]
+
+
+def test_weeks_past_the_broker_records_carry_no_spy_figure():
+    from scripts import performance
+
+    records = records_through(date(2026, 11, 25), date(2026, 11, 26))
+    # The reviews logged through Dec 4, so later reviews cannot change the answer.
+    weeks = [w for w in build()[1] if w["d"] <= "2026-12-04"]
     out = b.broker_weeks(weeks, records, performance.compute(records))
     # the Nov 27 review's window ends Nov 25, in the records; Dec 4's ends Dec 3
     assert [w["d"] for w in out if w["bb"] is None] == ["2026-12-04"]
@@ -912,8 +921,16 @@ def spy_rows():
     )
 
 
+LAST_INDEX_WEEK = "2026-12-04"  # the last review benchmarked on the S&P 500 index
+
+
 def logged_text():
-    return b.WEEKLY_REVIEW.read_text(encoding="utf-8")
+    """The review log through the Dec 4 review, so each test appends the week
+    after it (Dec 11) whatever reviews have been logged since."""
+    text = b.WEEKLY_REVIEW.read_text(encoding="utf-8")
+    at = text.index(f"\n## Week ending {LAST_INDEX_WEEK}\n")
+    after = text.find("\n## ", at + 1)
+    return text if after == -1 else text[: after + 1]
 
 
 def test_the_week_markdown_rows_parse_as_a_spy_week():
@@ -934,7 +951,10 @@ def test_an_unavailable_spy_week_stays_null_through_to_data_js():
     weeks = b.parse_weekly_review(logged_text() + review_block("2026-12-11", rows))
     assert weeks[-1]["spx"] is None and weeks[-1]["spxc"] is None
     snaps = b.parse_trade_log(b.TRADE_LOG.read_text(encoding="utf-8"))
-    out = b.emit(snaps, weeks, b.read_state())
+    # Records as the Dec 5 fetch saw them: the Dec 11 window (to Dec 10) is
+    # past them, so no broker figure stands in for the unavailable row.
+    records = records_through(date(2026, 12, 4), date(2026, 12, 5))
+    out = b.emit(snaps, weeks, b.read_state(), records=records)
     assert re.search(
         r'^\{w:"12/11", start:null, end:null, bb:null, spy:null, trips:null, rel:null, '
         r"ses:null, tses:null\},?$",
