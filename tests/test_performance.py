@@ -413,7 +413,12 @@ def test_review_week_figures_are_the_ratio_of_two_through_runs(committed):
     a, z = perf.compute(committed, date(2026, 11, 19)), perf.compute(committed, date(2026, 11, 25))
     assert (w.week.start, w.week.end, w.week.sessions) == (a.end, z.end, 4)
     assert w.week.bot_return == z.equity_end / a.equity_end - 1
-    assert w.week.spy_return == z.spy_end / a.spy_end - 1
+    # SPY: the two runs' total returns chain to the week's exactly (to Decimal
+    # precision); their adjusted closes, cent-rounded by the vendor, to within
+    # that rounding (two half-cents on ~$700).
+    chained = (1 + z.spy_return) / (1 + a.spy_return) - 1
+    assert abs(w.week.spy_return - chained) < Decimal("1e-20")
+    assert abs(w.week.spy_return - (z.spy_end / a.spy_end - 1)) < Decimal("1.5e-5")
     assert (w.to_date.closed_round_trips, w.to_date.sessions) == (
         z.closed_round_trips,
         z.sessions,
@@ -504,6 +509,97 @@ def test_a_round_trip_is_benchmarked_on_spy_at_its_own_fill_minutes():
     assert (t.spy_in, t.spy_out) == (Decimal(101), Decimal(99))
     assert t.spy_return == Decimal(99) / Decimal(101) - 1
     assert perf.round_trip_label(t) == "AAA −$10.00 (−10.00%); SPY −1.98% same fills"
+
+
+# ---- SPY total return under later dividend re-adjustments -------------------
+# Alpaca's adjustment=all closes are rescaled on every SPY payout and rounded to
+# the cent, so the same window's adjusted ratio moves by up to ~1.4e-5 between
+# fetches (research 0006's Apr 27 -> Sep 18 read 0.07044 on 12-11, 0.07045 on 12-18).
+
+EX_DATES = {date(2026, 6, 18): Decimal("1.903412"), date(2026, 9, 18): Decimal("1.889127")}
+
+
+def sessions_from(start, end):
+    days, day = [], start
+    while day <= end:
+        if perf.is_trading_session(day):
+            days.append(day)
+        day += timedelta(days=1)
+    return days
+
+
+def readjusted(later_payouts):
+    """Synthetic SPY records from Apr 27 to Dec 17 whose adjusted closes follow
+    the vendor model (raw close x cumulative dividend factor, rounded to the
+    cent), adjusted for EX_DATES and then for `later_payouts` more dividend
+    factors after the records, as a later fetch would see them. Returns
+    (records, true total return over a window)."""
+    days = sessions_from(perf.PHASE_START, date(2026, 12, 17))
+    raw, level = {}, Decimal("715.17")
+    for i, day in enumerate(days):  # a deterministic walk, cents like SIP closes
+        level += Decimal((i * 37) % 23 - 11) / 4
+        raw[day] = level.quantize(perf.CENT)
+    prev = dict(zip(days[1:], days, strict=False))
+
+    def factor(day):  # vendor's cumulative factor for closes on `day`
+        f = Decimal(1)
+        for ex, div in EX_DATES.items():
+            if day < ex:
+                f *= 1 - div / raw[prev[ex]]
+        for k in later_payouts:
+            f *= k
+        return f
+
+    adjusted = {d: (raw[d] * factor(d)).quantize(perf.CENT, rounding="ROUND_HALF_UP") for d in days}
+    equity = dict.fromkeys(days, Decimal("100000"))
+    r = records(equity=equity, spy=raw, fetched_on=date(2026, 12, 18))
+    r = perf.Records(r.equity, adjusted, raw, r.fills, r.flows, r.fetched_on, r.spy_minutes)
+    return r, lambda s, e: raw[e] / raw[s] * (factor(e) / factor(s)) - 1
+
+
+LATER = [(), (Decimal("0.99752"),), (Decimal("0.99752"), Decimal("0.99676")), (Decimal("0.995"),)]
+
+
+def test_a_window_with_no_ex_date_is_the_raw_close_ratio_whatever_the_rescale():
+    start, end = date(2026, 7, 1), date(2026, 8, 14)  # inside one dividend segment
+    for later in LATER:
+        r, _ = readjusted(later)
+        got = perf.compute(r, end, start).spy_return
+        assert got == r.spy_raw[end] / r.spy_raw[start] - 1, later
+
+
+def test_a_window_spanning_ex_dates_stays_within_a_millionth_of_its_true_return():
+    start, end = perf.PHASE_START, perf.RESEARCH_0006_END  # spans both EX_DATES
+    figures = set()
+    for later in LATER:
+        r, true = readjusted(later)
+        got = perf.compute(r, end, start).spy_return
+        assert abs(got - true(start, end)) <= Decimal("1e-6"), (later, got, true(start, end))
+        figures.add(perf.pct(got))
+    assert len(figures) == 1
+
+
+def with_adjusted(r, day, close):
+    adjusted = {**r.spy, day: Decimal(close)}
+    return perf.Records(
+        r.equity, adjusted, r.spy_raw, r.fills, r.flows, r.fetched_on, r.spy_minutes
+    )
+
+
+@pytest.mark.parametrize(
+    "shift, match",
+    [
+        ("0.001", "not a positive cent-rounded pair"),  # finer than the vendor's cent
+        ("0.05", "no dividend jump can be derived"),  # a 5-cent step is no SPY dividend
+        ("-0.05", "factor falls"),  # dividends only ever raise the factor
+    ],
+)
+def test_adjusted_bars_off_the_vendor_model_are_refused_not_guessed(shift, match):
+    r, _ = readjusted(())
+    day = date(2026, 7, 15)  # mid-segment: one session off the model
+    r = with_adjusted(r, day, r.spy[day] + Decimal(shift))
+    with pytest.raises(perf.RecordError, match=match):
+        perf.compute(r, perf.RESEARCH_0006_END)
 
 
 def test_the_dividend_factor_turns_raw_minute_prices_into_a_total_return():
