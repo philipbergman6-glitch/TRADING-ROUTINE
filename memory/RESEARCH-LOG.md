@@ -10155,3 +10155,39 @@ Rule 14 lapsed (DUK, XOM single names). 3 slots open (3/6).
 
 ### Decision
 **TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct.
+
+---
+
+### 2026-12-21 — Pre-Market Research (Monday)
+
+### Account snapshot
+- **Equity $97,673.26** (`last_equity` $97,502.94) · **Cash $36,787.70** · Long MV $60,885.56 · `buying_power` $317,630 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **4 positions**: XLP 22.47% · NVDA 20.75% · XOM 10.12% · DUK 8.99%. Week trades **0/3** (week of 12/21).
+- Stops 4/4, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · XLP $84.375 · XOM $139.05 · NVDA $127.5435. Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261221T113231Z-78ba94`.
+
+### Market context
+- **WTI ~$80.7 (flat) · Brent ~$89.9 (-0.1%)**.
+- **SPY ~$730.5 premarket (+0.4%)** after Fri S&P +1.46% / Nasdaq +1.92% (2-week high). **VIX 17.39** (Fri close, -14.7%).
+- Catalysts: megacap tech/semis lead premarket (NVDA ~+2.9%); Wells Fargo names **AMD and AVGO** preferred 2027 semis (excludes MU); MU ~$813 (+0.8%) post-guide; chip-curb/supply-chain scrutiny headlines (risk). Holiday-shortened week.
+- Today: no CPI/PPI/NFP/GDP/FOMC decision (GDP Wed 12/23 8:30 ET). BMO: small caps only (EBF, OTLK, DVLT).
+- Sector YTD (rule 9, mixed sources): Energy ~+31%, Tech ~+9.6% and leading the Dec rebound, Industrials +7–8.6%, S&P ~+5–6.7%, Comm Svcs ~-6.7%. Banned (rule 10): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15. Energy streak 2, Tech streak 3 (not banned).
+- Holdings: XOM — Papua LNG ~$14B FID, more LNG FIDs near (positive). DUK — Ohio rate-case settlement, reduced proposed increases (neutral). NVDA — export/customer-vetting scrutiny headlines, no dated catalyst. XLP — no news.
+- Perplexity: 16 queries, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (DUK, NVDA, XOM single names). 2 slots open (4/6).
+1. **Broadcom (AVGO)** — Tech. Catalyst: Wells Fargo top 2027 semis pick (AI infrastructure) + semis leadership. 44 sh @ $391.05 (12/18 close; quote spread wide), **stop $351.95 (10%)**, target $469.26 (2:1). `validate_order.py --symbol AVGO --qty 44 --side buy --price 391.05 --stop-price 351.95 --trades-this-week 0 --sector "Information Technology"` → **APPROVED exit 0** (notional $17,206.20).
+2. **AMD (AMD)** — Tech. Same Wells Fargo catalyst; ~$516 premarket. 33 sh @ $512.84 (12/18 close), **stop $461.56 (10%)**, target $615.41 (2:1). `validate_order.py ... --symbol AMD --qty 33 --price 512.84 --stop-price 461.56 --trades-this-week 0` → **APPROVED exit 0** (notional $16,923.72). Alternate.
+
+### Risk factors
+- Tech concentration: NVDA 20.75% (over cap on drift only — no trim) + AVGO ~17.6% → Tech ~38%. Chip-export/curb headlines; one-theme rally; thin holiday liquidity.
+- **Rule 7 — stops within 3% of price (premarket marks):** none. XLP 3.90% ($87.80 vs $84.375), DUK 4.52%, XOM 9.97%, NVDA 11.90%.
+- Unrealized: NVDA +6.54%, XLP +4.82%, XOM +3.10%, DUK -3.14%. Nothing near -7%.
+
+### Deployment
+- `deployment_status.py` **exit 5**: `deployed_pct` **62.34**, band [75, 85], `sessions_under_band` **3**, `mandate` **true**, `exemption_allowed` true, `target_notional` $17,253, `last_eod` 2026-12-18.
+- **Deployment mandate:** BUY **AVGO 44 sh** (cost $17,206 ≤ $17,253 target_notional), catalyst Wells Fargo 2027 top-semis pick + Tech leadership, **stop $351.95 (10% below)**. Single name, passes Entry Checklist. No deferral: no market-wide risk event today (data-free Monday).
+
+### Decision
+**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.
