@@ -519,6 +519,15 @@
       "entry_order_ids": [
         "f171afcb-3d82-47e9-8951-e6bb6565a180"
       ]
+    },
+    {
+      "symbol": "AVGO",
+      "entered": "2026-12-21T14:35:02.580294+00:00",
+      "qty": "43",
+      "avg_in": "399.0272",
+      "entry_order_ids": [
+        "a3ab76cd-3216-473f-a8b5-bdfa1ed05ea4"
+      ]
     }
   ]
 }

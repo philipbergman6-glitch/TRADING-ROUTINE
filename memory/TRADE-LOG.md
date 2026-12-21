@@ -5903,3 +5903,20 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** XLP 10% trail $84.375 (3.21% cushion, nearest) · DUK 10% trail $119.80935 (4.32%) · NVDA 10% trail $131.337 (7.35%) · AVGO fixed $360.90 (8.02%, HELD) · XOM 10% trail $140.4495 (9.74%).
 
 **Live state (17:04 UTC):** equity $96,871.21, cash $19,629.53, LMV $77,241.68 → deployed **79.74%** (in band); 5/6 positions.
+
+---
+
+### Dec 21 — EOD Snapshot (Day 171, Monday)
+**Portfolio:** $97,209.47 | **Cash:** $19,629.53 (20.19%) | **Day P&L:** -$293.47 (-0.30%) | **Phase P&L:** -$2,790.53 (-2.79%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $398.08 | +1.80% | -$40.53 (-0.24%) | $360.90 (fixed GTC, OTO leg; held) |
+| DUK | 70 | $129.55 | $125.64 | +0.13% | -$273.70 (-3.02%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $141.53 | +0.22% | +$789.80 (+4.15%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $87.49 | -1.85% | +$932.50 (+4.45%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $155.95 | +1.06% | +$394.11 (+4.11%) | $140.715 (10% trail GTC, hwm $156.35) |
+
+**Trades today:** BUY AVGO 43 @ $399.027209 (14:35–14:37 UTC). No sells. Stop change: XOM trail ratcheted to $140.715 (hwm $156.35). **Week trades: 1/3** entries (AVGO 12/21). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/18 broker close $97,502.94 (last_equity), not the 12/18 snapshot's $97,497.64. Small red day: XLP -1.85% (staples rotation into tech, -$412) outweighed gains in XOM, NVDA, DUK; AVGO closed just under its fill. Deployment 79.81%, back in the 75% band (rule 12 under-band streak reset). XLP is now the nearest stop (3.56% cushion), then DUK (4.64%); AVGO's fixed $360.90 held until a 10% trail sits at or above it. Protection 5/5 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/18 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no takeovers, one non-terminal intent en-20261221-AVGO (entry, acknowledged; filled, leg resting — next writer recovers).

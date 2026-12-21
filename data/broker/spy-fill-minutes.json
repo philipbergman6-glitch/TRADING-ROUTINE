@@ -1,6 +1,6 @@
 {
  "source": "Alpaca market data: GET /v2/stocks/bars?symbols=SPY&timeframe=1Min&start=<minute>&end=<minute+59s>&feed=sip&adjustment=raw, one request per minute holding a fill through the last closed session (scripts/alpaca.sh bars-minute); a minute already in the previous record is carried over verbatim",
- "fetched_at": "2026-12-18T22:02:29Z",
+ "fetched_at": "2026-12-21T21:09:36Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch. Keyed by the UTC minute; SPY at a fill is that bar's 'vw'.",
  "response": {
   "2026-04-28T13:30:00Z": {
@@ -1171,6 +1171,23 @@
       "t": "2026-12-16T14:34:00Z",
       "v": 121084,
       "vw": "691.765878"
+     }
+    ]
+   },
+   "next_page_token": null
+  },
+  "2026-12-18T14:34:00Z": {
+   "bars": {
+    "SPY": [
+     {
+      "c": "715.76",
+      "h": "715.9299",
+      "l": "714.69",
+      "n": 4221,
+      "o": "715.6",
+      "t": "2026-12-18T14:34:00Z",
+      "v": 298477,
+      "vw": "715.133661"
      }
     ]
    },
