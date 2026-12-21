@@ -52,7 +52,12 @@ WEEKLY_REVIEW = "memory/WEEKLY-REVIEW.md"
 ADR_DIR = "docs/adr"
 ROUTINES_DIR = "routines"
 # Routines that run without a prompt file in routines/: the script that is the routine.
-SCRIPT_ROUTINES = {"protection-monitor": "scripts/protection_monitor.py"}
+# close_position.py run by hand records its own refusals outside any run record, so
+# the index names the routine from the writer prefix (build_brain_index.py).
+SCRIPT_ROUTINES = {
+    "protection-monitor": "scripts/protection_monitor.py",
+    "close_position": "scripts/close_position.py",
+}
 
 EXCERPT_CAP = 320
 # Research entries that name a symbol under Trade Ideas or Decision within this
@@ -439,9 +444,14 @@ class Brain:
             for p in sorted((self.root / ROUTINES_DIR).glob("*.md"))
             if p.stem != "README"
         }
-        for r in sorted({run["routine"] for run in self.runs.values()} - set(self.routine_src)):
+        named = {run["routine"] for run in self.runs.values()} | {
+            r["routine"] for r in ix["refusals"]
+        }
+        for r in sorted(named - set(self.routine_src)):
             if r not in SCRIPT_ROUTINES:
-                fail(f"runs name routine {r!r}, which has no routines/{r}.md and no script mapping")
+                fail(
+                    f"records name routine {r!r}, which has no routines/{r}.md and no script mapping"
+                )
             self.routine_src[r] = SCRIPT_ROUTINES[r]
         for r in sorted(self.routine_src):
             v.add(f"routines/{r}", "routine", f"Routine {r}", r)
