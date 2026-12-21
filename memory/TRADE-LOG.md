@@ -5889,3 +5889,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Checks:** STEP 2b no fixed legs before entry (4 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 before buy and after (5/5 one-for-one). Rule 10: Information Technology streak 3, not banned (lifted 2026-11-13); AVGO already in SECTORS.json. Rule 14 lapsed (DUK, NVDA, XOM held). Email sent (delivery=unverified, restricted key).
 
 **Live state (14:37 UTC):** equity $97,294.51, cash $19,629.53, LMV $77,664.98 → deployed **79.82%** (in band); 5/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $139.50 · NVDA 10% trail $131.337 · AVGO fixed $360.90 (HELD). No stops within 3% of price.
+
+---
+
+### 2026-12-21 — Midday Scan (Day 171, Monday)
+
+**No action.** No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261221T170359Z-22bed1`. Week of 2026-12-21 trade count: **1/3** entries.
+
+**STEP 2:** 5 positions, 5 stops one-for-one; `blotter.py --check` exit 0 (5 lots match). `coordinator.py status`: no holder; unfinished intent `en-20261221-AVGO` (entry, acknowledged — filled, leg resting; next writer recovers). Protection monitor last ran 2026-12-18 21:51 UTC (success). **STEP 2b:** AVGO at $392.355 → a 10% trail sits at $353.12 < fixed $360.90: `validate_stop_change.py` exit 3 `stop_never_lowered` → HOLD fixed AVGO @ $360.90 (rule 4 permitted protection). No stops within 3% of price (XLP nearest, 3.21%). **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). NVDA +4.32%, XLP +4.08%, XOM +3.88%, AVGO -1.67%, DUK -3.34%. **STEP 4:** `--print-required` 10 (max gain NVDA +4.32%); trails already 10 → nothing to tighten. **STEP 5:** XLP -2.20% today the largest move (staples rotation into tech, no news); no thesis broken — HOLD. **STEP 6:** no research needed.
+
+**Stops:** XLP 10% trail $84.375 (3.21% cushion, nearest) · DUK 10% trail $119.80935 (4.32%) · NVDA 10% trail $131.337 (7.35%) · AVGO fixed $360.90 (8.02%, HELD) · XOM 10% trail $140.4495 (9.74%).
+
+**Live state (17:04 UTC):** equity $96,871.21, cash $19,629.53, LMV $77,241.68 → deployed **79.74%** (in band); 5/6 positions.
