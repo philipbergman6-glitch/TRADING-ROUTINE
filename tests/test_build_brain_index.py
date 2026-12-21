@@ -361,9 +361,16 @@ def test_a_trip_exited_past_the_broker_records_is_pending_not_bare(built):
         for rt in r["round_trips"]
         if rt["exited"][:10] > cut.isoformat()
     ]
-    assert [rt["symbol"] for rt in late] == ["GS"]
+    # Every trip exited after the cut, however many later fetches add: GS is
+    # the first, and the property holds for each one.
+    assert "GS" in [rt["symbol"] for rt in late]
     assert all(rt["spy_same_fills"] is None and rt["fill_window"] is None for rt in late)
+    md = bi.render_md(index)
     assert (
         "| GS | 2026-11-19 → 2026-11-20 | 11 | 884.5800 | 798.5200 | pending | pending | pending |"
-        in (bi.render_md(index))
+        in md
+    )
+    rows = [line for line in md.splitlines() if line.endswith("| pending | pending | pending |")]
+    assert sorted(row.split(" | ")[0].strip("| ") for row in rows) == sorted(
+        rt["symbol"] for rt in late
     )

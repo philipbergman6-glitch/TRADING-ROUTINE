@@ -22,6 +22,7 @@ Cites: [[adr/0004-durable-intent-lives-in-a-committed-state-file|ADR 0004]], [[a
 
 ### Routines
 
+- [[routines/close_position|close_position]]
 - [[routines/daily-summary|daily-summary]]
 - [[routines/market-open|market-open]]
 - [[routines/midday|midday]]

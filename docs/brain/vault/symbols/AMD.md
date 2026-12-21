@@ -18,13 +18,13 @@ Sector: Information Technology.
 
 ## Last decision naming it
 
-[[days/2026-09-22|2026-09-22]], `memory/RESEARCH-LOG.md` line 7422:
+[[days/2026-12-21|2026-12-21]], `memory/RESEARCH-LOG.md` line 10161:
 
-> **HOLD — no orders today. Zero candidates pass both gates.** Confirmed catalysts exist (META Connect, MU 9/30) but all three names are 12-23% above their 20-day averages after Monday's spike, so no ≥2:1 setup exists at a real stop level, and chasing a gap into a binary is rule 11's textbook violation. **Standing plan …
+> **TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.
 
 ## Counts
 
-Research entries naming it: 76 (as a trade idea: 23, in a decision: 25). Trade-log entries: 46. Runs: 0. Intents: 0. Weekly reviews: 3.
+Research entries naming it: 78 (as a trade idea: 23, in a decision: 26). Trade-log entries: 46. Runs: 0. Intents: 2. Weekly reviews: 3.
 
 ## Linked notes
 
@@ -66,6 +66,7 @@ Research entries naming it: 76 (as a trade idea: 23, in a decision: 25). Trade-l
 - [[days/2026-08-05|2026-08-05]]
 - [[days/2026-08-07|2026-08-07]]
 - [[days/2026-08-11|2026-08-11]]
+- [[days/2026-09-22|2026-09-22]]
 - [[days/2026-09-23|2026-09-23]]
 - [[days/2026-09-24|2026-09-24]]
 - [[days/2026-10-08|2026-10-08]]
@@ -76,9 +77,20 @@ Research entries naming it: 76 (as a trade idea: 23, in a decision: 25). Trade-l
 - [[days/2026-11-13|2026-11-13]]
 - [[days/2026-11-20|2026-11-20]]
 - [[days/2026-12-01|2026-12-01]]
+- [[days/2026-12-18|2026-12-18]]
 
 ### Weeks
 
 - [[weeks/week-ending-2026-05-01|week ending 2026-05-01]]
 - [[weeks/week-ending-2026-05-08|week ending 2026-05-08]]
 - [[weeks/week-ending-2026-05-15|week ending 2026-05-15]]
+
+### Intents
+
+- [[intents/cl-20261012-AMD|cl-20261012-AMD]]
+- [[intents/cl-20261012-AMD-2|cl-20261012-AMD-2]]
+
+### Refusals
+
+- [[refusals/20261211T143215-AMD|refusal 2026-12-11 14:32 AMD]]
+- [[refusals/20261211T143318-AMD|refusal 2026-12-11 14:33 AMD]]

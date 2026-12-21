@@ -8,6 +8,7 @@ tags:
 
 Up: [[Home]]
 
+- [[routines/close_position|close_position]]
 - [[routines/daily-summary|daily-summary]]
 - [[routines/market-open|market-open]]
 - [[routines/midday|midday]]

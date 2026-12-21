@@ -22,5 +22,6 @@ Cites: [[adr/0002-buy-protection-uses-oto-with-a-fixed-leg-converted-to-trailing
 
 ### Routines
 
+- [[routines/close_position|close_position]]
 - [[routines/market-open|market-open]]
 - [[routines/midday|midday]]

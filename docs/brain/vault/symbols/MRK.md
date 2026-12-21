@@ -23,7 +23,7 @@ Sector: Health Care.
 
 ## Counts
 
-Research entries naming it: 18 (as a trade idea: 0, in a decision: 5). Trade-log entries: 36. Runs: 3. Intents: 5. Weekly reviews: 4.
+Research entries naming it: 19 (as a trade idea: 0, in a decision: 5). Trade-log entries: 36. Runs: 3. Intents: 5. Weekly reviews: 4.
 
 ## Linked notes
 
@@ -46,6 +46,7 @@ Research entries naming it: 18 (as a trade idea: 0, in a decision: 5). Trade-log
 - [[days/2026-11-18|2026-11-18]]
 - [[days/2026-11-19|2026-11-19]]
 - [[days/2026-12-08|2026-12-08]]
+- [[days/2026-12-16|2026-12-16]]
 
 ### Weeks
 

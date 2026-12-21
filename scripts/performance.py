@@ -25,8 +25,10 @@ through the end session (both closes are the broker's 1D equity points):
 
 - bot return: end equity / start equity - 1. Valid only with no deposit or
   withdrawal in the window, so any such flow is an error, not an adjustment.
-- SPY total return: the same two closes from the dividend-adjusted bars. The
-  price return from raw SIP closes (ADR 0008) is reported beside it.
+- SPY total return: the raw SIP closes' ratio times the dividend factors of the
+  ex-dates between them, each derived from the dividend-adjusted bars
+  (dividend_segments), so a payout after the window cannot move it. The price
+  return from raw SIP closes (ADR 0008) is reported beside it.
 - max drawdown, bot and SPY: worst close-to-close fall from a running peak.
 - worst round trip, closed round trips: FIFO round trips from the fills
   (risk_engine.blotter), test symbols excluded, exited in the window. A
@@ -227,6 +229,86 @@ def load_records(data: Path | None = None) -> Records:
 # --------------------------------------------------------------------------
 # Computation (pure)
 # --------------------------------------------------------------------------
+
+
+# Inferred vendor model (an assumption, not documented by Alpaca): an adjustment=all
+# close is round(raw close x F, 2), where F, the product of every later dividend's
+# factor, is one constant between two ex-dates. A payout after the records
+# rescales every F and re-rounds, moving a ratio of adjusted closes by up to
+# ~1.4e-5. Bracketing F by every session of its segment pins it to ~1e-6, and a
+# window inside one segment needs no F at all.
+ADJUSTED_ROUNDING = CENT
+MIN_DIVIDEND_JUMP = Decimal("0.0001")  # SPY's quarterly payout is ~0.25% of its price
+
+
+@dataclass(frozen=True)
+class DividendSegment:
+    """Sessions sharing one dividend factor F, with F's bracket from the cent rounding."""
+
+    first: date
+    last: date
+    low: Decimal
+    high: Decimal
+
+    @property
+    def factor(self) -> Decimal:
+        return (self.low + self.high) / 2
+
+
+def dividend_segments(
+    adjusted: dict[date, Decimal], raw: dict[date, Decimal]
+) -> list[DividendSegment]:
+    """Split the sessions where the dividend factor (adjusted / raw close) steps up.
+    Every session brackets F within its close's cent rounding; a session whose
+    bracket misses its segment's starts the next segment (an ex-date). Raises
+    RecordError where the vendor model does not hold, so no jump is guessed."""
+    if set(adjusted) != set(raw) or not raw:
+        raise RecordError("SPY raw and adjusted bars cover different sessions")
+    half = ADJUSTED_ROUNDING / 2
+    segments: list[DividendSegment] = []
+    for day in sorted(raw):
+        close, price = adjusted[day], raw[day]
+        if close != close.quantize(ADJUSTED_ROUNDING) or price <= 0 or close <= 0:
+            raise RecordError(
+                f"SPY {day}: adjusted close {close} / raw close {price} is not a positive "
+                "cent-rounded pair; the dividend factor cannot be bracketed"
+            )
+        low, high = (close - half) / price, (close + half) / price
+        last = segments[-1] if segments else None
+        if last is not None and low <= last.high and high >= last.low:
+            segments[-1] = DividendSegment(
+                last.first, day, max(last.low, low), min(last.high, high)
+            )
+            continue
+        if last is not None:
+            if high < last.low:
+                raise RecordError(
+                    f"SPY dividend factor falls on {day}: not a dividend; the adjusted "
+                    "bars do not follow round(raw x factor, 2)"
+                )
+            if low / last.high - 1 < MIN_DIVIDEND_JUMP:
+                raise RecordError(
+                    f"SPY dividend factor steps by under {MIN_DIVIDEND_JUMP} on {day}: "
+                    "no dividend jump can be derived; the adjusted bars do not follow "
+                    "round(raw x factor, 2)"
+                )
+        segments.append(DividendSegment(day, day, low, high))
+    return segments
+
+
+def spy_total_return(records: Records, start: date, end: date) -> Decimal:
+    """SPY total return from the `start` close to the `end` close: the raw close
+    ratio times the dividend factor ratio of their segments (exactly 1 when no
+    ex-date falls between them)."""
+
+    def factor(day: date) -> Decimal:
+        for seg in segments:
+            if seg.first <= day <= seg.last:
+                return seg.factor
+        raise RecordError(f"no {BENCHMARK} bar for {day} in {SPY_FILE}")
+
+    segments = dividend_segments(records.spy, records.spy_raw)
+    return records.spy_raw[end] / records.spy_raw[start] * (factor(end) / factor(start)) - 1
 
 
 @dataclass(frozen=True)
@@ -432,7 +514,8 @@ def compute(
         bot_return=equity[end] / equity[start] - 1,
         spy_start=spy[start],
         spy_end=spy[end],
-        spy_return=spy[end] / spy[start] - 1,
+        # Raw closes x derived dividend factors, stable under later payouts (vendor model above).
+        spy_return=spy_total_return(records, start, end),
         spy_price_return=records.spy_raw[end] / records.spy_raw[start] - 1,
         drawdown=max_drawdown(equity),
         spy_drawdown=max_drawdown(spy),

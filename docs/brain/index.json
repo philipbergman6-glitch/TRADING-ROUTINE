@@ -2940,7 +2940,7 @@
     "daily-summary-20261206T093002Z-bc3f79"
    ],
    "trade_log": [],
-   "week": null
+   "week": "2026-12-11"
   },
   "2026-12-07": {
    "fills": [],
@@ -2959,7 +2959,7 @@
     "trade/2026-12-07/midday-scan/1",
     "trade/2026-12-07/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-11"
   },
   "2026-12-08": {
    "fills": [],
@@ -2982,7 +2982,7 @@
     "trade/2026-12-08/midday-scan/1",
     "trade/2026-12-08/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-11"
   },
   "2026-12-09": {
    "fills": [],
@@ -3002,7 +3002,7 @@
     "trade/2026-12-09/midday-scan/1",
     "trade/2026-12-09/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-11"
   },
   "2026-12-10": {
    "fills": [],
@@ -3011,25 +3011,209 @@
     "research/2026-12-10/pre-market-research/1",
     "research/2026-12-10/addendum/1"
    ],
-   "runs": [],
+   "runs": [
+    "protection-monitor-20261210T035848Z-1e7737",
+    "pre-market-20261210T113235Z-cc6c45",
+    "market-open-20261210T143312Z-24cc43",
+    "midday-20261210T170401Z-7b9ff8",
+    "daily-summary-20261210T210925Z-297c2a"
+   ],
    "trade_log": [
     "trade/2026-12-10/market-open-trades/1",
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-11"
   },
   "2026-12-11": {
    "fills": [],
-   "intents": [],
+   "intents": [
+    "cl-20261012-AMD",
+    "cl-20261012-AMD-2"
+   ],
    "research": [
     "research/2026-12-11/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "protection-monitor-20261211T062732Z-903686",
+    "pre-market-20261211T113244Z-ab0045",
+    "market-open-20261211T143315Z-96edb6",
+    "midday-20261211T170355Z-63a838",
+    "daily-summary-20261211T210919Z-7996d8",
+    "weekly-review-20261211T220510Z-e6f319"
+   ],
    "trade_log": [
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1"
    ],
+   "week": "2026-12-11"
+  },
+  "2026-12-12": {
+   "fills": [],
+   "intents": [],
+   "research": [],
+   "runs": [
+    "protection-monitor-20261212T062454Z-0ac160"
+   ],
+   "trade_log": [],
+   "week": "2026-12-18"
+  },
+  "2026-12-14": {
+   "fills": [
+    {
+     "avg": "296.9100",
+     "pnl": "-882.10",
+     "qty": "30",
+     "side": "exit",
+     "symbol": "JPM"
+    }
+   ],
+   "intents": [],
+   "research": [
+    "research/2026-12-14/pre-market-research/1"
+   ],
+   "runs": [
+    "pre-market-20261214T113230Z-3a4cdf",
+    "market-open-20261214T143311Z-31d5b5",
+    "midday-20261214T170353Z-cef392",
+    "daily-summary-20261214T210919Z-93d966"
+   ],
+   "trade_log": [
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1"
+   ],
+   "week": "2026-12-18"
+  },
+  "2026-12-15": {
+   "fills": [
+    {
+     "avg": "149.7920",
+     "qty": "64",
+     "side": "entry",
+     "symbol": "XOM"
+    }
+   ],
+   "intents": [
+    "en-20261215-XOM",
+    "en-20261215-XOM-2",
+    "en-20261215-XOM-3",
+    "en-20261215-XOM-4",
+    "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af"
+   ],
+   "research": [
+    "research/2026-12-15/pre-market-research/1"
+   ],
+   "runs": [
+    "protection-monitor-20261215T103929Z-603dec",
+    "pre-market-20261215T113235Z-db58b4",
+    "market-open-20261215T143306Z-a57e8b",
+    "midday-20261215T170359Z-b0d4d5",
+    "daily-summary-20261215T210925Z-fd11da"
+   ],
+   "trade_log": [
+    "trade/2026-12-15/market-open-trades/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1"
+   ],
+   "week": "2026-12-18"
+  },
+  "2026-12-16": {
+   "fills": [
+    {
+     "avg": "1325.8050",
+     "pnl": "-751.75",
+     "qty": "10",
+     "side": "exit",
+     "symbol": "LLY"
+    },
+    {
+     "avg": "664.6553",
+     "pnl": "-478.72",
+     "qty": "15",
+     "side": "exit",
+     "symbol": "TMO"
+    },
+    {
+     "avg": "119.4765",
+     "pnl": "-1105.50",
+     "qty": "143",
+     "side": "exit",
+     "symbol": "WMT"
+    }
+   ],
+   "intents": [],
+   "research": [
+    "research/2026-12-16/pre-market-research/1"
+   ],
+   "runs": [
+    "protection-monitor-20261216T062318Z-ac7b9c",
+    "pre-market-20261216T113231Z-ac0a9b",
+    "market-open-20261216T143321Z-4f023a",
+    "midday-20261216T170421Z-5bfac0",
+    "daily-summary-20261216T210926Z-3577d8",
+    "protection-monitor-20261216T213434Z-19d3ca"
+   ],
+   "trade_log": [
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/midday-scan/1",
+    "trade/2026-12-16/eod-snapshot/1"
+   ],
+   "week": "2026-12-18"
+  },
+  "2026-12-17": {
+   "fills": [],
+   "intents": [
+    "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2"
+   ],
+   "research": [
+    "research/2026-12-17/pre-market-research/1"
+   ],
+   "runs": [
+    "pre-market-20261217T113227Z-20b425",
+    "market-open-20261217T143318Z-3ff760",
+    "midday-20261217T170403Z-47a545",
+    "protection-monitor-20261217T181445Z-3c421a",
+    "daily-summary-20261217T210925Z-668401",
+    "protection-monitor-20261217T222317Z-940d53"
+   ],
+   "trade_log": [
+    "trade/2026-12-17/market-open-trades/1",
+    "trade/2026-12-17/midday-scan/1",
+    "trade/2026-12-17/eod-snapshot/1"
+   ],
+   "week": "2026-12-18"
+  },
+  "2026-12-18": {
+   "fills": [
+    {
+     "avg": "135.8886",
+     "qty": "140",
+     "side": "entry",
+     "symbol": "NVDA"
+    }
+   ],
+   "intents": [],
+   "research": [
+    "research/2026-12-18/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [
+    "trade/2026-12-18/market-open-trades/1",
+    "trade/2026-12-18/midday-scan/1",
+    "trade/2026-12-18/eod-snapshot/1"
+   ],
+   "week": "2026-12-18"
+  },
+  "2026-12-21": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-21/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
    "week": null
   }
  },
@@ -9192,7 +9376,7 @@
     "XLP"
    ],
    "title": "Pre-Market Research (Monday, FOMC eve / NVDA-AI sell-off)",
-   "week": null
+   "week": "2026-12-11"
   },
   "research/2026-12-08/pre-market-research/1": {
    "date": "2026-12-08",
@@ -9216,7 +9400,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Tuesday, FOMC day 1)",
-   "week": null
+   "week": "2026-12-11"
   },
   "research/2026-12-09/addendum/1": {
    "date": "2026-12-09",
@@ -9233,7 +9417,7 @@
     "TMO"
    ],
    "title": "Midday Addendum",
-   "week": null
+   "week": "2026-12-11"
   },
   "research/2026-12-09/pre-market-research/1": {
    "date": "2026-12-09",
@@ -9260,7 +9444,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Wednesday, FOMC decision day)",
-   "week": null
+   "week": "2026-12-11"
   },
   "research/2026-12-10/addendum/1": {
    "date": "2026-12-10",
@@ -9277,7 +9461,7 @@
     "JPM"
    ],
    "title": "Midday Addendum",
-   "week": null
+   "week": "2026-12-11"
   },
   "research/2026-12-10/pre-market-research/1": {
    "date": "2026-12-10",
@@ -9304,7 +9488,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Thursday, CPI day)",
-   "week": null
+   "week": "2026-12-11"
   },
   "research/2026-12-11/pre-market-research/1": {
    "date": "2026-12-11",
@@ -9313,7 +9497,7 @@
     "TMO",
     "XOM"
    ],
-   "decision_text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).",
+   "decision_text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7). ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-11/pre-market-research/1",
    "ideas": [],
@@ -9331,6 +9515,169 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Friday, PPI day)",
+   "week": "2026-12-11"
+  },
+  "research/2026-12-14/pre-market-research/1": {
+   "date": "2026-12-14",
+   "decision": [
+    "JPM",
+    "TMO",
+    "XOM"
+   ],
+   "decision_text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries. No new entries; XOM only if a slot opens. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7). ---",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-14/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 9984,
+   "log": "research",
+   "note": "Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "MU",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Monday)",
+   "week": "2026-12-18"
+  },
+  "research/2026-12-15/pre-market-research/1": {
+   "date": "2026-12-15",
+   "decision": [
+    "WMT",
+    "XOM"
+   ],
+   "decision_text": "**TRADE: BUY XOM 64 sh** at market-open (validated, stop $136.49 10% fixed → trail per rule 4), conditional on XOM opening ≥ $145 and PPI not triggering a broad selloff; otherwise HOLD. Returns book to 6/6 and deployment into band. No stop changes; all 5 stops active and correct (WMT within 3% — left per rule 7). ---",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-15/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10019,
+   "log": "research",
+   "note": "Tuesday, PPI day",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "MU",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Tuesday, PPI day)",
+   "week": "2026-12-18"
+  },
+  "research/2026-12-16/pre-market-research/1": {
+   "date": "2026-12-16",
+   "decision": [
+    "LLY",
+    "MU",
+    "TMO",
+    "WMT",
+    "XOM"
+   ],
+   "decision_text": "**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-16/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10054,
+   "log": "research",
+   "note": "Wednesday",
+   "symbols": [
+    "DUK",
+    "LLY",
+    "MRK",
+    "MU",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Wednesday)",
+   "week": "2026-12-18"
+  },
+  "research/2026-12-17/pre-market-research/1": {
+   "date": "2026-12-17",
+   "decision": [
+    "MU",
+    "NVDA"
+   ],
+   "decision_text": "**TRADE: BUY NVDA 150 sh** at market-open (validated, stop $111.63 10% fixed → trail per rule 4), conditional on NVDA opening ≤ $132 (no chase >~6% above $124) and ≥ $118, and futures not reversing; otherwise HOLD. MU only after tonight's print (Fri). No stop changes; all 3 stops active and correct. ---",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-17/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10089,
+   "log": "research",
+   "note": "Thursday",
+   "symbols": [
+    "DUK",
+    "LLY",
+    "MU",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Thursday)",
+   "week": "2026-12-18"
+  },
+  "research/2026-12-18/pre-market-research/1": {
+   "date": "2026-12-18",
+   "decision": [
+    "MU",
+    "NVDA"
+   ],
+   "decision_text": "**TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-18/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10125,
+   "log": "research",
+   "note": "Friday",
+   "symbols": [
+    "AMD",
+    "DUK",
+    "MU",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Friday)",
+   "week": "2026-12-18"
+  },
+  "research/2026-12-21/pre-market-research/1": {
+   "date": "2026-12-21",
+   "decision": [
+    "AMD",
+    "AVGO"
+   ],
+   "decision_text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-21/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10161,
+   "log": "research",
+   "note": "Monday",
+   "symbols": [
+    "AMD",
+    "AVGO",
+    "DUK",
+    "MU",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Monday)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -15387,7 +15734,7 @@
     "XLP"
    ],
    "title": "EOD Snapshot (Day 160, Monday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-07/market-open-trades/1": {
    "date": "2026-12-07",
@@ -15406,7 +15753,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 160, Monday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-07/midday-scan/1": {
    "date": "2026-12-07",
@@ -15425,7 +15772,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 160, Monday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-08/correction/1": {
    "date": "2026-12-08",
@@ -15441,7 +15788,7 @@
     "MRK"
    ],
    "title": "Correction (session timing after DST, #303)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-08/correction/2": {
    "date": "2026-12-08",
@@ -15453,7 +15800,7 @@
    "note": "11-03 daily-summary run provenance, #315",
    "symbols": [],
    "title": "Correction (11-03 daily-summary run provenance, #315)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-08/eod-snapshot/1": {
    "date": "2026-12-08",
@@ -15472,7 +15819,7 @@
     "XLP"
    ],
    "title": "EOD Snapshot (Day 161, Tuesday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-08/market-open-trades/1": {
    "date": "2026-12-08",
@@ -15491,7 +15838,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 161, Tuesday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-08/midday-scan/1": {
    "date": "2026-12-08",
@@ -15510,7 +15857,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 161, Tuesday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-09/eod-snapshot/1": {
    "date": "2026-12-09",
@@ -15529,7 +15876,7 @@
     "XLP"
    ],
    "title": "EOD Snapshot (Day 162, Wednesday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-09/market-open-trades/1": {
    "date": "2026-12-09",
@@ -15548,7 +15895,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 162, Wednesday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-09/midday-scan/1": {
    "date": "2026-12-09",
@@ -15567,7 +15914,7 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 162, Wednesday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-10/eod-snapshot/1": {
    "date": "2026-12-10",
@@ -15586,7 +15933,7 @@
     "XLP"
    ],
    "title": "EOD Snapshot (Day 163, Thursday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-10/market-open-trades/1": {
    "date": "2026-12-10",
@@ -15605,7 +15952,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 163, Thursday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-10/midday-scan/1": {
    "date": "2026-12-10",
@@ -15624,7 +15971,26 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 163, Thursday)",
-   "week": null
+   "week": "2026-12-11"
+  },
+  "trade/2026-12-11/eod-snapshot/1": {
+   "date": "2026-12-11",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-11/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5648,
+   "log": "trade",
+   "note": "Day 164, Friday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "title": "EOD Snapshot (Day 164, Friday)",
+   "week": "2026-12-11"
   },
   "trade/2026-12-11/market-open-trades/1": {
    "date": "2026-12-11",
@@ -15643,7 +16009,7 @@
     "XLP"
    ],
    "title": "Market-Open (Day 164, Friday)",
-   "week": null
+   "week": "2026-12-11"
   },
   "trade/2026-12-11/midday-scan/1": {
    "date": "2026-12-11",
@@ -15662,39 +16028,364 @@
     "XLP"
    ],
    "title": "Midday Scan (Day 164, Friday)",
-   "week": null
+   "week": "2026-12-11"
+  },
+  "trade/2026-12-14/eod-snapshot/1": {
+   "date": "2026-12-14",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-14/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5692,
+   "log": "trade",
+   "note": "Day 165, Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 165, Monday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-14/market-open-trades/1": {
+   "date": "2026-12-14",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-14/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5666,
+   "log": "trade",
+   "note": "Day 165, Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Market-Open (Day 165, Monday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-14/midday-scan/1": {
+   "date": "2026-12-14",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-14/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5676,
+   "log": "trade",
+   "note": "Day 165, Monday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Midday Scan (Day 165, Monday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-15/eod-snapshot/1": {
+   "date": "2026-12-15",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-15/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5739,
+   "log": "trade",
+   "note": "Day 166, Tuesday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 166, Tuesday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-15/market-open-trades/1": {
+   "date": "2026-12-15",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-15/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5709,
+   "log": "trade",
+   "note": "Day 166, Tuesday",
+   "symbols": [
+    "LLY",
+    "TMO",
+    "WMT",
+    "XOM"
+   ],
+   "title": "Market-Open Trades (Day 166, Tuesday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-15/midday-scan/1": {
+   "date": "2026-12-15",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-15/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5723,
+   "log": "trade",
+   "note": "Day 166, Tuesday",
+   "symbols": [
+    "DUK",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Midday Scan (Day 166, Tuesday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-16/eod-snapshot/1": {
+   "date": "2026-12-16",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-16/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5783,
+   "log": "trade",
+   "note": "Day 167, Wednesday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 167, Wednesday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-16/market-open-trades/1": {
+   "date": "2026-12-16",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-16/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5757,
+   "log": "trade",
+   "note": "Day 167, Wednesday",
+   "symbols": [
+    "DUK",
+    "LLY",
+    "MU",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Market-Open (Day 167, Wednesday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-16/midday-scan/1": {
+   "date": "2026-12-16",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-16/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5769,
+   "log": "trade",
+   "note": "Day 167, Wednesday",
+   "symbols": [
+    "DUK",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Midday Scan (Day 167, Wednesday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-17/eod-snapshot/1": {
+   "date": "2026-12-17",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-17/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5822,
+   "log": "trade",
+   "note": "Day 168, Thursday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 168, Thursday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-17/market-open-trades/1": {
+   "date": "2026-12-17",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-17/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5798,
+   "log": "trade",
+   "note": "Day 168, Thursday",
+   "symbols": [
+    "DUK",
+    "MU",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Market-Open (Day 168, Thursday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-17/midday-scan/1": {
+   "date": "2026-12-17",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-17/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5808,
+   "log": "trade",
+   "note": "Day 168, Thursday",
+   "symbols": [
+    "DUK",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Midday Scan (Day 168, Thursday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-18/eod-snapshot/1": {
+   "date": "2026-12-18",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-18/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5865,
+   "log": "trade",
+   "note": "Day 170, Friday",
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 170, Friday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-18/market-open-trades/1": {
+   "date": "2026-12-18",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-18/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5837,
+   "log": "trade",
+   "note": "Day 169, Friday",
+   "symbols": [
+    "DUK",
+    "MU",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Market-Open Trades (Day 169, Friday)",
+   "week": "2026-12-18"
+  },
+  "trade/2026-12-18/midday-scan/1": {
+   "date": "2026-12-18",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-18/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5851,
+   "log": "trade",
+   "note": "Day 169, Friday",
+   "symbols": [
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Midday Scan (Day 169, Friday)",
+   "week": "2026-12-18"
   }
  },
  "generated_from": {
-  "broker_records": "data/broker/ through the 2026-12-09 close, fetched 2026-12-10",
+  "broker_records": "data/broker/ through the 2026-12-17 close, fetched 2026-12-18",
   "excerpts": "log and run-record text quoted verbatim, each figure replaced by '[figure omitted]': read it at the entry's source line or run record",
-  "run_cutoff": "started before 2026-12-10 (UTC)",
+  "run_cutoff": "started before 2026-12-18 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
     "excluded_symbols": [
      "F"
     ],
-    "open_lots": 6,
-    "round_trips": 24
+    "open_lots": 4,
+    "round_trips": 28
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 243
+    "entries": 249
    },
    "memory/TRADE-LOG.md": {
-    "entries": 363,
-    "eod_snapshots": 154
+    "entries": 379,
+    "eod_snapshots": 160
    },
    "memory/WEEKLY-REVIEW.md": {
-    "weeks": 32
+    "weeks": 34
    },
    "state/events.jsonl": {
-    "intents": 35,
-    "runs": 235
+    "intents": 43,
+    "runs": 268
    }
   },
-  "trade_log_asof": "2026-12-10"
+  "trade_log_asof": "2026-12-18"
  },
  "intents": {
+  "cl-20261012-AMD": {
+   "action": "close",
+   "first_at": "2026-12-11T14:32:15+00:00",
+   "history": [
+    {
+     "action": "close",
+     "at": "2026-12-11T14:32:15+00:00",
+     "id": "55ac6c0aa8274d299f21851c35c1a2b8",
+     "lease": "83b8cdfe41f94c74b4ccec03ba31b886",
+     "reasons": [
+      "STRATEGY_VERSION is unset; the approved version is v1.3: set STRATEGY_VERSION=v1"
+     ],
+     "state": "refused",
+     "symbol": "AMD",
+     "writer": "close_position-20261211T143215Z-45007"
+    }
+   ],
+   "intent": "cl-20261012-AMD",
+   "last_state": "refused",
+   "symbol": "AMD"
+  },
+  "cl-20261012-AMD-2": {
+   "action": "close",
+   "first_at": "2026-12-11T14:33:18+00:00",
+   "history": [
+    {
+     "action": "close",
+     "at": "2026-12-11T14:33:18+00:00",
+     "id": "911ba1d4ab8b4c85bdac0251a11fb283",
+     "lease": "51d011edec1745af92b89c832e32d941",
+     "reasons": [
+      "STRATEGY_VERSION is unset; the approved version is v1.3: set STRATEGY_VERSION=v1"
+     ],
+     "state": "refused",
+     "symbol": "AMD",
+     "writer": "close_position-20261211T143317Z-52376"
+    }
+   ],
+   "intent": "cl-20261012-AMD-2",
+   "last_state": "refused",
+   "symbol": "AMD"
+  },
   "cl-20261118-MRK": {
    "action": "close",
    "first_at": "2026-11-18T17:05:04+00:00",
@@ -16305,6 +16996,118 @@
    "last_state": "filled",
    "symbol": "DUK"
   },
+  "en-20261215-XOM": {
+   "action": "entry",
+   "first_at": "2026-12-15T14:35:52+00:00",
+   "history": [
+    {
+     "action": "entry",
+     "at": "2026-12-15T14:35:52+00:00",
+     "id": "3c5b781cc14d4046a4d42a3556babdb5",
+     "lease": "1f385c15ca6a4d99b9a2e03ab4194340",
+     "reasons": [
+      "stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 13.63%"
+     ],
+     "state": "refused",
+     "symbol": "XOM",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    }
+   ],
+   "intent": "en-20261215-XOM",
+   "last_state": "refused",
+   "symbol": "XOM"
+  },
+  "en-20261215-XOM-2": {
+   "action": "entry",
+   "first_at": "2026-12-15T14:36:42+00:00",
+   "history": [
+    {
+     "action": "entry",
+     "at": "2026-12-15T14:36:42+00:00",
+     "id": "aabf053e0b344dd68c7493f7bdfed31c",
+     "lease": "88b66f70f4e24546b7f090b8370d96c6",
+     "reasons": [
+      "stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 13.80%"
+     ],
+     "state": "refused",
+     "symbol": "XOM",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    }
+   ],
+   "intent": "en-20261215-XOM-2",
+   "last_state": "refused",
+   "symbol": "XOM"
+  },
+  "en-20261215-XOM-3": {
+   "action": "entry",
+   "first_at": "2026-12-15T14:36:51+00:00",
+   "history": [
+    {
+     "action": "entry",
+     "at": "2026-12-15T14:36:51+00:00",
+     "client_order_id": "en-20261215-XOM-3",
+     "id": "c7192e25a9ad486db00837b78e6381c6",
+     "lease": "01d4fceffe224682be3fa8ae54e190f3",
+     "price": "149.88",
+     "qty": "64",
+     "sector": "Energy",
+     "state": "recorded",
+     "symbol": "XOM",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    },
+    {
+     "at": "2026-12-15T14:36:56+00:00",
+     "id": "9355fee10cb348769096f45a2be8552d",
+     "lease": "01d4fceffe224682be3fa8ae54e190f3",
+     "reason": "not_landed",
+     "state": "dead",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    }
+   ],
+   "intent": "en-20261215-XOM-3",
+   "last_state": "dead",
+   "symbol": "XOM"
+  },
+  "en-20261215-XOM-4": {
+   "action": "entry",
+   "first_at": "2026-12-15T14:38:22+00:00",
+   "history": [
+    {
+     "action": "entry",
+     "at": "2026-12-15T14:38:22+00:00",
+     "client_order_id": "en-20261215-XOM-4",
+     "id": "47f4317e927b47cd9044ee2b66957d41",
+     "lease": "2b2da09fef2241b4afdedbbbc72074fc",
+     "price": "149.79",
+     "qty": "64",
+     "sector": "Energy",
+     "state": "recorded",
+     "symbol": "XOM",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    },
+    {
+     "at": "2026-12-15T14:38:26+00:00",
+     "client_order_id": "en-20261215-XOM-4",
+     "filled_qty": "0",
+     "id": "2add8011622b411b9ce7a0f762599e9a",
+     "lease": "2b2da09fef2241b4afdedbbbc72074fc",
+     "state": "acknowledged",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    },
+    {
+     "at": "2026-12-15T14:38:40+00:00",
+     "client_order_id": "en-20261215-XOM-4",
+     "filled_qty": "64",
+     "id": "d1d37a9b849f4611bf0e1408c52752d6",
+     "lease": "017d30ab8bcc4e8fb93d5177f9bfcc76",
+     "state": "filled",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    }
+   ],
+   "intent": "en-20261215-XOM-4",
+   "last_state": "filled",
+   "symbol": "XOM"
+  },
   "rs-1fed8260-db64-4d12-a3ac-a7a3f75fb484": {
    "action": "replace_stop",
    "first_at": "2026-10-22T17:05:36+00:00",
@@ -16355,6 +17158,57 @@
    "intent": "rs-255faca2-3ce4-4b7f-be17-9e41faa3b628",
    "last_state": "refused",
    "symbol": "GS"
+  },
+  "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af": {
+   "action": "replace_stop",
+   "first_at": "2026-12-15T14:38:42+00:00",
+   "history": [
+    {
+     "action": "replace_stop",
+     "at": "2026-12-15T14:38:42+00:00",
+     "id": "142c6d05fa634bf683157fbc2d84383a",
+     "lease": "017d30ab8bcc4e8fb93d5177f9bfcc76",
+     "reasons": [
+      "stop_never_lowered: stop may never move down: 134.81 -> 134.739"
+     ],
+     "state": "refused",
+     "symbol": "XOM",
+     "writer": "market-open-20261215T143306Z-a57e8b"
+    }
+   ],
+   "intent": "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af",
+   "last_state": "refused",
+   "symbol": "XOM"
+  },
+  "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2": {
+   "action": "replace_stop",
+   "first_at": "2026-12-17T17:04:26+00:00",
+   "history": [
+    {
+     "action": "replace_stop",
+     "at": "2026-12-17T17:04:26+00:00",
+     "cancels": [
+      "28a4569e-9989-44f9-a00a-8acfbf0d41af"
+     ],
+     "client_order_id": "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af",
+     "id": "5d38b3529b604b7097b4269fc69c9aa0",
+     "lease": "f4d2a5a7d90f4880844236e27a2903ba",
+     "state": "recorded",
+     "symbol": "XOM",
+     "writer": "midday-20261217T170403Z-47a545"
+    },
+    {
+     "at": "2026-12-17T17:04:32+00:00",
+     "client_order_id": "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af",
+     "id": "150149b89a944272a25600d2a52247eb",
+     "lease": "f4d2a5a7d90f4880844236e27a2903ba",
+     "state": "complete",
+     "writer": "midday-20261217T170403Z-47a545"
+    }
+   ],
+   "intent": "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2",
+   "last_state": "complete",
+   "symbol": "XOM"
   },
   "rs-3e064925-0851-4011-aa49-ccc1a6bbc1fa": {
    "action": "replace_stop",
@@ -17305,6 +18159,86 @@
    "source": "run",
    "symbol": "XOM",
    "text": "validate_order REFUSED buy 61 XOM (max_positions 7>6, deployment 93.80%) — contingent idea only"
+  },
+  {
+   "at": "2026-12-11T14:32:15+00:00",
+   "routine": "close_position",
+   "run": "close_position-20261211T143215Z-45007",
+   "source": "intent",
+   "symbol": "AMD",
+   "text": "STRATEGY_VERSION is unset; the approved version is v1.3: set STRATEGY_VERSION=v1"
+  },
+  {
+   "at": "2026-12-11T14:33:18+00:00",
+   "routine": "close_position",
+   "run": "close_position-20261211T143317Z-52376",
+   "source": "intent",
+   "symbol": "AMD",
+   "text": "STRATEGY_VERSION is unset; the approved version is v1.3: set STRATEGY_VERSION=v1"
+  },
+  {
+   "at": "2026-12-14T11:33:38+00:00",
+   "routine": "pre-market",
+   "run": "pre-market-20261214T113230Z-3a4cdf",
+   "source": "run",
+   "symbol": "XOM",
+   "text": "validate_order XOM 64 buy exit 3 (max_positions, max_deployment_pct) — contingent idea, not placed"
+  },
+  {
+   "at": "2026-12-15T14:35:52+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261215T143306Z-a57e8b",
+   "source": "intent",
+   "symbol": "XOM",
+   "text": "stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 13.63%"
+  },
+  {
+   "at": "2026-12-15T14:36:42+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261215T143306Z-a57e8b",
+   "source": "intent",
+   "symbol": "XOM",
+   "text": "stop_distance: entry fixed stop must be 9.5–10.5% below entry, got 13.80%"
+  },
+  {
+   "at": "2026-12-15T14:38:42+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261215T143306Z-a57e8b",
+   "source": "intent",
+   "symbol": "XOM",
+   "text": "stop_never_lowered: stop may never move down: 134.81 -> 134.739"
+  },
+  {
+   "at": "2026-12-15T14:39:16+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261215T143306Z-a57e8b",
+   "source": "run",
+   "symbol": "XOM",
+   "text": "replace_stop XOM trail 10 stop_never_lowered 134.81->134.739: HOLD fixed"
+  },
+  {
+   "at": "2026-12-15T14:39:16+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261215T143306Z-a57e8b",
+   "source": "run",
+   "symbol": "XOM",
+   "text": "submit_entry XOM stop_distance (wide IEX ask) x3: en-20261215-XOM, -2, -3"
+  },
+  {
+   "at": "2026-12-16T06:23:21+00:00",
+   "routine": "protection-monitor",
+   "run": "protection-monitor-20261216T062318Z-ac7b9c",
+   "source": "run",
+   "symbol": "XOM",
+   "text": "XOM: HOLD fixed 134.81: stop_never_lowered: stop may never move down: 134.81 -> 132.3"
+  },
+  {
+   "at": "2026-12-16T21:34:36+00:00",
+   "routine": "protection-monitor",
+   "run": "protection-monitor-20261216T213434Z-19d3ca",
+   "source": "run",
+   "symbol": "XOM",
+   "text": "XOM: HOLD fixed 134.81: stop_never_lowered: stop may never move down: 134.81 -> 132.21"
   }
  ],
  "runs": {
@@ -18195,6 +19129,120 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "daily-summary-20261210T210925Z-297c2a": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "02801b39625e3fa6cf1bde0ac6b645bcf2004f73",
+   "ended_at": "2026-12-10T21:10:10+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261210T210925Z-297c2a",
+   "started_at": "2026-12-10T21:09:25+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261211T210919Z-7996d8": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "2c69581590842256c59e91cf6df0127bb5fde8d6",
+   "ended_at": "2026-12-11T21:10:00+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261211T210919Z-7996d8",
+   "started_at": "2026-12-11T21:09:19+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261214T210919Z-93d966": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "e523f75b2f0348dd0d49424da44a64f5f7c92d22",
+   "ended_at": "2026-12-14T21:10:05+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261214T210919Z-93d966",
+   "started_at": "2026-12-14T21:09:19+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261215T210925Z-fd11da": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "4c491d52c47336d597ae67784c8c67a97d40f3f0",
+   "ended_at": "2026-12-15T21:10:16+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261215T210925Z-fd11da",
+   "started_at": "2026-12-15T21:09:25+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261216T210926Z-3577d8": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "dc3a9ef4533aa1fd02f2827da94235ddc75865a7",
+   "ended_at": "2026-12-16T21:10:10+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261216T210926Z-3577d8",
+   "started_at": "2026-12-16T21:09:26+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261217T210925Z-668401": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "1eda2f15ed663cea8116f7fbf66955c64b4a4cfc",
+   "ended_at": "2026-12-17T21:10:11+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261217T210925Z-668401",
+   "started_at": "2026-12-17T21:09:25+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "market-open-20261015T133553Z-a47d04": {
    "actions": [],
    "code_dirty": false,
@@ -19060,6 +20108,138 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "market-open-20261210T143312Z-24cc43": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "20c7faa368817871a6c45e45576d3de80aa3ee30",
+   "ended_at": "2026-12-10T14:33:42+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261210T143312Z-24cc43",
+   "started_at": "2026-12-10T14:33:12+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261211T143315Z-96edb6": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "8c28052a609ece8c20fdff280cba7f2dc81b5a18",
+   "ended_at": "2026-12-11T14:33:50+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261211T143315Z-96edb6",
+   "started_at": "2026-12-11T14:33:15+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261214T143311Z-31d5b5": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "9110a7d41f538087e9333906286ab4dc87168402",
+   "ended_at": "2026-12-14T14:33:46+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261214T143311Z-31d5b5",
+   "started_at": "2026-12-14T14:33:11+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "market-open-20261215T143306Z-a57e8b": {
+   "actions": [
+    "BUY XOM 64 OTO @ 149.792, fixed stop 134.81 (en-20261215-XOM-4)"
+   ],
+   "code_dirty": false,
+   "code_sha": "6f07b6746ff520eaaeaeceec1660f5d82ff64ea6",
+   "ended_at": "2026-12-15T14:39:16+00:00",
+   "incidents": [],
+   "intents": [
+    "en-20261215-XOM",
+    "en-20261215-XOM-2",
+    "en-20261215-XOM-3",
+    "en-20261215-XOM-4"
+   ],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "actions",
+   "refusals": [
+    "submit_entry XOM stop_distance (wide IEX ask) x3: en-20261215-XOM, -2, -3",
+    "replace_stop XOM trail 10 stop_never_lowered 134.81->134.739: HOLD fixed"
+   ],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261215T143306Z-a57e8b",
+   "started_at": "2026-12-15T14:33:06+00:00",
+   "symbols": [
+    "XOM"
+   ],
+   "trigger": "cloud"
+  },
+  "market-open-20261216T143321Z-4f023a": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "3895a2e4818e32d6d8410fe8f1974e09db25a584",
+   "ended_at": "2026-12-16T14:35:38+00:00",
+   "incidents": [
+    "coverage short at STEP 2b-ii (exit 5): LLY/TMO residuals uncovered while 10% trails mid-fill at open; resolved 14:35 UTC (WMT/LLY/TMO stopped out), no buys"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261216T143321Z-4f023a",
+   "started_at": "2026-12-16T14:33:21+00:00",
+   "symbols": [
+    "LLY",
+    "TMO",
+    "WMT"
+   ],
+   "trigger": "cloud"
+  },
+  "market-open-20261217T143318Z-3ff760": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "aae30cd6765488c8a6999d825f9c8537988925ac",
+   "ended_at": "2026-12-17T14:34:29+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261217T143318Z-3ff760",
+   "started_at": "2026-12-17T14:33:18+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "midday-20261019T171051Z-67d107": {
    "actions": [],
    "code_dirty": false,
@@ -19819,6 +20999,124 @@
    "run": "midday-20261209T170357Z-597db3",
    "started_at": "2026-12-09T17:03:57+00:00",
    "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261210T170401Z-7b9ff8": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "6b13dc277bd401d0b69a2361e152e992d8d6baa3",
+   "ended_at": "2026-12-10T17:04:44+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261210T170401Z-7b9ff8",
+   "started_at": "2026-12-10T17:04:01+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261211T170355Z-63a838": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "66d2c7cb2e1ee4ea513340675e4bcadc9456cbce",
+   "ended_at": "2026-12-11T17:04:27+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261211T170355Z-63a838",
+   "started_at": "2026-12-11T17:03:55+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261214T170353Z-cef392": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "21a480462236b5c992fa40f0054b577a4a2a1473",
+   "ended_at": "2026-12-14T17:04:39+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261214T170353Z-cef392",
+   "started_at": "2026-12-14T17:03:53+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261215T170359Z-b0d4d5": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "244bbd03265a84140bc125990a83cb2239652186",
+   "ended_at": "2026-12-15T17:04:37+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261215T170359Z-b0d4d5",
+   "started_at": "2026-12-15T17:03:59+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261216T170421Z-5bfac0": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "e2d18edb2ac79dcc7abb0033d4fc3d63a573f5f2",
+   "ended_at": "2026-12-16T17:04:55+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261216T170421Z-5bfac0",
+   "started_at": "2026-12-16T17:04:21+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261217T170403Z-47a545": {
+   "actions": [
+    "XOM stop replace: fixed 134.81 -> 10% trail (stop 134.937, order aeeb9389)"
+   ],
+   "code_dirty": false,
+   "code_sha": "2afb26dd694767fbc2f12e9fc381448421a1b4e9",
+   "ended_at": "2026-12-17T17:05:07+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "actions",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261217T170403Z-47a545",
+   "started_at": "2026-12-17T17:04:03+00:00",
+   "symbols": [
+    "XOM"
+   ],
    "trigger": "cloud"
   },
   "pre-market-20261013T113314Z-54bdd3": {
@@ -20673,6 +21971,124 @@
    "symbols": [
     "XOM"
    ],
+   "trigger": "cloud"
+  },
+  "pre-market-20261210T113235Z-cc6c45": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "df9aabb69f7d7e866524c7be348fafb5b2ded541",
+   "ended_at": "2026-12-10T11:33:39+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261210T113235Z-cc6c45",
+   "started_at": "2026-12-10T11:32:35+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261211T113244Z-ab0045": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "8d3c5fa4c324d0d401bc9e1e34d7d1330169b4e8",
+   "ended_at": "2026-12-11T11:33:53+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261211T113244Z-ab0045",
+   "started_at": "2026-12-11T11:32:44+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261214T113230Z-3a4cdf": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "4e35899404a8134473eb2187d00f0592b0ff95af",
+   "ended_at": "2026-12-14T11:33:38+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "refused",
+   "refusals": [
+    "validate_order XOM 64 buy exit 3 (max_positions, max_deployment_pct) — contingent idea, not placed"
+   ],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261214T113230Z-3a4cdf",
+   "started_at": "2026-12-14T11:32:30+00:00",
+   "symbols": [
+    "XOM"
+   ],
+   "trigger": "cloud"
+  },
+  "pre-market-20261215T113235Z-db58b4": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "a371462bc058c8dad95b4a2dbd45c7297911d7b3",
+   "ended_at": "2026-12-15T11:33:46+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261215T113235Z-db58b4",
+   "started_at": "2026-12-15T11:32:35+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261216T113231Z-ac0a9b": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "7e490473647ed795a9f9eb88099a0ace5bbddf27",
+   "ended_at": "2026-12-16T11:33:41+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261216T113231Z-ac0a9b",
+   "started_at": "2026-12-16T11:32:31+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261217T113227Z-20b425": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "7d2649224e01cf93b1ef92eb98d9b742b888075f",
+   "ended_at": "2026-12-17T11:33:42+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261217T113227Z-20b425",
+   "started_at": "2026-12-17T11:32:27+00:00",
+   "symbols": [],
    "trigger": "cloud"
   },
   "protection-monitor-20261012T213829Z-783273": {
@@ -21986,6 +23402,166 @@
    "symbols": [],
    "trigger": "schedule"
   },
+  "protection-monitor-20261210T035848Z-1e7737": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "ff701d2d3207dff2cbd9f62467df14a8b5a94bc8",
+   "ended_at": "2026-12-10T03:58:52+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261210T035848Z-1e7737",
+   "started_at": "2026-12-10T03:58:48+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261211T062732Z-903686": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "fe9d769624ad1588523efa7b5a47c01c5b674d84",
+   "ended_at": "2026-12-11T06:27:35+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261211T062732Z-903686",
+   "started_at": "2026-12-11T06:27:32+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261212T062454Z-0ac160": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "0075cadcc1c655a5f092511f911753c08ba36234",
+   "ended_at": "2026-12-12T06:24:57+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261212T062454Z-0ac160",
+   "started_at": "2026-12-12T06:24:54+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261215T103929Z-603dec": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "3df93a4fca4acc3a1fb38663d6baa3da63092ddc",
+   "ended_at": "2026-12-15T10:39:31+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261215T103929Z-603dec",
+   "started_at": "2026-12-15T10:39:29+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261216T062318Z-ac7b9c": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "48ceb4540931f554f0ae93f5030d9371722db17b",
+   "ended_at": "2026-12-16T06:23:21+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "refused",
+   "refusals": [
+    "XOM: HOLD fixed 134.81: stop_never_lowered: stop may never move down: 134.81 -> 132.3"
+   ],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261216T062318Z-ac7b9c",
+   "started_at": "2026-12-16T06:23:18+00:00",
+   "symbols": [
+    "XOM"
+   ],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261216T213434Z-19d3ca": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "84430e87ecc065a2813eb9e032e0e450a0c7895e",
+   "ended_at": "2026-12-16T21:34:36+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "refused",
+   "refusals": [
+    "XOM: HOLD fixed 134.81: stop_never_lowered: stop may never move down: 134.81 -> 132.21"
+   ],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261216T213434Z-19d3ca",
+   "started_at": "2026-12-16T21:34:34+00:00",
+   "symbols": [
+    "XOM"
+   ],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261217T181445Z-3c421a": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "1d88c54ab8bece4b026a9c02ca424c9048907ff8",
+   "ended_at": "2026-12-17T18:14:48+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261217T181445Z-3c421a",
+   "started_at": "2026-12-17T18:14:45+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261217T222317Z-940d53": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "8e8ca72da0002e1a1e001d4366f9041ea81c83ce",
+   "ended_at": "2026-12-17T22:23:20+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261217T222317Z-940d53",
+   "started_at": "2026-12-17T22:23:17+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
   "weekly-review-20261016T210306Z-6aa915": {
    "actions": [],
    "code_dirty": false,
@@ -22146,6 +23722,27 @@
    "started_at": "2026-12-04T21:02:14+00:00",
    "symbols": [],
    "trigger": "cloud"
+  },
+  "weekly-review-20261211T220510Z-e6f319": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "dfc70a663fc7d347867bf942062267593c0f4260",
+   "ended_at": "2026-12-11T22:06:26+00:00",
+   "incidents": [
+    "weekly email delivery unverified: RESEND_API_KEY send-only (restricted_api_key)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "weekly-review",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "weekly-review-20261211T220510Z-e6f319",
+   "started_at": "2026-12-11T22:05:10+00:00",
+   "symbols": [],
+   "trigger": "cloud"
   }
  },
  "symbols": {
@@ -22175,7 +23772,8 @@
     "research/2026-05-15/pre-market-research/1",
     "research/2026-05-15/pre-market-research/2",
     "research/2026-05-18/pre-market-research/1",
-    "research/2026-09-22/conviction/1"
+    "research/2026-09-22/conviction/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-04-30/pre-market-research/1",
@@ -22202,11 +23800,14 @@
     "research/2026-09-23/pre-market-research/1",
     "research/2026-09-24/pre-market-research/1"
    ],
-   "intents": [],
+   "intents": [
+    "cl-20261012-AMD",
+    "cl-20261012-AMD-2"
+   ],
    "last_decision": {
-    "date": "2026-09-22",
-    "entry": "research/2026-09-22/conviction/1",
-    "text": "**HOLD — no orders today. Zero candidates pass both gates.** Confirmed catalysts exist (META Connect, MU 9/30) but all three names are 12-23% above their 20-day averages after Monday's spike, so no ≥2:1 setup exists at a real stop level, and chasing a gap into a binary is rule 11's textbook violation. **Standing plan (for /pre-market to agree or disagree with):** 1. **Rotation is the fix, not an a"
+    "date": "2026-12-21",
+    "entry": "research/2026-12-21/pre-market-research/1",
+    "text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct."
    },
    "open_lots": [],
    "research": [
@@ -22285,7 +23886,9 @@
     "research/2026-11-04/pre-market-research/1",
     "research/2026-11-13/pre-market-research/1",
     "research/2026-11-20/pre-market-research/1",
-    "research/2026-12-01/pre-market-research/1"
+    "research/2026-12-01/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -22321,7 +23924,7 @@
      "pnl": "356.86",
      "pnl_pct": "1.76",
      "qty": "49",
-     "spy_same_fills": "+0.77",
+     "spy_same_fills": "+0.76",
      "symbol": "AMD"
     }
    ],
@@ -22395,7 +23998,8 @@
     "research/2026-06-03/pre-market-research/1",
     "research/2026-06-04/pre-market-research/1",
     "research/2026-07-06/pre-market-research/1",
-    "research/2026-07-21/pre-market-research/1"
+    "research/2026-07-21/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-13/pre-market-research/2",
@@ -22408,9 +24012,9 @@
    ],
    "intents": [],
    "last_decision": {
-    "date": "2026-07-21",
-    "entry": "research/2026-07-21/pre-market-research/1",
-    "text": "**HOLD — no orders today.** Tape flipped risk-on (Iran ceasefire hopes, VIX easing) and — most relevant — peer AI-capex validation (NVDA/AVGO/AWS) is a tailwind into GOOGL's print. But the two clear catalysts (GOOGL 7/22 AMC + FOMC minutes same day) are reasons to *wait*, not act. Week 0/3 with no clean fresh setup. - **GOOGL:** HOLD, **heightened watch.** [figure omitted], above -7% cut and ~4.8% above sto"
+    "date": "2026-12-21",
+    "entry": "research/2026-12-21/pre-market-research/1",
+    "text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct."
    },
    "open_lots": [],
    "research": [
@@ -22449,7 +24053,8 @@
     "research/2026-11-20/pre-market-research/1",
     "research/2026-11-23/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -22542,7 +24147,13 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -22594,11 +24205,28 @@
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1",
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/midday-scan/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/market-open-trades/1",
+    "trade/2026-12-17/midday-scan/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/market-open-trades/1",
+    "trade/2026-12-18/midday-scan/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-27",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-11",
+    "2026-12-18"
    ]
   },
   "GEV": {
@@ -23036,7 +24664,8 @@
     "research/2026-06-08/pre-market-research/1",
     "research/2026-06-25/pre-market-research/1",
     "research/2026-11-19/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-02/pre-market-research/1",
@@ -23050,21 +24679,11 @@
     "rs-a29d1fd2-cf6f-49e1-a3f5-836e77d219b0"
    ],
    "last_decision": {
-    "date": "2026-12-11",
-    "entry": "research/2026-12-11/pre-market-research/1",
-    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7)."
+    "date": "2026-12-14",
+    "entry": "research/2026-12-14/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries. No new entries; XOM only if a slot opens. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7). ---"
    },
-   "open_lots": [
-    {
-     "avg_in": "326.3133",
-     "entered": "2026-11-19T14:38:34.281412+00:00",
-     "entry_order_ids": [
-      "93733b6b-100b-49de-803d-45f593fa27a3"
-     ],
-     "qty": "30",
-     "symbol": "JPM"
-    }
-   ],
+   "open_lots": [],
    "research": [
     "research/2026-05-02/pre-market-research/1",
     "research/2026-05-22/pre-market-research/1",
@@ -23094,9 +24713,30 @@
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
     "research/2026-12-10/addendum/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1"
    ],
-   "round_trips": [],
+   "round_trips": [
+    {
+     "avg_in": "326.3133",
+     "avg_out": "296.9100",
+     "entered": "2026-11-19T14:38:34.281412+00:00",
+     "entry_order_ids": [
+      "93733b6b-100b-49de-803d-45f593fa27a3"
+     ],
+     "exit_order_ids": [
+      "e6c015c9-dca7-40f8-8396-94fa0380d23b"
+     ],
+     "exited": "2026-12-14T16:21:13.714749+00:00",
+     "fill_window": "2026-11-19 14:38 UTC → 2026-12-14 16:21 UTC",
+     "pnl": "-882.10",
+     "pnl_pct": "-9.01",
+     "qty": "30",
+     "spy_same_fills": "-3.85",
+     "symbol": "JPM"
+    }
+   ],
    "runs": [
     "market-open-20261119T133324Z-344116"
    ],
@@ -23147,12 +24787,22 @@
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1",
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-20",
     "2026-11-27",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-11",
+    "2026-12-18"
    ]
   },
   "LLY": {
@@ -23163,7 +24813,8 @@
     "research/2026-10-28/pre-market-research/1",
     "research/2026-10-29/pre-market-research/1",
     "research/2026-10-30/pre-market-research/1",
-    "research/2026-11-02/pre-market-research/1"
+    "research/2026-11-02/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1"
    ],
    "ideas": [],
    "intents": [
@@ -23173,21 +24824,11 @@
     "rs-97efb864-d656-402d-92c4-019c870ba1b4"
    ],
    "last_decision": {
-    "date": "2026-11-02",
-    "entry": "research/2026-11-02/pre-market-research/1",
-    "text": "**TRADE — rule-12 mandate: LLY 10 sh** at market-open (MRK 100 sh alternate). No stop changes; all 4 stops active and correct. ---"
+    "date": "2026-12-16",
+    "entry": "research/2026-12-16/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---"
    },
-   "open_lots": [
-    {
-     "avg_in": "1400.9800",
-     "entered": "2026-11-02T14:46:16.886361+00:00",
-     "entry_order_ids": [
-      "fe10d5bc-f694-42be-9684-c71aebfb2b35"
-     ],
-     "qty": "10",
-     "symbol": "LLY"
-    }
-   ],
+   "open_lots": [],
    "research": [
     "research/2026-04-30/pre-market-research/1",
     "research/2026-08-05/pre-market-research/1",
@@ -23226,13 +24867,37 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1"
    ],
-   "round_trips": [],
+   "round_trips": [
+    {
+     "avg_in": "1400.9800",
+     "avg_out": "1325.8050",
+     "entered": "2026-11-02T14:46:16.886361+00:00",
+     "entry_order_ids": [
+      "fe10d5bc-f694-42be-9684-c71aebfb2b35"
+     ],
+     "exit_order_ids": [
+      "c47ec323-09cd-44cc-a322-9d4bfa057566"
+     ],
+     "exited": "2026-12-16T14:34:45.543653+00:00",
+     "fill_window": "2026-11-02 14:46 UTC → 2026-12-16 14:34 UTC",
+     "pnl": "-751.75",
+     "pnl_pct": "-5.37",
+     "qty": "10",
+     "spy_same_fills": "-8.99",
+     "symbol": "LLY"
+    }
+   ],
    "runs": [
     "market-open-20261029T134351Z-34cfda",
     "market-open-20261030T133339Z-1af823",
-    "market-open-20261102T141442Z-7bb22a"
+    "market-open-20261102T141442Z-7bb22a",
+    "market-open-20261216T143321Z-4f023a"
    ],
    "sector": "Health Care",
    "trade_log": [
@@ -23330,7 +24995,18 @@
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1",
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/market-open-trades/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -23339,7 +25015,9 @@
     "2026-11-13",
     "2026-11-20",
     "2026-11-27",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-11",
+    "2026-12-18"
    ]
   },
   "MPC": {
@@ -23525,7 +25203,8 @@
     "research/2026-11-16/pre-market-research/1",
     "research/2026-11-17/pre-market-research/1",
     "research/2026-11-18/pre-market-research/1",
-    "research/2026-11-19/pre-market-research/1"
+    "research/2026-11-19/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -23720,7 +25399,10 @@
     "research/2026-09-22/conviction/1",
     "research/2026-09-29/pre-market-research/1",
     "research/2026-09-30/pre-market-research/1",
-    "research/2026-10-01/pre-market-research/1"
+    "research/2026-10-01/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-26/pre-market-research/2",
@@ -23735,9 +25417,9 @@
    ],
    "intents": [],
    "last_decision": {
-    "date": "2026-10-01",
-    "entry": "research/2026-10-01/pre-market-research/1",
-    "text": "**HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (1 of 3 under-band sessions), so **rule 12 compels nothing today**; rule 14 is satisfied and lapsed; `protection_monitor.py` returns exit 0 with full 4/4 coverage and zero actions; no position is at the -7% cut (worst is XLE at [figure omitted], [figure omitted] above it); nothing is near the +15%/+20% tighten ladd"
+    "date": "2026-12-18",
+    "entry": "research/2026-12-18/pre-market-research/1",
+    "text": "**TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---"
    },
    "open_lots": [],
    "research": [
@@ -23779,7 +25461,13 @@
     "research/2026-10-01/addendum/1",
     "research/2026-10-02/pre-market-research/1",
     "research/2026-10-08/addendum/1",
-    "research/2026-12-01/pre-market-research/1"
+    "research/2026-12-01/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -23833,12 +25521,16 @@
     "trade/2026-09-30/eod-snapshot/1",
     "trade/2026-10-01/midday-scan/1",
     "trade/2026-10-01/eod-snapshot/1",
-    "trade/2026-10-08/midday-scan/1"
+    "trade/2026-10-08/midday-scan/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-17/market-open-trades/1",
+    "trade/2026-12-18/market-open-trades/1"
    ],
    "weeks": [
     "2026-05-29",
     "2026-06-05",
-    "2026-06-26"
+    "2026-06-26",
+    "2026-12-18"
    ]
   },
   "NVDA": {
@@ -23885,7 +25577,9 @@
     "research/2026-08-25/pre-market-research/1",
     "research/2026-08-26/pre-market-research/1",
     "research/2026-11-16/pre-market-research/1",
-    "research/2026-11-17/pre-market-research/1"
+    "research/2026-11-17/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-03/weekend-research/1",
@@ -23917,11 +25611,21 @@
    ],
    "intents": [],
    "last_decision": {
-    "date": "2026-11-17",
-    "entry": "research/2026-11-17/pre-market-research/1",
-    "text": "**HOLD.** In band at 79.9%; 5 positions; VIX ~23 and NVDA tonight. GS remains the first add for a 6th slot after NVDA settles. No stop changes; all 5 stops active and correct. ---"
+    "date": "2026-12-18",
+    "entry": "research/2026-12-18/pre-market-research/1",
+    "text": "**TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---"
    },
-   "open_lots": [],
+   "open_lots": [
+    {
+     "avg_in": "135.8886",
+     "entered": "2026-12-18T14:34:03.826153+00:00",
+     "entry_order_ids": [
+      "f171afcb-3d82-47e9-8951-e6bb6565a180"
+     ],
+     "qty": "140",
+     "symbol": "NVDA"
+    }
+   ],
    "research": [
     "research/2026-04-30/pre-market-research/1",
     "research/2026-04-30/midday-scan/1",
@@ -24029,7 +25733,10 @@
     "research/2026-12-07/pre-market-research/1",
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
-    "research/2026-12-10/pre-market-research/1"
+    "research/2026-12-10/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24140,7 +25847,12 @@
     "trade/2026-11-16/eod-snapshot/1",
     "trade/2026-11-17/market-open-trades/1",
     "trade/2026-11-17/midday-scan/1",
-    "trade/2026-11-17/eod-snapshot/1"
+    "trade/2026-11-17/eod-snapshot/1",
+    "trade/2026-12-17/market-open-trades/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/market-open-trades/1",
+    "trade/2026-12-18/midday-scan/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-01",
@@ -24151,7 +25863,8 @@
     "2026-06-05",
     "2026-06-12",
     "2026-08-28",
-    "2026-11-13"
+    "2026-11-13",
+    "2026-12-18"
    ]
   },
   "PLTR": {
@@ -24655,7 +26368,9 @@
    "decisions": [
     "research/2026-10-21/pre-market-research/1",
     "research/2026-10-22/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1"
    ],
    "ideas": [],
    "intents": [
@@ -24664,21 +26379,11 @@
     "rs-3e064925-0851-4011-aa49-ccc1a6bbc1fa-2"
    ],
    "last_decision": {
-    "date": "2026-12-11",
-    "entry": "research/2026-12-11/pre-market-research/1",
-    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7)."
+    "date": "2026-12-16",
+    "entry": "research/2026-12-16/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---"
    },
-   "open_lots": [
-    {
-     "avg_in": "696.5700",
-     "entered": "2026-10-22T13:44:44.486831+00:00",
-     "entry_order_ids": [
-      "5734ba30-3253-481f-884d-8fbb896388d4"
-     ],
-     "qty": "15",
-     "symbol": "TMO"
-    }
-   ],
+   "open_lots": [],
    "research": [
     "research/2026-07-23/pre-market-research/1",
     "research/2026-10-21/pre-market-research/1",
@@ -24718,9 +26423,32 @@
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-09/addendum/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1"
    ],
-   "round_trips": [],
+   "round_trips": [
+    {
+     "avg_in": "696.5700",
+     "avg_out": "664.6553",
+     "entered": "2026-10-22T13:44:44.486831+00:00",
+     "entry_order_ids": [
+      "5734ba30-3253-481f-884d-8fbb896388d4"
+     ],
+     "exit_order_ids": [
+      "2aeb09e7-3ebc-403c-8c90-7bcddeb555e5"
+     ],
+     "exited": "2026-12-16T14:34:55.738222+00:00",
+     "fill_window": "2026-10-22 13:44 UTC → 2026-12-16 14:34 UTC",
+     "pnl": "-478.72",
+     "pnl_pct": "-4.58",
+     "qty": "15",
+     "spy_same_fills": "-9.77",
+     "symbol": "TMO"
+    }
+   ],
    "runs": [
     "market-open-20261021T133357Z-e85cec",
     "market-open-20261022T133326Z-b1bba7",
@@ -24733,7 +26461,8 @@
     "protection-monitor-20261026T231542Z-2f6b6a",
     "protection-monitor-20261027T183603Z-917e46",
     "protection-monitor-20261027T225256Z-9779eb",
-    "market-open-20261028T134412Z-d4ac9e"
+    "market-open-20261028T134412Z-d4ac9e",
+    "market-open-20261216T143321Z-4f023a"
    ],
    "sector": "Health Care",
    "trade_log": [
@@ -24842,7 +26571,18 @@
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1",
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/market-open-trades/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-10-23",
@@ -24851,7 +26591,9 @@
     "2026-11-13",
     "2026-11-20",
     "2026-11-27",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-11",
+    "2026-12-18"
    ]
   },
   "WMT": {
@@ -24868,7 +26610,9 @@
     "research/2026-11-13/pre-market-research/1",
     "research/2026-11-16/pre-market-research/1",
     "research/2026-11-18/pre-market-research/1",
-    "research/2026-11-19/pre-market-research/1"
+    "research/2026-11-19/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-07/pre-market-research/2",
@@ -24886,21 +26630,11 @@
     "rs-7e14f81b-2358-4e39-a8a6-edf27f487d41-2"
    ],
    "last_decision": {
-    "date": "2026-11-19",
-    "entry": "research/2026-11-19/pre-market-research/1",
-    "text": "**HOLD — refill-ready.** Under band at 64.4% (streak 1); no mandate. GS is the first add at market-open if WMT print and open are orderly (VIX easing ~22); JPM second. Add both to SECTORS.json before entry. No stop changes; all 4 stops active and correct. ---"
+    "date": "2026-12-16",
+    "entry": "research/2026-12-16/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---"
    },
-   "open_lots": [
-    {
-     "avg_in": "127.2073",
-     "entered": "2026-11-13T15:16:25.131781+00:00",
-     "entry_order_ids": [
-      "50778f7d-84b8-4dec-8628-32bb8870ce4f"
-     ],
-     "qty": "143",
-     "symbol": "WMT"
-    }
-   ],
+   "open_lots": [],
    "research": [
     "research/2026-05-07/pre-market-research/2",
     "research/2026-05-21/pre-market-research/1",
@@ -24936,7 +26670,11 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24956,12 +26694,31 @@
      "qty": "175",
      "spy_same_fills": "+0.00",
      "symbol": "WMT"
+    },
+    {
+     "avg_in": "127.2073",
+     "avg_out": "119.4765",
+     "entered": "2026-11-13T15:16:25.131781+00:00",
+     "entry_order_ids": [
+      "50778f7d-84b8-4dec-8628-32bb8870ce4f"
+     ],
+     "exit_order_ids": [
+      "53d98eca-3e87-45c4-8870-8bcd6b130608"
+     ],
+     "exited": "2026-12-16T14:34:16.303398+00:00",
+     "fill_window": "2026-11-13 15:16 UTC → 2026-12-16 14:34 UTC",
+     "pnl": "-1105.50",
+     "pnl_pct": "-6.08",
+     "qty": "143",
+     "spy_same_fills": "-7.74",
+     "symbol": "WMT"
     }
    ],
    "runs": [
     "market-open-20261111T133338Z-f4340b",
     "market-open-20261113T151340Z-629878",
-    "midday-20261113T170453Z-ac249d"
+    "midday-20261113T170453Z-ac249d",
+    "market-open-20261216T143321Z-4f023a"
    ],
    "sector": "Consumer Staples",
    "trade_log": [
@@ -25032,14 +26789,27 @@
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1",
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/market-open-trades/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-06",
     "2026-11-13",
     "2026-11-20",
     "2026-11-27",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-11",
+    "2026-12-18"
    ]
   },
   "XLB": {
@@ -26616,7 +28386,13 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -26914,7 +28690,22 @@
     "trade/2026-12-10/midday-scan/1",
     "trade/2026-12-10/eod-snapshot/1",
     "trade/2026-12-11/market-open-trades/1",
-    "trade/2026-12-11/midday-scan/1"
+    "trade/2026-12-11/midday-scan/1",
+    "trade/2026-12-11/eod-snapshot/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/midday-scan/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/market-open-trades/1",
+    "trade/2026-12-17/midday-scan/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/market-open-trades/1",
+    "trade/2026-12-18/midday-scan/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-07-03",
@@ -26939,7 +28730,9 @@
     "2026-11-13",
     "2026-11-20",
     "2026-11-27",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-11",
+    "2026-12-18"
    ]
   },
   "XOM": {
@@ -26989,7 +28782,10 @@
     "research/2026-06-12/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-04-30/pre-market-research/1",
@@ -27030,13 +28826,30 @@
     "research/2026-06-11/pre-market-research/1",
     "research/2026-07-31/pre-market-research/1"
    ],
-   "intents": [],
+   "intents": [
+    "en-20261215-XOM",
+    "en-20261215-XOM-2",
+    "en-20261215-XOM-3",
+    "en-20261215-XOM-4",
+    "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af",
+    "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2"
+   ],
    "last_decision": {
-    "date": "2026-12-11",
-    "entry": "research/2026-12-11/pre-market-research/1",
-    "text": "**HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7)."
+    "date": "2026-12-16",
+    "entry": "research/2026-12-16/pre-market-research/1",
+    "text": "**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---"
    },
-   "open_lots": [],
+   "open_lots": [
+    {
+     "avg_in": "149.7920",
+     "entered": "2026-12-15T14:38:27.990262+00:00",
+     "entry_order_ids": [
+      "e936e85c-fceb-453b-a658-d12f0a92c841"
+     ],
+     "qty": "64",
+     "symbol": "XOM"
+    }
+   ],
    "research": [
     "research/2026-04-30/pre-market-research/1",
     "research/2026-05-01/pre-market-research/1",
@@ -27123,7 +28936,13 @@
     "research/2026-12-08/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-11/pre-market-research/1"
+    "research/2026-12-11/pre-market-research/1",
+    "research/2026-12-14/pre-market-research/1",
+    "research/2026-12-15/pre-market-research/1",
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-17/pre-market-research/1",
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-21/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -27164,7 +28983,12 @@
     }
    ],
    "runs": [
-    "pre-market-20261209T113229Z-9acc39"
+    "pre-market-20261209T113229Z-9acc39",
+    "pre-market-20261214T113230Z-3a4cdf",
+    "market-open-20261215T143306Z-a57e8b",
+    "protection-monitor-20261216T062318Z-ac7b9c",
+    "protection-monitor-20261216T213434Z-19d3ca",
+    "midday-20261217T170403Z-47a545"
    ],
    "sector": "Energy",
    "trade_log": [
@@ -27212,7 +29036,22 @@
     "trade/2026-06-12/eod-snapshot/1",
     "trade/2026-06-15/midday-cut/1",
     "trade/2026-10-30/eod-snapshot/1",
-    "trade/2026-11-10/midday-scan/1"
+    "trade/2026-11-10/midday-scan/1",
+    "trade/2026-12-14/market-open-trades/1",
+    "trade/2026-12-14/midday-scan/1",
+    "trade/2026-12-14/eod-snapshot/1",
+    "trade/2026-12-15/market-open-trades/1",
+    "trade/2026-12-15/midday-scan/1",
+    "trade/2026-12-15/eod-snapshot/1",
+    "trade/2026-12-16/market-open-trades/1",
+    "trade/2026-12-16/midday-scan/1",
+    "trade/2026-12-16/eod-snapshot/1",
+    "trade/2026-12-17/market-open-trades/1",
+    "trade/2026-12-17/midday-scan/1",
+    "trade/2026-12-17/eod-snapshot/1",
+    "trade/2026-12-18/market-open-trades/1",
+    "trade/2026-12-18/midday-scan/1",
+    "trade/2026-12-18/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-01",
@@ -27222,7 +29061,9 @@
     "2026-05-29",
     "2026-06-05",
     "2026-06-12",
-    "2026-06-19"
+    "2026-06-19",
+    "2026-12-11",
+    "2026-12-18"
    ]
   }
  },
@@ -27889,6 +29730,57 @@
     "TMO",
     "WMT",
     "XLP"
+   ]
+  },
+  "2026-12-11": {
+   "closed_trades": [],
+   "ending": "2026-12-11",
+   "grade": "C",
+   "line": 2430,
+   "open_positions": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP"
+   ],
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
+   ]
+  },
+  "2026-12-18": {
+   "closed_trades": [
+    "JPM",
+    "LLY",
+    "TMO",
+    "WMT"
+   ],
+   "ending": "2026-12-18",
+   "grade": "D",
+   "line": 2519,
+   "open_positions": [
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "symbols": [
+    "DUK",
+    "JPM",
+    "LLY",
+    "MU",
+    "NVDA",
+    "TMO",
+    "WMT",
+    "XLP",
+    "XOM"
    ]
   }
  }

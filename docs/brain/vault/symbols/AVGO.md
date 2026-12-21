@@ -17,13 +17,13 @@ Sector: Information Technology.
 
 ## Last decision naming it
 
-[[days/2026-07-21|2026-07-21]], `memory/RESEARCH-LOG.md` line 5080:
+[[days/2026-12-21|2026-12-21]], `memory/RESEARCH-LOG.md` line 10161:
 
-> **HOLD — no orders today.** Tape flipped risk-on (Iran ceasefire hopes, VIX easing) and — most relevant — peer AI-capex validation (NVDA/AVGO/AWS) is a tailwind into GOOGL's print. But the two clear catalysts (GOOGL 7/22 AMC + FOMC minutes same day) are reasons to *wait*, not act. Week 0/3 with no clean fresh setup. - …
+> **TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.
 
 ## Counts
 
-Research entries naming it: 36 (as a trade idea: 7, in a decision: 13). Trade-log entries: 17. Runs: 1. Intents: 0. Weekly reviews: 4.
+Research entries naming it: 37 (as a trade idea: 7, in a decision: 14). Trade-log entries: 17. Runs: 1. Intents: 0. Weekly reviews: 4.
 
 ## Linked notes
 
@@ -44,6 +44,7 @@ Research entries naming it: 36 (as a trade idea: 7, in a decision: 13). Trade-lo
 - [[days/2026-06-17|2026-06-17]]
 - [[days/2026-07-01|2026-07-01]]
 - [[days/2026-07-06|2026-07-06]]
+- [[days/2026-07-21|2026-07-21]]
 - [[days/2026-09-02|2026-09-02]]
 - [[days/2026-09-03|2026-09-03]]
 - [[days/2026-10-13|2026-10-13]]

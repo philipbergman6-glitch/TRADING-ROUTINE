@@ -13,17 +13,17 @@ Sector: Health Care.
 
 ## Trades
 
-- [[trades/TMO-2026-10-22-open|TMO 2026-10-22 → open]] (open)
+- [[trades/TMO-2026-10-22-to-2026-12-16|TMO 2026-10-22 → 2026-12-16]]
 
 ## Last decision naming it
 
-[[days/2026-12-11|2026-12-11]], `memory/RESEARCH-LOG.md` line 9949:
+[[days/2026-12-16|2026-12-16]], `memory/RESEARCH-LOG.md` line 10054:
 
-> **HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).
+> **HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---
 
 ## Counts
 
-Research entries naming it: 39 (as a trade idea: 0, in a decision: 3). Trade-log entries: 106. Runs: 12. Intents: 3. Weekly reviews: 7.
+Research entries naming it: 43 (as a trade idea: 0, in a decision: 5). Trade-log entries: 117. Runs: 13. Intents: 3. Weekly reviews: 9.
 
 ## Linked notes
 
@@ -67,6 +67,11 @@ Research entries naming it: 39 (as a trade idea: 0, in a decision: 3). Trade-log
 - [[days/2026-12-08|2026-12-08]]
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
+- [[days/2026-12-11|2026-12-11]]
+- [[days/2026-12-14|2026-12-14]]
+- [[days/2026-12-15|2026-12-15]]
+- [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-18|2026-12-18]]
 
 ### Weeks
 
@@ -77,12 +82,15 @@ Research entries naming it: 39 (as a trade idea: 0, in a decision: 3). Trade-log
 - [[weeks/week-ending-2026-11-20|week ending 2026-11-20]]
 - [[weeks/week-ending-2026-11-27|week ending 2026-11-27]]
 - [[weeks/week-ending-2026-12-04|week ending 2026-12-04]]
+- [[weeks/week-ending-2026-12-11|week ending 2026-12-11]]
+- [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
 
 ### Runs
 
 - [[runs/market-open-20261021T133357Z-e85cec|market-open-20261021T133357Z-e85cec]]
 - [[runs/market-open-20261022T133326Z-b1bba7|market-open-20261022T133326Z-b1bba7]]
 - [[runs/market-open-20261028T134412Z-d4ac9e|market-open-20261028T134412Z-d4ac9e]]
+- [[runs/market-open-20261216T143321Z-4f023a|market-open-20261216T143321Z-4f023a]]
 - [[runs/midday-20261022T170445Z-f666d3|midday-20261022T170445Z-f666d3]]
 - [[runs/protection-monitor-20261022T175323Z-a31e9d|protection-monitor-20261022T175323Z-a31e9d]]
 - [[runs/protection-monitor-20261022T212018Z-5417c0|protection-monitor-20261022T212018Z-5417c0]]

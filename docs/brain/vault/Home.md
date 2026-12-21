@@ -10,31 +10,29 @@ The fund's committed record as linked notes: every idea, the order it became, th
 
 ## Book state
 
-Latest EOD snapshot: [[days/2026-12-10|2026-12-10]]. Run and intent records: started before 2026-12-10 (UTC).
+Latest EOD snapshot: [[days/2026-12-18|2026-12-18]]. Run and intent records: started before 2026-12-18 (UTC).
 
 | Open lot | Entered | Qty | Avg in |
 |---|---|---|---|
 | [[trades/DUK-2026-11-24-open\|DUK 2026-11-24 → open]] | 2026-11-24 | 70 | 129.5500 |
-| [[trades/JPM-2026-11-19-open\|JPM 2026-11-19 → open]] | 2026-11-19 | 30 | 326.3133 |
-| [[trades/LLY-2026-11-02-open\|LLY 2026-11-02 → open]] | 2026-11-02 | 10 | 1400.9800 |
-| [[trades/TMO-2026-10-22-open\|TMO 2026-10-22 → open]] | 2026-10-22 | 15 | 696.5700 |
-| [[trades/WMT-2026-11-13-open\|WMT 2026-11-13 → open]] | 2026-11-13 | 143 | 127.2073 |
+| [[trades/NVDA-2026-12-18-open\|NVDA 2026-12-18 → open]] | 2026-12-18 | 140 | 135.8886 |
 | [[trades/XLP-2026-06-30-open\|XLP 2026-06-30 → open]] | 2026-06-30 | 250 | 83.7600 |
+| [[trades/XOM-2026-12-15-open\|XOM 2026-12-15 → open]] | 2026-12-15 | 64 | 149.7920 |
 
-Latest weekly review: [[weeks/week-ending-2026-12-04|week ending 2026-12-04]], grade C-.
+Latest weekly review: [[weeks/week-ending-2026-12-18|week ending 2026-12-18]], grade D.
 
 ## Hubs
 
 | Hub | Notes |
 |---|---|
 | [[Symbols]] | 25 |
-| [[Trades]] | 30 |
-| [[Days]] | 172 |
-| [[Weeks]] | 32 |
-| [[Runs]] | 235 |
-| [[Intents]] | 35 |
-| [[Refusals]] | 69 |
-| [[Routines]] | 6 |
+| [[Trades]] | 32 |
+| [[Days]] | 179 |
+| [[Weeks]] | 34 |
+| [[Runs]] | 268 |
+| [[Intents]] | 43 |
+| [[Refusals]] | 79 |
+| [[Routines]] | 7 |
 | [[Decisions]] | 17 |
 
 The rules every order must pass: [[Rulebook]].

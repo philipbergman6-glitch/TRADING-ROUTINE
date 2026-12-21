@@ -48,3 +48,14 @@ Up: [[Home]]
 - [[intents/en-20261123-DUK|en-20261123-DUK]]: entry DUK → refused
 - [[intents/en-20261124-DUK|en-20261124-DUK]]: entry DUK → filled
 - [[intents/rs-950ceb23-69cd-4445-abdd-874358efa9f8|rs-950ceb23-69cd-4445-abdd-874358efa9f8]]: replace_stop DUK → complete
+
+## 2026-12
+
+- [[intents/cl-20261012-AMD|cl-20261012-AMD]]: close AMD → refused
+- [[intents/cl-20261012-AMD-2|cl-20261012-AMD-2]]: close AMD → refused
+- [[intents/en-20261215-XOM|en-20261215-XOM]]: entry XOM → refused
+- [[intents/en-20261215-XOM-2|en-20261215-XOM-2]]: entry XOM → refused
+- [[intents/en-20261215-XOM-3|en-20261215-XOM-3]]: entry XOM → dead
+- [[intents/en-20261215-XOM-4|en-20261215-XOM-4]]: entry XOM → filled
+- [[intents/rs-28a4569e-9989-44f9-a00a-8acfbf0d41af|rs-28a4569e-9989-44f9-a00a-8acfbf0d41af]]: replace_stop XOM → refused
+- [[intents/rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2|rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2]]: replace_stop XOM → complete

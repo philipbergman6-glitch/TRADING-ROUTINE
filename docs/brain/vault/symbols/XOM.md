@@ -15,16 +15,17 @@ Sector: Energy.
 
 - [[trades/XOM-2026-05-07-to-2026-05-27|XOM 2026-05-07 → 2026-05-27]]
 - [[trades/XOM-2026-06-10-to-2026-06-15|XOM 2026-06-10 → 2026-06-15]]
+- [[trades/XOM-2026-12-15-open|XOM 2026-12-15 → open]] (open)
 
 ## Last decision naming it
 
-[[days/2026-12-11|2026-12-11]], `memory/RESEARCH-LOG.md` line 9949:
+[[days/2026-12-16|2026-12-16]], `memory/RESEARCH-LOG.md` line 10054:
 
-> **HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).
+> **HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---
 
 ## Counts
 
-Research entries naming it: 86 (as a trade idea: 37, in a decision: 46). Trade-log entries: 45. Runs: 1. Intents: 0. Weekly reviews: 8.
+Research entries naming it: 92 (as a trade idea: 37, in a decision: 49). Trade-log entries: 60. Runs: 6. Intents: 6. Weekly reviews: 10.
 
 ## Linked notes
 
@@ -77,6 +78,12 @@ Research entries naming it: 86 (as a trade idea: 37, in a decision: 46). Trade-l
 - [[days/2026-12-08|2026-12-08]]
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
+- [[days/2026-12-11|2026-12-11]]
+- [[days/2026-12-14|2026-12-14]]
+- [[days/2026-12-15|2026-12-15]]
+- [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-18|2026-12-18]]
+- [[days/2026-12-21|2026-12-21]]
 
 ### Weeks
 
@@ -88,11 +95,35 @@ Research entries naming it: 86 (as a trade idea: 37, in a decision: 46). Trade-l
 - [[weeks/week-ending-2026-06-05|week ending 2026-06-05]]
 - [[weeks/week-ending-2026-06-12|week ending 2026-06-12]]
 - [[weeks/week-ending-2026-06-19|week ending 2026-06-19]]
+- [[weeks/week-ending-2026-12-11|week ending 2026-12-11]]
+- [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
 
 ### Runs
 
+- [[runs/market-open-20261215T143306Z-a57e8b|market-open-20261215T143306Z-a57e8b]]
+- [[runs/midday-20261217T170403Z-47a545|midday-20261217T170403Z-47a545]]
 - [[runs/pre-market-20261209T113229Z-9acc39|pre-market-20261209T113229Z-9acc39]]
+- [[runs/pre-market-20261214T113230Z-3a4cdf|pre-market-20261214T113230Z-3a4cdf]]
+- [[runs/protection-monitor-20261216T062318Z-ac7b9c|protection-monitor-20261216T062318Z-ac7b9c]]
+- [[runs/protection-monitor-20261216T213434Z-19d3ca|protection-monitor-20261216T213434Z-19d3ca]]
+
+### Intents
+
+- [[intents/en-20261215-XOM|en-20261215-XOM]]
+- [[intents/en-20261215-XOM-2|en-20261215-XOM-2]]
+- [[intents/en-20261215-XOM-3|en-20261215-XOM-3]]
+- [[intents/en-20261215-XOM-4|en-20261215-XOM-4]]
+- [[intents/rs-28a4569e-9989-44f9-a00a-8acfbf0d41af|rs-28a4569e-9989-44f9-a00a-8acfbf0d41af]]
+- [[intents/rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2|rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2]]
 
 ### Refusals
 
 - [[refusals/20261209T113340-XOM|refusal 2026-12-09 11:33 XOM]]
+- [[refusals/20261214T113338-XOM|refusal 2026-12-14 11:33 XOM]]
+- [[refusals/20261215T143552-XOM|refusal 2026-12-15 14:35 XOM]]
+- [[refusals/20261215T143642-XOM|refusal 2026-12-15 14:36 XOM]]
+- [[refusals/20261215T143842-XOM|refusal 2026-12-15 14:38 XOM]]
+- [[refusals/20261215T143916-XOM|refusal 2026-12-15 14:39 XOM]]
+- [[refusals/20261215T143916-XOM-2|refusal 2026-12-15 14:39 XOM]]
+- [[refusals/20261216T062321-XOM|refusal 2026-12-16 06:23 XOM]]
+- [[refusals/20261216T213436-XOM|refusal 2026-12-16 21:34 XOM]]

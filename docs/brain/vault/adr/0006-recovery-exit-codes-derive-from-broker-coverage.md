@@ -18,6 +18,10 @@ Source: `docs/adr/0006-recovery-exit-codes-derive-from-broker-coverage.md`.
 
 ## Linked notes
 
+### Routines
+
+- [[routines/close_position|close_position]]
+
 ### Decisions
 
 - [[adr/0010-account-wide-lease-reservations-and-intent-recovery|ADR 0010]]

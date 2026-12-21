@@ -15,16 +15,17 @@ Sector: Information Technology.
 
 - [[trades/NVDA-2026-04-28-to-2026-05-26|NVDA 2026-04-28 → 2026-05-26]]
 - [[trades/NVDA-2026-06-03-to-2026-06-09|NVDA 2026-06-03 → 2026-06-09]]
+- [[trades/NVDA-2026-12-18-open|NVDA 2026-12-18 → open]] (open)
 
 ## Last decision naming it
 
-[[days/2026-11-17|2026-11-17]], `memory/RESEARCH-LOG.md` line 9375:
+[[days/2026-12-18|2026-12-18]], `memory/RESEARCH-LOG.md` line 10125:
 
-> **HOLD.** In band at 79.9%; 5 positions; VIX ~23 and NVDA tonight. GS remains the first add for a 6th slot after NVDA settles. No stop changes; all 5 stops active and correct. ---
+> **TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---
 
 ## Counts
 
-Research entries naming it: 107 (as a trade idea: 26, in a decision: 43). Trade-log entries: 69. Runs: 0. Intents: 0. Weekly reviews: 9.
+Research entries naming it: 110 (as a trade idea: 26, in a decision: 45). Trade-log entries: 74. Runs: 0. Intents: 0. Weekly reviews: 10.
 
 ## Linked notes
 
@@ -84,6 +85,7 @@ Research entries naming it: 107 (as a trade idea: 26, in a decision: 43). Trade-
 - [[days/2026-11-12|2026-11-12]]
 - [[days/2026-11-13|2026-11-13]]
 - [[days/2026-11-16|2026-11-16]]
+- [[days/2026-11-17|2026-11-17]]
 - [[days/2026-11-18|2026-11-18]]
 - [[days/2026-12-01|2026-12-01]]
 - [[days/2026-12-02|2026-12-02]]
@@ -91,6 +93,8 @@ Research entries naming it: 107 (as a trade idea: 26, in a decision: 43). Trade-
 - [[days/2026-12-08|2026-12-08]]
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
+- [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-21|2026-12-21]]
 
 ### Weeks
 
@@ -103,3 +107,4 @@ Research entries naming it: 107 (as a trade idea: 26, in a decision: 43). Trade-
 - [[weeks/week-ending-2026-06-12|week ending 2026-06-12]]
 - [[weeks/week-ending-2026-08-28|week ending 2026-08-28]]
 - [[weeks/week-ending-2026-11-13|week ending 2026-11-13]]
+- [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]

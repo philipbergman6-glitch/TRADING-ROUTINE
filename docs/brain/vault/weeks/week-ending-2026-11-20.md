@@ -18,7 +18,7 @@ Overall grade **C+**, `memory/WEEKLY-REVIEW.md` line 2146.
 
 ## Held at week end (from fills)
 
-[[trades/JPM-2026-11-19-open|JPM 2026-11-19 → open]], [[trades/LLY-2026-11-02-open|LLY 2026-11-02 → open]], [[trades/TMO-2026-10-22-open|TMO 2026-10-22 → open]], [[trades/WMT-2026-11-13-open|WMT 2026-11-13 → open]], [[trades/XLP-2026-06-30-open|XLP 2026-06-30 → open]]
+[[trades/JPM-2026-11-19-to-2026-12-14|JPM 2026-11-19 → 2026-12-14]], [[trades/LLY-2026-11-02-to-2026-12-16|LLY 2026-11-02 → 2026-12-16]], [[trades/TMO-2026-10-22-to-2026-12-16|TMO 2026-10-22 → 2026-12-16]], [[trades/WMT-2026-11-13-to-2026-12-16|WMT 2026-11-13 → 2026-12-16]], [[trades/XLP-2026-06-30-open|XLP 2026-06-30 → open]]
 
 ## Key lessons (quoted)
 

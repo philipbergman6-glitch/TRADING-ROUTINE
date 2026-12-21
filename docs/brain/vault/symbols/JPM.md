@@ -13,17 +13,17 @@ Sector: Financials.
 
 ## Trades
 
-- [[trades/JPM-2026-11-19-open|JPM 2026-11-19 → open]] (open)
+- [[trades/JPM-2026-11-19-to-2026-12-14|JPM 2026-11-19 → 2026-12-14]]
 
 ## Last decision naming it
 
-[[days/2026-12-11|2026-12-11]], `memory/RESEARCH-LOG.md` line 9949:
+[[days/2026-12-14|2026-12-14]], `memory/RESEARCH-LOG.md` line 9984:
 
-> **HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries, risk-off + PPI. No new entries; XOM only if a slot opens and oil stabilizes. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7).
+> **HOLD.** In band at 83.6%, 6/6 positions, 0/3 weekly entries. No new entries; XOM only if a slot opens. No stop changes; all 6 stops active and correct (JPM/TMO within 3% — left per rule 7). ---
 
 ## Counts
 
-Research entries naming it: 29 (as a trade idea: 4, in a decision: 4). Trade-log entries: 46. Runs: 1. Intents: 3. Weekly reviews: 3.
+Research entries naming it: 31 (as a trade idea: 4, in a decision: 5). Trade-log entries: 54. Runs: 1. Intents: 3. Weekly reviews: 5.
 
 ## Linked notes
 
@@ -57,12 +57,19 @@ Research entries naming it: 29 (as a trade idea: 4, in a decision: 4). Trade-log
 - [[days/2026-12-08|2026-12-08]]
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
+- [[days/2026-12-11|2026-12-11]]
+- [[days/2026-12-15|2026-12-15]]
+- [[days/2026-12-16|2026-12-16]]
+- [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-18|2026-12-18]]
 
 ### Weeks
 
 - [[weeks/week-ending-2026-11-20|week ending 2026-11-20]]
 - [[weeks/week-ending-2026-11-27|week ending 2026-11-27]]
 - [[weeks/week-ending-2026-12-04|week ending 2026-12-04]]
+- [[weeks/week-ending-2026-12-11|week ending 2026-12-11]]
+- [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
 
 ### Runs
 

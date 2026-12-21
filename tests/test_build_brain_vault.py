@@ -166,6 +166,29 @@ def test_hard_fails_on_a_routine_without_a_prompt_or_script(index):
         bv.build(bad)
 
 
+def test_a_refusal_from_a_script_with_no_run_record_links_to_its_routine_note(index):
+    # 2026-12-11: scripts/close_position.py, run by hand, refused an intent outside
+    # any run; the index named the routine from the writer prefix, and the vault
+    # had no note for it, so the build failed on a dangling link.
+    ix = json.loads(json.dumps(index))
+    r = next(r for r in ix["refusals"] if r["source"] == "intent")
+    writer = "close_position-19990101T000000Z-00000"
+    assert writer not in ix["runs"]
+    r.update(run=writer, routine="close_position")
+    vault = bv.build(ix)
+    assert "routines/close_position.md" in vault
+    notes = [t for p, t in vault.items() if p.startswith("refusals/") and writer in t]
+    assert len(notes) == 1
+    assert "[[routines/close_position" in notes[0]
+
+
+def test_hard_fails_on_a_refusal_routine_without_a_prompt_or_script(index):
+    bad = json.loads(json.dumps(index))
+    bad["refusals"][0]["routine"] = "night-shift"
+    with pytest.raises(bv.ParseError, match="'night-shift', which has no routines/night-shift.md"):
+        bv.build(bad)
+
+
 def test_unknown_flag_is_a_usage_error():
     assert bv.main(["--chek"]) == 2
 
