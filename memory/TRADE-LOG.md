@@ -5875,3 +5875,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** BUY NVDA 140 @ $135.888571 (14:34 UTC). No sells. Stop change: NVDA fixed $122.31 → 10% trail at midday. **Week trades: 2/3** entries (XOM 12/15, NVDA 12/18), 4 exits (JPM 12/14, WMT/LLY/TMO 12/16). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/17 broker close $96,195.03 (last_equity), not the 12/17 snapshot's $96,224.11. Second green day, all four names up; NVDA +$709 on its first day and its trail already ratcheted to $127.54, XOM's to $139.05. Deployment 62.27%, below the 75% band: rule 12 under-band streak session 3. DUK remains the nearest stop (4.52% cushion). Protection 4/4 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/17 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-21 — Market-Open Trades (Day 171, Monday)
+
+**BUY AVGO 43 sh @ $399.027209 (filled 14:37:36 UTC; 39 @ $399.26 at 14:35:02, rest after)** — Information Technology, single name. **Rule-12 deployment mandate** (`deployment_status.py` exit 5: 62.28%, sessions_under_band 3, target_notional $17,280; no deferral: no market-wide risk event today). Stop **$360.90 fixed GTC** (9.55% below fill, OTO leg `8bb3251b`). Target $475.29 (2:1), R:R 2.0. Thesis: Wells Fargo names AVGO a top 2027 semis pick (AI infrastructure) + Tech leading the Dec rebound (rule 9), per today's RESEARCH-LOG. No-chase condition met: quotes $398.68/$401.00 (14:34 UTC), +2.2% vs Fri close $391.05 (limit ~+5%); AMD alternate not needed. Sized at ask $401: floor(17,280/401) = 43. Caveats: Tech ~38% of book (NVDA + AVGO), chip-curb headlines, thin holiday week. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET). All six required vars set; no `.env`. Run record `market-open-20261221T143308Z-433e88`. Week of 2026-12-21 trade count: **1/3**.
+
+**Execution:** `validate_order.py --symbol AVGO --qty 43 --side buy --price 401.00 --stop-price 360.90 --sector "Information Technology"` exit 0 (notional $17,243, LEDGER DISABLED). `submit_entry.py` exit 0 `submitted`, intent `en-20261221-AVGO`, HTTP 200, parent `a3ab76cd`. **STEP-4 gate met:** filled_qty 43 == qty 43; leg FixedStop (`type=stop`, trail null, $360.90, status new).
+
+**STEP 5:** at $396.04 a 10% trail sits at $356.44 < fixed $360.90 — `validate_stop_change.py` exit 3 `stop_never_lowered` → HOLD fixed AVGO @ $360.90 (rule 4 permitted protection); convert the first session a 10% trail sits at or above it.
+
+**Checks:** STEP 2b no fixed legs before entry (4 trails). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 before buy and after (5/5 one-for-one). Rule 10: Information Technology streak 3, not banned (lifted 2026-11-13); AVGO already in SECTORS.json. Rule 14 lapsed (DUK, NVDA, XOM held). Email sent (delivery=unverified, restricted key).
+
+**Live state (14:37 UTC):** equity $97,294.51, cash $19,629.53, LMV $77,664.98 → deployed **79.82%** (in band); 5/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $139.50 · NVDA 10% trail $131.337 · AVGO fixed $360.90 (HELD). No stops within 3% of price.
