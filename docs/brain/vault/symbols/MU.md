@@ -17,13 +17,13 @@ Sector: Information Technology.
 
 ## Last decision naming it
 
-[[days/2026-10-01|2026-10-01]], `memory/RESEARCH-LOG.md` line 7844:
+[[days/2026-12-18|2026-12-18]], `memory/RESEARCH-LOG.md` line 10125:
 
-> **HOLD the existing book pre-market — no orders from this routine.** `deployment_status.py` exits **0** (1 of 3 under-band sessions), so **rule 12 compels nothing today**; rule 14 is satisfied and lapsed; `protection_monitor.py` returns exit 0 with full 4/4 coverage and zero actions; no position is at the -7% cut …
+> **TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---
 
 ## Counts
 
-Research entries naming it: 39 (as a trade idea: 9, in a decision: 15). Trade-log entries: 30. Runs: 0. Intents: 0. Weekly reviews: 3.
+Research entries naming it: 45 (as a trade idea: 9, in a decision: 18). Trade-log entries: 33. Runs: 0. Intents: 0. Weekly reviews: 4.
 
 ## Linked notes
 
@@ -50,12 +50,19 @@ Research entries naming it: 39 (as a trade idea: 9, in a decision: 15). Trade-lo
 - [[days/2026-09-28|2026-09-28]]
 - [[days/2026-09-29|2026-09-29]]
 - [[days/2026-09-30|2026-09-30]]
+- [[days/2026-10-01|2026-10-01]]
 - [[days/2026-10-02|2026-10-02]]
 - [[days/2026-10-08|2026-10-08]]
 - [[days/2026-12-01|2026-12-01]]
+- [[days/2026-12-14|2026-12-14]]
+- [[days/2026-12-15|2026-12-15]]
+- [[days/2026-12-16|2026-12-16]]
+- [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-21|2026-12-21]]
 
 ### Weeks
 
 - [[weeks/week-ending-2026-05-29|week ending 2026-05-29]]
 - [[weeks/week-ending-2026-06-05|week ending 2026-06-05]]
 - [[weeks/week-ending-2026-06-26|week ending 2026-06-26]]
+- [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]

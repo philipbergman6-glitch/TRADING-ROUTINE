@@ -85,3 +85,13 @@ Up: [[Home]]
 
 - [[refusals/20261208T113337-book|refusal 2026-12-08 11:33]]: pre-market, run
 - [[refusals/20261209T113340-XOM|refusal 2026-12-09 11:33 XOM]]: pre-market, run
+- [[refusals/20261211T143215-AMD|refusal 2026-12-11 14:32 AMD]]: close_position, intent
+- [[refusals/20261211T143318-AMD|refusal 2026-12-11 14:33 AMD]]: close_position, intent
+- [[refusals/20261214T113338-XOM|refusal 2026-12-14 11:33 XOM]]: pre-market, run
+- [[refusals/20261215T143552-XOM|refusal 2026-12-15 14:35 XOM]]: market-open, intent
+- [[refusals/20261215T143642-XOM|refusal 2026-12-15 14:36 XOM]]: market-open, intent
+- [[refusals/20261215T143842-XOM|refusal 2026-12-15 14:38 XOM]]: market-open, intent
+- [[refusals/20261215T143916-XOM|refusal 2026-12-15 14:39 XOM]]: market-open, run
+- [[refusals/20261215T143916-XOM-2|refusal 2026-12-15 14:39 XOM]]: market-open, run
+- [[refusals/20261216T062321-XOM|refusal 2026-12-16 06:23 XOM]]: protection-monitor, run
+- [[refusals/20261216T213436-XOM|refusal 2026-12-16 21:34 XOM]]: protection-monitor, run

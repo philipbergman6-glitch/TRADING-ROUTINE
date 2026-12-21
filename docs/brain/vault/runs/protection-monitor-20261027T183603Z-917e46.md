@@ -26,7 +26,7 @@ Code `9cd8bd29426c`; [[Rulebook|rulebook]] v1.3 (pinned); model `None` (not-appl
 
 ### Trades
 
-- [[trades/TMO-2026-10-22-open|TMO 2026-10-22 → open]]
+- [[trades/TMO-2026-10-22-to-2026-12-16|TMO 2026-10-22 → 2026-12-16]]
 
 ### Refusals
 

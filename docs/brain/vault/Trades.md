@@ -8,10 +8,14 @@ tags:
 
 Up: [[Home]]
 
-From `memory/BLOTTER.json` (broker fills, FIFO): the window runs from the first entry fill to the last exit fill, beside SPY over the same fills, SPY's 1-minute VWAP at those fills, dividend-adjusted, from data/broker/ through the 2026-12-09 close, fetched 2026-12-10 (`scripts/performance.py --trips`). A trip exited after the records shows its P&L as pending until the next fetch.
+From `memory/BLOTTER.json` (broker fills, FIFO): the window runs from the first entry fill to the last exit fill, beside SPY over the same fills, SPY's 1-minute VWAP at those fills, dividend-adjusted, from data/broker/ through the 2026-12-17 close, fetched 2026-12-18 (`scripts/performance.py --trips`). A trip exited after the records shows its P&L as pending until the next fetch.
 
 | Trade | Window (fills, UTC) | Qty | Avg in | Avg out | P&L | P&L % | SPY, same fills |
 |---|---|---|---|---|---|---|---|
+| [[trades/TMO-2026-10-22-to-2026-12-16\|TMO 2026-10-22 → 2026-12-16]] | 2026-10-22 13:44 → 2026-12-16 14:34 | 15 | 696.5700 | 664.6553 | -478.72 | -4.58% | -9.77% |
+| [[trades/LLY-2026-11-02-to-2026-12-16\|LLY 2026-11-02 → 2026-12-16]] | 2026-11-02 14:46 → 2026-12-16 14:34 | 10 | 1400.9800 | 1325.8050 | -751.75 | -5.37% | -8.99% |
+| [[trades/WMT-2026-11-13-to-2026-12-16\|WMT 2026-11-13 → 2026-12-16]] | 2026-11-13 15:16 → 2026-12-16 14:34 | 143 | 127.2073 | 119.4765 | -1105.50 | -6.08% | -7.74% |
+| [[trades/JPM-2026-11-19-to-2026-12-14\|JPM 2026-11-19 → 2026-12-14]] | 2026-11-19 14:38 → 2026-12-14 16:21 | 30 | 326.3133 | 296.9100 | -882.10 | -9.01% | -3.85% |
 | [[trades/GS-2026-11-19-to-2026-11-20\|GS 2026-11-19 → 2026-11-20]] | 2026-11-19 14:36 → 2026-11-20 17:05 | 11 | 884.5800 | 798.5200 | -946.66 | -9.73% | -5.06% |
 | [[trades/MRK-2026-11-05-to-2026-11-18\|MRK 2026-11-05 → 2026-11-18]] | 2026-11-05 14:33 → 2026-11-18 17:05 | 110 | 151.2469 | 139.6800 | -1272.36 | -7.65% | -4.25% |
 | [[trades/SLB-2026-10-23-to-2026-11-10\|SLB 2026-10-23 → 2026-11-10]] | 2026-10-23 13:36 → 2026-11-10 14:32 | 277 | 50.0800 | 48.7500 | -368.41 | -2.66% | -1.60% |
@@ -33,15 +37,13 @@ From `memory/BLOTTER.json` (broker fills, FIFO): the window runs from the first 
 | [[trades/XOM-2026-05-07-to-2026-05-27\|XOM 2026-05-07 → 2026-05-27]] | 2026-05-07 13:38 → 2026-05-27 13:40 | 140 | 145.9383 | 146.6184 | 95.21 | +0.47% | +2.20% |
 | [[trades/NVDA-2026-04-28-to-2026-05-26\|NVDA 2026-04-28 → 2026-05-26]] | 2026-04-28 13:31 → 2026-05-26 15:54 | 90 | 208.6400 | 212.7100 | 366.30 | +1.95% | +5.28% |
 | [[trades/WMT-2026-05-21-to-2026-05-21\|WMT 2026-05-21 → 2026-05-21]] | 2026-05-21 13:37 → 2026-05-21 13:38 | 175 | 122.4445 | 122.3791 | -11.43 | -0.05% | +0.00% |
-| [[trades/AMD-2026-05-07-to-2026-05-18\|AMD 2026-05-07 → 2026-05-18]] | 2026-05-07 13:38 → 2026-05-18 14:00 | 49 | 414.1561 | 421.4390 | 356.86 | +1.76% | +0.77% |
+| [[trades/AMD-2026-05-07-to-2026-05-18\|AMD 2026-05-07 → 2026-05-18]] | 2026-05-07 13:38 → 2026-05-18 14:00 | 49 | 414.1561 | 421.4390 | 356.86 | +1.76% | +0.76% |
 | [[trades/AMD-2026-04-28-to-2026-05-06\|AMD 2026-04-28 → 2026-05-06]] | 2026-04-28 13:30 → 2026-05-06 14:06 | 62 | 314.9676 | 408.9271 | 5825.49 | +29.83% | +2.52% |
 | [[trades/PLTR-2026-04-28-to-2026-05-06\|PLTR 2026-04-28 → 2026-05-06]] | 2026-04-28 13:31 → 2026-05-06 13:32 | 142 | 142.3000 | 132.3297 | -1415.78 | -7.01% | +2.45% |
 
 ## Open lots
 
 - [[trades/DUK-2026-11-24-open|DUK 2026-11-24 → open]]: 70 @ 129.5500
-- [[trades/JPM-2026-11-19-open|JPM 2026-11-19 → open]]: 30 @ 326.3133
-- [[trades/LLY-2026-11-02-open|LLY 2026-11-02 → open]]: 10 @ 1400.9800
-- [[trades/TMO-2026-10-22-open|TMO 2026-10-22 → open]]: 15 @ 696.5700
-- [[trades/WMT-2026-11-13-open|WMT 2026-11-13 → open]]: 143 @ 127.2073
+- [[trades/NVDA-2026-12-18-open|NVDA 2026-12-18 → open]]: 140 @ 135.8886
 - [[trades/XLP-2026-06-30-open|XLP 2026-06-30 → open]]: 250 @ 83.7600
+- [[trades/XOM-2026-12-15-open|XOM 2026-12-15 → open]]: 64 @ 149.7920

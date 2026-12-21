@@ -23,7 +23,7 @@ Sector: Utilities.
 
 ## Counts
 
-Research entries naming it: 14 (as a trade idea: 0, in a decision: 2). Trade-log entries: 39. Runs: 7. Intents: 3. Weekly reviews: 2.
+Research entries naming it: 20 (as a trade idea: 0, in a decision: 2). Trade-log entries: 54. Runs: 7. Intents: 3. Weekly reviews: 4.
 
 ## Linked notes
 
@@ -44,11 +44,19 @@ Research entries naming it: 14 (as a trade idea: 0, in a decision: 2). Trade-log
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
 - [[days/2026-12-11|2026-12-11]]
+- [[days/2026-12-14|2026-12-14]]
+- [[days/2026-12-15|2026-12-15]]
+- [[days/2026-12-16|2026-12-16]]
+- [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-18|2026-12-18]]
+- [[days/2026-12-21|2026-12-21]]
 
 ### Weeks
 
 - [[weeks/week-ending-2026-11-27|week ending 2026-11-27]]
 - [[weeks/week-ending-2026-12-04|week ending 2026-12-04]]
+- [[weeks/week-ending-2026-12-11|week ending 2026-12-11]]
+- [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
 
 ### Runs
 
