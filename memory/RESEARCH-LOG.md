@@ -10191,3 +10191,38 @@ Rule 14 lapsed (DUK, NVDA, XOM single names). 2 slots open (4/6).
 
 ### Decision
 **TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.
+
+---
+
+### 2026-12-22 — Pre-Market Research (Tuesday)
+
+### Account snapshot
+- **Equity $95,887.70** (`last_equity` $97,209.49) · **Cash $19,629.52** · Long MV $76,258.18 · `buying_power` $292,041 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (premarket marks): XLP 23.04% · NVDA 19.54% · AVGO 17.20% · XOM 10.57% · DUK 9.17%. Week trades **1/3** (AVGO 12/21).
+- Stops 5/5, one-for-one, qty matching: DUK $119.80935 · XLP $84.375 · XOM $140.715 · NVDA $131.337 (10% trails GTC) · AVGO $360.90 (fixed GTC, OTO leg, held per rule 4). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261222T113235Z-9f185d`.
+
+### Market context
+- **WTI ~$81.7 (flat) · Brent ~$90.5 (-0.1%)**; Middle East shipping-risk headlines.
+- **ES ~7,410 (flat to -0.2%)**, Nasdaq futures weaker after 4 straight S&P gains. **VIX ~17.7 (+4%)**. 10y yield reported >5%.
+- **Catalyst: House passed AI-chip export-control bill 331–0, to the President** → semis broadly lower premarket: NVDA ~-5.4% ($133.85), AVGO ~-4.1% ($383.50), AMD/MRVL/ARM/ASML/MU also down.
+- Today: no CPI/PPI/NFP; Conference Board consumer confidence 10:00 ET (cons 101.6 vs 103.3); sources conflict on an FOMC item (minutes?) — unverified. BMO: PAYX, RJF.
+- Sector YTD (rule 9, mixed sources, thru 12/21): Energy ~+35%, Health Care ~+17% (banned), Tech ~+13%, Industrials ~+10%, S&P ~+7.3%, Comm Svcs ~-2%. Banned (rule 10): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15. Energy streak 2, Industrials streak 2, Tech streak 3 (not banned).
+- Holdings: NVDA/AVGO — export-control bill (negative, sector-wide; thesis under pressure, not broken). XOM — Papua LNG FID, oil supported (positive). DUK, XLP — no news.
+- Perplexity: 9 queries, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deployment 79.53% — ~$4.2k headroom to the 85% cap, so any add is capped small.
+1. **Chevron (CVX)** — Energy. Catalyst: Energy YTD leader + oil bid on Middle East supply risk. 85 sh @ $201.48 (12/21 close quote mid; spread wide), **stop $181.33 (10%)**, target $241.78 (2:1). `validate_order.py --symbol CVX --qty 85 --side buy --price 201.48 --stop-price 181.33 --trades-this-week 1 --sector Energy` → **REFUSED exit 3** `max_deployment_pct` (97.39% > 85%; max 26 sh). Watch only; Energy streak 2 (a 3rd loss re-bans).
+2. **GE Aerospace (GE)** — Industrials. Catalyst: Industrials momentum (~+10% YTD), defensive vs. chip-curb tech. 50 sh @ $347.30 (12/21 close quote mid), **stop $312.57 (10%)**, target $416.76 (2:1). `validate_order.py ... --symbol GE --qty 50 --price 347.30 --stop-price 312.57 --trades-this-week 1 --sector Industrials` → **REFUSED exit 3** `max_deployment_pct` (97.64%; max 15 sh). Watch only.
+
+### Risk factors
+- Chip-export bill hits Tech ~36.7% of book (NVDA + AVGO); 10y >5%; holiday-thin liquidity.
+- **Rule 7 — stops within 3% of price (premarket marks): NVDA 1.88%** ($133.85 vs $131.337) — leave it, record each session it persists; a gap-down open may trigger it (stop does its job). Others: XLP 4.53%, DUK 4.64%, AVGO 5.89%, XOM 11.18%.
+- Unrealized: XOM +5.76%, XLP +5.52%, NVDA -1.50%, DUK -3.02%, AVGO -3.89% (-7% line ≈ $371.10). NVDA's stop sits above its -7% line.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.53**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-21. No mandate.
+
+### Decision
+**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop.
