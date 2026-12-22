@@ -1,6 +1,6 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/activities, every type, paged (scripts/alpaca.sh activities-all)",
- "fetched_at": "2026-12-21T21:09:36Z",
+ "fetched_at": "2026-12-22T21:09:37Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": [
   {
@@ -2980,6 +2980,17 @@
    "order_id": "f171afcb-3d82-47e9-8951-e6bb6565a180",
    "cum_qty": "140",
    "order_status": "filled"
+  },
+  {
+   "id": "20261221000000000::6bb49620-fd5f-4641-a68a-4e2e87898228",
+   "activity_type": "FEE",
+   "activity_sub_type": "CAT",
+   "date": "2026-12-21",
+   "created_at": "2026-12-22T01:06:00.727016Z",
+   "net_amount": "-0.01",
+   "description": "CAT fee for proceed of 4 trades on 2026-12-21 by PA38JXAA3CY1",
+   "status": "executed",
+   "currency": "USD"
   },
   {
    "id": "20261221093502580::654e13ec-9c54-4e7f-938c-d4f2eec67cbe",

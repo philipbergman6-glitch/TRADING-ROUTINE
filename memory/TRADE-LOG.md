@@ -5948,3 +5948,20 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** NVDA 10% trail $131.337 (2.38%, nearest, STANDING) · XLP 10% trail $84.375 (4.01%) · DUK 10% trail $119.80935 (5.40%) · AVGO fixed $360.90 (5.86%, HELD) · XOM 10% trail $143.586 (9.44%, hwm $159.54).
 
 **Live state (17:04 UTC):** equity $95,920.96, cash $19,629.52, LMV $76,291.44 → deployed **79.54%** (in band); 5/6 positions.
+
+---
+
+### Dec 22 — EOD Snapshot (Day 172, Tuesday)
+**Portfolio:** $96,312.50 | **Cash:** $19,629.52 (20.38%) | **Day P&L:** -$896.99 (-0.92%) | **Phase P&L:** -$3,687.50 (-3.69%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $389.4444 | -2.59% | -$412.06 (-2.40%) | $360.90 (fixed GTC, OTO leg; held) |
+| DUK | 70 | $129.55 | $126.88 | +0.99% | -$186.90 (-2.06%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $135.1278 | -4.46% | -$106.51 (-0.56%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $87.93 | +0.77% | +$1,042.50 (+4.98%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $158.67 | +1.78% | +$568.19 (+5.93%) | $143.586 (10% trail GTC, hwm $159.54) |
+
+**Trades today:** none. No buys, no sells, no stop changes by routines (XOM trail ratcheted to $143.586 on hwm $159.54). **Week trades: 1/3** entries (AVGO 12/21). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/21 broker close $97,209.49 (last_equity), not the 12/21 snapshot's $97,209.47. Red day driven by the House-passed AI-chip export-control bill: NVDA -4.46% (-$884) and AVGO -2.59% (-$445); XOM, XLP and DUK green offset ~$432. Deployment 79.62%, in the 75% band. NVDA is the nearest stop at a 2.81% cushion (rule 7, left as is), then XLP 4.04%; AVGO's fixed $360.90 still held (7.33% cushion). Protection 5/5 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/21 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
