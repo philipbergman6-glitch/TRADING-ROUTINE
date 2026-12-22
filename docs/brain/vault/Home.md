@@ -10,10 +10,11 @@ The fund's committed record as linked notes: every idea, the order it became, th
 
 ## Book state
 
-Latest EOD snapshot: [[days/2026-12-18|2026-12-18]]. Run and intent records: started before 2026-12-18 (UTC).
+Latest EOD snapshot: [[days/2026-12-22|2026-12-22]]. Run and intent records: started before 2026-12-22 (UTC).
 
 | Open lot | Entered | Qty | Avg in |
 |---|---|---|---|
+| [[trades/AVGO-2026-12-21-open\|AVGO 2026-12-21 → open]] | 2026-12-21 | 43 | 399.0272 |
 | [[trades/DUK-2026-11-24-open\|DUK 2026-11-24 → open]] | 2026-11-24 | 70 | 129.5500 |
 | [[trades/NVDA-2026-12-18-open\|NVDA 2026-12-18 → open]] | 2026-12-18 | 140 | 135.8886 |
 | [[trades/XLP-2026-06-30-open\|XLP 2026-06-30 → open]] | 2026-06-30 | 250 | 83.7600 |
@@ -26,12 +27,12 @@ Latest weekly review: [[weeks/week-ending-2026-12-18|week ending 2026-12-18]], g
 | Hub | Notes |
 |---|---|
 | [[Symbols]] | 25 |
-| [[Trades]] | 32 |
-| [[Days]] | 179 |
+| [[Trades]] | 33 |
+| [[Days]] | 180 |
 | [[Weeks]] | 34 |
-| [[Runs]] | 268 |
-| [[Intents]] | 43 |
-| [[Refusals]] | 79 |
+| [[Runs]] | 280 |
+| [[Intents]] | 46 |
+| [[Refusals]] | 82 |
 | [[Routines]] | 7 |
 | [[Decisions]] | 17 |
 

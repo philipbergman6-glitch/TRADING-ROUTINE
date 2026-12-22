@@ -78,3 +78,5 @@ Decisions it cites: [[adr/0010-account-wide-lease-reservations-and-intent-recove
 - [[runs/pre-market-20261215T113235Z-db58b4|pre-market-20261215T113235Z-db58b4]]
 - [[runs/pre-market-20261216T113231Z-ac0a9b|pre-market-20261216T113231Z-ac0a9b]]
 - [[runs/pre-market-20261217T113227Z-20b425|pre-market-20261217T113227Z-20b425]]
+- [[runs/pre-market-20261218T113247Z-4e4e68|pre-market-20261218T113247Z-4e4e68]]
+- [[runs/pre-market-20261221T113231Z-78ba94|pre-market-20261221T113231Z-78ba94]]

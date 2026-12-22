@@ -11,7 +11,7 @@ Up: [[Home]]
 | Symbol | Sector | Trades | Last decision |
 |---|---|---|---|
 | [[symbols/AMD\|AMD]] | Information Technology | 2 | [[days/2026-12-21\|2026-12-21]] |
-| [[symbols/AVGO\|AVGO]] | Information Technology | 1 | [[days/2026-12-21\|2026-12-21]] |
+| [[symbols/AVGO\|AVGO]] | Information Technology | 2 | [[days/2026-12-22\|2026-12-22]] |
 | [[symbols/DUK\|DUK]] | Utilities | 1 | [[days/2026-11-24\|2026-11-24]] |
 | [[symbols/GEV\|GEV]] | Industrials | 1 | [[days/2026-10-20\|2026-10-20]] |
 | [[symbols/GOOGL\|GOOGL]] | Communication Services | 1 | [[days/2026-07-23\|2026-07-23]] |
@@ -22,7 +22,7 @@ Up: [[Home]]
 | [[symbols/MRK\|MRK]] | Health Care | 1 | [[days/2026-11-05\|2026-11-05]] |
 | [[symbols/MSFT\|MSFT]] | Information Technology | 1 | [[days/2026-11-20\|2026-11-20]] |
 | [[symbols/MU\|MU]] | Information Technology | 1 | [[days/2026-12-18\|2026-12-18]] |
-| [[symbols/NVDA\|NVDA]] | Information Technology | 3 | [[days/2026-12-18\|2026-12-18]] |
+| [[symbols/NVDA\|NVDA]] | Information Technology | 3 | [[days/2026-12-22\|2026-12-22]] |
 | [[symbols/PLTR\|PLTR]] | Information Technology | 2 | [[days/2026-06-02\|2026-06-02]] |
 | [[symbols/PSX\|PSX]] | Energy | 1 | [[days/2026-10-15\|2026-10-15]] |
 | [[symbols/SLB\|SLB]] | Energy | 1 | [[days/2026-11-11\|2026-11-11]] |

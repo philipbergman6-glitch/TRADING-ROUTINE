@@ -3194,11 +3194,22 @@
      "symbol": "NVDA"
     }
    ],
-   "intents": [],
+   "intents": [
+    "en-20261218-NVDA",
+    "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379"
+   ],
    "research": [
     "research/2026-12-18/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261218T113247Z-4e4e68",
+    "market-open-20261218T143314Z-a79893",
+    "midday-20261218T170353Z-37ad00",
+    "protection-monitor-20261218T180010Z-d2722f",
+    "daily-summary-20261218T210923Z-fa6efd",
+    "protection-monitor-20261218T215154Z-b80801",
+    "weekly-review-20261218T220213Z-5158ea"
+   ],
    "trade_log": [
     "trade/2026-12-18/market-open-trades/1",
     "trade/2026-12-18/midday-scan/1",
@@ -3207,15 +3218,45 @@
    "week": "2026-12-18"
   },
   "2026-12-21": {
-   "fills": [],
-   "intents": [],
+   "fills": [
+    {
+     "avg": "399.0272",
+     "qty": "43",
+     "side": "entry",
+     "symbol": "AVGO"
+    }
+   ],
+   "intents": [
+    "en-20261221-AVGO"
+   ],
    "research": [
     "research/2026-12-21/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261221T113231Z-78ba94",
+    "market-open-20261221T143308Z-433e88",
+    "midday-20261221T170359Z-22bed1",
+    "daily-summary-20261221T210925Z-65386e",
+    "protection-monitor-20261221T213206Z-604580"
+   ],
    "trade_log": [
     "trade/2026-12-21/market-open-trades/1",
-    "trade/2026-12-21/midday-scan/1"
+    "trade/2026-12-21/midday-scan/1",
+    "trade/2026-12-21/eod-snapshot/1"
+   ],
+   "week": null
+  },
+  "2026-12-22": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-22/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [
+    "trade/2026-12-22/market-open-trades/1",
+    "trade/2026-12-22/midday-scan/1",
+    "trade/2026-12-22/eod-snapshot/1"
    ],
    "week": null
   }
@@ -9663,7 +9704,7 @@
     "AMD",
     "AVGO"
    ],
-   "decision_text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.",
+   "decision_text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-21/pre-market-research/1",
    "ideas": [],
@@ -9681,6 +9722,32 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Monday)",
+   "week": null
+  },
+  "research/2026-12-22/pre-market-research/1": {
+   "date": "2026-12-22",
+   "decision": [
+    "AVGO",
+    "NVDA"
+   ],
+   "decision_text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop.",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-22/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10197,
+   "log": "research",
+   "note": "Tuesday",
+   "symbols": [
+    "AMD",
+    "AVGO",
+    "DUK",
+    "MU",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Tuesday)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -16316,6 +16383,24 @@
    "title": "Midday Scan (Day 169, Friday)",
    "week": "2026-12-18"
   },
+  "trade/2026-12-21/eod-snapshot/1": {
+   "date": "2026-12-21",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-21/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5909,
+   "log": "trade",
+   "note": "Day 171, Monday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 171, Monday)",
+   "week": null
+  },
   "trade/2026-12-21/market-open-trades/1": {
    "date": "2026-12-21",
    "file": "memory/TRADE-LOG.md",
@@ -16352,36 +16437,90 @@
    ],
    "title": "Midday Scan (Day 171, Monday)",
    "week": null
+  },
+  "trade/2026-12-22/eod-snapshot/1": {
+   "date": "2026-12-22",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-22/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 5954,
+   "log": "trade",
+   "note": "Day 172, Tuesday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 172, Tuesday)",
+   "week": null
+  },
+  "trade/2026-12-22/market-open-trades/1": {
+   "date": "2026-12-22",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-22/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 5926,
+   "log": "trade",
+   "note": "Day 172, Tuesday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Market-Open (Day 172, Tuesday)",
+   "week": null
+  },
+  "trade/2026-12-22/midday-scan/1": {
+   "date": "2026-12-22",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-22/midday-scan/1",
+   "kind": "midday-scan",
+   "line": 5938,
+   "log": "trade",
+   "note": "Day 172, Tuesday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Midday Scan (Day 172, Tuesday)",
+   "week": null
   }
  },
  "generated_from": {
-  "broker_records": "data/broker/ through the 2026-12-17 close, fetched 2026-12-18",
+  "broker_records": "data/broker/ through the 2026-12-21 close, fetched 2026-12-22",
   "excerpts": "log and run-record text quoted verbatim, each figure replaced by '[figure omitted]': read it at the entry's source line or run record",
-  "run_cutoff": "started before 2026-12-18 (UTC)",
+  "run_cutoff": "started before 2026-12-22 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
     "excluded_symbols": [
      "F"
     ],
-    "open_lots": 4,
+    "open_lots": 5,
     "round_trips": 28
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 249
+    "entries": 250
    },
    "memory/TRADE-LOG.md": {
-    "entries": 381,
-    "eod_snapshots": 160
+    "entries": 385,
+    "eod_snapshots": 162
    },
    "memory/WEEKLY-REVIEW.md": {
     "weeks": 34
    },
    "state/events.jsonl": {
-    "intents": 43,
-    "runs": 268
+    "intents": 46,
+    "runs": 280
    }
   },
-  "trade_log_asof": "2026-12-18"
+  "trade_log_asof": "2026-12-22"
  },
  "intents": {
   "cl-20261012-AMD": {
@@ -17148,6 +17287,86 @@
    "last_state": "filled",
    "symbol": "XOM"
   },
+  "en-20261218-NVDA": {
+   "action": "entry",
+   "first_at": "2026-12-18T14:33:45+00:00",
+   "history": [
+    {
+     "action": "entry",
+     "at": "2026-12-18T14:33:45+00:00",
+     "client_order_id": "en-20261218-NVDA",
+     "id": "b191475e2c284fe8a122952465152f77",
+     "lease": "534d2e737f9c4a62b1b08f448bb22fe0",
+     "price": "135.9",
+     "qty": "140",
+     "sector": "Information Technology",
+     "state": "recorded",
+     "symbol": "NVDA",
+     "writer": "market-open-20261218T143314Z-a79893"
+    },
+    {
+     "at": "2026-12-18T14:33:49+00:00",
+     "client_order_id": "en-20261218-NVDA",
+     "filled_qty": "0",
+     "id": "44839533c9f94ad4b896cbe82f4a6b29",
+     "lease": "534d2e737f9c4a62b1b08f448bb22fe0",
+     "state": "acknowledged",
+     "writer": "market-open-20261218T143314Z-a79893"
+    },
+    {
+     "at": "2026-12-18T17:04:20+00:00",
+     "client_order_id": "en-20261218-NVDA",
+     "filled_qty": "140",
+     "id": "fd9f1a4ed8f84a48ab6c6b38e93fda2b",
+     "lease": "ac1c0c338b2d48dca7a4c349eae46528",
+     "state": "filled",
+     "writer": "midday-20261218T170353Z-37ad00"
+    }
+   ],
+   "intent": "en-20261218-NVDA",
+   "last_state": "filled",
+   "symbol": "NVDA"
+  },
+  "en-20261221-AVGO": {
+   "action": "entry",
+   "first_at": "2026-12-21T14:34:53+00:00",
+   "history": [
+    {
+     "action": "entry",
+     "at": "2026-12-21T14:34:53+00:00",
+     "client_order_id": "en-20261221-AVGO",
+     "id": "c5ff645ed0d84c56ba1b1fd8b2364123",
+     "lease": "190b4bfd05824d5f9b10b2d5a7d73032",
+     "price": "401",
+     "qty": "43",
+     "sector": "Information Technology",
+     "state": "recorded",
+     "symbol": "AVGO",
+     "writer": "market-open-20261221T143308Z-433e88"
+    },
+    {
+     "at": "2026-12-21T14:34:56+00:00",
+     "client_order_id": "en-20261221-AVGO",
+     "filled_qty": "0",
+     "id": "bb83a329c49045ceacd5a945ea89a15b",
+     "lease": "190b4bfd05824d5f9b10b2d5a7d73032",
+     "state": "acknowledged",
+     "writer": "market-open-20261221T143308Z-433e88"
+    },
+    {
+     "at": "2026-12-21T21:32:09+00:00",
+     "client_order_id": "en-20261221-AVGO",
+     "filled_qty": "43",
+     "id": "f51a794bff674b51a8bceecf77b66a81",
+     "lease": "21df0b746a1244159d8a033e7001e22a",
+     "state": "filled",
+     "writer": "protection-monitor-20261221T213206Z-604580"
+    }
+   ],
+   "intent": "en-20261221-AVGO",
+   "last_state": "filled",
+   "symbol": "AVGO"
+  },
   "rs-1fed8260-db64-4d12-a3ac-a7a3f75fb484": {
    "action": "replace_stop",
    "first_at": "2026-10-22T17:05:36+00:00",
@@ -17492,6 +17711,36 @@
    "intent": "rs-a29d1fd2-cf6f-49e1-a3f5-836e77d219b0",
    "last_state": "complete",
    "symbol": "JPM"
+  },
+  "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379": {
+   "action": "replace_stop",
+   "first_at": "2026-12-18T17:04:21+00:00",
+   "history": [
+    {
+     "action": "replace_stop",
+     "at": "2026-12-18T17:04:21+00:00",
+     "cancels": [
+      "ba1868f3-0ce5-48e9-9e5c-2adce2dad379"
+     ],
+     "client_order_id": "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379",
+     "id": "bf89f9372c204ab7851af515e137e279",
+     "lease": "ac1c0c338b2d48dca7a4c349eae46528",
+     "state": "recorded",
+     "symbol": "NVDA",
+     "writer": "midday-20261218T170353Z-37ad00"
+    },
+    {
+     "at": "2026-12-18T17:04:27+00:00",
+     "client_order_id": "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379",
+     "id": "dc631c50086147b38fb7f5e23a9ff3d4",
+     "lease": "ac1c0c338b2d48dca7a4c349eae46528",
+     "state": "complete",
+     "writer": "midday-20261218T170353Z-37ad00"
+    }
+   ],
+   "intent": "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379",
+   "last_state": "complete",
+   "symbol": "NVDA"
   },
   "rs-e138322d-a9c9-4f04-9e55-16c4d1ad1a1d": {
    "action": "replace_stop",
@@ -18279,6 +18528,30 @@
    "source": "run",
    "symbol": "XOM",
    "text": "XOM: HOLD fixed 134.81: stop_never_lowered: stop may never move down: 134.81 -> 132.21"
+  },
+  {
+   "at": "2026-12-18T14:35:18+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261218T143314Z-a79893",
+   "source": "run",
+   "symbol": "NVDA",
+   "text": "NVDA fixed->trail convert: stop_never_lowered (122.31 -> 122.10), HOLD fixed"
+  },
+  {
+   "at": "2026-12-21T14:38:31+00:00",
+   "routine": "market-open",
+   "run": "market-open-20261221T143308Z-433e88",
+   "source": "run",
+   "symbol": "AVGO",
+   "text": "AVGO trail conversion refused: stop_never_lowered 360.90->356.44 (HOLD fixed)"
+  },
+  {
+   "at": "2026-12-21T21:32:11+00:00",
+   "routine": "protection-monitor",
+   "run": "protection-monitor-20261221T213206Z-604580",
+   "source": "run",
+   "symbol": "AVGO",
+   "text": "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 358.065"
   }
  ],
  "runs": {
@@ -19283,6 +19556,48 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "daily-summary-20261218T210923Z-fa6efd": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "ca11acab621da821a9a67416faeb145b03837441",
+   "ended_at": "2026-12-18T21:10:09+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261218T210923Z-fa6efd",
+   "started_at": "2026-12-18T21:09:23+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261221T210925Z-65386e": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "0ac5e8486fe3ee609e1ee84f70a6bffc02a158c5",
+   "ended_at": "2026-12-21T21:10:12+00:00",
+   "incidents": [
+    "unfinished intent en-20261221-AVGO (entry AVGO): acknowledged"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261221T210925Z-65386e",
+   "started_at": "2026-12-21T21:09:25+00:00",
+   "symbols": [
+    "AVGO"
+   ],
+   "trigger": "cloud"
+  },
   "market-open-20261015T133553Z-a47d04": {
    "actions": [],
    "code_dirty": false,
@@ -20280,6 +20595,60 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "market-open-20261218T143314Z-a79893": {
+   "actions": [
+    "BUY NVDA 140 @ 135.888571 (OTO, fixed stop 122.31 GTC)"
+   ],
+   "code_dirty": false,
+   "code_sha": "443fcd5bae14c561eac858fb41db1bb865d562cc",
+   "ended_at": "2026-12-18T14:35:18+00:00",
+   "incidents": [],
+   "intents": [
+    "en-20261218-NVDA"
+   ],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "actions",
+   "refusals": [
+    "NVDA fixed->trail convert: stop_never_lowered (122.31 -> 122.10), HOLD fixed"
+   ],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261218T143314Z-a79893",
+   "started_at": "2026-12-18T14:33:14+00:00",
+   "symbols": [
+    "NVDA"
+   ],
+   "trigger": "cloud"
+  },
+  "market-open-20261221T143308Z-433e88": {
+   "actions": [
+    "BUY AVGO 43 @ 399.027209 OTO with fixed stop 360.90 (rule-12 mandate)"
+   ],
+   "code_dirty": false,
+   "code_sha": "8b9b3b0f150fa74fc9ed3164df474d27fe8ecdc6",
+   "ended_at": "2026-12-21T14:38:31+00:00",
+   "incidents": [],
+   "intents": [
+    "en-20261221-AVGO"
+   ],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "actions",
+   "refusals": [
+    "AVGO trail conversion refused: stop_never_lowered 360.90->356.44 (HOLD fixed)"
+   ],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261221T143308Z-433e88",
+   "started_at": "2026-12-21T14:33:08+00:00",
+   "symbols": [
+    "AVGO"
+   ],
+   "trigger": "cloud"
+  },
   "midday-20261019T171051Z-67d107": {
    "actions": [],
    "code_dirty": false,
@@ -21157,6 +21526,52 @@
    "symbols": [
     "XOM"
    ],
+   "trigger": "cloud"
+  },
+  "midday-20261218T170353Z-37ad00": {
+   "actions": [
+    "stop replace NVDA: fixed 122.31 -> 10% trail (stop 125.06184, order 2493e354)"
+   ],
+   "code_dirty": false,
+   "code_sha": "16956034f0b4daa4f557a3359315821945cb14a8",
+   "ended_at": "2026-12-18T17:05:03+00:00",
+   "incidents": [],
+   "intents": [
+    "en-20261218-NVDA"
+   ],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "actions",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261218T170353Z-37ad00",
+   "started_at": "2026-12-18T17:03:53+00:00",
+   "symbols": [
+    "NVDA"
+   ],
+   "trigger": "cloud"
+  },
+  "midday-20261221T170359Z-22bed1": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "3ef1c81623171d683edeeacbaa89a8c142ee37e1",
+   "ended_at": "2026-12-21T17:04:38+00:00",
+   "incidents": [],
+   "intents": [
+    "en-20261221-AVGO"
+   ],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261221T170359Z-22bed1",
+   "started_at": "2026-12-21T17:03:59+00:00",
+   "symbols": [],
    "trigger": "cloud"
   },
   "pre-market-20261013T113314Z-54bdd3": {
@@ -22128,6 +22543,44 @@
    "rulebook_version": "v1.3",
    "run": "pre-market-20261217T113227Z-20b425",
    "started_at": "2026-12-17T11:32:27+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261218T113247Z-4e4e68": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "15146db7521738db2eacf0a0140eb7c8bde87daf",
+   "ended_at": "2026-12-18T11:34:11+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261218T113247Z-4e4e68",
+   "started_at": "2026-12-18T11:32:47+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261221T113231Z-78ba94": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "47930712fa913270f4c9b9b4d0bf46153e947f84",
+   "ended_at": "2026-12-21T11:33:54+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261221T113231Z-78ba94",
+   "started_at": "2026-12-21T11:32:31+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -23602,6 +24055,67 @@
    "symbols": [],
    "trigger": "schedule"
   },
+  "protection-monitor-20261218T180010Z-d2722f": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "0265ce1e4c61983a4236d8045f4b0dc46aa84d3f",
+   "ended_at": "2026-12-18T18:00:14+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261218T180010Z-d2722f",
+   "started_at": "2026-12-18T18:00:10+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261218T215154Z-b80801": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "26a008b71b1e1c494e13f9e73d8805441da09412",
+   "ended_at": "2026-12-18T21:51:57+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261218T215154Z-b80801",
+   "started_at": "2026-12-18T21:51:54+00:00",
+   "symbols": [],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261221T213206Z-604580": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "53cbbb1df7fbbbcb9c503b98ac84ff3286f3ee97",
+   "ended_at": "2026-12-21T21:32:11+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "refused",
+   "refusals": [
+    "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 358.065"
+   ],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261221T213206Z-604580",
+   "started_at": "2026-12-21T21:32:06+00:00",
+   "symbols": [
+    "AVGO"
+   ],
+   "trigger": "schedule"
+  },
   "weekly-review-20261016T210306Z-6aa915": {
    "actions": [],
    "code_dirty": false,
@@ -23783,6 +24297,27 @@
    "started_at": "2026-12-11T22:05:10+00:00",
    "symbols": [],
    "trigger": "cloud"
+  },
+  "weekly-review-20261218T220213Z-5158ea": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "66677df43470bbc2409690b205a4de2913d8dfb3",
+   "ended_at": "2026-12-18T22:03:30+00:00",
+   "incidents": [
+    "weekly email delivery unverified: restricted Resend key"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "weekly-review",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "weekly-review-20261218T220213Z-5158ea",
+   "started_at": "2026-12-18T22:02:13+00:00",
+   "symbols": [],
+   "trigger": "cloud"
   }
  },
  "symbols": {
@@ -23847,7 +24382,7 @@
    "last_decision": {
     "date": "2026-12-21",
     "entry": "research/2026-12-21/pre-market-research/1",
-    "text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct."
+    "text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct. ---"
    },
    "open_lots": [],
    "research": [
@@ -23928,7 +24463,8 @@
     "research/2026-11-20/pre-market-research/1",
     "research/2026-12-01/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24040,7 +24576,8 @@
     "research/2026-06-04/pre-market-research/1",
     "research/2026-07-06/pre-market-research/1",
     "research/2026-07-21/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-13/pre-market-research/2",
@@ -24051,13 +24588,25 @@
     "research/2026-06-17/pre-market-research/1",
     "research/2026-07-06/pre-market-research/1"
    ],
-   "intents": [],
+   "intents": [
+    "en-20261221-AVGO"
+   ],
    "last_decision": {
-    "date": "2026-12-21",
-    "entry": "research/2026-12-21/pre-market-research/1",
-    "text": "**TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct."
+    "date": "2026-12-22",
+    "entry": "research/2026-12-22/pre-market-research/1",
+    "text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop."
    },
-   "open_lots": [],
+   "open_lots": [
+    {
+     "avg_in": "399.0272",
+     "entered": "2026-12-21T14:35:02.580294+00:00",
+     "entry_order_ids": [
+      "a3ab76cd-3216-473f-a8b5-bdfa1ed05ea4"
+     ],
+     "qty": "43",
+     "symbol": "AVGO"
+    }
+   ],
    "research": [
     "research/2026-05-13/pre-market-research/2",
     "research/2026-05-27/midday-scan/1",
@@ -24095,7 +24644,8 @@
     "research/2026-11-23/pre-market-research/1",
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24118,7 +24668,10 @@
     }
    ],
    "runs": [
-    "pre-market-20261120T113312Z-ebd10c"
+    "pre-market-20261120T113312Z-ebd10c",
+    "market-open-20261221T143308Z-433e88",
+    "daily-summary-20261221T210925Z-65386e",
+    "protection-monitor-20261221T213206Z-604580"
    ],
    "sector": "Information Technology",
    "trade_log": [
@@ -24140,7 +24693,11 @@
     "trade/2026-06-04/market-open-trades/1",
     "trade/2026-06-15/midday-cut/1",
     "trade/2026-12-21/market-open-trades/1",
-    "trade/2026-12-21/midday-scan/1"
+    "trade/2026-12-21/midday-scan/1",
+    "trade/2026-12-21/eod-snapshot/1",
+    "trade/2026-12-22/market-open-trades/1",
+    "trade/2026-12-22/midday-scan/1",
+    "trade/2026-12-22/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-29",
@@ -24196,7 +24753,8 @@
     "research/2026-12-16/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -24265,7 +24823,11 @@
     "trade/2026-12-18/midday-scan/1",
     "trade/2026-12-18/eod-snapshot/1",
     "trade/2026-12-21/market-open-trades/1",
-    "trade/2026-12-21/midday-scan/1"
+    "trade/2026-12-21/midday-scan/1",
+    "trade/2026-12-21/eod-snapshot/1",
+    "trade/2026-12-22/market-open-trades/1",
+    "trade/2026-12-22/midday-scan/1",
+    "trade/2026-12-22/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -25512,7 +26074,8 @@
     "research/2026-12-16/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -25624,7 +26187,8 @@
     "research/2026-11-16/pre-market-research/1",
     "research/2026-11-17/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
-    "research/2026-12-18/pre-market-research/1"
+    "research/2026-12-18/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-03/weekend-research/1",
@@ -25654,11 +26218,14 @@
     "research/2026-08-26/pre-market-research/1",
     "research/2026-08-27/pre-market-research/1"
    ],
-   "intents": [],
+   "intents": [
+    "en-20261218-NVDA",
+    "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379"
+   ],
    "last_decision": {
-    "date": "2026-12-18",
-    "entry": "research/2026-12-18/pre-market-research/1",
-    "text": "**TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---"
+    "date": "2026-12-22",
+    "entry": "research/2026-12-22/pre-market-research/1",
+    "text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop."
    },
    "open_lots": [
     {
@@ -25781,7 +26348,8 @@
     "research/2026-12-10/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -25821,7 +26389,10 @@
      "symbol": "NVDA"
     }
    ],
-   "runs": [],
+   "runs": [
+    "market-open-20261218T143314Z-a79893",
+    "midday-20261218T170353Z-37ad00"
+   ],
    "sector": "Information Technology",
    "trade_log": [
     "trade/2026-04-28/market-open-trades/1",
@@ -25899,7 +26470,11 @@
     "trade/2026-12-18/midday-scan/1",
     "trade/2026-12-18/eod-snapshot/1",
     "trade/2026-12-21/market-open-trades/1",
-    "trade/2026-12-21/midday-scan/1"
+    "trade/2026-12-21/midday-scan/1",
+    "trade/2026-12-21/eod-snapshot/1",
+    "trade/2026-12-22/market-open-trades/1",
+    "trade/2026-12-22/midday-scan/1",
+    "trade/2026-12-22/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-01",
@@ -28439,7 +29014,8 @@
     "research/2026-12-16/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -28754,7 +29330,11 @@
     "trade/2026-12-18/midday-scan/1",
     "trade/2026-12-18/eod-snapshot/1",
     "trade/2026-12-21/market-open-trades/1",
-    "trade/2026-12-21/midday-scan/1"
+    "trade/2026-12-21/midday-scan/1",
+    "trade/2026-12-21/eod-snapshot/1",
+    "trade/2026-12-22/market-open-trades/1",
+    "trade/2026-12-22/midday-scan/1",
+    "trade/2026-12-22/eod-snapshot/1"
    ],
    "weeks": [
     "2026-07-03",
@@ -28991,7 +29571,8 @@
     "research/2026-12-16/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-21/pre-market-research/1"
+    "research/2026-12-21/pre-market-research/1",
+    "research/2026-12-22/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -29102,7 +29683,11 @@
     "trade/2026-12-18/midday-scan/1",
     "trade/2026-12-18/eod-snapshot/1",
     "trade/2026-12-21/market-open-trades/1",
-    "trade/2026-12-21/midday-scan/1"
+    "trade/2026-12-21/midday-scan/1",
+    "trade/2026-12-21/eod-snapshot/1",
+    "trade/2026-12-22/market-open-trades/1",
+    "trade/2026-12-22/midday-scan/1",
+    "trade/2026-12-22/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-01",

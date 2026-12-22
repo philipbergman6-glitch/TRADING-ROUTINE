@@ -20,11 +20,11 @@ Sector: Information Technology.
 
 [[days/2026-12-21|2026-12-21]], `memory/RESEARCH-LOG.md` line 10161:
 
-> **TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.
+> **TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and …
 
 ## Counts
 
-Research entries naming it: 78 (as a trade idea: 23, in a decision: 26). Trade-log entries: 47. Runs: 0. Intents: 2. Weekly reviews: 3.
+Research entries naming it: 79 (as a trade idea: 23, in a decision: 26). Trade-log entries: 47. Runs: 0. Intents: 2. Weekly reviews: 3.
 
 ## Linked notes
 
@@ -78,6 +78,7 @@ Research entries naming it: 78 (as a trade idea: 23, in a decision: 26). Trade-l
 - [[days/2026-11-20|2026-11-20]]
 - [[days/2026-12-01|2026-12-01]]
 - [[days/2026-12-18|2026-12-18]]
+- [[days/2026-12-22|2026-12-22]]
 
 ### Weeks
 

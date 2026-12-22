@@ -19,13 +19,13 @@ Sector: Information Technology.
 
 ## Last decision naming it
 
-[[days/2026-12-18|2026-12-18]], `memory/RESEARCH-LOG.md` line 10125:
+[[days/2026-12-22|2026-12-22]], `memory/RESEARCH-LOG.md` line 10197:
 
-> **TRADE: BUY NVDA 140 sh** at market-open (validated, stop $122.13 10% fixed → trail per rule 4), conditional on NVDA opening between $128 and $138 (≤ Thu close $137.77, no chase) and futures not breaking down; otherwise HOLD. MU watch only. No stop changes; all 3 stops active and correct. ---
+> **HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop.
 
 ## Counts
 
-Research entries naming it: 110 (as a trade idea: 26, in a decision: 45). Trade-log entries: 76. Runs: 0. Intents: 0. Weekly reviews: 10.
+Research entries naming it: 111 (as a trade idea: 26, in a decision: 46). Trade-log entries: 80. Runs: 2. Intents: 2. Weekly reviews: 10.
 
 ## Linked notes
 
@@ -94,6 +94,7 @@ Research entries naming it: 110 (as a trade idea: 26, in a decision: 45). Trade-
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
 - [[days/2026-12-17|2026-12-17]]
+- [[days/2026-12-18|2026-12-18]]
 - [[days/2026-12-21|2026-12-21]]
 
 ### Weeks
@@ -108,3 +109,17 @@ Research entries naming it: 110 (as a trade idea: 26, in a decision: 45). Trade-
 - [[weeks/week-ending-2026-08-28|week ending 2026-08-28]]
 - [[weeks/week-ending-2026-11-13|week ending 2026-11-13]]
 - [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
+
+### Runs
+
+- [[runs/market-open-20261218T143314Z-a79893|market-open-20261218T143314Z-a79893]]
+- [[runs/midday-20261218T170353Z-37ad00|midday-20261218T170353Z-37ad00]]
+
+### Intents
+
+- [[intents/en-20261218-NVDA|en-20261218-NVDA]]
+- [[intents/rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379|rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379]]
+
+### Refusals
+
+- [[refusals/20261218T143518-NVDA|refusal 2026-12-18 14:35 NVDA]]

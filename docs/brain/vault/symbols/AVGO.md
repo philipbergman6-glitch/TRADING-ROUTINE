@@ -14,16 +14,17 @@ Sector: Information Technology.
 ## Trades
 
 - [[trades/AVGO-2026-05-27-to-2026-06-04|AVGO 2026-05-27 → 2026-06-04]]
+- [[trades/AVGO-2026-12-21-open|AVGO 2026-12-21 → open]] (open)
 
 ## Last decision naming it
 
-[[days/2026-12-21|2026-12-21]], `memory/RESEARCH-LOG.md` line 10161:
+[[days/2026-12-22|2026-12-22]], `memory/RESEARCH-LOG.md` line 10197:
 
-> **TRADE (rule-12 mandate): BUY AVGO 44 sh** at market-open (validated; stop $351.95 10% fixed → trail per rule 4). Re-size at the open so cost ≤ $17,253 and stop stays 10% below fill. If AVGO gaps >~5% above $391 (no chase), substitute AMD (idea 2) re-sized to ≤ $17,253. No stop changes; all 4 stops active and correct.
+> **HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop.
 
 ## Counts
 
-Research entries naming it: 37 (as a trade idea: 7, in a decision: 14). Trade-log entries: 19. Runs: 1. Intents: 0. Weekly reviews: 4.
+Research entries naming it: 38 (as a trade idea: 7, in a decision: 15). Trade-log entries: 23. Runs: 4. Intents: 1. Weekly reviews: 4.
 
 ## Linked notes
 
@@ -53,6 +54,7 @@ Research entries naming it: 37 (as a trade idea: 7, in a decision: 14). Trade-lo
 - [[days/2026-11-23|2026-11-23]]
 - [[days/2026-12-09|2026-12-09]]
 - [[days/2026-12-10|2026-12-10]]
+- [[days/2026-12-21|2026-12-21]]
 
 ### Weeks
 
@@ -63,8 +65,17 @@ Research entries naming it: 37 (as a trade idea: 7, in a decision: 14). Trade-lo
 
 ### Runs
 
+- [[runs/daily-summary-20261221T210925Z-65386e|daily-summary-20261221T210925Z-65386e]]
+- [[runs/market-open-20261221T143308Z-433e88|market-open-20261221T143308Z-433e88]]
 - [[runs/pre-market-20261120T113312Z-ebd10c|pre-market-20261120T113312Z-ebd10c]]
+- [[runs/protection-monitor-20261221T213206Z-604580|protection-monitor-20261221T213206Z-604580]]
+
+### Intents
+
+- [[intents/en-20261221-AVGO|en-20261221-AVGO]]
 
 ### Refusals
 
 - [[refusals/20261120T113501-AVGO|refusal 2026-11-20 11:35 AVGO]]
+- [[refusals/20261221T143831-AVGO|refusal 2026-12-21 14:38 AVGO]]
+- [[refusals/20261221T213211-AVGO|refusal 2026-12-21 21:32 AVGO]]

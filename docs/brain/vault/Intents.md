@@ -59,3 +59,6 @@ Up: [[Home]]
 - [[intents/en-20261215-XOM-4|en-20261215-XOM-4]]: entry XOM → filled
 - [[intents/rs-28a4569e-9989-44f9-a00a-8acfbf0d41af|rs-28a4569e-9989-44f9-a00a-8acfbf0d41af]]: replace_stop XOM → refused
 - [[intents/rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2|rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2]]: replace_stop XOM → complete
+- [[intents/en-20261218-NVDA|en-20261218-NVDA]]: entry NVDA → filled
+- [[intents/rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379|rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379]]: replace_stop NVDA → complete
+- [[intents/en-20261221-AVGO|en-20261221-AVGO]]: entry AVGO → filled

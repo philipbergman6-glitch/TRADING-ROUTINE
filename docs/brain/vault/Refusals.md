@@ -95,3 +95,6 @@ Up: [[Home]]
 - [[refusals/20261215T143916-XOM-2|refusal 2026-12-15 14:39 XOM]]: market-open, run
 - [[refusals/20261216T062321-XOM|refusal 2026-12-16 06:23 XOM]]: protection-monitor, run
 - [[refusals/20261216T213436-XOM|refusal 2026-12-16 21:34 XOM]]: protection-monitor, run
+- [[refusals/20261218T143518-NVDA|refusal 2026-12-18 14:35 NVDA]]: market-open, run
+- [[refusals/20261221T143831-AVGO|refusal 2026-12-21 14:38 AVGO]]: market-open, run
+- [[refusals/20261221T213211-AVGO|refusal 2026-12-21 21:32 AVGO]]: protection-monitor, run
