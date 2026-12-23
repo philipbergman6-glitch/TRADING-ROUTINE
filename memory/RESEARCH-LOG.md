@@ -10226,3 +10226,38 @@ Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deploymen
 
 ### Decision
 **HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop.
+
+---
+
+### 2026-12-23 — Pre-Market Research (Wednesday)
+
+### Account snapshot
+- **Equity $96,182.02** (`last_equity` $96,270.62) · **Cash $19,629.52** · Long MV $76,552.50 · `buying_power` $292,865 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (premarket marks): XLP 22.93% · NVDA 19.71% · AVGO 17.27% · XOM 10.45% · DUK 9.23%. Week trades **1/3** (AVGO 12/21).
+- Stops 5/5, one-for-one, qty matching: DUK $119.80935 · XLP $84.375 · XOM $143.586 · NVDA $131.337 (10% trails GTC) · AVGO $360.90 (fixed GTC, OTO leg, held per rule 4). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261223T113239Z-0a4231`.
+
+### Market context
+- **WTI ~$83.2 (-1.4%) · Brent ~$92.3 (-1.7%)**; oil off after Trump said no immediate plans for military action involving Iran.
+- **ES ~7,370 (-0.2%)** vs Tue cash close 7,318. **VIX ~17.25 (-0.6%)**.
+- Catalysts: AI-chip export bill — Trump reportedly skeptical of it (possible relief for semis); S&P reportedly cut NVDA issuer rating one notch (export-compliance/oversight; unverified). XOM — UK refinery work done, Cyprus well spudded (positive).
+- Today 8:30 ET: **Nov core PCE**, Q3 GDP (3rd est.), Nov durable goods; 10:00 new-home sales. No CPI/PPI/NFP/FOMC. BMO: no notable US names.
+- Sector YTD (rule 9, thru 12/22): Energy ~+35.7%, Staples +15.0% (banned), Health Care +13.5% (banned), Real Estate +11.8%, Tech +9.9%, Industrials +8.9%, Utilities +8.4%, S&P ~+7.3%. Banned (rule 10): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15. Energy streak 2, Industrials 2, Tech 3 (not banned).
+- Holdings: NVDA/AVGO — export bill + NVDA rating headline (negative, sector-wide; thesis pressured, not broken). XOM positive. DUK, XLP — no news.
+- Perplexity: 8 queries, all succeeded (no WebSearch fallback). Alpaca SIP bars 403 for CVX/GE; sizing uses last IEX quotes.
+
+### Trade ideas
+Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deployment 79.59% — ~$5.2k headroom to the 85% cap.
+1. **Chevron (CVX)** — Energy. Catalyst: Energy YTD leader, Middle East supply risk. 26 sh @ $196.29 (12/22 last bid), **stop $176.66 (10%)**, target $235.55 (2:1). `validate_order.py --symbol CVX --qty 26 --side buy --price 196.29 --stop-price 176.66 --trades-this-week 1 --sector Energy` → **APPROVED exit 0** (notional $5,103.54). Watch only: oil -1.5% on de-escalation, catalyst fading; Energy streak 2.
+2. **GE Aerospace (GE)** — Industrials. Catalyst: Industrials momentum, defensive vs chip-curb tech. 15 sh @ $344.50 (12/22 quote mid, spread wide), **stop $310.05 (10%)**, target $413.40 (2:1). `validate_order.py ... --symbol GE --qty 15 --price 344.50 --stop-price 310.05 --trades-this-week 1 --sector Industrials` → **APPROVED exit 0** (notional $5,167.50). Watch only: ~5% position too small to matter.
+
+### Risk factors
+- PCE/GDP 8:30 ET can move rates (10y >5%); Tech ~37% of book (NVDA + AVGO) under export-bill/rating headlines; holiday-thin liquidity.
+- **Rule 7 — stops within 3% of price (premarket marks):** NVDA 3.02% ($135.42 vs $131.337) — at the line, left as is; a gap-down may trigger it (stop does its job). Others: XLP 4.37%, DUK 5.57%, AVGO 6.55%, XOM 8.54%.
+- Unrealized: XLP +5.34%, XOM +4.81%, NVDA -0.34%, DUK -2.06%, AVGO -3.22% (-7% line ≈ $371.10). Nothing at -7%.
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.59**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-22. No mandate.
+
+### Decision
+**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10).
