@@ -98,3 +98,6 @@ Up: [[Home]]
 - [[refusals/20261218T143518-NVDA|refusal 2026-12-18 14:35 NVDA]]: market-open, run
 - [[refusals/20261221T143831-AVGO|refusal 2026-12-21 14:38 AVGO]]: market-open, run
 - [[refusals/20261221T213211-AVGO|refusal 2026-12-21 21:32 AVGO]]: protection-monitor, run
+- [[refusals/20261222T113357-book|refusal 2026-12-22 11:33]]: pre-market, run
+- [[refusals/20261222T113357-book-2|refusal 2026-12-22 11:33]]: pre-market, run
+- [[refusals/20261222T195055-AVGO|refusal 2026-12-22 19:50 AVGO]]: protection-monitor, run

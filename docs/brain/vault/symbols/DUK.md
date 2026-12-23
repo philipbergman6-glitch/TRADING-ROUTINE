@@ -23,7 +23,7 @@ Sector: Utilities.
 
 ## Counts
 
-Research entries naming it: 22 (as a trade idea: 0, in a decision: 2). Trade-log entries: 62. Runs: 7. Intents: 3. Weekly reviews: 4.
+Research entries naming it: 22 (as a trade idea: 0, in a decision: 2). Trade-log entries: 63. Runs: 7. Intents: 3. Weekly reviews: 4.
 
 ## Linked notes
 

@@ -78,3 +78,4 @@ Decisions it cites: [[adr/0002-buy-protection-uses-oto-with-a-fixed-leg-converte
 - [[runs/midday-20261217T170403Z-47a545|midday-20261217T170403Z-47a545]]
 - [[runs/midday-20261218T170353Z-37ad00|midday-20261218T170353Z-37ad00]]
 - [[runs/midday-20261221T170359Z-22bed1|midday-20261221T170359Z-22bed1]]
+- [[runs/midday-20261222T170354Z-842417|midday-20261222T170354Z-842417]]

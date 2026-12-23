@@ -8,7 +8,7 @@ tags:
 
 Up: [[Home]]
 
-Quoted from `memory/TRADING-STRATEGY.md` (sha256-pinned; versions in `risk_engine/versions.py`). Rulebook versions the indexed runs recorded: v1.3 in 280 runs (see [[Runs]]).
+Quoted from `memory/TRADING-STRATEGY.md` (sha256-pinned; versions in `risk_engine/versions.py`). Rulebook versions the indexed runs recorded: v1.3 in 285 runs (see [[Runs]]).
 
 ## Mission
 
