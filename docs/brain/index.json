@@ -3259,6 +3259,16 @@
     "trade/2026-12-22/eod-snapshot/1"
    ],
    "week": null
+  },
+  "2026-12-23": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-23/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
+   "week": null
   }
  },
  "entries": {
@@ -9730,7 +9740,7 @@
     "AVGO",
     "NVDA"
    ],
-   "decision_text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop.",
+   "decision_text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-22/pre-market-research/1",
    "ideas": [],
@@ -9748,6 +9758,30 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Tuesday)",
+   "week": null
+  },
+  "research/2026-12-23/pre-market-research/1": {
+   "date": "2026-12-23",
+   "decision": [
+    "AVGO",
+    "NVDA"
+   ],
+   "decision_text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10).",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-23/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10232,
+   "log": "research",
+   "note": "Wednesday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Wednesday)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -16506,7 +16540,7 @@
     "round_trips": 28
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 250
+    "entries": 251
    },
    "memory/TRADE-LOG.md": {
     "entries": 385,
@@ -24577,7 +24611,8 @@
     "research/2026-07-06/pre-market-research/1",
     "research/2026-07-21/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-13/pre-market-research/2",
@@ -24592,9 +24627,9 @@
     "en-20261221-AVGO"
    ],
    "last_decision": {
-    "date": "2026-12-22",
-    "entry": "research/2026-12-22/pre-market-research/1",
-    "text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop."
+    "date": "2026-12-23",
+    "entry": "research/2026-12-23/pre-market-research/1",
+    "text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10)."
    },
    "open_lots": [
     {
@@ -24645,7 +24680,8 @@
     "research/2026-12-09/pre-market-research/1",
     "research/2026-12-10/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24754,7 +24790,8 @@
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -26188,7 +26225,8 @@
     "research/2026-11-17/pre-market-research/1",
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-03/weekend-research/1",
@@ -26223,9 +26261,9 @@
     "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379"
    ],
    "last_decision": {
-    "date": "2026-12-22",
-    "entry": "research/2026-12-22/pre-market-research/1",
-    "text": "**HOLD.** In band, 1/3 week trades, both ideas refused on the 85% deployment cap. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at $345 would lower it). Midday: watch AVGO vs its -7% line ($371.10) and NVDA's stop."
+    "date": "2026-12-23",
+    "entry": "research/2026-12-23/pre-market-research/1",
+    "text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10)."
    },
    "open_lots": [
     {
@@ -26349,7 +26387,8 @@
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -29015,7 +29054,8 @@
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -29572,7 +29612,8 @@
     "research/2026-12-17/pre-market-research/1",
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
-    "research/2026-12-22/pre-market-research/1"
+    "research/2026-12-22/pre-market-research/1",
+    "research/2026-12-23/pre-market-research/1"
    ],
    "round_trips": [
     {
