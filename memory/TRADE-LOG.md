@@ -6022,3 +6022,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Rule 7:** no stop within 3%. XLP 4.71%, DUK 6.25%, NVDA 7.42%, XOM 9.68%, AVGO 9.75%.
 
 **Live state (14:34 UTC):** equity $97,989.15, cash $19,629.52, LMV $78,359.63 → deployed **79.97%** (in band); 5/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $144.117 (hwm $160.13) · NVDA 10% trail $131.337 · AVGO fixed $360.90 (HELD). Unrealized: XOM +6.52%, XLP +5.72%, NVDA +4.40%, AVGO +0.21%, DUK -1.36%.
+
+---
+
+### 2026-12-24 — Midday Scan (Day 174, Thursday)
+
+**No action.** No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261224T170402Z-395997`. Week of 2026-12-21 trade count: **1/3** entries. Half-day session (close 13:00 ET).
+
+**STEP 2:** 5 positions, 5 stops one-for-one; `blotter.py --check` exit 0 (5 lots match). `coordinator.py status`: no holder, no non-terminal intents, no takeovers. Protection monitor last ran 2026-12-23 23:50 UTC (success). **STEP 2b:** AVGO at $399.54 → a 10% trail sits at $359.59 < fixed $360.90: `validate_stop_change.py` exit 3 `stop_never_lowered` → HOLD fixed AVGO @ $360.90 (rule 4 permitted protection). **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7:** no stop within 3%. XLP 5.00%, DUK 6.84%, NVDA 7.97%, XOM 9.60%, AVGO 9.67%.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). XOM +6.50%, XLP +6.04%, NVDA +5.02%, AVGO +0.13%, DUK -0.73%. **STEP 4:** `--print-required` 10 for all (max gain XOM +6.50%); trails already 10 → nothing to tighten. **STEP 5:** intraday NVDA +1.35%, DUK +0.80%, XLP +0.51%, XOM +0.22%, AVGO -0.03%; quiet holiday tape, no thesis broken — HOLD. **STEP 6:** no sharp unexplained move, no research needed.
+
+**Stops:** XLP 10% trail $84.375 (5.00%, nearest) · DUK 10% trail $119.80935 (6.84%) · NVDA 10% trail $131.337 (7.97%) · XOM 10% trail $144.2115 (9.60%, hwm $160.235) · AVGO fixed $360.90 (9.67%, HELD).
+
+**Live state (17:04 UTC):** equity $98,201.56, cash $19,629.52, LMV $78,572.04 → deployed **80.01%** (in band); 5/6 positions.
