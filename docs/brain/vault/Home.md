@@ -10,7 +10,7 @@ The fund's committed record as linked notes: every idea, the order it became, th
 
 ## Book state
 
-Latest EOD snapshot: [[days/2026-12-23|2026-12-23]]. Run and intent records: started before 2026-12-23 (UTC).
+Latest EOD snapshot: [[days/2026-12-24|2026-12-24]]. Run and intent records: started before 2026-12-24 (UTC).
 
 | Open lot | Entered | Qty | Avg in |
 |---|---|---|---|
@@ -30,9 +30,9 @@ Latest weekly review: [[weeks/week-ending-2026-12-18|week ending 2026-12-18]], g
 | [[Trades]] | 33 |
 | [[Days]] | 182 |
 | [[Weeks]] | 34 |
-| [[Runs]] | 285 |
+| [[Runs]] | 292 |
 | [[Intents]] | 46 |
-| [[Refusals]] | 85 |
+| [[Refusals]] | 88 |
 | [[Routines]] | 7 |
 | [[Decisions]] | 17 |
 

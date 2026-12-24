@@ -8,7 +8,7 @@ tags:
 
 Up: [[Home]]
 
-From `memory/BLOTTER.json` (broker fills, FIFO): the window runs from the first entry fill to the last exit fill, beside SPY over the same fills, SPY's 1-minute VWAP at those fills, dividend-adjusted, from data/broker/ through the 2026-12-22 close, fetched 2026-12-23 (`scripts/performance.py --trips`). A trip exited after the records shows its P&L as pending until the next fetch.
+From `memory/BLOTTER.json` (broker fills, FIFO): the window runs from the first entry fill to the last exit fill, beside SPY over the same fills, SPY's 1-minute VWAP at those fills, dividend-adjusted, from data/broker/ through the 2026-12-23 close, fetched 2026-12-24 (`scripts/performance.py --trips`). A trip exited after the records shows its P&L as pending until the next fetch.
 
 | Trade | Window (fills, UTC) | Qty | Avg in | Avg out | P&L | P&L % | SPY, same fills |
 |---|---|---|---|---|---|---|---|

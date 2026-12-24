@@ -95,3 +95,6 @@ Decisions it cites: [[adr/0007-protection-check-service-level|ADR 0007]], [[adr/
 - [[runs/protection-monitor-20261218T215154Z-b80801|protection-monitor-20261218T215154Z-b80801]]
 - [[runs/protection-monitor-20261221T213206Z-604580|protection-monitor-20261221T213206Z-604580]]
 - [[runs/protection-monitor-20261222T195052Z-cf1337|protection-monitor-20261222T195052Z-cf1337]]
+- [[runs/protection-monitor-20261223T001359Z-6963aa|protection-monitor-20261223T001359Z-6963aa]]
+- [[runs/protection-monitor-20261223T192944Z-2db083|protection-monitor-20261223T192944Z-2db083]]
+- [[runs/protection-monitor-20261223T235018Z-2994b2|protection-monitor-20261223T235018Z-2994b2]]

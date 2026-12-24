@@ -101,3 +101,6 @@ Up: [[Home]]
 - [[refusals/20261222T113357-book|refusal 2026-12-22 11:33]]: pre-market, run
 - [[refusals/20261222T113357-book-2|refusal 2026-12-22 11:33]]: pre-market, run
 - [[refusals/20261222T195055-AVGO|refusal 2026-12-22 19:50 AVGO]]: protection-monitor, run
+- [[refusals/20261223T001402-AVGO|refusal 2026-12-23 00:14 AVGO]]: protection-monitor, run
+- [[refusals/20261223T192946-AVGO|refusal 2026-12-23 19:29 AVGO]]: protection-monitor, run
+- [[refusals/20261223T235021-AVGO|refusal 2026-12-23 23:50 AVGO]]: protection-monitor, run
