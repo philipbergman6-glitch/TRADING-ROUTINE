@@ -6038,3 +6038,20 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** XLP 10% trail $84.375 (5.00%, nearest) · DUK 10% trail $119.80935 (6.84%) · NVDA 10% trail $131.337 (7.97%) · XOM 10% trail $144.2115 (9.60%, hwm $160.235) · AVGO fixed $360.90 (9.67%, HELD).
 
 **Live state (17:04 UTC):** equity $98,201.56, cash $19,629.52, LMV $78,572.04 → deployed **80.01%** (in band); 5/6 positions.
+
+---
+
+### Dec 24 — EOD Snapshot (Day 174, Thursday)
+**Portfolio:** $97,935.76 | **Cash:** $19,629.52 (20.04%) | **Day P&L:** +$196.57 (+0.20%) | **Phase P&L:** -$2,064.24 (-2.06%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $396.13 | -0.88% | -$124.58 (-0.73%) | $360.90 (fixed GTC, OTO leg; held) |
+| DUK | 70 | $129.55 | $129.14 | +1.21% | -$28.70 (-0.32%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $140.747 | -0.04% | +$680.18 (+3.58%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $89.1121 | +0.84% | +$1,338.03 (+6.39%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $160.16 | +0.62% | +$663.55 (+6.92%) | $144.2115 (10% trail GTC, hwm $160.235) |
+
+**Trades today:** none. No buys, no sells, no stop changes by routines (XOM trail ratcheted to $144.2115 on hwm $160.235). **Week trades: 1/3** entries (AVGO 12/21). Blotter and TRADE-LOG agree.
+
+**Notes:** Half-day holiday session (close 13:00 ET); marked at 21:09 UTC = 16:09 ET, session clock ok, next open 12/28. Day P&L is vs the 12/23 broker close $97,739.19 (last_equity), not the 12/23 snapshot's $97,766.26. Quiet tape: defensives led — XLP +0.84% (+$186) and DUK +1.21% (+$109) — while AVGO gave back -0.88% (-$151) and slipped below entry; NVDA flat. Deployment 79.96%, in band. Nearest stop XLP at a 5.32% cushion; NVDA 6.69%, DUK 7.23%, AVGO 8.89% (fixed $360.90 still held), XOM 9.96%. Protection 5/5 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/23 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.

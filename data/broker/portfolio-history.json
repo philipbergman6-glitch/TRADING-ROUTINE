@@ -1,10 +1,9 @@
 {
  "source": "Alpaca paper account (production profile): GET /v2/account/portfolio/history?period=1A&timeframe=1D (scripts/alpaca.sh portfolio-history 1A)",
- "fetched_at": "2026-12-23T21:09:41Z",
+ "fetched_at": "2026-12-24T21:09:38Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch",
  "response": {
   "timestamp": [
-   1766538000,
    1766613600,
    1766797200,
    1767056400,
@@ -254,10 +253,10 @@
    1797555600,
    1797642000,
    1797901200,
-   1797987600
+   1797987600,
+   1798074000
   ],
   "equity": [
-   "0.000000",
    "0.000000",
    "0.000000",
    "0.000000",
@@ -507,10 +506,10 @@
    "96195.030000",
    "97502.940000",
    "97209.490000",
-   "96270.620000"
+   "96270.620000",
+   "97739.190000"
   ],
   "profit_loss": [
-   "0.000000",
    "0.000000",
    "0.000000",
    "0.000000",
@@ -760,10 +759,10 @@
    "376.920000",
    "1307.910000",
    "-293.450000",
-   "-938.870000"
+   "-938.870000",
+   "1468.570000"
   ],
   "profit_loss_pct": [
-   "0.000000",
    "0.000000",
    "0.000000",
    "0.000000",
@@ -1013,7 +1012,8 @@
    "0.003900",
    "0.013600",
    "-0.003000",
-   "-0.009700"
+   "-0.009700",
+   "0.015300"
   ],
   "base_value": "100000.000000",
   "base_value_asof": "2026-04-15",
