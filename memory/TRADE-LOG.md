@@ -6010,3 +6010,15 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** none. No buys, no sells, no stop changes by routines (XOM trail ratcheted to $143.658 on hwm $159.62). **Week trades: 1/3** entries (AVGO 12/21). Blotter and TRADE-LOG agree.
 
 **Notes:** Marked after the close (21:09 UTC = 16:09 ET, session clock ok). Day P&L is vs the 12/22 broker close $96,270.62 (last_equity), not the 12/22 snapshot's $96,312.50. Broad green day, all five up: semis rebounded on export-bill skepticism — NVDA +4.37% (+$825) and AVGO +2.87% (+$480), AVGO back above entry. Deployment 79.92%, in the 75% band. Nearest stop now XLP at a 4.60% cushion; NVDA's cushion widened to 6.73% (rule 7 clear); AVGO's fixed $360.90 still held (9.80% cushion). Protection 5/5 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/22 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### 2026-12-24 — Market-Open (Day 174, Thursday)
+
+**No trades.** Pre-market plan HOLD: in band, no mandate, 1/3 week trades, watch ideas (CVX, GE) small (~$5k cap headroom) with weak catalysts, half-day holiday session (close 13:00 ET). No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET, open until 13:00 ET). All six required vars set; no `.env`. Run record `market-open-20261224T143313Z-e89082`. Week of 2026-12-21 trade count: **1/3**.
+
+**Checks:** STEP 2b one leftover fixed leg — AVGO $360.90: at $399.87 a 10% trail sits at $359.88 → `validate_stop_change.py` exit 3 `stop_never_lowered` → HOLD fixed AVGO @ $360.90 (rule 4 permitted protection). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 (5/5 one-for-one). `deployment_status.py` exit 0 (79.97%, sessions_under_band 0, no mandate).
+
+**Rule 7:** no stop within 3%. XLP 4.71%, DUK 6.25%, NVDA 7.42%, XOM 9.68%, AVGO 9.75%.
+
+**Live state (14:34 UTC):** equity $97,989.15, cash $19,629.52, LMV $78,359.63 → deployed **79.97%** (in band); 5/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $144.117 (hwm $160.13) · NVDA 10% trail $131.337 · AVGO fixed $360.90 (HELD). Unrealized: XOM +6.52%, XLP +5.72%, NVDA +4.40%, AVGO +0.21%, DUK -1.36%.
