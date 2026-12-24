@@ -3279,6 +3279,16 @@
     "trade/2026-12-23/eod-snapshot/1"
    ],
    "week": null
+  },
+  "2026-12-24": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-24/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
+   "week": null
   }
  },
  "entries": {
@@ -9776,7 +9786,7 @@
     "AVGO",
     "NVDA"
    ],
-   "decision_text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10).",
+   "decision_text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10). ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-23/pre-market-research/1",
    "ideas": [],
@@ -9792,6 +9802,29 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Wednesday)",
+   "week": null
+  },
+  "research/2026-12-24/pre-market-research/1": {
+   "date": "2026-12-24",
+   "decision": [
+    "AVGO"
+   ],
+   "decision_text": "**HOLD.** In band, 1/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, half-day holiday session. No stop changes; all 5 stops active and correct (AVGO fixed held).",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-24/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10267,
+   "log": "research",
+   "note": "Thursday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Thursday)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -16604,7 +16637,7 @@
     "round_trips": 28
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 251
+    "entries": 252
    },
    "memory/TRADE-LOG.md": {
     "entries": 388,
@@ -24802,7 +24835,8 @@
     "research/2026-07-21/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
     "research/2026-12-22/pre-market-research/1",
-    "research/2026-12-23/pre-market-research/1"
+    "research/2026-12-23/pre-market-research/1",
+    "research/2026-12-24/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-13/pre-market-research/2",
@@ -24817,9 +24851,9 @@
     "en-20261221-AVGO"
    ],
    "last_decision": {
-    "date": "2026-12-23",
-    "entry": "research/2026-12-23/pre-market-research/1",
-    "text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10)."
+    "date": "2026-12-24",
+    "entry": "research/2026-12-24/pre-market-research/1",
+    "text": "**HOLD.** In band, 1/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, half-day holiday session. No stop changes; all 5 stops active and correct (AVGO fixed held)."
    },
    "open_lots": [
     {
@@ -24871,7 +24905,8 @@
     "research/2026-12-10/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
     "research/2026-12-22/pre-market-research/1",
-    "research/2026-12-23/pre-market-research/1"
+    "research/2026-12-23/pre-market-research/1",
+    "research/2026-12-24/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -24985,7 +25020,8 @@
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
     "research/2026-12-22/pre-market-research/1",
-    "research/2026-12-23/pre-market-research/1"
+    "research/2026-12-23/pre-market-research/1",
+    "research/2026-12-24/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -26460,7 +26496,7 @@
    "last_decision": {
     "date": "2026-12-23",
     "entry": "research/2026-12-23/pre-market-research/1",
-    "text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10)."
+    "text": "**HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10). ---"
    },
    "open_lots": [
     {
@@ -26585,7 +26621,8 @@
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
     "research/2026-12-22/pre-market-research/1",
-    "research/2026-12-23/pre-market-research/1"
+    "research/2026-12-23/pre-market-research/1",
+    "research/2026-12-24/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -29255,7 +29292,8 @@
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
     "research/2026-12-22/pre-market-research/1",
-    "research/2026-12-23/pre-market-research/1"
+    "research/2026-12-23/pre-market-research/1",
+    "research/2026-12-24/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -29816,7 +29854,8 @@
     "research/2026-12-18/pre-market-research/1",
     "research/2026-12-21/pre-market-research/1",
     "research/2026-12-22/pre-market-research/1",
-    "research/2026-12-23/pre-market-research/1"
+    "research/2026-12-23/pre-market-research/1",
+    "research/2026-12-24/pre-market-research/1"
    ],
    "round_trips": [
     {
