@@ -104,3 +104,5 @@ Up: [[Home]]
 - [[refusals/20261223T001402-AVGO|refusal 2026-12-23 00:14 AVGO]]: protection-monitor, run
 - [[refusals/20261223T192946-AVGO|refusal 2026-12-23 19:29 AVGO]]: protection-monitor, run
 - [[refusals/20261223T235021-AVGO|refusal 2026-12-23 23:50 AVGO]]: protection-monitor, run
+- [[refusals/20261224T192635-AVGO|refusal 2026-12-24 19:26 AVGO]]: protection-monitor, run
+- [[refusals/20261224T234221-AVGO|refusal 2026-12-24 23:42 AVGO]]: protection-monitor, run
