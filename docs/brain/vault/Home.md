@@ -28,7 +28,7 @@ Latest weekly review: [[weeks/week-ending-2026-12-18|week ending 2026-12-18]], g
 |---|---|
 | [[Symbols]] | 25 |
 | [[Trades]] | 33 |
-| [[Days]] | 182 |
+| [[Days]] | 183 |
 | [[Weeks]] | 34 |
 | [[Runs]] | 292 |
 | [[Intents]] | 46 |

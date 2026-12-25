@@ -11,7 +11,7 @@ Up: [[Home]]
 | Symbol | Sector | Trades | Last decision |
 |---|---|---|---|
 | [[symbols/AMD\|AMD]] | Information Technology | 2 | [[days/2026-12-21\|2026-12-21]] |
-| [[symbols/AVGO\|AVGO]] | Information Technology | 2 | [[days/2026-12-24\|2026-12-24]] |
+| [[symbols/AVGO\|AVGO]] | Information Technology | 2 | [[days/2026-12-25\|2026-12-25]] |
 | [[symbols/DUK\|DUK]] | Utilities | 1 | [[days/2026-11-24\|2026-11-24]] |
 | [[symbols/GEV\|GEV]] | Industrials | 1 | [[days/2026-10-20\|2026-10-20]] |
 | [[symbols/GOOGL\|GOOGL]] | Communication Services | 1 | [[days/2026-07-23\|2026-07-23]] |
