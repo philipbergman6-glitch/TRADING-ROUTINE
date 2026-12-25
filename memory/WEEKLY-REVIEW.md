@@ -2603,3 +2603,92 @@ SPY rows from `performance.py --fetch` exit 0, `--week 2026-12-18 --markdown` ex
 ### Overall Grade: D
 
 **-0.62% (logged equity); on broker records bot −2.26% vs SPY +2.22% Thu→Thu, one week, 28 closed round trips in 163 sessions — no edge claim.** Four closed losers, $3,218 realized, deployment cut to 62% and a rule-12 mandate owed Monday. Not lower, because every stop worked as designed, no rule was broken by a routine, and the two new entries are both green. Not higher, because the result was driven by the concentration the bot has carried for twelve weeks, and JPM closed 2 pp past the -7% line.
+
+---
+
+## Week ending 2026-12-25
+
+### Stats
+| Metric | Value |
+|--------|-------|
+| Starting portfolio | $97,497.64 (Mon Dec 21 AM = Fri Dec 18 logged EOD close) |
+| Ending portfolio | $98,158.60 (Dec 25 logged EOD snapshot; market closed for Christmas, marks = Thu 12/24 half-day close) |
+| Week return | +$660.96 (+0.68%) |
+| SPY week | +3.27% total return (Dec 17 close → Dec 24 close, 5 sessions; data/broker/ fetched 2026-12-25, scripts/performance.py --week 2026-12-25) |
+| Bot vs SPY | −1.23 pp: bot +2.04% (broker equity $96,195.03 → $98,158.60) vs SPY +3.27%, same closes; one week; 28 closed round trips in 168 sessions since the Apr 27 close: under 30, no beat, alpha or edge claim |
+| Trades | 1 new (W:0 / L:0 / open:5); 0 closed |
+| Win rate | n/a (0 closed) |
+| Best trade | n/a (no closed trades) |
+| Worst trade | n/a (no closed trades) |
+| Profit factor | n/a ($0 winners / $0 losers) |
+
+Arithmetic: week return = $98,158.60 - $97,497.64 = **+$660.96**; 660.96 / 97,497.64 = **+0.68%**. Phase: $98,158.60 vs $100,000 = **-1.84%**.
+Day-by-day (broker `last_equity` closes, from the 12/18 broker close $97,502.94): Mon -$293.45 ($97,209.49) · Tue -$938.87 ($96,270.62) · Wed +$1,468.57 ($97,739.19) · Thu +$419.41 ($98,158.60) · Fri closed $0.00. Sum +$655.66 (broker); the $5.30 gap to the logged +$660.96 is the 12/18 snapshot vs broker close.
+Closed-trade stats from broker fills (`blotter.py --check` **exit 0**, no issues, 5 open lots match broker): **no round_trips exited Mon 12/21 – Fri 12/25.** W = 0, L = 0, open = 5; win rate and PF n/a. Realized **$0.00**. Entries 1/3 (AVGO 12/21, rule-12 mandate). TRADE-LOG and blotter agree.
+SPY rows from `performance.py --fetch` exit 0, `--week 2026-12-25 --markdown` exit 0 (Thu→Thu window; the "Week return" row is logged equity Fri→Fri and is not compared with SPY).
+
+### Closed Trades
+| Ticker | Entry | Exit | P&L | Notes |
+|--------|-------|------|-----|-------|
+| — | — | — | — | No round trips exited this week. |
+
+### Open Positions at Week End
+| Ticker | Entry | Close | Unrealized | Stop |
+|--------|-------|-------|------------|------|
+| XLP | $83.76 | $89.01 | +$1,312.50 (+6.27%) | $84.375 (10% trail GTC, hwm $93.75) |
+| NVDA | $135.8886 | $141.83 | +$831.80 (+4.37%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XOM | $149.792 | $160.16 | +$663.55 (+6.92%) | $144.2115 (10% trail GTC, hwm $160.235) |
+| AVGO | $399.0272 | $398.38 | -$27.83 (-0.16%) | $360.90 (fixed GTC, OTO leg; held — 10% trail would lower it) |
+| DUK | $129.55 | $129.14 | -$28.70 (-0.32%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+
+**Deployed:** $78,529.08 / $98,158.60 = **80.00%**, in band (all four sessions). Cash $19,629.52 (20.00%). **5 positions.** Weights: **XLP ~22.7% · NVDA ~20.2% (both over 20% on drift only — no trim) · AVGO ~17.5% · XOM ~10.4% · DUK ~9.2%**. Sectors: **Tech ~37.7% (NVDA + AVGO)**, Staples 22.7%, Energy 10.4%, Utilities 9.2%. Protection 5/5 one-for-one, none lowered. Cushions: XLP 5.21%, DUK 7.23%, NVDA 7.40%, AVGO 9.41%, XOM 9.96%. `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Bans (rule 10): Financials to 2027-01-13; Health Care + Staples to 2027-01-15. Energy streak 2, Industrials 2, Tech 3 (open).
+
+### What Worked
+- **Rule-12 mandate executed on time:** Mon 12/21 AVGO bought inside the no-chase band, deployment 62% → 80% in one order and in band every session after.
+- **Discipline on small adds:** CVX/GE refused by the engine on the 85% cap Tue, then held as watch-only (~$5k, weak catalysts) — no forced activity (rule 11).
+- **Stops held, none lowered:** AVGO's fixed leg correctly held each session (trail would sit lower, ADR 0002/0013); NVDA's sub-3% cushion on 12/22–23 left untouched and recovered.
+- Every gate clean all week: `blotter --check`, reconcile, coordinator and `strategy_version.py` exit 0; no unfinished intents at week end.
+
+### What Didn't Work
+- **−1.23 pp vs SPY** on broker records (bot +2.04% vs SPY +3.27%); the 12/22 export-control-bill hit (NVDA -4.46%, AVGO -2.59%, -$897 day) was the main drag.
+- **Tech concentration ~38%** after the AVGO add — the very correlated-sector exposure that cost the book last week, now in a different sector, carrying a binary export-bill headline into Monday.
+- **Dec 24 EOD snapshot logged $97,935.76 from stale marks**; broker close was $98,158.60 (+$222.84). The 12/25 snapshot noted it; the defect is in the half-day marking, fix it before the next early close.
+- No closed trade for the week; realized P&L $0.
+
+### Key Lessons
+- A rule-12 mandate fixes deployment but not composition — the mandated name landed in the one sector already ~20% of the book.
+- Half-day sessions need marks taken after the 13:00 ET close, not the normal 16:00 assumption of fresh data.
+- One week of −1.23 pp is an observation (28 closed round trips in 168 sessions, under 30); it proves nothing either way.
+
+### Adjustments for Next Week
+- **Mon 12/28:** watch NVDA/AVGO on the export-bill sign/veto; stops do the work, cut only at -7% (AVGO line ≈ $371.10).
+- No new Tech add; any slot goes to Energy/Industrials (CVX, GE watch) only with a fresh catalyst and cap headroom (~$4.9k now). Energy streak 2 — a third loss re-bans.
+- FOMC minutes 12/30; New Year's Day 1/1 closed. Week slots reset 0/3.
+- Daily-summary: confirm half-day marks are post-close before writing the snapshot.
+
+### Proposed Rule Change (rule 15 — sector/factor exposure cap) — RE-PROPOSED, thirteenth week, text unchanged
+
+**Not applied.** `memory/TRADING-STRATEGY.md` is hash-pinned (active **v1.3**); the owner applies the change and bumps the version.
+
+**Proposed text (identical to the last twelve weeks):**
+
+> 15. Sector exposure cap — no more than 35% of equity in any one GICS sector,
+>     counting broad-sector ETFs and single names together (an ETF counts at
+>     100% toward its own sector). Measured at the moment of entry against
+>     post-trade equity: a buy that would take a sector above 35% is rejected
+>     and the next-ranked candidate is taken instead. The cap never forces a
+>     sale — an existing overweight reached by appreciation or by a stop-out
+>     elsewhere is held and decays naturally, but no new position may be added
+>     in an over-cap sector until it is back under 35%. The reason for any
+>     candidate rejected by this cap is logged in that session's pre-market
+>     RESEARCH-LOG entry.
+
+**New evidence from this week:**
+- The 12/21 AVGO add took Tech from ~20.8% to ~38% at entry — the proposed cap would have rejected it and sent the mandated add to an unbanned non-Tech name.
+- On 12/22 the two Tech names fell together on one headline (-$1,329 combined), the same correlated-drawdown pattern as Staples/Health Care the prior week.
+
+**Would start:** v1.4, on owner approval.
+
+### Overall Grade: C+
+
+**+0.68% (logged equity); on broker records bot +2.04% vs SPY +3.27% Thu→Thu, one week, 28 closed round trips in 168 sessions — no edge claim.** The rule-12 mandate was met on day one, deployment stayed in band, protection 5/5 and no rule was broken. Not higher, because the book trailed SPY again, the add rebuilt a ~38% single-sector weight, and the 12/24 snapshot used stale marks. Not lower, because the week was green with no process failure.
