@@ -6055,3 +6055,22 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Trades today:** none. No buys, no sells, no stop changes by routines (XOM trail ratcheted to $144.2115 on hwm $160.235). **Week trades: 1/3** entries (AVGO 12/21). Blotter and TRADE-LOG agree.
 
 **Notes:** Half-day holiday session (close 13:00 ET); marked at 21:09 UTC = 16:09 ET, session clock ok, next open 12/28. Day P&L is vs the 12/23 broker close $97,739.19 (last_equity), not the 12/23 snapshot's $97,766.26. Quiet tape: defensives led — XLP +0.84% (+$186) and DUK +1.21% (+$109) — while AVGO gave back -0.88% (-$151) and slipped below entry; NVDA flat. Deployment 79.96%, in band. Nearest stop XLP at a 5.32% cushion; NVDA 6.69%, DUK 7.23%, AVGO 8.89% (fixed $360.90 still held), XOM 9.96%. Protection 5/5 one-for-one. blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/23 diff 0.00), performance --fetch exit 0, coordinator status exit 0: no holder, no non-terminal intents, no takeovers.
+
+---
+
+### Dec 25 — EOD Snapshot (Day 175, Friday)
+**Portfolio:** $98,158.60 | **Cash:** $19,629.52 (20.00%) | **Day P&L:** +$0.00 (+0.00%) | **Phase P&L:** -$1,841.40 (-1.84%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $398.38 | +0.00% | -$27.83 (-0.16%) | $360.90 (fixed GTC, OTO leg; held) |
+| DUK | 70 | $129.55 | $129.14 | +0.00% | -$28.70 (-0.32%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $141.83 | +0.00% | +$831.80 (+4.37%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $89.01 | +0.00% | +$1,312.50 (+6.27%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $160.16 | +0.00% | +$663.55 (+6.92%) | $144.2115 (10% trail GTC, hwm $160.235) |
+
+**Trades today:** none. **Week trades: 1/3** entries (week of 12/21, AVGO 12/21). Blotter and TRADE-LOG agree.
+
+**Notes:** Christmas — US markets closed, no session; marks are the Thu 12/24 half-day close (broker balance_asof 2026-12-24, change_today 0 on all names). Day P&L is against the broker's 12/24 close of $98,158.60 (flat); the 12/24 snapshot logged $97,935.76 from stale marks, so the real Thu close was +$222.84 above that line (reconcile diff 0.00 on 12/24) — mainly AVGO $398.38 vs $396.13 and NVDA $141.83 vs $140.747. Deployed 80.00% (LMV $78,529.08), in band; 5 positions. Protection 5/5 one-for-one, unchanged (AVGO fixed $360.90 still held). Cushions: XLP 5.21% (nearest), DUK 7.23%, NVDA 7.40%, AVGO 9.41%, XOM 9.96%. No position near -7% (worst DUK -0.32%). blotter --check exit 0, reconcile RECONCILED exit 0 (175 sessions), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261225T210926Z-d8b7d9.
+
+**Tomorrow:** Market reopens Mon 12/28 (new week, 0/3). Hold, let trails work, cut only at -7%; watch XLP cushion and AVGO vs entry.
