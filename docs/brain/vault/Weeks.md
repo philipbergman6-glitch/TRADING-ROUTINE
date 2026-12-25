@@ -44,3 +44,4 @@ Up: [[Home]]
 | [[weeks/week-ending-2026-12-04\|week ending 2026-12-04]] | C- |
 | [[weeks/week-ending-2026-12-11\|week ending 2026-12-11]] | C |
 | [[weeks/week-ending-2026-12-18\|week ending 2026-12-18]] | D |
+| [[weeks/week-ending-2026-12-25\|week ending 2026-12-25]] | C+ |

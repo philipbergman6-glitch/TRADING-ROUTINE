@@ -20,7 +20,7 @@ Latest EOD snapshot: [[days/2026-12-25|2026-12-25]]. Run and intent records: sta
 | [[trades/XLP-2026-06-30-open\|XLP 2026-06-30 → open]] | 2026-06-30 | 250 | 83.7600 |
 | [[trades/XOM-2026-12-15-open\|XOM 2026-12-15 → open]] | 2026-12-15 | 64 | 149.7920 |
 
-Latest weekly review: [[weeks/week-ending-2026-12-18|week ending 2026-12-18]], grade D.
+Latest weekly review: [[weeks/week-ending-2026-12-25|week ending 2026-12-25]], grade C+.
 
 ## Hubs
 
@@ -29,7 +29,7 @@ Latest weekly review: [[weeks/week-ending-2026-12-18|week ending 2026-12-18]], g
 | [[Symbols]] | 25 |
 | [[Trades]] | 33 |
 | [[Days]] | 183 |
-| [[Weeks]] | 34 |
+| [[Weeks]] | 35 |
 | [[Runs]] | 298 |
 | [[Intents]] | 46 |
 | [[Refusals]] | 90 |

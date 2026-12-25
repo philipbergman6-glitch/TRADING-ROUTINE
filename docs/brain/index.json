@@ -3244,7 +3244,7 @@
     "trade/2026-12-21/midday-scan/1",
     "trade/2026-12-21/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-25"
   },
   "2026-12-22": {
    "fills": [],
@@ -3264,7 +3264,7 @@
     "trade/2026-12-22/midday-scan/1",
     "trade/2026-12-22/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-25"
   },
   "2026-12-23": {
    "fills": [],
@@ -3286,7 +3286,7 @@
     "trade/2026-12-23/midday-scan/1",
     "trade/2026-12-23/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-25"
   },
   "2026-12-24": {
    "fills": [],
@@ -3307,7 +3307,7 @@
     "trade/2026-12-24/midday-scan/1",
     "trade/2026-12-24/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-25"
   },
   "2026-12-25": {
    "fills": [],
@@ -3319,7 +3319,7 @@
    "trade_log": [
     "trade/2026-12-25/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2026-12-25"
   }
  },
  "entries": {
@@ -9783,7 +9783,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Monday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "research/2026-12-22/pre-market-research/1": {
    "date": "2026-12-22",
@@ -9809,7 +9809,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Tuesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "research/2026-12-23/pre-market-research/1": {
    "date": "2026-12-23",
@@ -9833,7 +9833,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Wednesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "research/2026-12-24/pre-market-research/1": {
    "date": "2026-12-24",
@@ -9856,7 +9856,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Thursday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "research/2026-12-25/pre-market-research/1": {
    "date": "2026-12-25",
@@ -9879,7 +9879,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Friday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-04-27/eod-snapshot/1": {
    "date": "2026-04-27",
@@ -16530,7 +16530,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 171, Monday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-21/market-open-trades/1": {
    "date": "2026-12-21",
@@ -16549,7 +16549,7 @@
     "XOM"
    ],
    "title": "Market-Open Trades (Day 171, Monday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-21/midday-scan/1": {
    "date": "2026-12-21",
@@ -16567,7 +16567,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 171, Monday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-22/eod-snapshot/1": {
    "date": "2026-12-22",
@@ -16585,7 +16585,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 172, Tuesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-22/market-open-trades/1": {
    "date": "2026-12-22",
@@ -16603,7 +16603,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 172, Tuesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-22/midday-scan/1": {
    "date": "2026-12-22",
@@ -16621,7 +16621,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 172, Tuesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-23/eod-snapshot/1": {
    "date": "2026-12-23",
@@ -16639,7 +16639,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 173, Wednesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-23/market-open-trades/1": {
    "date": "2026-12-23",
@@ -16657,7 +16657,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 173, Wednesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-23/midday-scan/1": {
    "date": "2026-12-23",
@@ -16675,7 +16675,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 173, Wednesday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-24/eod-snapshot/1": {
    "date": "2026-12-24",
@@ -16693,7 +16693,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 174, Thursday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-24/market-open-trades/1": {
    "date": "2026-12-24",
@@ -16711,7 +16711,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 174, Thursday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-24/midday-scan/1": {
    "date": "2026-12-24",
@@ -16729,7 +16729,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 174, Thursday)",
-   "week": null
+   "week": "2026-12-25"
   },
   "trade/2026-12-25/eod-snapshot/1": {
    "date": "2026-12-25",
@@ -16747,7 +16747,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 175, Friday)",
-   "week": null
+   "week": "2026-12-25"
   }
  },
  "generated_from": {
@@ -16770,7 +16770,7 @@
     "eod_snapshots": 165
    },
    "memory/WEEKLY-REVIEW.md": {
-    "weeks": 34
+    "weeks": 35
    },
    "state/events.jsonl": {
     "intents": 46,
@@ -25412,7 +25412,8 @@
     "2026-05-29",
     "2026-06-05",
     "2026-11-20",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-12-25"
    ]
   },
   "DUK": {
@@ -25552,7 +25553,8 @@
     "2026-11-27",
     "2026-12-04",
     "2026-12-11",
-    "2026-12-18"
+    "2026-12-18",
+    "2026-12-25"
    ]
   },
   "GEV": {
@@ -27216,7 +27218,8 @@
     "2026-06-12",
     "2026-08-28",
     "2026-11-13",
-    "2026-12-18"
+    "2026-12-18",
+    "2026-12-25"
    ]
   },
   "PLTR": {
@@ -30101,7 +30104,8 @@
     "2026-11-27",
     "2026-12-04",
     "2026-12-11",
-    "2026-12-18"
+    "2026-12-18",
+    "2026-12-25"
    ]
   },
   "XOM": {
@@ -30449,7 +30453,8 @@
     "2026-06-12",
     "2026-06-19",
     "2026-12-11",
-    "2026-12-18"
+    "2026-12-18",
+    "2026-12-25"
    ]
   }
  },
@@ -31165,6 +31170,26 @@
     "NVDA",
     "TMO",
     "WMT",
+    "XLP",
+    "XOM"
+   ]
+  },
+  "2026-12-25": {
+   "closed_trades": [],
+   "ending": "2026-12-25",
+   "grade": "C+",
+   "line": 2609,
+   "open_positions": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
     "XLP",
     "XOM"
    ]

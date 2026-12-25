@@ -8,7 +8,7 @@ tags:
 
 Up: [[Weeks]] · [[Home]]
 
-← [[weeks/week-ending-2026-12-11|week ending 2026-12-11]]
+← [[weeks/week-ending-2026-12-11|week ending 2026-12-11]] · [[weeks/week-ending-2026-12-25|week ending 2026-12-25]] →
 
 Overall grade **D**, `memory/WEEKLY-REVIEW.md` line 2519.
 
