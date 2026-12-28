@@ -3315,7 +3315,15 @@
    "research": [
     "research/2026-12-25/pre-market-research/1"
    ],
-   "runs": [],
+   "runs": [
+    "pre-market-20261225T113236Z-a44d4d",
+    "market-open-20261225T143310Z-1f22fa",
+    "midday-20261225T170403Z-20bd16",
+    "protection-monitor-20261225T191421Z-64bbea",
+    "daily-summary-20261225T210926Z-d8b7d9",
+    "weekly-review-20261225T220224Z-1691fb",
+    "protection-monitor-20261225T233028Z-3d76b7"
+   ],
    "trade_log": [
     "trade/2026-12-25/eod-snapshot/1"
    ],
@@ -3330,7 +3338,8 @@
    "runs": [],
    "trade_log": [
     "trade/2026-12-28/market-open-trades/1",
-    "trade/2026-12-28/midday-scan/1"
+    "trade/2026-12-28/midday-scan/1",
+    "trade/2026-12-28/eod-snapshot/1"
    ],
    "week": null
   }
@@ -16786,6 +16795,24 @@
    "title": "EOD Snapshot (Day 175, Friday)",
    "week": "2026-12-25"
   },
+  "trade/2026-12-28/eod-snapshot/1": {
+   "date": "2026-12-28",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-28/eod-snapshot/1",
+   "kind": "eod-snapshot",
+   "line": 6108,
+   "log": "trade",
+   "note": "Day 176, Monday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "EOD Snapshot (Day 176, Monday)",
+   "week": null
+  },
   "trade/2026-12-28/market-open-trades/1": {
    "date": "2026-12-28",
    "file": "memory/TRADE-LOG.md",
@@ -16824,9 +16851,9 @@
   }
  },
  "generated_from": {
-  "broker_records": "data/broker/ through the 2026-12-24 close, fetched 2026-12-25",
+  "broker_records": "data/broker/ through the 2026-12-24 close, fetched 2026-12-28",
   "excerpts": "log and run-record text quoted verbatim, each figure replaced by '[figure omitted]': read it at the entry's source line or run record",
-  "run_cutoff": "started before 2026-12-25 (UTC)",
+  "run_cutoff": "started before 2026-12-28 (UTC)",
   "sources": {
    "memory/BLOTTER.json": {
     "excluded_symbols": [
@@ -16839,18 +16866,18 @@
     "entries": 254
    },
    "memory/TRADE-LOG.md": {
-    "entries": 394,
-    "eod_snapshots": 165
+    "entries": 395,
+    "eod_snapshots": 166
    },
    "memory/WEEKLY-REVIEW.md": {
     "weeks": 35
    },
    "state/events.jsonl": {
     "intents": 46,
-    "runs": 298
+    "runs": 305
    }
   },
-  "trade_log_asof": "2026-12-25"
+  "trade_log_asof": "2026-12-28"
  },
  "intents": {
   "cl-20261012-AMD": {
@@ -18946,6 +18973,22 @@
    "source": "run",
    "symbol": "AVGO",
    "text": "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 357.111"
+  },
+  {
+   "at": "2026-12-25T19:14:23+00:00",
+   "routine": "protection-monitor",
+   "run": "protection-monitor-20261225T191421Z-64bbea",
+   "source": "run",
+   "symbol": "AVGO",
+   "text": "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 358.542"
+  },
+  {
+   "at": "2026-12-25T23:30:31+00:00",
+   "routine": "protection-monitor",
+   "run": "protection-monitor-20261225T233028Z-3d76b7",
+   "source": "run",
+   "symbol": "AVGO",
+   "text": "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 358.542"
   }
  ],
  "runs": {
@@ -20046,6 +20089,25 @@
    "rulebook_version": "v1.3",
    "run": "daily-summary-20261224T210925Z-1353f7",
    "started_at": "2026-12-24T21:09:25+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "daily-summary-20261225T210926Z-d8b7d9": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "9efce743d946b911bd946d9062e35b2e1783c2a5",
+   "ended_at": "2026-12-25T21:10:20+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "daily-summary",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "daily-summary-20261225T210926Z-d8b7d9",
+   "started_at": "2026-12-25T21:09:26+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -21157,6 +21219,27 @@
    "symbols": [],
    "trigger": "cloud"
   },
+  "market-open-20261225T143310Z-1f22fa": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "ef69510d03e753a0b011f8e5bb935ec4533361c4",
+   "ended_at": "2026-12-25T14:33:22+00:00",
+   "incidents": [
+    "session clock: session clock market-open: REFUSED, market closed: next open 2026-12-28 09:30 ET (broker clock 2026-12-25T09:33:16.366076072-05:00)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "market-open",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "market-open-20261225T143310Z-1f22fa",
+   "started_at": "2026-12-25T14:33:10+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
   "midday-20261019T171051Z-67d107": {
    "actions": [],
    "code_dirty": false,
@@ -22136,6 +22219,25 @@
    "rulebook_version": "v1.3",
    "run": "midday-20261224T170402Z-395997",
    "started_at": "2026-12-24T17:04:02+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "midday-20261225T170403Z-20bd16": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "b91ba208203ff97e6bb70231eb4de2b9d2ca6541",
+   "ended_at": "2026-12-25T17:04:19+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "midday",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "midday-20261225T170403Z-20bd16",
+   "started_at": "2026-12-25T17:04:03+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -23206,6 +23308,25 @@
    "rulebook_version": "v1.3",
    "run": "pre-market-20261224T113233Z-0c1f2c",
    "started_at": "2026-12-24T11:32:33+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "pre-market-20261225T113236Z-a44d4d": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "f5a536a43dc895a688d48b8bcd580778256116bf",
+   "ended_at": "2026-12-25T11:34:02+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "no-trade",
+   "refusals": [],
+   "routine": "pre-market",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "pre-market-20261225T113236Z-a44d4d",
+   "started_at": "2026-12-25T11:32:36+00:00",
    "symbols": [],
    "trigger": "cloud"
   },
@@ -24879,6 +25000,52 @@
    ],
    "trigger": "schedule"
   },
+  "protection-monitor-20261225T191421Z-64bbea": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "065c42111f2c28d1abdf1145432626ec8364eb0f",
+   "ended_at": "2026-12-25T19:14:23+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "refused",
+   "refusals": [
+    "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 358.542"
+   ],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261225T191421Z-64bbea",
+   "started_at": "2026-12-25T19:14:21+00:00",
+   "symbols": [
+    "AVGO"
+   ],
+   "trigger": "schedule"
+  },
+  "protection-monitor-20261225T233028Z-3d76b7": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "2b2a83a4d66da93c7666a10e2ba9bdb15a6250f1",
+   "ended_at": "2026-12-25T23:30:31+00:00",
+   "incidents": [],
+   "intents": [],
+   "model_id": null,
+   "model_source": "not-applicable",
+   "outcome": "refused",
+   "refusals": [
+    "AVGO: HOLD fixed 360.9: stop_never_lowered: stop may never move down: 360.9 -> 358.542"
+   ],
+   "routine": "protection-monitor",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "protection-monitor-20261225T233028Z-3d76b7",
+   "started_at": "2026-12-25T23:30:28+00:00",
+   "symbols": [
+    "AVGO"
+   ],
+   "trigger": "schedule"
+  },
   "weekly-review-20261016T210306Z-6aa915": {
    "actions": [],
    "code_dirty": false,
@@ -25079,6 +25246,27 @@
    "rulebook_version": "v1.3",
    "run": "weekly-review-20261218T220213Z-5158ea",
    "started_at": "2026-12-18T22:02:13+00:00",
+   "symbols": [],
+   "trigger": "cloud"
+  },
+  "weekly-review-20261225T220224Z-1691fb": {
+   "actions": [],
+   "code_dirty": false,
+   "code_sha": "0fa2b58be40c620993d689153f050987be97dfdf",
+   "ended_at": "2026-12-25T22:03:41+00:00",
+   "incidents": [
+    "email delivery unverified: restricted RESEND_API_KEY (send-only)"
+   ],
+   "intents": [],
+   "model_id": "claude-opus-5-5",
+   "model_source": "self-reported",
+   "outcome": "incident",
+   "refusals": [],
+   "routine": "weekly-review",
+   "rulebook_pinned": true,
+   "rulebook_version": "v1.3",
+   "run": "weekly-review-20261225T220224Z-1691fb",
+   "started_at": "2026-12-25T22:02:24+00:00",
    "symbols": [],
    "trigger": "cloud"
   }
@@ -25448,7 +25636,9 @@
     "protection-monitor-20261223T192944Z-2db083",
     "protection-monitor-20261223T235018Z-2994b2",
     "protection-monitor-20261224T192633Z-21911f",
-    "protection-monitor-20261224T234218Z-1a3669"
+    "protection-monitor-20261224T234218Z-1a3669",
+    "protection-monitor-20261225T191421Z-64bbea",
+    "protection-monitor-20261225T233028Z-3d76b7"
    ],
    "sector": "Information Technology",
    "trade_log": [
@@ -25483,7 +25673,8 @@
     "trade/2026-12-24/eod-snapshot/1",
     "trade/2026-12-25/eod-snapshot/1",
     "trade/2026-12-28/market-open-trades/1",
-    "trade/2026-12-28/midday-scan/1"
+    "trade/2026-12-28/midday-scan/1",
+    "trade/2026-12-28/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-29",
@@ -25627,7 +25818,8 @@
     "trade/2026-12-24/eod-snapshot/1",
     "trade/2026-12-25/eod-snapshot/1",
     "trade/2026-12-28/market-open-trades/1",
-    "trade/2026-12-28/midday-scan/1"
+    "trade/2026-12-28/midday-scan/1",
+    "trade/2026-12-28/eod-snapshot/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -27290,7 +27482,8 @@
     "trade/2026-12-24/eod-snapshot/1",
     "trade/2026-12-25/eod-snapshot/1",
     "trade/2026-12-28/market-open-trades/1",
-    "trade/2026-12-28/midday-scan/1"
+    "trade/2026-12-28/midday-scan/1",
+    "trade/2026-12-28/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-01",
@@ -30164,7 +30357,8 @@
     "trade/2026-12-24/eod-snapshot/1",
     "trade/2026-12-25/eod-snapshot/1",
     "trade/2026-12-28/market-open-trades/1",
-    "trade/2026-12-28/midday-scan/1"
+    "trade/2026-12-28/midday-scan/1",
+    "trade/2026-12-28/eod-snapshot/1"
    ],
    "weeks": [
     "2026-07-03",
@@ -30531,7 +30725,8 @@
     "trade/2026-12-24/eod-snapshot/1",
     "trade/2026-12-25/eod-snapshot/1",
     "trade/2026-12-28/market-open-trades/1",
-    "trade/2026-12-28/midday-scan/1"
+    "trade/2026-12-28/midday-scan/1",
+    "trade/2026-12-28/eod-snapshot/1"
    ],
    "weeks": [
     "2026-05-01",

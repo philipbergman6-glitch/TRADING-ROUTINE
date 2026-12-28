@@ -24,7 +24,7 @@ Sector: Information Technology.
 
 ## Counts
 
-Research entries naming it: 42 (as a trade idea: 7, in a decision: 19). Trade-log entries: 32. Runs: 10. Intents: 1. Weekly reviews: 5.
+Research entries naming it: 42 (as a trade idea: 7, in a decision: 19). Trade-log entries: 33. Runs: 12. Intents: 1. Weekly reviews: 5.
 
 ## Linked notes
 
@@ -80,6 +80,8 @@ Research entries naming it: 42 (as a trade idea: 7, in a decision: 19). Trade-lo
 - [[runs/protection-monitor-20261223T235018Z-2994b2|protection-monitor-20261223T235018Z-2994b2]]
 - [[runs/protection-monitor-20261224T192633Z-21911f|protection-monitor-20261224T192633Z-21911f]]
 - [[runs/protection-monitor-20261224T234218Z-1a3669|protection-monitor-20261224T234218Z-1a3669]]
+- [[runs/protection-monitor-20261225T191421Z-64bbea|protection-monitor-20261225T191421Z-64bbea]]
+- [[runs/protection-monitor-20261225T233028Z-3d76b7|protection-monitor-20261225T233028Z-3d76b7]]
 
 ### Intents
 
@@ -96,3 +98,5 @@ Research entries naming it: 42 (as a trade idea: 7, in a decision: 19). Trade-lo
 - [[refusals/20261223T235021-AVGO|refusal 2026-12-23 23:50 AVGO]]
 - [[refusals/20261224T192635-AVGO|refusal 2026-12-24 19:26 AVGO]]
 - [[refusals/20261224T234221-AVGO|refusal 2026-12-24 23:42 AVGO]]
+- [[refusals/20261225T191423-AVGO|refusal 2026-12-25 19:14 AVGO]]
+- [[refusals/20261225T233031-AVGO|refusal 2026-12-25 23:30 AVGO]]
