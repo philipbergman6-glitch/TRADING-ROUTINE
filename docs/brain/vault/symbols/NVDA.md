@@ -19,13 +19,13 @@ Sector: Information Technology.
 
 ## Last decision naming it
 
-[[days/2026-12-23|2026-12-23]], `memory/RESEARCH-LOG.md` line 10232:
+[[days/2026-12-28|2026-12-28]], `memory/RESEARCH-LOG.md` line 10339:
 
-> **HOLD.** In band, 1/3 week trades, both ideas small (cap headroom ~$5k) and catalysts weak. No stop changes; all 5 stops active and correct (AVGO fixed held — a 10% trail at ~$348 would lower it). Midday: watch NVDA stop and AVGO vs -7% line ($371.10). ---
+> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, risk-off open. No stop changes; all 5 stops active and correct (AVGO fixed held). Midday: watch NVDA cushion and AVGO vs entry.
 
 ## Counts
 
-Research entries naming it: 114 (as a trade idea: 26, in a decision: 47). Trade-log entries: 87. Runs: 2. Intents: 2. Weekly reviews: 11.
+Research entries naming it: 115 (as a trade idea: 26, in a decision: 48). Trade-log entries: 87. Runs: 2. Intents: 2. Weekly reviews: 11.
 
 ## Linked notes
 
@@ -97,6 +97,7 @@ Research entries naming it: 114 (as a trade idea: 26, in a decision: 47). Trade-
 - [[days/2026-12-18|2026-12-18]]
 - [[days/2026-12-21|2026-12-21]]
 - [[days/2026-12-22|2026-12-22]]
+- [[days/2026-12-23|2026-12-23]]
 - [[days/2026-12-24|2026-12-24]]
 - [[days/2026-12-25|2026-12-25]]
 
