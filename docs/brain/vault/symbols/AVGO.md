@@ -24,7 +24,7 @@ Sector: Information Technology.
 
 ## Counts
 
-Research entries naming it: 42 (as a trade idea: 7, in a decision: 19). Trade-log entries: 30. Runs: 10. Intents: 1. Weekly reviews: 5.
+Research entries naming it: 42 (as a trade idea: 7, in a decision: 19). Trade-log entries: 31. Runs: 10. Intents: 1. Weekly reviews: 5.
 
 ## Linked notes
 

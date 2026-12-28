@@ -25,7 +25,7 @@ Sector: Energy.
 
 ## Counts
 
-Research entries naming it: 97 (as a trade idea: 37, in a decision: 49). Trade-log entries: 73. Runs: 6. Intents: 6. Weekly reviews: 11.
+Research entries naming it: 97 (as a trade idea: 37, in a decision: 49). Trade-log entries: 74. Runs: 6. Intents: 6. Weekly reviews: 11.
 
 ## Linked notes
 

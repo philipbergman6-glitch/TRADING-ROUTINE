@@ -3328,7 +3328,9 @@
     "research/2026-12-28/pre-market-research/1"
    ],
    "runs": [],
-   "trade_log": [],
+   "trade_log": [
+    "trade/2026-12-28/market-open-trades/1"
+   ],
    "week": null
   }
  },
@@ -16782,6 +16784,24 @@
    ],
    "title": "EOD Snapshot (Day 175, Friday)",
    "week": "2026-12-25"
+  },
+  "trade/2026-12-28/market-open-trades/1": {
+   "date": "2026-12-28",
+   "file": "memory/TRADE-LOG.md",
+   "id": "trade/2026-12-28/market-open-trades/1",
+   "kind": "market-open-trades",
+   "line": 6080,
+   "log": "trade",
+   "note": "Day 176, Monday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Market-Open (Day 176, Monday)",
+   "week": null
   }
  },
  "generated_from": {
@@ -16800,7 +16820,7 @@
     "entries": 254
    },
    "memory/TRADE-LOG.md": {
-    "entries": 392,
+    "entries": 393,
     "eod_snapshots": 165
    },
    "memory/WEEKLY-REVIEW.md": {
@@ -25442,7 +25462,8 @@
     "trade/2026-12-24/market-open-trades/1",
     "trade/2026-12-24/midday-scan/1",
     "trade/2026-12-24/eod-snapshot/1",
-    "trade/2026-12-25/eod-snapshot/1"
+    "trade/2026-12-25/eod-snapshot/1",
+    "trade/2026-12-28/market-open-trades/1"
    ],
    "weeks": [
     "2026-05-29",
@@ -25584,7 +25605,8 @@
     "trade/2026-12-24/market-open-trades/1",
     "trade/2026-12-24/midday-scan/1",
     "trade/2026-12-24/eod-snapshot/1",
-    "trade/2026-12-25/eod-snapshot/1"
+    "trade/2026-12-25/eod-snapshot/1",
+    "trade/2026-12-28/market-open-trades/1"
    ],
    "weeks": [
     "2026-11-27",
@@ -27245,7 +27267,8 @@
     "trade/2026-12-24/market-open-trades/1",
     "trade/2026-12-24/midday-scan/1",
     "trade/2026-12-24/eod-snapshot/1",
-    "trade/2026-12-25/eod-snapshot/1"
+    "trade/2026-12-25/eod-snapshot/1",
+    "trade/2026-12-28/market-open-trades/1"
    ],
    "weeks": [
     "2026-05-01",
@@ -30117,7 +30140,8 @@
     "trade/2026-12-24/market-open-trades/1",
     "trade/2026-12-24/midday-scan/1",
     "trade/2026-12-24/eod-snapshot/1",
-    "trade/2026-12-25/eod-snapshot/1"
+    "trade/2026-12-25/eod-snapshot/1",
+    "trade/2026-12-28/market-open-trades/1"
    ],
    "weeks": [
     "2026-07-03",
@@ -30482,7 +30506,8 @@
     "trade/2026-12-24/market-open-trades/1",
     "trade/2026-12-24/midday-scan/1",
     "trade/2026-12-24/eod-snapshot/1",
-    "trade/2026-12-25/eod-snapshot/1"
+    "trade/2026-12-25/eod-snapshot/1",
+    "trade/2026-12-28/market-open-trades/1"
    ],
    "weeks": [
     "2026-05-01",
