@@ -10333,3 +10333,38 @@ Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deploymen
 
 ### Decision
 **HOLD.** Market closed (Christmas). In band, 1/3 week trades, ideas small with weak catalysts. No stop changes; all 5 stops active and correct (AVGO fixed held).
+
+---
+
+### 2026-12-28 — Pre-Market Research (Monday)
+
+### Account snapshot
+- **Equity $97,822.11** (`last_equity` $98,158.60) · **Cash $19,629.52** · Long MV $78,192.59 · `buying_power` $297,457 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (premarket marks): XLP 22.89% · NVDA 19.78% · AVGO 17.37% · XOM 10.58% · DUK 9.31%. New week: trades **0/3**.
+- Stops 5/5, one-for-one, qty matching: DUK $119.80935 · XLP $84.375 · XOM $144.2115 · NVDA $131.337 (10% trails GTC) · AVGO $360.90 (fixed GTC, OTO leg, held per rule 4 — 10% trail at $395.25 = $355.73 would lower it). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261228T113234Z-3006ed`.
+
+### Market context
+- **WTI ~$81.1 · Brent ~$90.9**; flat.
+- **ES ~7,453 (-0.55%)** on geopolitical tension (reported US strike against Cuba — unverified single source). **VIX 17.15 (+15.7%)**.
+- Catalysts: Trump expected to sign AI-chip export bill (semis pressured); Singapore charges Megaspeed over ~$162M NVDA-server diversion to China; 2y/5y Treasury auctions today/tomorrow; AI-capex sustainability worries; year-end thin liquidity.
+- Today: no CPI/PPI/NFP/FOMC; Nov goods-trade balance + inventories. BMO earnings: STZ, SNX, ENGN (calendars disagree). Next: FOMC minutes 12/30, claims 12/31, NFP 1/8, CPI 1/13.
+- Sector YTD (rule 9, one source thru 12/24): Energy +42.0%, Health Care +19.8% (banned), Staples +16.6% (banned), Materials +14.2%, Tech +11.2%, Industrials +8.4%, Utilities +4.6%. Energy 3-month momentum turned negative; Tech the only sector down QTD. Banned (rule 10, `blotter.py --sector-streaks`): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15. Energy streak 2, Industrials 2, Tech 3 (not banned).
+- Holdings: NVDA/AVGO — export-bill + Megaspeed headlines (negative, sector-wide; thesis pressured, not broken); AVGO SpaceX custom-chip report (positive). XOM, DUK, XLP — no news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deployment 79.93% — ~$4.96k headroom to the 85% cap.
+1. **Chevron (CVX)** — Energy. Catalyst: Energy YTD leader (+42%). 24 sh @ $198.59 (12/24 bid; spread wide), **stop $178.73 (10%)**, target $238.31 (2:1). `validate_order.py --symbol CVX --qty 24 --side buy --price 198.59 --stop-price 178.73 --trades-this-week 0 --sector Energy` → **APPROVED exit 0** (notional $4,766.16). Watch only: oil flat, Energy 3-mo momentum negative, no fresh catalyst.
+2. **GE Aerospace (GE)** — Industrials. Catalyst: Industrials momentum, defensive vs chip-curb tech. 14 sh @ $338.26 (12/24 bid; spread wide), **stop $304.43 (10%)**, target $405.92 (2:1). `validate_order.py ... --symbol GE --qty 14 --price 338.26 --stop-price 304.43 --trades-this-week 0 --sector Industrials` → **APPROVED exit 0** (notional $4,735.64). Watch only: ~5% position, no specific catalyst.
+
+### Risk factors
+- Export-bill signing + Megaspeed probe could pressure NVDA/AVGO (Tech ~37% of book); geopolitical risk-off (Cuba headline), VIX jump; thin year-end liquidity; Treasury auctions/yields.
+- **Rule 7 — stops within 3% of price (premarket marks):** none. NVDA 4.98% (nearest), XLP 5.78%, DUK 7.93%, AVGO 8.69%, XOM 10.83%.
+- Unrealized: XOM +7.96%, XLP +6.91%, NVDA +1.71%, DUK +0.45%, AVGO -0.95%. Nothing near -7%; none at +15% (no tightening).
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.93**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-25. No mandate.
+
+### Decision
+**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, risk-off open. No stop changes; all 5 stops active and correct (AVGO fixed held). Midday: watch NVDA cushion and AVGO vs entry.
