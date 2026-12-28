@@ -6086,3 +6086,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Rule 7:** no stop within 3%. NVDA 5.34%, XLP 5.61%, DUK 7.63%, AVGO 8.63%, XOM 9.64%.
 
 **Live state (14:33 UTC):** equity $97,760.95, cash $19,629.52, LMV $78,131.43 → deployed **79.92%** (in band); 5/6 positions. Stops: DUK 10% trail $119.80935 · XLP 10% trail $84.375 · XOM 10% trail $145.359 (hwm $161.51) · NVDA 10% trail $131.337 · AVGO fixed $360.90 (HELD). Unrealized: XOM +7.39%, XLP +6.72%, NVDA +2.11%, DUK +0.12%, AVGO -1.01%.
+
+---
+
+### 2026-12-28 — Midday Scan (Day 176, Monday)
+
+**No action.** No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261228T170350Z-99a966`. Week of 2026-12-28 trade count: **0/3** entries.
+
+**STEP 2:** 5 positions, 5 stops one-for-one; `blotter.py --check` exit 0 (5 lots match). Protection monitor last ran 2026-12-25 23:30 UTC (success). **STEP 2b:** AVGO at $398.189 → a 10% trail sits at $358.37 < fixed $360.90: `validate_stop_change.py` exit 3 `stop_never_lowered` → HOLD fixed AVGO @ $360.90 (rule 4 permitted protection). **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7:** no stop within 3%. XLP 5.61%, NVDA 6.60%, DUK 7.66%, AVGO 9.36%, XOM 9.77%.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). XOM +7.54%, XLP +6.72%, NVDA +3.49%, DUK +0.15%, AVGO -0.21%. **STEP 4:** `--print-required` 10 for all (max gain XOM +7.54%); trails already 10 → nothing to tighten. **STEP 5:** intraday NVDA -0.85% (export-bill/Megaspeed headlines, sector-wide — pressured, not broken), XOM +0.58%, DUK +0.47%, XLP +0.43%, AVGO -0.05%; no thesis broken — HOLD. **STEP 6:** no sharp unexplained move, no research needed.
+
+**Stops:** XLP 10% trail $84.375 (5.61%, nearest) · NVDA 10% trail $131.337 (6.60%) · DUK 10% trail $119.80935 (7.66%) · AVGO fixed $360.90 (9.36%, HELD) · XOM 10% trail $145.359 (9.77%, hwm $161.51).
+
+**Live state (17:05 UTC):** equity $98,175.63, cash $19,629.52, LMV $78,546.11 → deployed **80.01%** (in band); 5/6 positions.
