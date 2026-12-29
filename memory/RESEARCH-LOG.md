@@ -10368,3 +10368,38 @@ Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deploymen
 
 ### Decision
 **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, risk-off open. No stop changes; all 5 stops active and correct (AVGO fixed held). Midday: watch NVDA cushion and AVGO vs entry.
+
+---
+
+### 2026-12-29 — Pre-Market Research (Tuesday)
+
+### Account snapshot
+- **Equity $98,400.56** (`last_equity` $98,554.78) · **Cash $19,629.52** · Long MV $78,771.04 · `buying_power` $299,077 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (premarket marks): XLP 22.64% · NVDA 20.14% · AVGO 17.55% · XOM 10.53% · DUK 9.18%. Week trades **0/3**.
+- Stops 5/5, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · XLP $84.375 · XOM $145.359 · NVDA $131.337 · **AVGO $363.42 (converted fixed→trail 12/28 23:14 UTC, hwm $403.80 — above the old $360.90 floor)**. Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261229T113228Z-d0dac3`.
+
+### Market context
+- **WTI ~$80.8 · Brent ~$91.2**; flat-to-soft.
+- **ES ~7,470 (-0.13%)**. **VIX ~15.9 (+3.2%)**, off Monday's 17 spike.
+- Catalysts: US strike on Cuba (escalation seen less likely; travel names weak); AI-chip export law pressuring semis/optics (NVDA in focus); Hormuz tension tail risk; thin year-end tape.
+- Today: no CPI/PPI/NFP/FOMC. BMO earnings: AVXL, VWAV (minor). Next: FOMC minutes 12/30 2pm ET, claims 12/31, NFP 1/8, CPI 1/13, FOMC 1/27.
+- Sector YTD (rule 9, one source): Energy +42.0%, Health Care +19.8% (banned), Staples +19.3% (banned), Real Estate +18.1%, Industrials +13.0%, Tech +12.8%, Materials +10.5%, Utilities +5.1%. Banned (rule 10, `blotter.py --sector-streaks`): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15. Energy streak 2, Industrials 2, Tech 3 (not banned).
+- Holdings: AVGO — AI-semi revenue strength, FY27 AI outlook raised (positive); NVDA — export-law pressure + custom-ASIC share-shift commentary (pressured, not broken). XOM, DUK, XLP — no dated news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deployment 80.05% — ~$4.87k headroom to the 85% cap.
+1. **Chevron (CVX)** — Energy. Catalyst: Energy YTD leader (+42%). 24 sh @ $199.59 (12/28 close bid; spread wide), **stop $179.63 (10%)**, target $239.51 (2:1). `validate_order.py --symbol CVX --qty 24 --side buy --price 199.59 --stop-price 179.63 --trades-this-week 0 --sector Energy` → **APPROVED exit 0** (notional $4,790.16). Watch only: oil soft, no fresh catalyst.
+2. **GE Aerospace (GE)** — Industrials. Catalyst: Industrials momentum, defensive vs chip-curb tech. 14 sh @ $340.14 (12/28 bid), **stop $306.13 (10%)**, target $408.17 (2:1). `validate_order.py --symbol GE --qty 14 --side buy --price 340.14 --stop-price 306.13 --trades-this-week 0 --sector Industrials` → **APPROVED exit 0** (notional $4,761.96). Watch only: ~5% position, no specific catalyst.
+
+### Risk factors
+- Export-law signing could pressure NVDA/AVGO (Tech ~37.7% of book); Cuba/Hormuz geopolitical headlines; thin year-end liquidity; FOMC minutes tomorrow.
+- **Rule 7 — stops within 3% of price (premarket marks):** none. XLP 5.30% (nearest), DUK 7.19%, NVDA 7.23%, AVGO 9.53%, XOM 10.25%.
+- Unrealized: XOM +8.12%, XLP +6.38%, NVDA +4.19%, AVGO +0.67%, DUK -0.36%. Nothing near -7%; none at +15% (no tightening).
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **80.05**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-28. No mandate.
+
+### Decision
+**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines.
