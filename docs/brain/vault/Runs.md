@@ -321,3 +321,8 @@ Up: [[Home]]
 - [[runs/daily-summary-20261225T210926Z-d8b7d9|daily-summary-20261225T210926Z-d8b7d9]]: no-trade
 - [[runs/weekly-review-20261225T220224Z-1691fb|weekly-review-20261225T220224Z-1691fb]]: incident
 - [[runs/protection-monitor-20261225T233028Z-3d76b7|protection-monitor-20261225T233028Z-3d76b7]]: refused
+- [[runs/pre-market-20261228T113234Z-3006ed|pre-market-20261228T113234Z-3006ed]]: no-trade
+- [[runs/market-open-20261228T143322Z-4d569b|market-open-20261228T143322Z-4d569b]]: no-trade
+- [[runs/midday-20261228T170350Z-99a966|midday-20261228T170350Z-99a966]]: no-trade
+- [[runs/daily-summary-20261228T210929Z-9874e8|daily-summary-20261228T210929Z-9874e8]]: no-trade
+- [[runs/protection-monitor-20261228T231454Z-9a170a|protection-monitor-20261228T231454Z-9a170a]]: actions

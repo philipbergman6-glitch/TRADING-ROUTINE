@@ -24,7 +24,7 @@ Sector: Information Technology.
 
 ## Counts
 
-Research entries naming it: 43 (as a trade idea: 7, in a decision: 20). Trade-log entries: 35. Runs: 12. Intents: 1. Weekly reviews: 5.
+Research entries naming it: 43 (as a trade idea: 7, in a decision: 20). Trade-log entries: 36. Runs: 13. Intents: 2. Weekly reviews: 5.
 
 ## Linked notes
 
@@ -83,10 +83,12 @@ Research entries naming it: 43 (as a trade idea: 7, in a decision: 20). Trade-lo
 - [[runs/protection-monitor-20261224T234218Z-1a3669|protection-monitor-20261224T234218Z-1a3669]]
 - [[runs/protection-monitor-20261225T191421Z-64bbea|protection-monitor-20261225T191421Z-64bbea]]
 - [[runs/protection-monitor-20261225T233028Z-3d76b7|protection-monitor-20261225T233028Z-3d76b7]]
+- [[runs/protection-monitor-20261228T231454Z-9a170a|protection-monitor-20261228T231454Z-9a170a]]
 
 ### Intents
 
 - [[intents/en-20261221-AVGO|en-20261221-AVGO]]
+- [[intents/rs-8bb3251b-96c2-4d62-a076-6ebf5a1126ff|rs-8bb3251b-96c2-4d62-a076-6ebf5a1126ff]]
 
 ### Refusals
 

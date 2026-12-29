@@ -62,3 +62,4 @@ Up: [[Home]]
 - [[intents/en-20261218-NVDA|en-20261218-NVDA]]: entry NVDA → filled
 - [[intents/rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379|rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379]]: replace_stop NVDA → complete
 - [[intents/en-20261221-AVGO|en-20261221-AVGO]]: entry AVGO → filled
+- [[intents/rs-8bb3251b-96c2-4d62-a076-6ebf5a1126ff|rs-8bb3251b-96c2-4d62-a076-6ebf5a1126ff]]: replace_stop AVGO → complete
