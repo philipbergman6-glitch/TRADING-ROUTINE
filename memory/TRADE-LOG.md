@@ -6121,3 +6121,15 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Notes:** First session of the holiday week; marked at 21:09 UTC = 16:09 ET, session clock ok (next open 12/29 09:30 ET). Day P&L is vs the broker's 12/24 close $98,158.60 (last_equity). AVGO led, +1.31% (+$225), climbing back above entry; XOM +0.55% (+$57) and XLP +0.32% (+$70) added; NVDA -0.16% (-$32) shrugged off the export-bill headlines; DUK flat. Deployed 80.07% (LMV $78,847.39), in band; 5 positions. Protection 5/5 one-for-one (AVGO fixed $360.90 still held). Cushions: XLP 5.50% (nearest), DUK 7.20%, NVDA 7.25%, XOM 9.74%, AVGO 10.58%. No position near -7% (worst DUK -0.35%). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/24 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261228T210929Z-9874e8.
 
 **Tomorrow:** Hold, let trails work, cut only at -7%; 0/3 week trades, watch XLP cushion.
+
+---
+
+### 2026-12-29 — Market-Open (Day 177, Tuesday)
+
+**No trades.** Pre-market plan HOLD: in band, no mandate, 0/3 week trades, watch ideas (CVX, GE) small (~$5k cap headroom) with weak catalysts. No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET, open until 16:00 ET). All six required vars set; no `.env`. Run record `market-open-20261229T143314Z-4d6ccd`. Week of 2026-12-28 trade count: **0/3**.
+
+**Checks:** STEP 2b no leftover fixed legs (AVGO converted to 10% trail $363.42 on 12/28). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 (5/5 one-for-one). `deployment_status.py` exit 0 (80.09%, sessions_under_band 0, no mandate).
+
+**Rule 7:** no stop within 3%. XLP 5.18%, DUK 6.86%, NVDA 8.14%, XOM 9.78%, AVGO 9.88%.
+
+**Live state (14:33 UTC):** equity $98,606.77, cash $19,629.52, LMV $78,977.25 → deployed **80.09%** (in band); 5/6 positions. Stops (all 10% trail GTC): DUK $119.80935 · XLP $84.375 · XOM $146.214 (hwm $162.46) · NVDA $131.337 · AVGO $363.42 (hwm $403.80). Unrealized: XOM +8.19%, XLP +6.23%, NVDA +5.21%, AVGO +1.06%, DUK -0.71%.
