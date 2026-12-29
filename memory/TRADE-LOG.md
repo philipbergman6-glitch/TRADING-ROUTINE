@@ -6149,3 +6149,22 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** XLP $84.375 (5.15%, nearest) · NVDA $131.337 (6.34%) · DUK $119.80935 (6.53%) · AVGO $365.085 (9.27%, hwm $405.65) · XOM $147.276 (9.53%, hwm $163.64).
 
 **Live state (17:04 UTC):** equity $98,185.99, cash $19,629.52, LMV $78,556.47 → deployed **80.01%** (in band); 5/6 positions.
+
+---
+
+### Dec 29 — EOD Snapshot (Day 177, Tuesday)
+**Portfolio:** $98,108.51 | **Cash:** $19,629.52 (20.01%) | **Day P&L:** -$446.27 (-0.45%) | **Phase P&L:** -$1,891.49 (-1.89%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $397.63 | -1.61% | -$60.08 (-0.35%) | $365.085 (10% trail GTC, hwm $405.65) |
+| DUK | 70 | $129.55 | $129.19 | +0.07% | -$25.20 (-0.28%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $140.21 | -1.16% | +$605.00 (+3.18%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $89.18 | -0.12% | +$1,355.00 (+6.47%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $162.75 | +0.84% | +$829.31 (+8.65%) | $147.276 (10% trail GTC, hwm $163.64) |
+
+**Trades today:** none. No buys, no sells, no stop changes by routines (AVGO trail ratcheted to $365.085 on hwm $405.65, XOM to $147.276 on hwm $163.64). **Week trades: 0/3** entries (week of 12/28). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked at 21:09 UTC = 16:09 ET, session clock ok (next open 12/30 09:30 ET). Day P&L is vs the broker's 12/28 close $98,554.78 (last_equity; the 12/28 snapshot marked $98,476.91 before final prints). Semis dragged: AVGO -1.61% (-$279), slipping back below entry, and NVDA -1.16% (-$230) on continued export-law headlines; XOM +0.84% (+$86) offset a little; XLP and DUK flat. Deployed 79.99% (LMV $78,478.99), in band; 5 positions. Protection 5/5 one-for-one, all 10% trails. Cushions: XLP 5.39% (nearest), NVDA 6.33%, DUK 7.26%, AVGO 8.18%, XOM 9.51%. No position near -7% (worst AVGO -0.35%). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/28 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261229T210933Z-2c4e9c.
+
+**Tomorrow:** Hold, let trails work, cut only at -7%; 0/3 week trades, watch XLP cushion and semis.
