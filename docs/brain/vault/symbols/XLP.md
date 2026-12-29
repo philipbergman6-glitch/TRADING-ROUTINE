@@ -17,13 +17,13 @@ Sector: Consumer Staples.
 
 ## Last decision naming it
 
-[[days/2026-10-20|2026-10-20]], `memory/RESEARCH-LOG.md` line 8628:
+[[days/2026-12-29|2026-12-29]], `memory/RESEARCH-LOG.md` line 10374:
 
-> **HOLD — no new orders.** In band, 5 positions, rule 12 compels nothing; patience > activity. All 5 stops active and correct; no stop changes. Watch: GEV -7% cut ($865.01), MPC trail (rule-7 condition session 2), XLP/GEV fixed→trailing conversions. ---
+> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines.
 
 ## Counts
 
-Research entries naming it: 140 (as a trade idea: 23, in a decision: 79). Trade-log entries: 302. Runs: 21. Intents: 1. Weekly reviews: 26.
+Research entries naming it: 141 (as a trade idea: 23, in a decision: 80). Trade-log entries: 302. Runs: 21. Intents: 1. Weekly reviews: 26.
 
 ## Linked notes
 
@@ -111,6 +111,7 @@ Research entries naming it: 140 (as a trade idea: 23, in a decision: 79). Trade-
 - [[days/2026-10-16|2026-10-16]]
 - [[days/2026-10-18|2026-10-18]]
 - [[days/2026-10-19|2026-10-19]]
+- [[days/2026-10-20|2026-10-20]]
 - [[days/2026-10-21|2026-10-21]]
 - [[days/2026-10-22|2026-10-22]]
 - [[days/2026-10-23|2026-10-23]]
