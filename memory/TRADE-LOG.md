@@ -6196,3 +6196,22 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** NVDA $131.337 (4.04%, nearest) · XLP $84.375 (4.69%) · DUK $119.80935 (6.39%) · AVGO $365.085 (7.78%, hwm $405.65) · XOM $147.276 (9.14%, hwm $163.64).
 
 **Live state (17:04 UTC):** equity $97,278.62, cash $19,629.52, LMV $77,649.10 → deployed **79.82%** (in band); 5/6 positions.
+
+---
+
+### Dec 30 — EOD Snapshot (Day 178, Wednesday)
+**Portfolio:** $97,038.37 | **Cash:** $19,629.52 (20.23%) | **Day P&L:** -$1,075.15 (-1.10%) | **Phase P&L:** -$2,961.63 (-2.96%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $393.69 | -1.08% | -$229.50 (-1.34%) | $365.085 (10% trail GTC, hwm $405.65) |
+| DUK | 70 | $129.55 | $127.99 | -0.71% | -$109.20 (-1.20%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $136.46 | -2.61% | +$80.00 (+0.42%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $88.24 | -1.12% | +$1,120.00 (+5.35%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $161.82 | -0.63% | +$769.79 (+8.03%) | $147.276 (10% trail GTC, hwm $163.64) |
+
+**Trades today:** none. No buys, no sells, no stop changes. **Week trades: 0/3** entries (week of 12/28). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked at 21:09 UTC = 16:09 ET, session clock ok (next open 12/31 09:30 ET). Day P&L is vs the broker's 12/29 close $98,113.52 (last_equity; the 12/29 snapshot marked $98,108.51 before final prints). Broad down day, every position red: NVDA -2.61% (-$511) led on continued export-law/AI-capex pressure, XLP -1.12% (-$250), AVGO -1.08% (-$184); DUK and XOM small. Deployed 79.77% (LMV $77,408.85), in band; 5 positions. Protection 5/5 one-for-one, all 10% trails. Cushions tightening: NVDA 3.75% (nearest), XLP 4.38%, DUK 6.39%, AVGO 7.27%, XOM 8.99%. No position near -7% (worst AVGO -1.34%). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/29 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261230T210919Z-a11c26.
+
+**Tomorrow:** Hold, let trails work, cut only at -7%; NVDA stop cushion 3.75% — near rule-7 3% line, watch at open.
