@@ -326,3 +326,8 @@ Up: [[Home]]
 - [[runs/midday-20261228T170350Z-99a966|midday-20261228T170350Z-99a966]]: no-trade
 - [[runs/daily-summary-20261228T210929Z-9874e8|daily-summary-20261228T210929Z-9874e8]]: no-trade
 - [[runs/protection-monitor-20261228T231454Z-9a170a|protection-monitor-20261228T231454Z-9a170a]]: actions
+- [[runs/pre-market-20261229T113228Z-d0dac3|pre-market-20261229T113228Z-d0dac3]]: no-trade
+- [[runs/market-open-20261229T143314Z-4d6ccd|market-open-20261229T143314Z-4d6ccd]]: no-trade
+- [[runs/midday-20261229T170353Z-5a9df1|midday-20261229T170353Z-5a9df1]]: no-trade
+- [[runs/protection-monitor-20261229T203957Z-d0426a|protection-monitor-20261229T203957Z-d0426a]]: no-trade
+- [[runs/daily-summary-20261229T210933Z-2c4e9c|daily-summary-20261229T210933Z-2c4e9c]]: no-trade
