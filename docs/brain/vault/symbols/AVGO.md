@@ -20,11 +20,11 @@ Sector: Information Technology.
 
 [[days/2026-12-29|2026-12-29]], `memory/RESEARCH-LOG.md` line 10374:
 
-> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines.
+> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines. ---
 
 ## Counts
 
-Research entries naming it: 43 (as a trade idea: 7, in a decision: 20). Trade-log entries: 36. Runs: 13. Intents: 2. Weekly reviews: 5.
+Research entries naming it: 44 (as a trade idea: 7, in a decision: 20). Trade-log entries: 36. Runs: 13. Intents: 2. Weekly reviews: 5.
 
 ## Linked notes
 
@@ -60,6 +60,7 @@ Research entries naming it: 43 (as a trade idea: 7, in a decision: 20). Trade-lo
 - [[days/2026-12-24|2026-12-24]]
 - [[days/2026-12-25|2026-12-25]]
 - [[days/2026-12-28|2026-12-28]]
+- [[days/2026-12-30|2026-12-30]]
 
 ### Weeks
 

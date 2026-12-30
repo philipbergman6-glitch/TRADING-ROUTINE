@@ -3364,6 +3364,16 @@
     "trade/2026-12-29/eod-snapshot/1"
    ],
    "week": null
+  },
+  "2026-12-30": {
+   "fills": [],
+   "intents": [],
+   "research": [
+    "research/2026-12-30/pre-market-research/1"
+   ],
+   "runs": [],
+   "trade_log": [],
+   "week": null
   }
  },
  "entries": {
@@ -9956,7 +9966,7 @@
     "NVDA",
     "XLP"
    ],
-   "decision_text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines.",
+   "decision_text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines. ---",
    "file": "memory/RESEARCH-LOG.md",
    "id": "research/2026-12-29/pre-market-research/1",
    "ideas": [],
@@ -9972,6 +9982,31 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Tuesday)",
+   "week": null
+  },
+  "research/2026-12-30/pre-market-research/1": {
+   "date": "2026-12-30",
+   "decision": [
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "decision_text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil.",
+   "file": "memory/RESEARCH-LOG.md",
+   "id": "research/2026-12-30/pre-market-research/1",
+   "ideas": [],
+   "kind": "pre-market-research",
+   "line": 10409,
+   "log": "research",
+   "note": "Wednesday",
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "title": "Pre-Market Research (Wednesday)",
    "week": null
   },
   "trade/2026-04-27/eod-snapshot/1": {
@@ -16964,7 +16999,7 @@
     "round_trips": 28
    },
    "memory/RESEARCH-LOG.md": {
-    "entries": 255
+    "entries": 256
    },
    "memory/TRADE-LOG.md": {
     "entries": 398,
@@ -25781,7 +25816,7 @@
    "last_decision": {
     "date": "2026-12-29",
     "entry": "research/2026-12-29/pre-market-research/1",
-    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines."
+    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines. ---"
    },
    "open_lots": [
     {
@@ -25837,7 +25872,8 @@
     "research/2026-12-24/pre-market-research/1",
     "research/2026-12-25/pre-market-research/1",
     "research/2026-12-28/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -25974,7 +26010,8 @@
     "research/2026-12-24/pre-market-research/1",
     "research/2026-12-25/pre-market-research/1",
     "research/2026-12-28/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -27425,7 +27462,8 @@
     "research/2026-12-22/pre-market-research/1",
     "research/2026-12-23/pre-market-research/1",
     "research/2026-12-28/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-05-03/weekend-research/1",
@@ -27460,9 +27498,9 @@
     "rs-ba1868f3-0ce5-48e9-9e5c-2adce2dad379"
    ],
    "last_decision": {
-    "date": "2026-12-29",
-    "entry": "research/2026-12-29/pre-market-research/1",
-    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines."
+    "date": "2026-12-30",
+    "entry": "research/2026-12-30/pre-market-research/1",
+    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil."
    },
    "open_lots": [
     {
@@ -27591,7 +27629,8 @@
     "research/2026-12-24/pre-market-research/1",
     "research/2026-12-25/pre-market-research/1",
     "research/2026-12-28/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "round_trips": [
     {
@@ -30090,7 +30129,8 @@
     "research/2026-10-14/pre-market-research/1",
     "research/2026-10-15/pre-market-research/1",
     "research/2026-10-20/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-06-30/pre-market-research/1",
@@ -30121,9 +30161,9 @@
     "rs-1fed8260-db64-4d12-a3ac-a7a3f75fb484"
    ],
    "last_decision": {
-    "date": "2026-12-29",
-    "entry": "research/2026-12-29/pre-market-research/1",
-    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts. No stop changes; all 5 stops active 10% trails (AVGO now trailing). Midday: watch XLP cushion and NVDA on export-law headlines."
+    "date": "2026-12-30",
+    "entry": "research/2026-12-30/pre-market-research/1",
+    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil."
    },
    "open_lots": [
     {
@@ -30277,7 +30317,8 @@
     "research/2026-12-24/pre-market-research/1",
     "research/2026-12-25/pre-market-research/1",
     "research/2026-12-28/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "round_trips": [],
    "runs": [
@@ -30690,7 +30731,8 @@
     "research/2026-12-11/pre-market-research/1",
     "research/2026-12-14/pre-market-research/1",
     "research/2026-12-15/pre-market-research/1",
-    "research/2026-12-16/pre-market-research/1"
+    "research/2026-12-16/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "ideas": [
     "research/2026-04-30/pre-market-research/1",
@@ -30740,9 +30782,9 @@
     "rs-28a4569e-9989-44f9-a00a-8acfbf0d41af-2"
    ],
    "last_decision": {
-    "date": "2026-12-16",
-    "entry": "research/2026-12-16/pre-market-research/1",
-    "text": "**HOLD.** In band at 83.9%, 6/6 positions, 1/3 weekly entries. No new entries; MU only after Thu's print and only if a slot opens. No stop changes; all 6 stops active and correct (WMT/TMO/LLY within 3% — left per rule 7; XOM fixed held). ---"
+    "date": "2026-12-30",
+    "entry": "research/2026-12-30/pre-market-research/1",
+    "text": "**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil."
    },
    "open_lots": [
     {
@@ -30853,7 +30895,8 @@
     "research/2026-12-24/pre-market-research/1",
     "research/2026-12-25/pre-market-research/1",
     "research/2026-12-28/pre-market-research/1",
-    "research/2026-12-29/pre-market-research/1"
+    "research/2026-12-29/pre-market-research/1",
+    "research/2026-12-30/pre-market-research/1"
    ],
    "round_trips": [
     {
