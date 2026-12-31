@@ -10438,3 +10438,38 @@ Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deploymen
 
 ### Decision
 **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil.
+
+---
+
+### 2026-12-31 — Pre-Market Research (Thursday)
+
+### Account snapshot
+- **Equity $96,958.24** (`last_equity` $97,032.13) · **Cash $19,629.52** · Long MV $77,328.72 · `buying_power` $295,039 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions** (premarket marks): XLP 22.74% · NVDA 19.61% · AVGO 17.29% · XOM 10.87% · DUK 9.24%. Week trades **0/3**.
+- Stops 5/5, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · XLP $84.375 · XOM $147.276 (hwm $163.64) · NVDA $131.337 · AVGO $365.085 (hwm $405.65). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20261231T113230Z-7da7a7`.
+
+### Market context
+- **WTI ~$79.7 (+4.4%) · Brent ~$87.7 (+4.0%)**; spike on reports the US is weighing further Iran strikes.
+- **ES ~7,382 (-0.13%)**; S&P closed 7,331 (-0.84%) 12/30. **VIX ~17.6 (+4.8%)**.
+- Catalysts: Iran strike risk (oil up, futures down); FOMC minutes hawkish ("almost all" see further hikes likely); 15% refined-copper tariff effective 1/1 (copper +9–11%); AI-capex/financing + chip-export doubts; last session of 2026, thin tape.
+- Today: initial claims 8:30 ET only; no CPI/PPI/NFP/FOMC. BMO earnings: none. Next: NFP 1/8, CPI 1/13, PPI 1/14, FOMC 1/27.
+- Sector YTD (rule 9, one source thru 12/30): Energy +43.5%, Health Care +19.3% (banned), Staples +18.3% (banned), Real Estate +15.8%, Industrials +11.9%, Tech +11.1%, Materials +9.1%, Utilities +3.5%, Financials +2.8% (banned), Discretionary +1.9%, Comm Svcs -5.9%. Banned (rule 10, `blotter.py --sector-streaks`): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15.
+- Holdings: NVDA — delayed 10-Q disclosed securities lawsuits/investigation risk factors (negative; thesis pressured, not broken); AVGO — Oracle custom-chip financing up to $15.7B (positive); XOM — oil spike tailwind; DUK, XLP — no dated news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deployment 79.75% — ~$5.09k headroom to the 85% cap.
+1. **Chevron (CVX)** — Energy. Catalyst: Energy YTD leader (+43.5%) + oil +4% on Iran-strike risk. 24 sh @ $202.87 (12/30 close bid), **stop $182.58 (10%)**, target $243.44 (2:1). `validate_order.py --symbol CVX --qty 24 --side buy --price 202.87 --stop-price 182.58 --trades-this-week 0 --sector Energy` → **APPROVED exit 0** (notional $4,868.88). Watch only: headline-driven oil spike, would add Energy concentration to XOM.
+2. **GE Aerospace (GE)** — Industrials. Catalyst: Industrials momentum, defensive vs chip-curb tech. 14 sh @ $327.75 (12/30 bid; spread wide), **stop $294.98 (10%)**, target $393.30 (2:1). `validate_order.py --symbol GE --qty 14 --side buy --price 327.75 --stop-price 294.98 --trades-this-week 0 --sector Industrials` → **APPROVED exit 0** (notional $4,588.50). Watch only: ~5% position, no specific catalyst.
+
+### Risk factors
+- Iran escalation / risk-off; hawkish Fed minutes; NVDA 10-Q litigation headlines + export-law pressure (Tech ~36.9% of book); thin year-end liquidity.
+- **Rule 7 — stops within 3% of price (premarket marks):** none. NVDA 3.30% (nearest — near the 3% line), XLP 4.34%, AVGO 6.35%, DUK 6.39%, XOM 10.59%.
+- Unrealized: XOM +9.97%, XLP +5.30%, NVDA -0.05%, DUK -1.20%, AVGO -2.31%. Nothing near -7%; none at +15% (no tightening).
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.75**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-30. No mandate.
+
+### Decision
+**HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom), risk-off open on Iran headlines. No stop changes; all 5 stops active 10% trails. Midday: watch NVDA cushion (3.30%) and XLP.
