@@ -6215,3 +6215,15 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Notes:** Marked at 21:09 UTC = 16:09 ET, session clock ok (next open 12/31 09:30 ET). Day P&L is vs the broker's 12/29 close $98,113.52 (last_equity; the 12/29 snapshot marked $98,108.51 before final prints). Broad down day, every position red: NVDA -2.61% (-$511) led on continued export-law/AI-capex pressure, XLP -1.12% (-$250), AVGO -1.08% (-$184); DUK and XOM small. Deployed 79.77% (LMV $77,408.85), in band; 5 positions. Protection 5/5 one-for-one, all 10% trails. Cushions tightening: NVDA 3.75% (nearest), XLP 4.38%, DUK 6.39%, AVGO 7.27%, XOM 8.99%. No position near -7% (worst AVGO -1.34%). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/29 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261230T210919Z-a11c26.
 
 **Tomorrow:** Hold, let trails work, cut only at -7%; NVDA stop cushion 3.75% — near rule-7 3% line, watch at open.
+
+---
+
+### 2026-12-31 — Market-Open (Day 179, Thursday)
+
+**No trades.** Pre-market plan HOLD: in band, no mandate, 0/3 week trades, watch ideas (CVX, GE) small (~$5k cap headroom), risk-off open on Iran-strike headlines. No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). Session clock inside window (broker 09:33 ET, open until 16:00 ET). All six required vars set; no `.env`. Run record `market-open-20261231T143321Z-165747`. Week of 2026-12-28 trade count: **0/3**.
+
+**Checks:** STEP 2b no leftover fixed legs (all 5 stops 10% trails GTC). STEP 2b-ii `protection_monitor.py --dry-run` exit 0 (5/5 one-for-one). `deployment_status.py` exit 0 (79.71%, sessions_under_band 0, no mandate).
+
+**Rule 7:** no stop within 3%. NVDA 3.54% (nearest), XLP 3.97%, DUK 6.12%, AVGO 6.47%, XOM 9.27%.
+
+**Live state (14:34 UTC):** equity $96,767.07, cash $19,629.52, LMV $77,137.55 → deployed **79.71%** (in band); 5/6 positions. Stops (all 10% trail GTC): DUK $119.80935 · XLP $84.375 · XOM $147.276 (hwm $163.64) · NVDA $131.337 · AVGO $365.085 (hwm $405.65). Unrealized: XOM +8.37%, XLP +4.90%, NVDA +0.19%, DUK -1.49%, AVGO -2.18%.
