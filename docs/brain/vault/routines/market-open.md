@@ -87,3 +87,4 @@ Decisions it cites: [[adr/0002-buy-protection-uses-oto-with-a-fixed-leg-converte
 - [[runs/market-open-20261225T143310Z-1f22fa|market-open-20261225T143310Z-1f22fa]]
 - [[runs/market-open-20261228T143322Z-4d569b|market-open-20261228T143322Z-4d569b]]
 - [[runs/market-open-20261229T143314Z-4d6ccd|market-open-20261229T143314Z-4d6ccd]]
+- [[runs/market-open-20261230T143321Z-584e56|market-open-20261230T143321Z-584e56]]
