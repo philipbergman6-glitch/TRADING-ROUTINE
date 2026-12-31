@@ -6243,3 +6243,22 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Stops:** NVDA $131.337 (2.58%, standing) · XLP $84.375 (3.81%) · AVGO $365.085 (5.51%, hwm $405.65) · DUK $119.80935 (5.75%) · XOM $147.276 (9.44%, hwm $163.64).
 
 **Live state (17:04 UTC):** equity $96,351.02, cash $19,629.52, LMV $76,721.50 → deployed **79.63%** (in band); 5/6 positions.
+
+---
+
+### Dec 31 — EOD Snapshot (Day 179, Thursday)
+**Portfolio:** $96,482.07 | **Cash:** $19,629.52 (20.35%) | **Day P&L:** -$550.06 (-0.57%) | **Phase P&L:** -$3,517.93 (-3.52%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $386.85 | -1.74% | -$523.62 (-3.05%) | $365.085 (10% trail GTC, hwm $405.65) |
+| DUK | 70 | $129.55 | $126.89 | -0.86% | -$186.20 (-2.05%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $134.94 | -1.26% | -$132.42 (-0.70%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $87.86 | -0.27% | +$1,025.00 (+4.90%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $163.73 | +1.19% | +$892.03 (+9.31%) | $147.276 (10% trail GTC, hwm $163.64) |
+
+**Trades today:** none. No buys, no sells, no stop changes. **Week trades: 0/3** entries (week of 12/28). Blotter and TRADE-LOG agree.
+
+**Notes:** Marked at 21:09 UTC = 16:09 ET, session clock ok (next open 2027-01-04 09:30 ET; Jan 1 holiday). Day P&L is vs the broker's 12/30 close $97,032.13 (last_equity; the 12/30 snapshot marked $97,038.37 before final prints). Risk-off year-end tape on Iran-strike headlines: AVGO -1.74% (-$294) and NVDA -1.26% (-$242) led, DUK -$77, XLP -$60; XOM +1.19% (+$123) closed at a new high above its $163.64 hwm, now +9.31%. Deployed 79.65% (LMV $76,852.55), in band; 5 positions. Protection 5/5 one-for-one, all 10% trails. Cushions: NVDA 2.67% (standing, inside rule-7 3% line, left per midday), XLP 3.97%, DUK 5.58%, AVGO 5.63%, XOM 10.05%. No position near -7% (worst AVGO -3.05%). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/30 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261231T210920Z-e65086.
+
+**Tomorrow (Jan 4):** Hold, let trails work, cut only at -7%; NVDA cushion 2.67% — likeliest stop-out, watch at open; AVGO the worst lot at -3.05%.

@@ -1,6 +1,6 @@
 {
- "source": "Alpaca market data: GET /v2/stocks/bars?symbols=SPY&timeframe=1Day&start=2026-04-27&end=2026-12-29&feed=sip, adjustment=raw (scripts/alpaca.sh bars) and adjustment=all (scripts/alpaca.sh bars-adjusted)",
- "fetched_at": "2026-12-30T21:09:32Z",
+ "source": "Alpaca market data: GET /v2/stocks/bars?symbols=SPY&timeframe=1Day&start=2026-04-27&end=2026-12-30&feed=sip, adjustment=raw (scripts/alpaca.sh bars) and adjustment=all (scripts/alpaca.sh bars-adjusted)",
+ "fetched_at": "2026-12-31T21:09:31Z",
  "note": "Broker response verbatim, numbers kept as the decimal strings the broker sent. Refresh with: python3 scripts/performance.py --fetch. 'adjusted' closes move whenever SPY pays a dividend; their ratio is the total return.",
  "response": {
   "raw": [
@@ -1713,6 +1713,16 @@
     "t": "2026-12-29T05:00:00Z",
     "v": 32726500,
     "vw": "736.270357"
+   },
+   {
+    "c": "729.61",
+    "h": "736.9763",
+    "l": "726.931",
+    "n": 526965,
+    "o": "736.42",
+    "t": "2026-12-30T05:00:00Z",
+    "v": 50529617,
+    "vw": "730.798337"
    }
   ],
   "adjusted": [
@@ -3425,6 +3435,16 @@
     "t": "2026-12-29T05:00:00Z",
     "v": 32726500,
     "vw": "736.270357"
+   },
+   {
+    "c": "729.61",
+    "h": "736.9763",
+    "l": "726.931",
+    "n": 526965,
+    "o": "736.42",
+    "t": "2026-12-30T05:00:00Z",
+    "v": 50529617,
+    "vw": "730.798337"
    }
   ]
  }
