@@ -19,13 +19,13 @@ Sector: Information Technology.
 
 ## Last decision naming it
 
-[[days/2026-12-30|2026-12-30]], `memory/RESEARCH-LOG.md` line 10409:
+[[days/2026-12-31|2026-12-31]], `memory/RESEARCH-LOG.md` line 10444:
 
-> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil.
+> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom), risk-off open on Iran headlines. No stop changes; all 5 stops active 10% trails. Midday: watch NVDA cushion (3.30%) and XLP.
 
 ## Counts
 
-Research entries naming it: 117 (as a trade idea: 26, in a decision: 50). Trade-log entries: 96. Runs: 2. Intents: 2. Weekly reviews: 11.
+Research entries naming it: 118 (as a trade idea: 26, in a decision: 51). Trade-log entries: 96. Runs: 2. Intents: 2. Weekly reviews: 11.
 
 ## Linked notes
 
@@ -102,6 +102,7 @@ Research entries naming it: 117 (as a trade idea: 26, in a decision: 50). Trade-
 - [[days/2026-12-25|2026-12-25]]
 - [[days/2026-12-28|2026-12-28]]
 - [[days/2026-12-29|2026-12-29]]
+- [[days/2026-12-30|2026-12-30]]
 
 ### Weeks
 

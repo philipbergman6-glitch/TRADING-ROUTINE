@@ -21,11 +21,11 @@ Sector: Energy.
 
 [[days/2026-12-30|2026-12-30]], `memory/RESEARCH-LOG.md` line 10409:
 
-> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil.
+> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil. ---
 
 ## Counts
 
-Research entries naming it: 99 (as a trade idea: 37, in a decision: 50). Trade-log entries: 82. Runs: 6. Intents: 6. Weekly reviews: 11.
+Research entries naming it: 100 (as a trade idea: 37, in a decision: 50). Trade-log entries: 82. Runs: 6. Intents: 6. Weekly reviews: 11.
 
 ## Linked notes
 
@@ -91,6 +91,7 @@ Research entries naming it: 99 (as a trade idea: 37, in a decision: 50). Trade-l
 - [[days/2026-12-25|2026-12-25]]
 - [[days/2026-12-28|2026-12-28]]
 - [[days/2026-12-29|2026-12-29]]
+- [[days/2026-12-31|2026-12-31]]
 
 ### Weeks
 

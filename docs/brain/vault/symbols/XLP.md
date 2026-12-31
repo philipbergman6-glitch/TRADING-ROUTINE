@@ -17,13 +17,13 @@ Sector: Consumer Staples.
 
 ## Last decision naming it
 
-[[days/2026-12-30|2026-12-30]], `memory/RESEARCH-LOG.md` line 10409:
+[[days/2026-12-31|2026-12-31]], `memory/RESEARCH-LOG.md` line 10444:
 
-> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom) with weak catalysts, FOMC minutes today. No stop changes; all 5 stops active 10% trails. Midday: watch XLP cushion, NVDA on export headlines, XOM on oil.
+> **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom), risk-off open on Iran headlines. No stop changes; all 5 stops active 10% trails. Midday: watch NVDA cushion (3.30%) and XLP.
 
 ## Counts
 
-Research entries naming it: 142 (as a trade idea: 23, in a decision: 81). Trade-log entries: 308. Runs: 21. Intents: 1. Weekly reviews: 26.
+Research entries naming it: 143 (as a trade idea: 23, in a decision: 82). Trade-log entries: 308. Runs: 21. Intents: 1. Weekly reviews: 26.
 
 ## Linked notes
 
@@ -162,6 +162,7 @@ Research entries naming it: 142 (as a trade idea: 23, in a decision: 81). Trade-
 - [[days/2026-12-25|2026-12-25]]
 - [[days/2026-12-28|2026-12-28]]
 - [[days/2026-12-29|2026-12-29]]
+- [[days/2026-12-30|2026-12-30]]
 
 ### Weeks
 
