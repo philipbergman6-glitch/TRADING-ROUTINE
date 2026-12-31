@@ -6227,3 +6227,19 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Rule 7:** no stop within 3%. NVDA 3.54% (nearest), XLP 3.97%, DUK 6.12%, AVGO 6.47%, XOM 9.27%.
 
 **Live state (14:34 UTC):** equity $96,767.07, cash $19,629.52, LMV $77,137.55 → deployed **79.71%** (in band); 5/6 positions. Stops (all 10% trail GTC): DUK $119.80935 · XLP $84.375 · XOM $147.276 (hwm $163.64) · NVDA $131.337 · AVGO $365.085 (hwm $405.65). Unrealized: XOM +8.37%, XLP +4.90%, NVDA +0.19%, DUK -1.49%, AVGO -2.18%.
+
+---
+
+### 2026-12-31 — Midday Scan (Day 179, Thursday)
+
+**No action.** No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20261231T170358Z-538c55`. Week of 2026-12-28 trade count: **0/3** entries.
+
+**STEP 2:** 5 positions, 5 stops one-for-one (all 10% trails GTC); `blotter.py --check` exit 0 (5 lots match). Protection monitor last ran 2026-12-31 01:14 UTC (success). **STEP 2b:** no leftover fixed legs. **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7:** STANDING NVDA stop 131.337 is 2.58% below P 134.81 (rule 7: left, recorded). Others: XLP 3.81%, AVGO 5.51%, DUK 5.75%, XOM 9.44%.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). XOM +8.57%, XLP +4.73%, NVDA -0.79%, DUK -1.88%, AVGO -3.17%. **STEP 4:** `--print-required` 10 (max gain XOM +8.57%); trails already 10 → nothing to tighten. **STEP 5:** intraday AVGO -1.86%, NVDA -1.36%, DUK -0.68%, XLP -0.43%, XOM +0.51% — risk-off year-end tape on Iran-strike headlines, sector-wide; no thesis broken — HOLD. **STEP 6:** no sharp unexplained move, no research needed.
+
+**Stops:** NVDA $131.337 (2.58%, standing) · XLP $84.375 (3.81%) · AVGO $365.085 (5.51%, hwm $405.65) · DUK $119.80935 (5.75%) · XOM $147.276 (9.44%, hwm $163.64).
+
+**Live state (17:04 UTC):** equity $96,351.02, cash $19,629.52, LMV $76,721.50 → deployed **79.63%** (in band); 5/6 positions.
