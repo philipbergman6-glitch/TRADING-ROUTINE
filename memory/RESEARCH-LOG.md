@@ -10473,3 +10473,39 @@ Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deploymen
 
 ### Decision
 **HOLD.** In band, 0/3 week trades, ideas small (~$5k cap headroom), risk-off open on Iran headlines. No stop changes; all 5 stops active 10% trails. Midday: watch NVDA cushion (3.30%) and XLP.
+
+---
+
+### 2027-01-01 — Pre-Market Research (Friday)
+
+### Account snapshot
+- **Market closed — New Year's Day holiday**; next open 2027-01-04 09:30 ET. Marks are 12/31 closes.
+- **Equity $96,487.39** (`last_equity` $96,487.39) · **Cash $19,629.52** · Long MV $76,857.87 · `buying_power` $293,720 (margin — never a sizing input, rule 13). No day-trade count (PDT abolished).
+- **5 positions**: XLP 22.77% · NVDA 19.57% · AVGO 17.24% · XOM 10.86% · DUK 9.22%. Week trades **0/3** (week of 12/28).
+- Stops 5/5, one-for-one, qty matching, all 10% trails GTC: DUK $119.80935 · XLP $84.375 · XOM $147.276 (hwm $163.64) · NVDA $131.337 · AVGO $365.085 (hwm $405.65). Earliest expiry XLP 2027-01-20.
+- `coordinator.py status` exit 0: holder null, no non-terminal intents, no takeovers. Run record `pre-market-20270101T113229Z-fd5025`.
+
+### Market context
+- **WTI ~$80.9 · Brent ~$90.2–90.3** (Brent +7.1% 12/31, +48% for 2026) on reports of renewed US strikes on Iran.
+- **ES ~7,306 (-1.16%)** last quote; NQ -1.25%. S&P ~7,266 12/31. **VIX 17.69 (+5.2%)** 12/31 close.
+- Catalysts for next session: Iran escalation/oil risk premium; oil-driven inflation + yields (10y near 5% a headwind); 15% refined-copper tariff effective 1/1; trade-policy (Canadian auto tariffs).
+- Today: holiday — no CPI/PPI/FOMC/NFP, no BMO earnings. Next: RPM 1/5 BMO, NFP 1/8, CPI 1/13, PPI 1/14, FOMC 1/27.
+- Sector YTD (rule 9, one source thru 12/30): Energy +43.5%, Health Care +19.3% (banned), Staples +18.3% (banned), Real Estate +15.8%, Industrials +11.9%, Tech +11.1%, Materials +9.1%, Utilities +3.5%, Financials +2.8% (banned), Discretionary +1.9%, Comm Svcs -5.9%. Banned (rule 10, `blotter.py --sector-streaks`): Financials thru 2027-01-13, Health Care + Staples thru 2027-01-15.
+- Holdings: NVDA/AVGO — semis weak on AI-trade + export-control worries, no new filings; XOM — oil tailwind, 2027–30 capex plan outlined, Minnesota climate suit proceeding; DUK, XLP — no material news.
+- Perplexity: 8 queries sequential, all succeeded (no WebSearch fallback).
+
+### Trade ideas
+Rule 14 lapsed (AVGO, DUK, NVDA, XOM single names). 1 slot open (5/6). Deployment 79.66% — ~$5.16k headroom to the 85% cap.
+1. **Chevron (CVX)** — Energy. Catalyst: Energy YTD leader (+43.5%) + Brent ~$90 on Iran-strike risk. 24 sh @ $204.31 (12/31 close bid), **stop $183.88 (10%)**, target $245.17 (2:1). `validate_order.py --symbol CVX --qty 24 --side buy --price 204.31 --stop-price 183.88 --trades-this-week 0 --sector Energy` → **APPROVED exit 0** (notional $4,903.44). Watch only: headline-driven oil, adds Energy concentration to XOM.
+2. **GE Aerospace (GE)** — Industrials. Catalyst: Industrials momentum, defensive vs chip-curb tech. 15 sh @ $327.75 (12/31 bid; spread wide), **stop $294.98 (10%)**, target $393.30 (2:1). `validate_order.py --symbol GE --qty 15 --side buy --price 327.75 --stop-price 294.98 --trades-this-week 0 --sector Industrials` → **APPROVED exit 0** (notional $4,916.25). Watch only: ~5% position, no specific catalyst.
+
+### Risk factors
+- Iran escalation / risk-off open Monday (ES -1.2%); oil-driven yield pressure on Tech (~36.8% of book); copper tariff.
+- **Rule 7 — stops within 3% of price (12/31 close marks):** STANDING NVDA stop $131.337 is 2.61% below $134.85 (left, recorded). Others: XLP 3.99%, AVGO 5.63%, DUK 5.72%, XOM 10.05%.
+- Unrealized: XOM +9.31%, XLP +4.92%, NVDA -0.76%, DUK -1.91%, AVGO -3.05%. Nothing near -7%; none at +15% (no tightening).
+
+### Deployment
+- `deployment_status.py` exit 0: `deployed_pct` **79.66**, band [75, 85], `sessions_under_band` **0**, `mandate` **false**, `exemption_allowed` false, `target_notional` $0, `last_eod` 2026-12-31. No mandate.
+
+### Decision
+**HOLD.** Market closed (holiday). In band, 0/3 week trades, ideas small (~$5k cap headroom). No stop changes; all 5 stops active 10% trails. Monday: NVDA cushion 2.61% — likeliest stop-out on a risk-off open.
