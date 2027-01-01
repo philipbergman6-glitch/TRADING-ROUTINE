@@ -22,7 +22,7 @@ Up: [[Home]]
 | [[symbols/MRK\|MRK]] | Health Care | 1 | [[days/2026-11-05\|2026-11-05]] |
 | [[symbols/MSFT\|MSFT]] | Information Technology | 1 | [[days/2026-11-20\|2026-11-20]] |
 | [[symbols/MU\|MU]] | Information Technology | 1 | [[days/2026-12-18\|2026-12-18]] |
-| [[symbols/NVDA\|NVDA]] | Information Technology | 3 | [[days/2026-12-31\|2026-12-31]] |
+| [[symbols/NVDA\|NVDA]] | Information Technology | 3 | [[days/2027-01-01\|2027-01-01]] |
 | [[symbols/PLTR\|PLTR]] | Information Technology | 2 | [[days/2026-06-02\|2026-06-02]] |
 | [[symbols/PSX\|PSX]] | Energy | 1 | [[days/2026-10-15\|2026-10-15]] |
 | [[symbols/SLB\|SLB]] | Energy | 1 | [[days/2026-11-11\|2026-11-11]] |
