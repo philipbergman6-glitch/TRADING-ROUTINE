@@ -89,3 +89,4 @@ Decisions it cites: [[adr/0010-account-wide-lease-reservations-and-intent-recove
 - [[runs/daily-summary-20261228T210929Z-9874e8|daily-summary-20261228T210929Z-9874e8]]
 - [[runs/daily-summary-20261229T210933Z-2c4e9c|daily-summary-20261229T210933Z-2c4e9c]]
 - [[runs/daily-summary-20261230T210919Z-a11c26|daily-summary-20261230T210919Z-a11c26]]
+- [[runs/daily-summary-20261231T210920Z-e65086|daily-summary-20261231T210920Z-e65086]]
