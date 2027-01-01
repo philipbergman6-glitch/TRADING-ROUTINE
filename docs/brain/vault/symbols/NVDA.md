@@ -25,7 +25,7 @@ Sector: Information Technology.
 
 ## Counts
 
-Research entries naming it: 119 (as a trade idea: 26, in a decision: 52). Trade-log entries: 101. Runs: 2. Intents: 2. Weekly reviews: 11.
+Research entries naming it: 119 (as a trade idea: 26, in a decision: 52). Trade-log entries: 101. Runs: 2. Intents: 2. Weekly reviews: 12.
 
 ## Linked notes
 
@@ -118,6 +118,7 @@ Research entries naming it: 119 (as a trade idea: 26, in a decision: 52). Trade-
 - [[weeks/week-ending-2026-11-13|week ending 2026-11-13]]
 - [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
 - [[weeks/week-ending-2026-12-25|week ending 2026-12-25]]
+- [[weeks/week-ending-2027-01-01|week ending 2027-01-01]]
 
 ### Runs
 

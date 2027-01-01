@@ -23,7 +23,7 @@ Sector: Consumer Staples.
 
 ## Counts
 
-Research entries naming it: 144 (as a trade idea: 23, in a decision: 82). Trade-log entries: 313. Runs: 21. Intents: 1. Weekly reviews: 26.
+Research entries naming it: 144 (as a trade idea: 23, in a decision: 82). Trade-log entries: 313. Runs: 21. Intents: 1. Weekly reviews: 27.
 
 ## Linked notes
 
@@ -193,6 +193,7 @@ Research entries naming it: 144 (as a trade idea: 23, in a decision: 82). Trade-
 - [[weeks/week-ending-2026-12-11|week ending 2026-12-11]]
 - [[weeks/week-ending-2026-12-18|week ending 2026-12-18]]
 - [[weeks/week-ending-2026-12-25|week ending 2026-12-25]]
+- [[weeks/week-ending-2027-01-01|week ending 2027-01-01]]
 
 ### Runs
 

@@ -3349,7 +3349,7 @@
     "trade/2026-12-28/midday-scan/1",
     "trade/2026-12-28/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2027-01-01"
   },
   "2026-12-29": {
    "fills": [],
@@ -3369,7 +3369,7 @@
     "trade/2026-12-29/midday-scan/1",
     "trade/2026-12-29/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2027-01-01"
   },
   "2026-12-30": {
    "fills": [],
@@ -3389,7 +3389,7 @@
     "trade/2026-12-30/midday-scan/1",
     "trade/2026-12-30/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2027-01-01"
   },
   "2026-12-31": {
    "fills": [],
@@ -3410,7 +3410,7 @@
     "trade/2026-12-31/midday-scan/1",
     "trade/2026-12-31/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2027-01-01"
   },
   "2027-01-01": {
    "fills": [],
@@ -3423,7 +3423,7 @@
     "trade/2027-01-01/midday-scan/1",
     "trade/2027-01-01/eod-snapshot/1"
    ],
-   "week": null
+   "week": "2027-01-01"
   }
  },
  "entries": {
@@ -10007,7 +10007,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Monday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "research/2026-12-29/pre-market-research/1": {
    "date": "2026-12-29",
@@ -10032,7 +10032,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Tuesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "research/2026-12-30/pre-market-research/1": {
    "date": "2026-12-30",
@@ -10057,7 +10057,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Wednesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "research/2026-12-31/pre-market-research/1": {
    "date": "2026-12-31",
@@ -10081,7 +10081,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Thursday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "research/2027-01-01/pre-market-research/1": {
    "date": "2027-01-01",
@@ -10104,7 +10104,7 @@
     "XOM"
    ],
    "title": "Pre-Market Research (Friday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-04-27/eod-snapshot/1": {
    "date": "2026-04-27",
@@ -16990,7 +16990,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 176, Monday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-28/market-open-trades/1": {
    "date": "2026-12-28",
@@ -17008,7 +17008,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 176, Monday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-28/midday-scan/1": {
    "date": "2026-12-28",
@@ -17026,7 +17026,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 176, Monday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-29/eod-snapshot/1": {
    "date": "2026-12-29",
@@ -17044,7 +17044,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 177, Tuesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-29/market-open-trades/1": {
    "date": "2026-12-29",
@@ -17062,7 +17062,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 177, Tuesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-29/midday-scan/1": {
    "date": "2026-12-29",
@@ -17080,7 +17080,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 177, Tuesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-30/eod-snapshot/1": {
    "date": "2026-12-30",
@@ -17098,7 +17098,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 178, Wednesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-30/market-open-trades/1": {
    "date": "2026-12-30",
@@ -17116,7 +17116,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 178, Wednesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-30/midday-scan/1": {
    "date": "2026-12-30",
@@ -17134,7 +17134,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 178, Wednesday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-31/eod-snapshot/1": {
    "date": "2026-12-31",
@@ -17152,7 +17152,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 179, Thursday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-31/market-open-trades/1": {
    "date": "2026-12-31",
@@ -17170,7 +17170,7 @@
     "XOM"
    ],
    "title": "Market-Open (Day 179, Thursday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2026-12-31/midday-scan/1": {
    "date": "2026-12-31",
@@ -17188,7 +17188,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Day 179, Thursday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2027-01-01/eod-snapshot/1": {
    "date": "2027-01-01",
@@ -17206,7 +17206,7 @@
     "XOM"
    ],
    "title": "EOD Snapshot (Day 180, Friday)",
-   "week": null
+   "week": "2027-01-01"
   },
   "trade/2027-01-01/midday-scan/1": {
    "date": "2027-01-01",
@@ -17224,7 +17224,7 @@
     "XOM"
    ],
    "title": "Midday Scan (Friday)",
-   "week": null
+   "week": "2027-01-01"
   }
  },
  "generated_from": {
@@ -17247,7 +17247,7 @@
     "eod_snapshots": 170
    },
    "memory/WEEKLY-REVIEW.md": {
-    "weeks": 35
+    "weeks": 36
    },
    "state/events.jsonl": {
     "intents": 47,
@@ -26509,7 +26509,8 @@
     "2026-06-05",
     "2026-11-20",
     "2026-11-27",
-    "2026-12-25"
+    "2026-12-25",
+    "2027-01-01"
    ]
   },
   "DUK": {
@@ -26669,7 +26670,8 @@
     "2026-12-04",
     "2026-12-11",
     "2026-12-18",
-    "2026-12-25"
+    "2026-12-25",
+    "2027-01-01"
    ]
   },
   "GEV": {
@@ -28358,7 +28360,8 @@
     "2026-08-28",
     "2026-11-13",
     "2026-12-18",
-    "2026-12-25"
+    "2026-12-25",
+    "2027-01-01"
    ]
   },
   "PLTR": {
@@ -31266,7 +31269,8 @@
     "2026-12-04",
     "2026-12-11",
     "2026-12-18",
-    "2026-12-25"
+    "2026-12-25",
+    "2027-01-01"
    ]
   },
   "XOM": {
@@ -31635,7 +31639,8 @@
     "2026-06-19",
     "2026-12-11",
     "2026-12-18",
-    "2026-12-25"
+    "2026-12-25",
+    "2027-01-01"
    ]
   }
  },
@@ -32360,6 +32365,26 @@
    "ending": "2026-12-25",
    "grade": "C+",
    "line": 2609,
+   "open_positions": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ],
+   "symbols": [
+    "AVGO",
+    "DUK",
+    "NVDA",
+    "XLP",
+    "XOM"
+   ]
+  },
+  "2027-01-01": {
+   "closed_trades": [],
+   "ending": "2027-01-01",
+   "grade": "C",
+   "line": 2698,
    "open_positions": [
     "AVGO",
     "DUK",

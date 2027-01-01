@@ -180,7 +180,7 @@ Each closed round trip from `memory/BLOTTER.json` (broker fills, FIFO), its wind
 |---|---|
 | `memory/RESEARCH-LOG.md` | entries 258 |
 | `memory/TRADE-LOG.md` | entries 406, eod_snapshots 170 |
-| `memory/WEEKLY-REVIEW.md` | weeks 35 |
+| `memory/WEEKLY-REVIEW.md` | weeks 36 |
 | `memory/BLOTTER.json` | round_trips 28, open_lots 5, excluded_symbols ['F'] |
 | `state/events.jsonl` | runs 326, intents 47 |
 

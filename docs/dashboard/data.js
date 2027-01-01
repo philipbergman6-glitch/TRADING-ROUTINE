@@ -239,7 +239,8 @@ const WEEKS = [
 {w:"12/04", start:"2026-11-25", end:"2026-12-03", bb:-0.78, spy:3.14, trips:24, rel:-3.91, ses:5, tses:153},
 {w:"12/11", start:"2026-12-03", end:"2026-12-10", bb:-1.85, spy:-4.83, trips:24, rel:2.97, ses:5, tses:158},
 {w:"12/18", start:"2026-12-10", end:"2026-12-17", bb:-2.26, spy:2.22, trips:28, rel:-4.48, ses:5, tses:163},
-{w:"12/25", start:"2026-12-17", end:"2026-12-24", bb:2.04, spy:3.27, trips:28, rel:-1.23, ses:5, tses:168}
+{w:"12/25", start:"2026-12-17", end:"2026-12-24", bb:2.04, spy:3.27, trips:28, rel:-1.23, ses:5, tses:168},
+{w:"01/01", start:"2026-12-24", end:"2026-12-31", bb:-1.70, spy:-2.27, trips:28, rel:0.57, ses:4, tses:172}
 ];
 
 const BOOK = [ // Jan 1 EOD
