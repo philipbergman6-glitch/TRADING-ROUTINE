@@ -6262,3 +6262,17 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **Notes:** Marked at 21:09 UTC = 16:09 ET, session clock ok (next open 2027-01-04 09:30 ET; Jan 1 holiday). Day P&L is vs the broker's 12/30 close $97,032.13 (last_equity; the 12/30 snapshot marked $97,038.37 before final prints). Risk-off year-end tape on Iran-strike headlines: AVGO -1.74% (-$294) and NVDA -1.26% (-$242) led, DUK -$77, XLP -$60; XOM +1.19% (+$123) closed at a new high above its $163.64 hwm, now +9.31%. Deployed 79.65% (LMV $76,852.55), in band; 5 positions. Protection 5/5 one-for-one, all 10% trails. Cushions: NVDA 2.67% (standing, inside rule-7 3% line, left per midday), XLP 3.97%, DUK 5.58%, AVGO 5.63%, XOM 10.05%. No position near -7% (worst AVGO -3.05%). blotter --check exit 0, reconcile RECONCILED exit 0 (last 12/30 diff 0.00), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20261231T210920Z-e65086.
 
 **Tomorrow (Jan 4):** Hold, let trails work, cut only at -7%; NVDA cushion 2.67% — likeliest stop-out, watch at open; AVGO the worst lot at -3.05%.
+
+---
+
+### 2027-01-01 — Midday Scan (Friday)
+
+**No action — market closed (New Year's Day holiday; next open 2027-01-04 09:30 ET).** No buys, no sells, no stop changes. STRATEGY_VERSION: v1 (env v1, approved v1.3, rulebook pinned — `strategy_version.py` exit 0). All six required vars set; no `.env`. Run record `midday-20270101T170358Z-d8c01a`. Week of 2026-12-28 trade count: **0/3** entries.
+
+**STEP 2:** 5 positions, 5 stops one-for-one (all 10% trails GTC); `blotter.py --check` exit 0 (5 lots match). Protection monitor last ran 2027-01-01 01:34 UTC (success). **STEP 2b:** no leftover fixed legs. **STEP 2c:** `build_oto_order.py expiring` → `[]`.
+
+**Rule 7:** STANDING NVDA stop 131.337 is 2.61% below P 134.85 (rule 7: left, recorded). Others: XLP 3.99%, AVGO 5.63%, DUK 5.72%, XOM 10.05%.
+
+**STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). XOM +9.31%, XLP +4.92%, NVDA -0.76%, DUK -1.91%, AVGO -3.05%. **STEP 4:** `--print-required` 10 (max gain XOM +9.31%); trails already 10 → nothing to tighten. **STEP 5:** no session, marks are 12/31 closes; no thesis broken — HOLD. **STEP 6:** no moves, no research needed.
+
+**Live state (17:05 UTC):** equity $96,487.39, cash $19,629.52, LMV $76,857.87 → deployed **79.66%** (in band); 5/6 positions.
