@@ -6276,3 +6276,22 @@ Since #315 the same failure cannot lose this again: `scripts/run_record.py start
 **STEP 3:** `loss_cuts.py` exit 0, cuts `[]` (5 checked). XOM +9.31%, XLP +4.92%, NVDA -0.76%, DUK -1.91%, AVGO -3.05%. **STEP 4:** `--print-required` 10 (max gain XOM +9.31%); trails already 10 → nothing to tighten. **STEP 5:** no session, marks are 12/31 closes; no thesis broken — HOLD. **STEP 6:** no moves, no research needed.
 
 **Live state (17:05 UTC):** equity $96,487.39, cash $19,629.52, LMV $76,857.87 → deployed **79.66%** (in band); 5/6 positions.
+
+---
+
+### 2027-01-01 — EOD Snapshot (Day 180, Friday)
+**Portfolio:** $96,487.39 | **Cash:** $19,629.52 (20.34%) | **Day P&L:** +$0.00 (+0.00%) | **Phase P&L:** -$3,512.61 (-3.51%)
+
+| Ticker | Shares | Entry | Close | Day Chg | Unrealized P&L | Stop |
+|--------|--------|-------|-------|---------|----------------|------|
+| AVGO | 43 | $399.0272 | $386.85 | +0.00% | -$523.62 (-3.05%) | $365.085 (10% trail GTC, hwm $405.65) |
+| DUK | 70 | $129.55 | $127.08 | +0.00% | -$172.90 (-1.91%) | $119.80935 (10% trail GTC, hwm $133.1215) |
+| NVDA | 140 | $135.8886 | $134.85 | +0.00% | -$145.40 (-0.76%) | $131.337 (10% trail GTC, hwm $145.93) |
+| XLP | 250 | $83.76 | $87.88 | +0.00% | +$1,030.00 (+4.92%) | $84.375 (10% trail GTC, hwm $93.75) |
+| XOM | 64 | $149.792 | $163.73 | +0.00% | +$892.03 (+9.31%) | $147.276 (10% trail GTC, hwm $163.64) |
+
+**Trades today:** none. **Week trades: 0/3** entries (week of 12/28). Blotter and TRADE-LOG agree.
+
+**Notes:** New Year's Day — US markets closed, no session; marks are the Thu 12/31 close (broker balance_asof 2026-12-31, change_today 0 on all names). Session clock ok (next open 2027-01-04 09:30 ET). Day P&L is against the broker's 12/31 close of $96,487.39 (flat); the 12/31 snapshot logged $96,482.07 from pre-final marks, so the real Thu close was +$5.32 above that line (reconcile diff 0.00 on 12/31) — DUK $127.08 vs $126.89, XLP $87.88 vs $87.86, NVDA $134.85 vs $134.94. Deployed 79.66% (LMV $76,857.87), in band; 5 positions. Protection 5/5 one-for-one, all 10% trails, unchanged. Cushions: NVDA 2.61% (standing, inside rule-7 3% line, left per midday), XLP 3.99%, AVGO 5.63%, DUK 5.72%, XOM 10.05%. No position near -7% (worst AVGO -3.05%). blotter --check exit 0, reconcile RECONCILED exit 0 (179 sessions), performance --fetch exit 0, coordinator status exit 0 — no holder, no non-terminal intents, no takeovers. Run record daily-summary-20270101T210930Z-249233.
+
+**Tomorrow (Jan 4):** Market reopens Mon (new week, 0/3). Hold, let trails work, cut only at -7%; NVDA cushion 2.61% — likeliest stop-out, watch at open; AVGO the worst lot at -3.05%.
